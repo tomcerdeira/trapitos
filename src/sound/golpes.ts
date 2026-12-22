@@ -1,6 +1,6 @@
 import { azar, blanco, entre, filtrar, golpeEnv, largo, modo, multiplicar, type Onda, rafaga, type Rng, rosa, saturar, SR, suave, sumar, terminar, vacia } from './dsp'
 
-/** Golpe grave con caída de tono, como un parche o un paragolpes. */
+/** Low thump with a falling pitch, like a drum or a bumper. */
 export function bombazo(o: Onda, t0: number, desde: number, hasta: number, caida: number, amp: number, velocidad = 0.02) {
   let fase = 0
   const i0 = largo(t0), n = Math.min(o.length - i0, largo(caida * 7))
@@ -10,7 +10,7 @@ export function bombazo(o: Onda, t0: number, desde: number, hasta: number, caida
     o[i0 + i] += Math.sin(2 * Math.PI * fase) * golpeEnv(t, 0.0015, caida) * amp
   }
 }
-/** Metal, vidrio o plástico: muchos modos sin relación entera. */
+/** Metal, glass or plastic: many modes with no whole-number relation. */
 function material(o: Onda, r: Rng, t0: number, f0: number, f1: number, modos: number, caida: number, amp: number) {
   for (let k = 0; k < modos; k++) {
     const f = f0 * (f1 / f0) ** r()
@@ -40,7 +40,7 @@ export function golpe(i: number): Onda[] {
   sumar(o, rafaga(r, 0.2, 520, 1, 0.002, 0.045), 0.003, 1.5)
   return terminar([saturar(o, 1.8)])
 }
-/** El trapo: silba en el aire y restalla. */
+/** The rag: whistles through the air and cracks. */
 export function latigo(i: number): Onda[] {
   const r = azar(660 + i), o = vacia(0.5), pega = 0.17
   const aire = filtrar(blanco(largo(pega + 0.03), r), 'banda', (t) => 380 + 2600 * (t / pega) ** 2.4, 2.6)
@@ -59,7 +59,7 @@ export function moneda(i: number): Onda[] {
   for (const [t, a] of [[0, 1], [0.105, 0.62], [0.182, 0.42], [0.235, 0.27], [0.27, 0.18]] as const) rebote(t, a)
   return terminar([o], 0.0004, 0.1)
 }
-/** Papel que cruje: cientos de quiebres mínimos con ritmo de dedos. */
+/** Paper that crackles: hundreds of tiny breaks with the rhythm of fingers. */
 export function billete(i: number): Onda[] {
   const r = azar(700 + i), o = vacia(0.52)
   for (const [ini, dur, n, a] of [[0, 0.13, 60, 0.7], [0.17, 0.09, 40, 1], [0.3, 0.17, 65, 0.6]] as const) {
@@ -76,7 +76,7 @@ export function toque(i: number): Onda[] {
   for (let k = 0; k < 7; k++) material(o, r, 0.05 + k * 0.026 + r() * 0.012, 1100, 3400, 3, 0.016, 0.5 * (1 - k / 8))
   return terminar([saturar(o, 1.4)])
 }
-/** Choque: paragolpes, chapa que se pliega, óptica rota y pedazos que siguen cayendo. */
+/** Crash: bumper, folding metal, a broken headlight and pieces that keep falling. */
 export function choque(i: number): Onda[] {
   const dur = 2.2, r = azar(740 + i), izq = vacia(dur), der = vacia(dur)
   for (const c of [izq, der]) {
@@ -89,7 +89,7 @@ export function choque(i: number): Onda[] {
   }
   return terminar([izq, der].map((c) => saturar(c, 1.15)), 0.0008, 0.3)
 }
-/** Puerta de auto: goma, chapa llena y doble clic de la cerradura. */
+/** Car door: rubber, solid metal and the double click of the lock. */
 export function puerta(i: number): Onda[] {
   const r = azar(760 + i), o = vacia(0.62)
   sumar(o, rafaga(r, 0.09, 420, 0.7, 0.03, 0.03), 0, 0.35)
@@ -99,7 +99,7 @@ export function puerta(i: number): Onda[] {
   for (const [t, a] of [[0.071, 0.55], [0.092, 0.8]] as const) material(o, r, t, 1700, 5200, 6, 0.011, a * 1.7)
   return terminar([saturar(o, 1.3)])
 }
-/** Persiana de chapa: tablilla por tablilla, cada vez más rápido, y el golpe contra el piso. */
+/** Metal shutter: slat by slat, faster and faster, and the thud on the ground. */
 export function persiana(i: number): Onda[] {
   const r = azar(780 + i), o = vacia(2.5), modos = Array.from({ length: 11 }, () => 210 * 16 ** r())
   let t = 0.02
@@ -120,7 +120,7 @@ export function whoosh(i: number): Onda[] {
   const lado = (corre: number) => multiplicar(filtrar(base, 'banda', (t) => 320 + 2300 * Math.sin(Math.PI * Math.min(1, t / dur)) ** 2, 1.1), (t) => Math.sin(Math.PI * Math.min(1, t / dur)) ** 2.2 * (1 + corre * (t / dur - 0.5)))
   return terminar([lado(-1.2), lado(1.2)], 0.01, 0.05)
 }
-/** Viaje en el aire: despega, cruza y llega. Dura 3,4 s. */
+/** Trip through the air: takes off, crosses and lands. Lasts 3.4 s. */
 export function vuelo(): Onda[] {
   const dur = 3.4, r = azar(820), base = rosa(largo(dur), r)
   return terminar([0, 1].map((lado) => {
@@ -131,7 +131,7 @@ export function vuelo(): Onda[] {
     return c
   }), 0.05, 0.4)
 }
-/** Trueno: varios frentes que llegan a destiempo y un retumbe que rueda. `lejos` le saca el filo. */
+/** Thunder: several fronts arriving out of step and a rolling rumble. `lejos` takes the edge off. */
 export function trueno(lejos: boolean, semilla: number): Onda[] {
   const dur = lejos ? 7 : 6, r = azar(840 + semilla), frentes = Array.from({ length: lejos ? 7 : 11 }, (_, k) => [k ? r() ** 1.3 * (lejos ? 3.6 : 2.4) : 0.02, entre(r, 0.35, 1) * (k ? 0.7 : 1.3)] as const)
   const canal = () => {

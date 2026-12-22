@@ -13,16 +13,16 @@ const S = (largo: number, a: readonly Acorde[], canto: Nota[][] | null, modo: Se
 const FORMA: readonly Seccion[] = [
   S(4, ACORDES_A, null, 'parche', 1), S(8, ACORDES_A, A, 'fila', 0.9), S(4, ACORDES_A, null, 'golpes', 1), S(8, ACORDES_C, C, 'ancho', 0.85), S(4, ACORDES_A, null, 'parche', 1.05), S(8, ACORDES_C, C, 'fila', 0.95), S(4, ACORDES_C, null, 'golpes', 1), S(8, ACORDES_A, A, 'ancho', 0.95),
 ]
-const FORMA_NOCHE: readonly Seccion[] = [S(4, ACORDES_C, null, 'parche', 0.5), S(8, ACORDES_C, C, 'ancho', 0.45), S(8, ACORDES_A, A, 'fila', 0.5), S(4, ACORDES_A, null, 'parche', 0.45), S(8, ACORDES_C, C, 'ancho', 0.5)]
+const FORMA_NOCHE: readonly Seccion[] = [S(4, ACORDES_C, null, 'parche', 0.8), S(8, ACORDES_C, C, 'ancho', 0.45), S(8, ACORDES_A, A, 'fila', 0.5), S(4, ACORDES_A, null, 'parche', 0.75), S(8, ACORDES_C, C, 'ancho', 0.5)]
 
-/** Bombo con platillo: la maza pega abajo y el plato contesta en el hueco. */
+/** Bass drum with cymbal: the mallet hits low and the cymbal answers in the gap. */
 const BOMBOS = [[[0, 1], [0.75, 0.7], [1.5, 0.75], [2, 0.9], [3, 0.8]], [[0, 1], [0.75, 0.7], [1.5, 0.75], [2.25, 0.7], [2.75, 0.75], [3.5, 0.85]]] as const
 const PLATOS = [[[0.5, 1], [1, 1], [1.75, 1], [2.5, 1], [3.5, 0]], [[0.5, 1], [1, 1], [1.75, 1], [2.5, 1], [3, 0]]] as const
 function parche(k: number, fuerza: number, noche: boolean, r: Rng): Nota[] {
   const p = k % 4 === 3 || (!noche && k % 2) ? 1 : 0
   const n: Nota[] = [...BOMBOS[p].map(([t, v]): Nota => ({ i: 'murguero', t, v: v * fuerza })), ...PLATOS[p].map(([t, seco]): Nota => ({ i: seco ? 'chapon1' : 'chapon0', t, v: (seco ? 0.62 : 0.7) * fuerza }))]
   for (let j = 0; j < 16; j++) { const fuerte = j === 4 || j === 12; if (fuerte || (!noche && j % 2 === 0 && r() < 0.55)) n.push({ i: 'redoblante', t: j / 4, v: (fuerte ? 0.75 : 0.26) * fuerza }) }
-  if (k % 4 === 3 && !noche) for (let j = 0; j < 6; j++) n.push({ i: 'redoblante', t: 3 + j / 6, v: (0.35 + 0.09 * j) * fuerza })
+  if (k % 4 === 3 && !noche) for (let j = 0; j < 4; j++) n.push({ i: 'redoblante', t: 3 + j / 4, v: (0.35 + 0.12 * j) * fuerza })
   return n
 }
 const LLAMADO = [0, 0.75, 1.5] as const
@@ -30,12 +30,12 @@ const LLAMADO = [0, 0.75, 1.5] as const
 export function crearMurga(noche: boolean): Tema {
   let voces: number[] = []
   return {
-    bpm: noche ? 98 : 118, swing: 0.03, nivel: 1, pulso: 38,
+    bpm: noche ? 98 : 118, swing: 0.03, nivel: noche ? 1.06 : 0.97, pulso: 38,
     compas(n, r) {
       const { s, k } = ubicarSeccion(noche ? FORMA_NOCHE : FORMA, n), a = s.acordes[k % 8], f = grave(a.bajo, 31), c = s.canto?.[k % 8] ?? [], notas = parche(k, s.fuerza, noche, r)
       voces = conducir(voces, a, 62, 3)
       if (s.modo !== 'parche') for (const [t, g, d] of [[0, 0, 0.7], [1.5, 0, 0.4], [2, 7, 0.7], [3, 0, 0.7]] as const) notas.push({ i: 'bajo', t, m: f + g > 45 ? f + g - 12 : f + g, d, v: t ? 0.75 : 0.95 })
-      if (s.modo === 'golpes') for (const t of LLAMADO) for (const m of [...voces, voces[0] + 12]) notas.push({ i: 'bronce', t: t + (k % 2 ? 2 : 0), m, d: t === 1.5 ? 0.8 : 0.28, v: t === 1.5 ? 0.85 : 0.7 })
+      if (s.modo === 'golpes') for (const t of LLAMADO) for (const m of [voces[1], voces[2], voces[0] + 12]) notas.push({ i: 'bronce', t: t + (k % 2 ? 2 : 0), m, d: t === 1.5 ? 0.8 : 0.28, v: t === 1.5 ? 0.85 : 0.7 })
       if (s.modo === 'fila') { const fila = con(c, 'bronce', noche ? 0.75 : 1, -12); notas.push(...fila, ...(noche ? [] : abajo(fila, a, LA_MENOR, 'bronce', 0.62))) }
       if (s.modo === 'ancho') { notas.push(...con(c, 'bronce', noche ? 0.75 : 1), ...con(c, 'bandoneon', 0.6)); for (const m of voces) notas.push({ i: 'cuerdas', t: 0, m, d: 3.9, v: 0.34 }) }
       if (s.modo === 'parche' || s.modo === 'golpes') { if (!noche) notas.push({ i: 'palmas', t: 1, v: 0.6 }, { i: 'palmas', t: 3, v: 0.7 }) }

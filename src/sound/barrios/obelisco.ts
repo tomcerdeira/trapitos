@@ -2,10 +2,10 @@ import { abajo, type Acorde, acordes, con, conducir, despejar, frase, grave, typ
 import { ACORDES_ESTRIBILLO, ACORDES_ESTROFA, congas, ESTRIBILLO, ESTROFA, guira, LA_MENOR, linea, repique } from '../cumbia'
 import type { Rng } from '../dsp'
 
-/** Llegaste: el motivo a toda la fila, dos veces, cada una más arriba. */
+/** You made it: the motif for the whole row, twice, higher each time. */
 const FANFARRIA = frase(`A4.2 C5.2 E5.3 E5.1 D5.2 C5.2 D5.2 E5.2 | F5.8 G5.8 | C5.2 E5.2 A5.3 A5.1 G5.2 E5.2 G5.2 A5.2 | B5.8 G#5.4 -.4`)
 const ACORDES_FANFARRIA = acordes('Am F Am E7 Am F Am E7')
-/** El recuerdo del tango antes de la vuelta final. */
+/** The memory of the tango before the last round. */
 const RECUERDO = frase(`A4.4 C5.4 ~E5.8 | E5.2 D5.2 C5.2 D5.2 E5.8 | ~F5.8 E5.4 D5.4 | ~E5.12 -.4 | F5.6 E5.2 D5.4 C5.4 | D5.6 C5.2 B4.8 | G#4.4 B4.4 E5.4 ~G#5.4 | A5.12 -.4`)
 const ACORDES_RECUERDO = acordes('Am9 Am Dm9 Am F G E7 Am')
 
@@ -23,9 +23,9 @@ function bateria(s: Seccion, k: number, noche: boolean, r: Rng): Nota[] {
   if (noche) return [...guira(r, 0.55), ...congas(r, 0.5), { i: 'bombo', t: 0, v: 0.6 }, { i: 'bombo', t: 2, v: 0.45 }]
   const n: Nota[] = [{ i: 'murguero', t: 0, v: 0.95 }, { i: 'murguero', t: 1.5, v: 0.6 }, { i: 'murguero', t: 2, v: 0.8 }, { i: 'redoblante', t: 1, v: 0.7 }, { i: 'redoblante', t: 3, v: 0.75 }]
   if (s.modo === 'fanfarria') return [...n, ...[0.5, 1.5, 2.5, 3.5].map((t): Nota => ({ i: 'chapon1', t, v: 0.6 })), ...(k % 2 ? [0, 1, 2, 3, 4, 5].map((j): Nota => ({ i: 'redoblante', t: 3 + j / 6, v: 0.35 + 0.08 * j })) : [])]
-  n.push(...guira(r, 0.72))
+  n.push(...guira(r, 0.72).filter((x) => x.i === 'guiraLarga' || x.t % 1 === 0.75))
   if (s.modo === 'corte') return [...n, { i: 'palmas', t: 1, v: 0.7 }, { i: 'palmas', t: 3, v: 0.8 }, ...(k % 2 ? [{ i: 'eh', t: 3, v: 0.65 } as const, ...repique(k)] : [])]
-  n.push({ i: 'conga', t: 3, v: 0.7 }, { i: 'conga', t: 3.5, v: 0.62 })
+  n.push({ i: 'conga', t: 3, v: 0.72 })
   return k === s.largo - 1 ? [...n, ...repique(k + s.tono)] : n
 }
 function canta(s: Seccion, c: readonly Nota[], a: Acorde, k: number, noche: boolean): Nota[] {
@@ -37,7 +37,7 @@ function canta(s: Seccion, c: readonly Nota[], a: Acorde, k: number, noche: bool
 export function crearFinal(noche: boolean): Tema {
   let voces: number[] = []
   return {
-    bpm: noche ? 90 : 102, swing: 0.02, nivel: 1, pulso: 35,
+    bpm: noche ? 90 : 102, swing: 0.02, nivel: noche ? 0.79 : 0.87, pulso: 35,
     compas(n, r) {
       const { s, k, proxima } = ubicarSeccion(noche ? FORMA_NOCHE : FORMA, n), a = s.acordes[k % 8], sigue = k + 1 < s.largo ? s.acordes[(k + 1) % 8] : proxima.acordes[0], c = s.canto?.[k % 8] ?? [], fondo: Nota[] = []
       voces = conducir(voces, a, 62, 3)

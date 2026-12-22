@@ -6,12 +6,12 @@ import { bajoTecho, type Clima, PAISAJES, type Suceso } from './lugares'
 import { ganancia, type Mezcla, Perilla } from './mezcla'
 
 const PASO = 0.1
-/** Segundos en cero antes de soltar una cama: el volumen ya se apagó del todo. */
+/** Seconds at zero before releasing a bed: the volume has already faded out completely. */
 const REPOSO = 6
 interface Cama { p: Perilla; f: AudioBufferSourceNode; g: GainNode; cero: number }
 interface Agenda { sucesos: readonly Suceso[]; faltan: number[]; ultimo: number[] }
 
-/** Vida que nadie pide: cuándo aparece, a qué distancia y qué tan seguido. */
+/** Life nobody asks for: when it appears, how far away and how often. */
 const SUCESOS: readonly Suceso[] = [
   { grupo: 'gorrion', cada: 3.2, gan: 0.36, cerca: 6, dist: [6, 28], cuando: (c, n) => bajoTecho(c) * (1 - n) * (1 - c.rain) },
   { grupo: 'benteveo', cada: 19, gan: 0.55, cerca: 9, dist: [18, 60], cuando: (c, n) => bajoTecho(c) * (1 - n) * (1 - c.rain) },
@@ -28,7 +28,7 @@ const SUCESOS: readonly Suceso[] = [
   { grupo: 'truenoLejos', cada: 32, gan: 0.6, cerca: 300, dist: [300, 900], cuando: (c) => (c.rain > 0.45 ? 1 : 0) },
 ]
 
-/** La radio de un vecino: una ventana fija cerca, que cambia cuando uno se aleja. */
+/** A neighbour's radio: one fixed window nearby, which changes when you walk away. */
 class Radio {
   private x = 0
   private z = 0
@@ -108,7 +108,7 @@ export class Ambiente {
     }
     const { camas, pesos, radio } = PAISAJES[barrio], paso = this.reloj, t = this.m.ctx.currentTime, noche = 1 - suave((c.hours - 5.5) / 1.5) * (1 - suave((c.hours - 19) / 1.7)), alto = suave((c.altitude - 25) / 320), suelo = bajoTecho(c), adentro = c.indoors ? 0.3 : 1
     this.reloj = 0
-    this.nivel('viento', (0.03 + 0.36 * alto + 0.08 * c.rain) * adentro * (pesos.viento ?? 1), t)
+    this.nivel('viento', (0.03 * (pesos.viento ?? 1) + 0.36 * alto + 0.08 * c.rain) * adentro, t)
     this.nivel('ciudad', (0.2 - 0.07 * noche) * (1 - 0.45 * alto) * adentro * (pesos.ciudad ?? 1), t)
     this.nivel('lluvia', c.rain * 0.46 * (1 - 0.7 * alto) * adentro, t)
     this.nivel('chapa', c.rain * suelo * (c.indoors ? 0.7 : 0.2), t)
@@ -137,7 +137,7 @@ export class Ambiente {
     else if (!x.cero) x.cero = t
     x.p.a(v < 0.002 ? 0 : v, t)
   }
-  /** Una cama muda gasta lo mismo que una que suena: se suelta y vuelve a armarse si hace falta. */
+  /** A silent bed costs as much as an audible one: it is released and rebuilt when needed. */
   private descansar(t: number) {
     for (const [k, x] of this.camas) if (x.cero && t - x.cero > REPOSO) { x.f.stop(t); x.f.disconnect(); x.g.disconnect(); this.camas.delete(k) }
   }

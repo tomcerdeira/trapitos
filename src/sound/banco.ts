@@ -4,21 +4,21 @@ import type { Hecho } from './catalogo'
 export interface Muestra { buffer: AudioBuffer; lazo?: readonly [number, number] }
 export interface Banco {
   get(id: string): Muestra | undefined
-  /** Los `n` ids `nombre0`, `nombre1`... que ya llegaron. */
+  /** The `n` ids `nombre0`, `nombre1`... that have already arrived. */
   variantes(nombre: string): readonly string[]
-  /** Llama a `f` cuando la muestra llega del taller, o ya mismo si está. */
+  /** Calls `f` when the sample arrives from the workshop, or right away if it is there. */
   alLlegar(id: string, f: (m: Muestra) => void): void
   readonly listo: Promise<void>
-  /** Cocina en otro hilo lo propio de un barrio. Pedirlo dos veces no hace nada. */
+  /** Cooks a barrio's own sounds in another thread. Asking twice does nothing. */
   pedir(b: BarrioId): Promise<void>
-  /** Si ya está todo lo del barrio: con medio instrumento las notas salen muy corridas de tono. */
+  /** Whether everything for the barrio is ready: with half an instrument the notes come out badly out of tune. */
   tiene(b: BarrioId): boolean
-  /** Suelta las muestras de los barrios que no figuran, y frena lo que se estaba cocinando para ellos. */
+  /** Releases the samples of the barrios not listed, and stops what was being cooked for them. */
   conservar(bs: readonly BarrioId[]): void
 }
 interface Pedido { ids: Set<string>; completo: boolean; listo: Promise<void>; frenar(): void }
 
-/** Todo se sintetiza en hilos aparte: el cuadro nunca espera al sonido. */
+/** Everything is synthesised in separate threads: the frame never waits for sound. */
 export function crearBanco(): Banco {
   const mapa = new Map<string, Muestra>(), grupos = new Map<string, string[]>(), esperan = new Map<string, ((m: Muestra) => void)[]>(), pedidos = new Map<BarrioId, Pedido>()
   const familia = (id: string) => id.replace(/\d+$/, '')
@@ -48,7 +48,7 @@ export function crearBanco(): Banco {
     const p: Pedido = { ids, completo: false, listo: promesa, frenar() { w.terminate(); resolver() } }
     const fin = () => { p.completo = true; p.frenar() }
     w.onmessage = (e: MessageEvent<Hecho | null>) => { if (e.data) { ids.add(e.data.id); guardar(e.data) } else fin() }
-    // El barrio suena igual con lo que haya llegado: peor es quedarse sin música.
+    // The barrio plays with whatever has arrived: having no music is worse.
     w.onerror = (e) => { console.error(`Falló la síntesis de ${barrio}: ${e.message}`); fin() }
     w.postMessage({ barrio })
     pedidos.set(barrio, p)

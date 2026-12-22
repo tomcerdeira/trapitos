@@ -1,6 +1,6 @@
 import { azar, entre, filtrar, golpeEnv, largo, mezclar, type Onda, rafaga, type Rng, SR, suave, sumar, terminar, vacia } from './dsp'
 
-/** Canto: tono que sigue una curva [segundo, Hz] con algo de armónicos. */
+/** Song: a tone that follows a curve [second, Hz] with some harmonics. */
 export function canto(o: Onda, t0: number, p: readonly (readonly [number, number])[], a: number, armonicos: readonly number[] = [1, 0.12], trino = 0) {
   const fin = p[p.length - 1][0], i0 = largo(t0), n = Math.min(o.length - i0, largo(fin))
   let fase = 0, k = 0
@@ -22,7 +22,7 @@ export function gorrion(i: number): Onda[] {
   }
   return terminar([o])
 }
-/** "Bien-te-veo": arranca ronco, corta en el medio y remata con la nota larga que sube y cae. */
+/** "Bien-te-veo" (kiskadee): starts hoarse, cuts in the middle and ends on the long note that rises and falls. */
 export function benteveo(i: number): Onda[] {
   const k = [1, 0.95][i], o = vacia(1.1), nasal = [0.7, 1, 0.55, 0.28, 0.12] as const
   const f = 1420 * k
@@ -31,7 +31,7 @@ export function benteveo(i: number): Onda[] {
   canto(o, 0.45, [[0, f * 1.05], [0.12, f * 1.62], [0.24, f * 1.5], [0.42, f * 0.96]], 1, nasal, 0.035)
   return terminar([o])
 }
-/** Hornero: dúo de notas que se aceleran y se frenan. */
+/** Ovenbird: a duet of notes that speed up and slow down. */
 export function hornero(): Onda[] {
   const o = vacia(3.1), r = azar(1230)
   let t = 0.02
@@ -45,7 +45,7 @@ export function hornero(): Onda[] {
 function arrullo(o: Onda, t0: number, d: number, f: number, a: number) {
   canto(o, t0, [[0, f * 0.88], [d * 0.4, f * 1.1], [d, f * 0.86]], a, [1, 0.5, 0.18, 0.07], 0.02)
 }
-/** Paloma que levanta vuelo: aletazos con chiflido de plumas, y un arrullo antes. */
+/** Pigeon taking off: wing beats with a feather whistle, and a coo before. */
 export function paloma(i: number): Onda[] {
   const r: Rng = azar(1240 + i), o = vacia(1.75)
   arrullo(o, 0.01, 0.16, 330, 0.5)
@@ -59,7 +59,7 @@ export function paloma(i: number): Onda[] {
   }
   return terminar([o], 0.004, 0.1)
 }
-/** Tres grillos en el cantero. Cada uno canta un rato, se calla y vuelve a otra fuerza. */
+/** Three crickets in the flower bed. Each sings for a while, stops and returns at another strength. */
 export function grillos(): Onda[] {
   const dur = 14, r = azar(1250), canales = [vacia(dur), vacia(dur)]
   for (const [f, periodo, pulsos, pan, a] of [[4350, 0.52, 3, 0.25, 1], [4720, 0.67, 4, 0.8, 0.7], [5150, 0.39, 2, 0.55, 0.45]] as const) {
@@ -80,7 +80,7 @@ function chirrio(canales: Onda[], t0: number, f: number, pan: number, a: number)
     canales[1][i0 + i] += s * pan
   }
 }
-/** Transformador quemado o luz que se corta: el barrio se desinfla. */
+/** Burnt transformer or a power cut: the barrio deflates. */
 export function apagon(): Onda[] {
   const o = vacia(1.5), r = azar(1260)
   let fase = 0

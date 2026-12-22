@@ -1,7 +1,7 @@
 import { type Acorde, abajo, acordes, con, conducir, despejar, frase, grave, type Nota, type Tema, ubicarSeccion } from '../armonia'
 import { LA_MENOR } from '../cumbia'
 
-/** El motivo estirado a dos compases de vals. */
+/** The motif stretched over two waltz bars. */
 const A = frase(`A4.4 C5.4 E5.4 | E5.6 D5.2 C5.2 D5.2 | E5.2 F5.6 E5.4 | E5.10 -.2 | A5.8 G5.2 F5.2 | G5.4 E5.4 C5.4 | D5.4 C5.2 B4.2 G#4.2 B4.2 | A4.10 -.2`, 3)
 const ACORDES_A = acordes('Am Am Dm Am F C E7 Am')
 const B = frase(`G5.4 E5.2 G5.2 C5.4 | F5.4 D5.2 F5.2 B4.4 | E5.2 C5.2 A4.2 C5.2 E5.4 | G5.8 -.4 | A5.4 F5.2 A5.2 C5.4 | G5.4 E5.2 G5.2 C5.4 | F#5.4 A5.4 C5.4 | B4.4 D5.4 G#5.4`, 3)
@@ -15,13 +15,13 @@ const FORMA: readonly Seccion[] = [
   S(4, ACORDES_A, null, null, 'pizz'), S(8, ACORDES_A, A, 'violin', 'pizz'), S(8, ACORDES_B, B, 'pizz', 'pizz'), S(8, ACORDES_A, A, 'duo', 'cuerdas'), S(8, ACORDES_C, C, 'violin', 'cuerdas'), S(8, ACORDES_B, B, 'piano', 'pizz'), S(8, ACORDES_A, A, 'duo', 'cuerdas'),
 ]
 const FORMA_NOCHE: readonly Seccion[] = [S(4, ACORDES_A, null, null, 'cuerdas'), S(8, ACORDES_A, A, 'piano', 'cuerdas'), S(8, ACORDES_C, C, 'violin', 'cuerdas'), S(8, ACORDES_B, B, 'piano', 'cuerdas'), S(8, ACORDES_A, A, 'violin', 'cuerdas')]
-/** La segunda corchea llega tarde: el vals camina en vez de marchar. */
+/** The second eighth comes late: the waltz walks instead of marching. */
 const vaiven = (notas: Nota[]) => notas.map((x) => (x.t % 1 === 0.5 ? { ...x, t: x.t + 0.09 } : x))
 
 export function crearVals(noche: boolean): Tema {
   let voces: number[] = []
   return {
-    bpm: noche ? 108 : 136, negras: 3, swing: 0, nivel: 1,
+    bpm: noche ? 108 : 136, negras: 3, swing: 0, nivel: noche ? 0.8 : 1,
     compas(n, r) {
       const { s, k } = ubicarSeccion(noche ? FORMA_NOCHE : FORMA, n), a = s.acordes[k % 8], f = grave(a.bajo, 36), c = s.canto?.[k % 8] ?? [], fondo: Nota[] = []
       voces = conducir(voces, a, 60, 3)

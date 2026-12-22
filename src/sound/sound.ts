@@ -13,15 +13,15 @@ export interface Sound {
   unlock(): void
   setMuted(m: boolean): void
   update(dt: number, l: Listener, traffic: readonly Emitter[], s: { hours: number; rain: number; indoors?: boolean; altitude: number; crowd: number; tension: number }): void
-  /** `amount`: fuerza (choque, golpe, pasos), cercanía 0-1 (sensor), racha (bien, clavado), 3 o más = "dale, dale, daaale", km (trueno sin lugar). */
+  /** `amount`: strength (crash, hit, steps), closeness 0-1 (sensor), streak (good, clavado), 3 or more = "dale, dale, daaale", km (thunder with no place). */
   play(name: SfxName, at?: { x: number; z: number }, amount?: number): void
   music(mood: Animo): void
-  /** Barrio donde está el jugador: cambia la música de la calle y el ambiente en la próxima barra de compás. */
+  /** Barrio where the player is: changes the street music and the ambience at the next bar line. */
   place(id: BarrioId): void
   engine(on: { rpm: number; load: number } | null): void
 }
 
-interface Def { gan: number; bus?: Bus; cerca?: number; eco?: number; vaiven?: number; /** Segundos y dB que baja la música. */ agacha?: readonly [number, number]; /** Mínimo entre dos disparos. */ pausa?: number; canta?: boolean; fuerza?: boolean }
+interface Def { gan: number; bus?: Bus; cerca?: number; eco?: number; vaiven?: number; /** Seconds and dB the music drops. */ agacha?: readonly [number, number]; /** Minimum between two triggers. */ pausa?: number; canta?: boolean; fuerza?: boolean }
 const DEFS = {
   pasoVereda: { gan: 0.26, vaiven: 0.12, eco: 0.1, pausa: 0.09, fuerza: true }, pasoCalle: { gan: 0.26, vaiven: 0.12, eco: 0.08, pausa: 0.09, fuerza: true },
   silbido: { gan: 0.2, bus: 'voces', cerca: 9, eco: 0.42, vaiven: 0.04, agacha: [0.7, 6] },
@@ -38,8 +38,8 @@ const DEFS = {
   whoosh: { gan: 0.4, vaiven: 0.12, eco: 0.05, pausa: 0.08, fuerza: true }, vuelo: { gan: 0.55 },
   uiTap: { gan: 0.5, bus: 'ui' }, uiAbrir: { gan: 0.36, bus: 'ui' }, uiCerrar: { gan: 0.34, bus: 'ui' }, compra: { gan: 0.42, bus: 'ui', eco: 0.05 }, telefono: { gan: 0.34, bus: 'ui', agacha: [1.7, 4] },
   ovni: { gan: 0.5, cerca: 30, eco: 0.5, agacha: [3.5, 7] }, sensor: { gan: 0.17, bus: 'ui', pausa: 0.05 }, paloma: { gan: 0.4, cerca: 5, eco: 0.15, vaiven: 0.08 }, persiana: { gan: 0.5, cerca: 7, eco: 0.25, vaiven: 0.05 },
-  rociador: { gan: 0.3, cerca: 6, eco: 0.06, vaiven: 0.08 }, limpiavidrios: { gan: 0.32, cerca: 6, eco: 0.08, vaiven: 0.12, pausa: 0.2 }, ofrecer: { gan: 0.4, bus: 'ui', eco: 0.08 }, venta: { gan: 0.4, cerca: 7, eco: 0.06, vaiven: 0.06 },
-  cafe: { gan: 0.36, cerca: 6, eco: 0.06, vaiven: 0.05 }, ropa: { gan: 0.42, eco: 0.06, vaiven: 0.08 }, pregon: { gan: 0.6, bus: 'voces', cerca: 8, eco: 0.26, vaiven: 0.07, agacha: [0.8, 5], pausa: 0.6 },
+  rociador: { gan: 0.3, cerca: 6, eco: 0.06, vaiven: 0.08 }, limpiavidrios: { gan: 0.32, cerca: 6, eco: 0.08, vaiven: 0.12, pausa: 0.2 }, ofrecer: { gan: 0.4, bus: 'ui', eco: 0.08 }, venta: { gan: 0.32, cerca: 7, eco: 0.06, vaiven: 0.06 },
+  cafe: { gan: 0.36, cerca: 6, eco: 0.06, vaiven: 0.05 }, ropa: { gan: 0.42, eco: 0.06, vaiven: 0.08 }, pregon: { gan: 0.5, bus: 'voces', cerca: 8, eco: 0.26, vaiven: 0.07, agacha: [0.8, 5], pausa: 0.6 },
   apagon: { gan: 0.6, eco: 0.3, agacha: [1, 8] },
 } as const satisfies Record<string, Def>
 export type SfxName = keyof typeof DEFS
@@ -94,12 +94,12 @@ class Nucleo {
   }
 }
 
-/** 15 ms de colchón, unos 50 en total: con 'interactive' eran 3 y cualquier carga cortaba el sonido; con 40 la demora se nota. La convolución exige que el eco y el contexto tengan la misma frecuencia, y hay placas a 88 o 96 kHz. */
+/** 15 ms cushion, about 50 in total: with 'interactive' it was 3 and any load cut the sound; with 40 the delay is noticeable. Convolution needs the echo and the context to have the same rate, and some sound cards run at 88 or 96 kHz. */
 const abrirContexto = () => new AudioContext({ latencyHint: 0.015, sampleRate: SR })
 
 /**
- * Llamar al principio de la carga: arma el contexto (tarda más de 100 ms) y empieza a sintetizar en otros hilos.
- * `offline` es para el laboratorio: el mismo sonido sobre un contexto que se graba.
+ * Call at the start of loading: builds the context (takes over 100 ms) and starts synthesising in other threads.
+ * `offline` is for the lab: the same sound on a context that gets recorded.
  */
 export function createSound(offline?: { ctx: BaseAudioContext; banco: Banco }): Sound & { readonly nucleo: Nucleo; readonly listo: Promise<void> } {
   const banco = offline?.banco ?? crearBanco(), vivo = offline ? null : abrirContexto()

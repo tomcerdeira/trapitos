@@ -2,10 +2,10 @@ import { azar, blanco, cuadrada, entre, filtrar, golpeEnv, hz, largo, modo, mult
 import { bombazo } from './golpes'
 import { ATAQUE, LAZO } from './instrumentos'
 
-/** Instrumentos propios de cada barrio: se cocinan recién cuando el jugador llega. */
+/** Instruments that belong to each barrio: they are cooked only when the player arrives. */
 const lomo = (f: number, centro: number, ancho: number) => Math.exp(-(((f - centro) / ancho) ** 2))
 
-/** Guitarra criolla: cuerda de nailon, uña y la caja que redondea los graves. */
+/** Creole guitar: nylon string, fingernail and the body that rounds the lows. */
 export function guitarra(midi: number): Onda[] {
   const f0 = hz(midi), o = vacia(1.8), r = azar(1800 + midi), caida = 0.5 * (196 / f0) ** 0.4
   for (let k = 1; k <= 26; k++) {
@@ -19,7 +19,7 @@ export function guitarra(midi: number): Onda[] {
   bombazo(o, 0, 135, 102, 0.045, 0.16)
   return terminar([o], 0.0008, 0.3)
 }
-/** Violín en lazo: el vibrato da 11 vueltas justas y el arco raspa solo al entrar. */
+/** Looped violin: the vibrato makes exactly 11 turns and the bow scrapes only at the start. */
 export function violin(midi: number): Onda[] {
   const o = vacia(ATAQUE + LAZO), r = azar(1840 + midi), f = Math.round(hz(midi) * LAZO) / LAZO
   const cuerpo = ([[290, 2.2, 0.8], [470, 2.4, 0.9], [1050, 1.6, 0.8], [2500, 1.2, 1.3], [3600, 1.8, 0.5]] as const).map(([c, q, a]) => ({ s: new Svf(c, q), a }))
@@ -37,14 +37,14 @@ export function violin(midi: number): Onda[] {
   sumar(o, rafaga(r, 0.12, 2900, 0.8, 0.012, 0.022), 0, 0.3)
   return [o]
 }
-/** Cuerda pellizcada con el dedo: corta, redonda, con madera. */
+/** String plucked with the finger: short, round, woody. */
 export function pizz(midi: number): Onda[] {
   const f0 = hz(midi), o = vacia(0.75), r = azar(1870 + midi), caida = 0.14 * (262 / f0) ** 0.45
   for (let k = 1; k <= 14 && k * f0 < 7000; k++) modo(o, 0, k * f0, caida / (1 + 0.24 * k), Math.abs(Math.sin(Math.PI * k * 0.31)) / k * (1 + 0.8 * lomo(k * f0, 280, 120) + 0.5 * lomo(k * f0, 900, 400)), 0.0022, r() * 0.4)
   sumar(o, rafaga(r, 0.03, 900, 0.8, 0.0008, 0.005), 0, 0.5)
   return terminar([o], 0.001, 0.15)
 }
-/** Rhodes: barra que casi no tiene armónicos y una campanita que se apaga enseguida. */
+/** Rhodes: a bar with almost no harmonics and a little bell that fades at once. */
 export function rhodes(midi: number): Onda[] {
   const f = hz(midi), o = vacia(2.4), caida = 1.15 * (262 / f) ** 0.35, brillo = 1.3 / (1 + (f / 700) ** 1.2)
   for (let i = 0; i < o.length; i++) {
@@ -53,7 +53,7 @@ export function rhodes(midi: number): Onda[] {
   }
   return terminar([saturar(o, 1.3)], 0.001, 0.3)
 }
-/** Fila de bronces: tres por nota, el labio abre el filtro y la afinación llega de abajo. */
+/** Brass section: three per note, the lip opens the filter and the pitch arrives from below. */
 export function bronce(midi: number): Onda[] {
   const o = vacia(1.5), f = hz(midi), f1 = new Svf(), f2 = new Svf(), r = azar(1900 + midi), fases = [r(), r(), r()], desafina = [1, 1.0045, 0.9958]
   for (let i = 0; i < o.length; i++) {
@@ -66,7 +66,7 @@ export function bronce(midi: number): Onda[] {
   sumar(o, rafaga(r, 0.05, 1800, 0.8, 0.006, 0.012), 0, 0.12)
   return terminar([saturar(o, 1.5)], 0.002, 0.2)
 }
-/** Vidrio frotado en lazo: parciales sin relación entera, cada uno con un gemelo que bate. */
+/** Looped rubbed glass: partials with no whole-number relation, each with a beating twin. */
 export function vidrio(midi: number): Onda[] {
   const o = vacia(ATAQUE + LAZO), r = azar(1930 + midi), justa = (f: number) => Math.round(f * LAZO) / LAZO
   for (const [k, a] of [[1, 1], [2, 0.32], [2.98, 0.2], [4.1, 0.13], [5.43, 0.09], [7.2, 0.045]] as const) for (const [bate, g] of [[0, 1], [0.5, 0.6]] as const) {
@@ -76,7 +76,7 @@ export function vidrio(midi: number): Onda[] {
   }
   return [multiplicar(o, (t) => 0.26 * suave(t / 0.42))]
 }
-/** Bajo hondo: seno con dientes. Los armónicos son lo único que oye un parlante de teléfono. */
+/** Deep bass: a sine with teeth. The harmonics are all a phone speaker can play. */
 export function hondo(midi: number): Onda[] {
   const o = vacia(2.3), f = hz(midi) / SR, s = new Svf(700, 0.7)
   let fase = 0
@@ -89,7 +89,7 @@ export function hondo(midi: number): Onda[] {
   return terminar([saturar(o, 1.9)], 0.003, 0.2)
 }
 
-/** Bombo legüero: cuero con pelo, madera ahuecada. */
+/** Bombo legüero: hide with hair on, hollowed wood. */
 export function leguero(i: number): Onda[] {
   const o = vacia(0.65), r = azar(1960 + i), f = [82, 78][i]
   bombazo(o, 0, f * 1.8, f, 0.13, 1, 0.018)
@@ -111,7 +111,7 @@ export function redoblante(i: number): Onda[] {
   sumar(o, rafaga(r, 0.06, 1200, 0.7, 0.0003, 0.008), 0, 0.9)
   return terminar([saturar(o, 1.3)])
 }
-/** El bombo de murga, con maza de paño. */
+/** The murga bass drum, with a cloth mallet. */
 export function murguero(): Onda[] {
   const o = vacia(0.52), r = azar(1990)
   bombazo(o, 0, 140, 69, 0.11, 1, 0.025)
@@ -120,14 +120,14 @@ export function murguero(): Onda[] {
   sumar(o, rafaga(r, 0.06, 850, 0.6, 0.0008, 0.011), 0, 1.7)
   return terminar([saturar(o, 1.7)], 0.001, 0.1)
 }
-/** El platillo atornillado al bombo: 0 abierto, 1 ahogado con la mano. */
+/** The cymbal bolted to the bass drum: 0 open, 1 choked by hand. */
 export function chapon(i: number): Onda[] {
   const r = azar(1995 + i), o = vacia(i ? 0.18 : 0.5)
   for (let k = 0; k < 34; k++) modo(o, 0, 1500 * 6 ** r(), i ? entre(r, 0.015, 0.04) : entre(r, 0.08, 0.24), entre(r, 0.1, 0.4), 0.0006, r() * 6)
   sumar(o, rafaga(r, i ? 0.18 : 0.5, 4600, 0.5, 0.0008, i ? 0.02 : 0.12, 'hp'), 0, 0.8)
   return terminar([o], 0.0008, 0.08)
 }
-/** Bombo electrónico de fieltro: sin filo, para no tapar nada. */
+/** Electronic felt kick: no edge, so it covers nothing. */
 export function patada(): Onda[] {
   const o = vacia(0.36)
   bombazo(o, 0, 135, 52, 0.09, 1, 0.026)

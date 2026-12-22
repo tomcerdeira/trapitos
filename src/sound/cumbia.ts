@@ -2,7 +2,7 @@ import { abajo, type Acorde, acordes, adornar, con, conducir, escalaDe, frase, g
 import type { Rng } from './dsp'
 
 export const LA_MENOR = [9, 11, 0, 2, 4, 5, 7, 8]
-/** El motivo de Trapitos es el primer compás: la-do-mi, mi-re-do-re-mi. Aparece en todos los temas. */
+/** The Trapitos motif is the first bar: A-C-E, E-D-C-D-E. It appears in every tune. */
 export const ESTROFA = frase(`A4.2 C5.2 E5.3 E5.1 D5.2 C5.2 D5.2 E5.2 | C5.3 A4.5 -.4 E4.2 G4.2 | A4.2 D5.2 F5.3 F5.1 E5.2 D5.2 E5.2 F5.2 | ~E5.3 C5.5 -.4 A4.2 B4.2 |
   C5.2 F5.2 F5.1 E5.1 D5.2 C5.2 A4.2 C5.2 D5.2 | D5.3 B4.3 G4.2 -.2 G4.2 B4.2 D5.2 | E5.2 D5.1 E5.1 ~G#5.4 F5.2 E5.2 D5.2 B4.2 | A4.6 -.2 A5.1 -.1 A5.2 -.4`)
 export const ACORDES_ESTROFA = acordes('Am Am Dm Am F G E7 Am')
@@ -24,7 +24,7 @@ const FORMA: readonly Seccion[] = [
   S(4, E, null, null, 'corte'), S(8, E, ESTROFA, 'keytar', 'lleno', 0, 0.35), S(8, P, PUENTE, 'acordeon', 'medio'),
   S(8, E, null, 'solo', 'lleno'), S(8, C, ESTRIBILLO, 'juntos', 'lleno', 2, 0.2), S(8, E, ESTROFA, 'keytar', 'lleno', 2, 0.4), S(4, E, RESPUESTA, 'organo', 'corte', 2),
 ]
-/** De noche la cumbia se sienta en la vereda: acordeón, cuerdas y la güira casi al aire. */
+/** At night the cumbia sits on the sidewalk: accordion, strings and the güira almost bare. */
 const FORMA_NOCHE: readonly Seccion[] = [
   S(4, E, null, null, 'guira'), S(8, E, ESTROFA, 'acordeon', 'medio'), S(8, P, PUENTE, 'acordeon', 'medio'), S(8, C, ESTRIBILLO, 'organo', 'medio'), S(8, E, RESPUESTA, 'acordeon', 'medio', 0, 0.25), S(4, E, null, null, 'guira'), S(8, E, ESTROFA, 'organo', 'medio', 0, 0.3), S(8, C, ESTRIBILLO, 'acordeon', 'medio'),
 ]
@@ -52,7 +52,7 @@ export function congas(r: Rng, fuerza: number): Nota[] {
   if (r() < 0.25) notas.push({ i: 'congaSlap', t: 2.75, v: 0.5 * fuerza })
   return notas
 }
-/** Repique que cierra cada frase. Hay cinco y ninguno se repite dos veces seguidas. */
+/** Fill that closes each phrase. There are five and none repeats twice in a row. */
 export function repique(n: number): Nota[] {
   const o = (t: number, i: Nota['i'], v = 0.85): Nota => ({ i, t, v })
   return [
@@ -63,7 +63,7 @@ export function repique(n: number): Nota[] {
     [o(2, 'octapad0', 0.7), o(2.25, 'octapad0', 0.6), o(2.5, 'octapad1', 0.8), o(3, 'timbal1'), o(3.5, 'congaSlap', 1)],
   ][n % 5]
 }
-/** Solo: salta por notas del acorde en los tiempos fuertes y camina por la escala entre medio. */
+/** Solo: jumps between chord notes on the strong beats and walks the scale in between. */
 function solo(a: Acorde, r: Rng, desde: { m: number }): Nota[] {
   const notas: Nota[] = [], ritmo = ([[2, 2, 1, 1, 2, 2, 2, 4], [3, 3, 2, 3, 3, 2], [1, 1, 1, 1, 4, 2, 2, 4], [4, 2, 2, 2, 1, 1, 4]] as const)[Math.floor(r() * 4)]
   let t = 0
@@ -97,7 +97,7 @@ export function crearCumbia(noche: boolean): Tema {
       const notas = melodia(s, k, r, mano, vuelta % 2 === 1)
       if (s.ritmo !== 'corte' || k % 2 === 0) notas.push(...guira(r, (s.ritmo === 'guira' && k < 2 ? 0.65 + 0.15 * k : 0.85) * (noche ? 0.6 : 1)))
       if (s.ritmo !== 'guira' || k >= 1) notas.push(...congas(r, noche ? 0.55 : 0.8))
-      // El fuelle solo, con la quinta vacía: el puerto antes de que arranque la banda.
+      // The bellows alone, with the open fifth: the harbour before the band starts.
       if (!s.canto && s.ritmo === 'guira') for (const x of [grave(a.bajo, 57), grave(a.bajo, 57) + 7]) notas.push({ i: 'acordeon', t: 0, m: x, d: 3.7, v: 0.36 })
       if (s.ritmo !== 'guira' || k >= 2) notas.push(...linea(a, sigue, r, k % 4 === 3 ? 2 : k % 2))
       if (s.ritmo === 'lleno') {

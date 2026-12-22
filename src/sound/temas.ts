@@ -11,7 +11,7 @@ import { crearTango } from './tango'
 import type { BarrioId } from '../rules'
 import type { Rng } from './dsp'
 
-/** El motivo a la mitad de velocidad, para que el bandoneón lo respire solo. */
+/** The motif at half speed, so the bandoneon can breathe it alone. */
 const LENTO = frase(`A4.4 C5.4 ~E5.8 | E5.2 D5.4 C5.2 D5.4 E5.4 | ~F5.10 E5.2 D5.4 | E5.12 -.4 | A4.4 C5.4 ~F5.8 | E5.4 D5.4 B4.4 D5.4 | ~G#5.8 F5.4 E5.4 | A4.12 -.4`)
 const ACORDES_LENTO = acordes('Am9 Fmaj7 Dm9 Am7 Fmaj7 G E7 Am7')
 interface Parte { largo: number; acordes: readonly Acorde[]; canto: Nota[][] | null; modo: 'solo' | 'entra' | 'fiesta' | 'canto' }
@@ -20,7 +20,7 @@ const PORTADA: readonly Parte[] = [
   { largo: 8, acordes: ACORDES_LENTO, canto: LENTO, modo: 'solo' }, { largo: 8, acordes: ACORDES_ESTROFA, canto: ESTROFA, modo: 'entra' }, { largo: 8, acordes: ACORDES_ESTRIBILLO, canto: ESTRIBILLO, modo: 'fiesta' },
   { largo: 8, acordes: ACORDES_ESTROFA, canto: ESTROFA, modo: 'canto' }, { largo: 8, acordes: ACORDES_ESTRIBILLO, canto: ESTRIBILLO, modo: 'fiesta' }, { largo: 4, acordes: ACORDES_LENTO, canto: LENTO, modo: 'solo' },
 ]
-/** Portada: arranca tango, le entra la güira y termina cumbia con bandoneón. */
+/** Title: starts as tango, the güira joins and it ends as cumbia with bandoneon. */
 function crearPortada(): Tema {
   let voces: number[] = []
   return {
@@ -47,7 +47,7 @@ function arpegio(voces: readonly number[], k: number, r: Rng): Nota[] {
 
 const OBSTINADOS = [[38, 38, 39, 38, 0, 38, 41, 38], [38, 38, 39, 38, 0, 44, 41, 39], [38, 0, 38, 39, 38, 0, 45, 44], [36, 36, 38, 36, 0, 39, 38, 36]] as const
 const FILOS = acordes('Dm Dm Edim Dm Gm Dm C#dim A7b9')
-/** Persecución: obstinado que se corre, golpes 3-3-2 y ocho compases que van sumando. */
+/** Chase: a shifting ostinato, 3-3-2 hits and eight bars that keep adding up. */
 function crearTension(): Tema {
   let voces: number[] = []
   return {
@@ -72,7 +72,7 @@ function crearTension(): Tema {
 }
 
 export const TEMAS = { titulo: crearPortada, tension: crearTension } as const
-/** La música de la calle en cada barrio, de día y de noche. */
+/** The street music of each barrio, by day and by night. */
 export const CALLES: Record<BarrioId, (noche: boolean) => Tema> = {
   boca: crearCumbia, mataderos: crearChacarera, santelmo: (noche) => (noche ? crearTango() : crearMilonga()), palermo: crearCasa,
   nunez: crearMurga, recoleta: crearVals, madero: crearElectrotango, obelisco: crearFinal,

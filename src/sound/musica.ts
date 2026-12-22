@@ -8,9 +8,9 @@ import { CALLES, TEMAS } from './temas'
 export type Animo = 'titulo' | 'calle' | 'noche' | 'tension' | 'silencio'
 const deCalle = (a: Animo) => a === 'calle' || a === 'noche'
 type Pista = 'centro' | 'bajo' | 'izq' | 'der' | 'canto' | 'aire'
-/** Paneo y envío a la sala de cada pista. */
+/** Pan and room send of each track. */
 const PISTAS: Record<Pista, readonly [number, number]> = { centro: [0, 0.06], bajo: [0, 0.02], izq: [-0.38, 0.14], der: [0.4, 0.14], canto: [0.06, 0.24], aire: [0, 0.4] }
-interface Timbre { pista: Pista; gan: number; /** Atraso medio en ms: la güira empuja, el bajo se recuesta. */ ms: number; suelta?: number }
+interface Timbre { pista: Pista; gan: number; /** Average delay in ms: the güira pushes, the bass leans back. */ ms: number; suelta?: number }
 const TIMBRES: Record<Instrumento, Timbre> = {
   keytar: { pista: 'canto', gan: 0.33, ms: 3, suelta: 0.05 }, acordeon: { pista: 'der', gan: 0.27, ms: 6, suelta: 0.045 }, bandoneon: { pista: 'canto', gan: 0.29, ms: 9, suelta: 0.07 },
   cuerdas: { pista: 'aire', gan: 0.2, ms: 0, suelta: 0.28 }, piano: { pista: 'izq', gan: 0.6, ms: 4, suelta: 0.12 }, organo: { pista: 'izq', gan: 0.19, ms: 2, suelta: 0.02 },
@@ -23,13 +23,15 @@ const TIMBRES: Record<Instrumento, Timbre> = {
   bombo: { pista: 'centro', gan: 0.42, ms: 0 }, escobilla0: { pista: 'der', gan: 0.75, ms: -2 }, escobilla1: { pista: 'izq', gan: 0.5, ms: 0 }, aro: { pista: 'centro', gan: 0.7, ms: 2 }, tic: { pista: 'der', gan: 0.6, ms: 0 },
   palmas: { pista: 'aire', gan: 1, ms: 4 }, eh: { pista: 'aire', gan: 0.55, ms: 0 }, subida: { pista: 'aire', gan: 0.4, ms: 0 }, platillo: { pista: 'aire', gan: 0.7, ms: 0 },
 }
-/** Muestra o grupo de muestras de los instrumentos sin altura. */
+/** Sample or group of samples of the unpitched instruments. */
 const FIJOS: Partial<Record<Instrumento, string>> = { conga: 'conga0', tumba: 'conga1', guiraLarga: 'guiraLarga*', guiraCorta: 'guiraCorta*', congaDedo: 'congaDedo*', leguero: 'leguero*', legueroAro: 'legueroAro*', redoblante: 'redoblante*', palmas: 'palmas*' }
-/** Segundos de música ya agendados: aguanta un cuadro muy trabado. */
+/** Seconds of music already scheduled: survives a badly stalled frame. */
 const ANTICIPO = 0.7
 const VOCES_MAX = 60
+/** Source cap while two themes overlap: past it, the outgoing theme drops its notes. */
+const CRUCE_MAX = 32
 
-interface Bandeja { salida: GainNode; pistas: Record<Pista, GainNode>; tema: Tema | null; animo: Animo; barrio: BarrioId; r: Rng; compas: number; inicio: number; notas: Nota[]; cursor: number; hasta: number; fuentes: Set<AudioBufferSourceNode> }
+interface Bandeja { salida: GainNode; pistas: Record<Pista, GainNode>; tema: Tema | null; animo: Animo; barrio: BarrioId; r: Rng; compas: number; inicio: number; notas: Nota[]; cursor: number; /** When it stops scheduling notes, and when it ends. */ calla: number; hasta: number; fuentes: Set<AudioBufferSourceNode> }
 
 export class Musica {
   private readonly bandejas: Bandeja[]
@@ -47,7 +49,7 @@ export class Musica {
     this.limpiar()
     void this.b.pedir(b)
   }
-  /** El barrio que se oye: el nuevo recién desde la barra en que entra su tema. */
+  /** The barrio being heard: the new one only from the bar where its tune enters. */
   get barrio(): BarrioId {
     const y = this.bandejas[this.activa]
     return y.tema && deCalle(y.animo) && deCalle(this.pedido) ? y.barrio : this.lugar
@@ -73,8 +75,8 @@ export class Musica {
       g.connect(seco).connect(envio)
       return [k, g]
     })) as Record<Pista, GainNode>
-    // El envío sigue el volumen de la bandeja: al salir, el eco sale con ella.
-    const b: Bandeja = { salida, pistas, tema: null, animo: 'silencio', barrio: 'boca', r: azar(1), compas: 0, inicio: 0, notas: [], cursor: 0, hasta: Infinity, fuentes: new Set() }
+    // The send follows the volume of the deck: when it leaves, the echo leaves with it.
+    const b: Bandeja = { salida, pistas, tema: null, animo: 'silencio', barrio: 'boca', r: azar(1), compas: 0, inicio: 0, notas: [], cursor: 0, calla: Infinity, hasta: Infinity, fuentes: new Set() }
     this.envios.set(b, envio)
     return b
   }
@@ -87,17 +89,19 @@ export class Musica {
     if (animo === 'silencio') return
     for (const f of b.fuentes) f.stop(t)
     const tema = animo === 'calle' || animo === 'noche' ? CALLES[this.lugar](animo === 'noche') : TEMAS[animo]()
-    Object.assign(b, { tema, animo, barrio: this.lugar, r: azar(2000 + this.arranques++ * 17), compas: 0, inicio: t, notas: [], cursor: 0, hasta: Infinity })
+    Object.assign(b, { tema, animo, barrio: this.lugar, r: azar(2000 + this.arranques++ * 17), compas: 0, inicio: t, notas: [], cursor: 0, calla: Infinity, hasta: Infinity })
     this.volumen(b, tema.nivel ?? 1, t, entra)
     this.cargar(b)
   }
-  /** El cambio cae en la próxima barra de compás: lo viejo se va en un compás y lo nuevo entra entero. */
+  /** The change falls on the next bar line: the old one leaves over one bar and the new one enters whole. */
   private cambiar(y: Bandeja, t: number) {
     const dura = this.barra(y)
     let borde = y.inicio
     while (borde < t + 0.06) borde += dura
     if (borde > t + ANTICIPO) return
     y.hasta = borde + dura
+    // Half a bar in, the fade is already 16 dB down: later notes are barely heard and cost the same.
+    y.calla = borde + dura / 2
     this.volumen(y, 0, borde, dura * 0.8)
     this.activa = 1 - this.activa
     this.arrancar(this.bandejas[this.activa], this.pedido, borde, 0.012)
@@ -128,8 +132,8 @@ export class Musica {
       const n = b.notas[b.cursor], cuando = b.inicio + (n.t + ((n.t * 4) % 2 === 1 ? b.tema.swing : 0)) * negra
       if (cuando > t + ANTICIPO) return
       b.cursor++
-      // Si el cuadro se trabó, lo que ya pasó se pierde: mejor un hueco que todo junto.
-      if (cuando > t - 0.02 && cuando < b.hasta) this.tocar(b, n, cuando, negra)
+      // If the frame stalled, what has passed is lost: a gap is better than everything at once.
+      if (cuando > t - 0.02 && cuando < b.calla && (b.calla === Infinity || this.bandejas[0].fuentes.size + this.bandejas[1].fuentes.size < CRUCE_MAX)) this.tocar(b, n, cuando, negra)
     }
   }
   private muestra(n: Nota, r: Rng): { id: string; tono: number } | null {
@@ -159,7 +163,7 @@ export class Musica {
       const fin = t + Math.max(0.04, n.d * negra - 0.012)
       if (mu.lazo && n.d > 1.4) g.gain.linearRampToValueAtTime(v * 1.22, t + (fin - t) * 0.6)
       g.gain.setTargetAtTime(0, fin, k.suelta)
-      f.stop(fin + k.suelta * 7)
+      f.stop(fin + k.suelta * 6)
     }
     f.connect(g).connect(b.pistas[k.pista])
     b.fuentes.add(f)

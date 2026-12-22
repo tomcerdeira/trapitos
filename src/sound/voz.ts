@@ -1,6 +1,6 @@
 import { azar, blanco, entre, filtrar, largo, mezclar, type Onda, type Rng, saturar, SR, suave, sumar, sumarLazo, Svf, terminar, vacia } from './dsp'
 
-/** Un sonido del habla: formantes, sonoridad (av), aire (ah) y ruido de consonante [centro, q, nivel]. */
+/** A speech sound: formants, voicing (av), air (ah) and consonant noise [center, q, level]. */
 interface Fono { d: number; f: readonly [number, number, number, number]; av: number; ah?: number; ruido?: readonly [number, number, number]; cruce?: number }
 interface Timbre { semilla: number; escala: number; aspereza: number; aire: number }
 
@@ -30,7 +30,7 @@ function mezclaFono(a: Fono, b: Fono, k: number) {
   return { f, av: mezclar(a.av, b.av, k), ah: mezclar(a.ah ?? 0, b.ah ?? 0, k) }
 }
 
-/** Parámetros en el instante `t`, con coarticulación entre vecinos. */
+/** Parameters at instant `t`, with coarticulation between neighbours. */
 function estado(seq: readonly Fono[], ini: readonly number[], t: number) {
   let i = seq.length - 1
   while (i > 0 && t < ini[i]) i--
@@ -48,10 +48,10 @@ function curva(puntos: readonly (readonly [number, number])[], t: number) {
   return mezclar(a[1], b[1], suave((t - a[0]) / (b[0] - a[0])))
 }
 
-/** Flujo de la glotis (Rosenberg): abre despacio y cierra de golpe. El cierre rápido es lo que suena a grito. */
+/** Glottal flow (Rosenberg): opens slowly and closes suddenly. The fast closing is what sounds like a shout. */
 const glotis = (p: number) => (p < 0.4 ? 0.5 * (1 - Math.cos(Math.PI * p / 0.4)) : p < 0.52 ? Math.cos(Math.PI / 2 * (p - 0.4) / 0.12) : 0)
 
-/** Tono de la voz como pares [fracción del total, Hz]. */
+/** Voice pitch as pairs [fraction of the total, Hz]. */
 type Melodia = readonly (readonly [number, number])[]
 function hablar(seq: readonly Fono[], tono: Melodia, tm: Timbre): Onda {
   const r = azar(tm.semilla)
@@ -84,7 +84,7 @@ function hablar(seq: readonly Fono[], tono: Melodia, tm: Timbre): Onda {
     const g = glotis(fase) * fuerza, ruido = r() * 2 - 1
     let x = (g - previa) * 9 * av + ruido * (ah + tm.aire * av * 0.1) * (0.35 + g) * 0.35
     previa = g
-    // Cascada de resonadores: el nivel relativo de los formantes sale solo, como en una garganta.
+    // Cascade of resonators: the relative level of the formants comes out on its own, as in a throat.
     for (const f of filtros) x = f.run(x).lp
     o[i] = x + (af > 0.001 ? cons.banda(ruido) * af * 0.7 : 0)
   }
@@ -101,7 +101,7 @@ const gritar = (seq: readonly Fono[], tono: Melodia, tm: Partial<Timbre> = {}) =
   for (let i = 0; i < x.length; i++) x[i] = x[i] * 0.8 + agudos[i] * 2.6 + filo[i] * 2.4
   return filtrar(saturar(parejar(x), 1.3), 'hp', 160)
 }
-/** Empareja sílabas: un grito mantiene la fuerza aunque la vocal sea cerrada. */
+/** Levels the syllables: a shout keeps its strength even if the vowel is closed. */
 function parejar(x: Onda): Onda {
   let e = 0.05
   for (let i = 0; i < x.length; i++) {
@@ -112,14 +112,14 @@ function parejar(x: Onda): Onda {
   return x
 }
 
-/** "dále": a tónica arriba, e que cae. */
+/** "dále": stressed a high, falling e. */
 const dale = (a: number, e: number, base: number, arriba: number, fin: number, semilla: number) =>
   gritar([D, v('a', a), L, v('e', e, 0.85)], [[0, base], [0.38, arriba], [0.62, mezclar(arriba, fin, 0.4)], [1, fin]], { semilla })
 
 const DALES = [[0.12, 0.09, 160, 205, 150], [0.13, 0.1, 172, 222, 160], [0.11, 0.08, 158, 196, 168], [0.15, 0.13, 165, 236, 142], [0.1, 0.08, 176, 214, 172]] as const
 export const daleSuelto = (i: number): Onda[] => { const p = DALES[i]; return terminar([dale(p[0], p[1], p[2], p[3], p[4], 11 + i)], 0.004, 0.04) }
 
-/** "dale, dale, daaale": tres escalones, el último se estira y baja. */
+/** "dale, dale, daaale": three steps, the last one stretches and falls. */
 export function daleTriple(i: number): Onda[] {
   const k = i ? 1.08 : 1, o = vacia(1.35)
   sumar(o, dale(0.1, 0.07, 160 * k, 196 * k, 164 * k, 31 + i), 0, 0.85)
@@ -128,7 +128,7 @@ export function daleTriple(i: number): Onda[] {
   return terminar([o], 0.004, 0.05)
 }
 
-/** "¡ahííí!": la í sube una quinta y se queda. */
+/** "¡ahííí!": the í rises a fifth and stays there. */
 export function ahi(i: number): Onda[] {
   const largoI = [0.34, 0.26, 0.42][i], k = [1, 1.1, 0.94][i]
   return terminar([gritar([v('a', 0.1, 0.8), { ...v('i', largoI), cruce: 0.09 }], [[0, 168 * k], [0.2, 190 * k], [0.45, 275 * k], [0.72, 262 * k], [1, 190 * k]], { semilla: 61 + i })], 0.004, 0.06)
@@ -139,7 +139,7 @@ export function quebra(i: number): Onda[] {
   return terminar([gritar(seq, [[0, 165 * k], [0.35, 172 * k], [0.62, 238 * k], [0.8, 220 * k], [1, 150 * k]], { semilla: 71 + i })], 0.002, 0.06)
 }
 
-/** Pregones: el arranque plano, la sílaba fuerte arriba y estirada, y la caída que se la lleva la calle. */
+/** Street cries: a flat start, the strong syllable high and stretched, and the fall that the street carries away. */
 const PREGONES: readonly (readonly [readonly Fono[], Melodia])[] = [
   [[v('a', 0.09), v('i', 0.05), ...K, v('a', 0.1), F, v('e', 0.5)], [[0, 165], [0.3, 172], [0.5, 236], [0.82, 228], [1, 158]]],
   [[...CH, v('u', 0.08), ...P, v('e', 0.09), ...T, v('i', 0.36), N, v('e', 0.11), S], [[0, 176], [0.32, 182], [0.52, 262], [0.78, 246], [1, 165]]],
@@ -157,7 +157,7 @@ function rugido(r: Rng, dur: number): Onda {
   for (const [f, q, a] of [[520, 2.2, 1], [950, 2.6, 0.7], [2500, 1.5, 0.22]] as const) sumar(o, filtrar(base, 'banda', f, q), 0, a)
   return o
 }
-/** Una cuadra entera gritando el gol, con las ventanas a destiempo. */
+/** A whole block shouting the goal, with the windows out of step. */
 export function golMultitud(): Onda[] {
   const dur = 4.6, izq = vacia(dur), der = vacia(dur), r = azar(83)
   for (let i = 0; i < 30; i++) {
@@ -169,7 +169,7 @@ export function golMultitud(): Onda[] {
   for (const c of [izq, der]) sumar(c, rugido(r, dur).map((s, i) => s * 3.4 * suave(i / SR / 0.7) * (1 - suave((i / SR - 2.2) / 2.3))))
   return terminar([izq, der], 0.01, 0.5)
 }
-/** "¡eh!" de grupo para los cortes de la cumbia. */
+/** Group "¡eh!" for the cumbia breaks. */
 export function ehGrupo(): Onda[] {
   const o = vacia(0.5), r = azar(91)
   for (let i = 0; i < 9; i++) sumar(o, gritar([v('e', entre(r, 0.12, 0.2))], [[0, 210], [0.4, 260], [1, 170]].map(([t, f]) => [t, f * entre(r, 0.8, 1.25)] as const), { semilla: 130 + i, escala: entre(r, 0.95, 1.15) }), r() * 0.025, 0.3)
@@ -178,7 +178,7 @@ export function ehGrupo(): Onda[] {
 
 const CONSONANTES: readonly (readonly Fono[])[] = [[D], [L], [B], [R], [M], [S], QU, T, [G]]
 const VOCALES: readonly Vocal[] = ['a', 'a', 'e', 'e', 'o', 'i', 'u']
-/** Palabras inventadas con música porteña: sube en la tónica y se cae al final. */
+/** Made-up words with porteño music: rises on the stress and drops at the end. */
 function jerga(r: Rng, silabas: number, f0: number, ritmo: number, tm: Partial<Timbre>): Onda {
   const seq: Fono[] = []
   for (let i = 0; i < silabas; i++) {
@@ -188,7 +188,7 @@ function jerga(r: Rng, silabas: number, f0: number, ritmo: number, tm: Partial<T
   return gritar(seq, [[0, f0], [0.3, f0 * entre(r, 1.05, 1.25)], [0.6, f0 * 0.98], [0.82, f0 * entre(r, 1.2, 1.45)], [1, f0 * 0.75]], tm)
 }
 
-/** Mesas de café: diez personas que nunca se callan. */
+/** Café tables: ten people who never stop talking. */
 export function murmullo(): Onda[] {
   const dur = 13, izq = vacia(dur), der = vacia(dur), r = azar(211)
   for (let i = 0; i < 11; i++) {
@@ -203,7 +203,7 @@ export function murmullo(): Onda[] {
   }
   return [izq, der].map((c) => filtrar(c, 'lp', 2600, 0.6))
 }
-/** Relator de fútbol en la radio del vecino: rapidísimo y cada tanto se le va la voz arriba. */
+/** Football commentator on the neighbour's radio: very fast, and now and then the voice shoots up. */
 export function relator(): Onda {
   const dur = 15, o = vacia(dur), r = azar(223)
   for (let t = 0; t < dur - 0.2;) {
@@ -213,7 +213,7 @@ export function relator(): Onda {
   }
   return o
 }
-/** Ladrido: voz corta, áspera, con la garganta que se abre y se cierra. */
+/** Bark: a short, harsh voice, with a throat that opens and closes. */
 export function ladrido(i: number): Onda[] {
   const chico = i === 1, k = chico ? 1.75 : [1, 0, 0.8][i], o = vacia(0.75)
   const guau = (t: number, a: number, s: number) => sumar(o, gritar([{ d: 0.03, f: [380, 900, 2300, 3500], av: 0.5, ah: 0.5 }, { d: 0.09, f: [820, 1500, 2700, 3700], av: 1, ah: 0.6 }, { d: 0.05, f: [450, 1000, 2400, 3500], av: 0.4, ah: 0.4 }],

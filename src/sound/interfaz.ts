@@ -1,13 +1,13 @@
 import { azar, entre, filtrar, golpeEnv, hz, largo, mezclar, modo, type Onda, rafaga, SR, suave, sumar, terminar, vacia } from './dsp'
 
-/** Marimba con tubo: la voz propia de los avisos del juego. */
+/** Marimba with a tube: the voice of the game's own notices. */
 function marimba(o: Onda, t: number, midi: number, a = 1, caida = 0.24) {
   const f = hz(midi)
   modo(o, t, f, caida, a, 0.0012)
   modo(o, t, f * 3.93, caida * 0.22, a * 0.3, 0.0004)
   modo(o, t, f * 9.6, caida * 0.07, a * 0.12, 0.0002)
 }
-/** Bronce de sintetizador con ataque de filtro, para el "¡clavado!". */
+/** Synth brass with a filter attack, for "¡clavado!". */
 function bronce(o: Onda, t0: number, midi: number, dur: number, a: number) {
   const f = hz(midi)
   for (const d of [-0.004, 0.005]) for (let k = 1; k * f < 9000; k++) {
@@ -35,7 +35,7 @@ export function bien(): Onda[] {
   marimba(o, 0.095, 81, 1, 0.3)
   return terminar([o], 0.0008, 0.15)
 }
-/** Trombón con sordina que se desinfla. */
+/** Muted trombone that deflates. */
 export function mal(): Onda[] {
   const o = vacia(0.95)
   let fase = 0
@@ -51,7 +51,7 @@ export function mal(): Onda[] {
   sumar(wah, filtrar(o, 'lp', 500), 0, 0.4)
   return terminar([wah], 0.003, 0.08)
 }
-/** Caja registradora: campana doble y cajón. */
+/** Cash register: double bell and drawer. */
 export function compra(): Onda[] {
   const r = azar(911), o = vacia(1.1)
   for (const [t, a] of [[0, 0.5], [0.075, 1]] as const) for (const [f, c, g] of [[2093, 0.26, 1], [2099, 0.3, 0.6], [4350, 0.16, 0.5], [6700, 0.09, 0.35]] as const) modo(o, t, f, c, a * g * 0.6, 0.0003)
@@ -78,7 +78,7 @@ function deslizar(sube: boolean): Onda[] {
 export const uiAbrir = () => deslizar(true)
 export const uiCerrar = () => deslizar(false)
 
-/** Dos timbrazos con vibrador contra la mesa. */
+/** Two rings with the vibrator against the table. */
 export function telefono(): Onda[] {
   const o = vacia(1.9), r = azar(941)
   const melodia = [[0, 88], [0.12, 86], [0.24, 81], [0.42, 83], [0.54, 88]] as const
@@ -95,7 +95,7 @@ export function sensor(): Onda[] {
   for (let i = 0; i < o.length; i++) { const t = i / SR; o[i] = (Math.sin(2 * Math.PI * 1000 * t) + 0.28 * Math.sin(2 * Math.PI * 3000 * t)) * suave(t / 0.004) * (1 - suave((t - 0.055) / 0.025)) }
   return terminar([o], 0.001, 0.01)
 }
-/** Plato volador: theremin con campo magnético debajo. */
+/** Flying saucer: theremin with a magnetic field underneath. */
 export function ovni(): Onda[] {
   const dur = 4.2
   return terminar([0, 1].map((lado) => {
@@ -114,7 +114,7 @@ export function ovni(): Onda[] {
   }), 0.01, 0.2)
 }
 
-/** Silbido con dos dedos: tono casi puro que resbala, con el aire pegado al tono. */
+/** Two-finger whistle: an almost pure sliding tone, with the air stuck to it. */
 const SILBIDOS = [
   [[0, 2050], [0.09, 3150], [0.2, 3200], [0.235, 2700], [0.27, 2250], [0.38, 3380], [0.5, 3050], [0.68, 2120]],
   [[0, 2150], [0.12, 3320], [0.24, 3260], [0.28, 2800], [0.32, 2400], [0.4, 3300], [0.66, 3420], [0.8, 2300]],

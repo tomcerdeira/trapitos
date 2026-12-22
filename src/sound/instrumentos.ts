@@ -1,7 +1,7 @@
 import { azar, blanco, cuadrada, entre, filtrar, golpeEnv, hz, largo, modo, multiplicar, type Onda, rafaga, saturar, sierra, SR, suave, sumar, Svf, terminar, vacia } from './dsp'
 import { bombazo } from './golpes'
 
-/** Teclado colgado de cumbia villera: dos sierras y una cuadrada, filtro que se cierra y vibrato que entra tarde. */
+/** Cumbia villera keytar: two saws and a square, a closing filter and a vibrato that comes in late. */
 export function keytar(midi: number): Onda[] {
   const o = vacia(1.9), f = hz(midi), f1 = new Svf(), f2 = new Svf()
   let a = 0, b = 0.33, c = 0.7
@@ -17,10 +17,10 @@ export function keytar(midi: number): Onda[] {
   return terminar([saturar(o, 1.2)], 0.002, 0.1)
 }
 
-/** Largo del ataque y del lazo de las notas que se sostienen. */
-export const ATAQUE = 0.45
+/** Attack and loop length of sustained notes. Both must be a whole number of samples at 22 kHz, or each loop skips half a sample. */
+export const ATAQUE = 0.44
 export const LAZO = 2
-/** Lengüeta libre. Todos los parciales entran justo en el lazo, así se sostiene sin costura. */
+/** Free reed. All partials fit exactly in the loop, so it sustains with no seam. */
 export function lengueta(midi: number, batido: number, octava: number): Onda {
   const o = vacia(ATAQUE + LAZO), r = azar(1400 + midi), justa = (f: number) => Math.round(f * LAZO) / LAZO
   const capas = batido ? [[hz(midi), 1], [hz(midi) * (1 + batido), 0.8]] : [[hz(midi), 1], [hz(midi) * 2, octava]]
@@ -45,7 +45,7 @@ export function lengueta(midi: number, batido: number, octava: number): Onda {
 export const bandoneon = (midi: number): Onda[] => [lengueta(midi, 0, 0.62)]
 export const acordeon = (midi: number): Onda[] => [lengueta(midi, 0.0055, 1)]
 
-/** Cuerdas de sintetizador: siete arcos por nota, apenas desafinados, en lazo. */
+/** Synth strings: seven bows per note, barely detuned, looped. */
 export function cuerdas(midi: number): Onda[] {
   const r = azar(1450 + midi)
   return [0, 1].map(() => {
@@ -62,7 +62,7 @@ export function cuerdas(midi: number): Onda[] {
   })
 }
 
-/** Piano: parciales estirados, dos cuerdas que baten y el golpe del macillo. */
+/** Piano: stretched partials, two beating strings and the hammer knock. */
 export function piano(midi: number): Onda[] {
   const f0 = hz(midi), dur = Math.min(3.2, 1.4 + 260 / f0), o = vacia(dur), r = azar(1500 + midi), B = 0.00022 * 2 ** ((midi - 60) / 14), caida = 1.9 * (262 / f0) ** 0.55
   for (let k = 1; k <= 28; k++) {
@@ -76,7 +76,7 @@ export function piano(midi: number): Onda[] {
   sumar(o, rafaga(r, 0.06, 500, 0.8, 0.0008, 0.009), 0, 0.5)
   return terminar([o], 0.0008, 0.35)
 }
-/** Contrabajo pellizcado: dedo, cuerda que gruñe y la caja. */
+/** Plucked double bass: finger, growling string and the body. */
 export function contrabajo(midi: number): Onda[] {
   const f0 = hz(midi), o = vacia(1.7), r = azar(1550 + midi)
   for (let k = 1; k <= 22; k++) {
@@ -87,7 +87,7 @@ export function contrabajo(midi: number): Onda[] {
   bombazo(o, 0, 120, 74, 0.05, 0.3)
   return terminar([saturar(o, 1.6)], 0.002, 0.3)
 }
-/** Bajo eléctrico de cumbia: redondo, con la púa apenas. */
+/** Cumbia electric bass: round, with just a touch of pick. */
 export function bajo(midi: number): Onda[] {
   const o = vacia(1.1), f = hz(midi) / SR, s1 = new Svf(), s2 = new Svf()
   let fase = 0
@@ -99,7 +99,7 @@ export function bajo(midi: number): Onda[] {
   }
   return terminar([saturar(o, 1.5)], 0.002, 0.1)
 }
-/** Órgano de acompañamiento, corto y con clic. */
+/** Accompaniment organ, short and with a click. */
 export function organo(midi: number): Onda[] {
   const o = vacia(0.55), r = azar(1600 + midi), f = hz(midi)
   for (const [k, a] of [[0.5, 0.35], [1, 1], [2, 0.7], [3, 0.42], [4, 0.36], [6, 0.18], [8, 0.16]] as const) for (let i = 0; i < o.length; i++) { const t = i / SR; o[i] += a * Math.sin(2 * Math.PI * (f * k * t + 0.0012 * k * Math.sin(2 * Math.PI * 6.4 * t))) }
@@ -107,14 +107,14 @@ export function organo(midi: number): Onda[] {
   sumar(o, rafaga(r, 0.012, 2600, 1, 0.0003, 0.0018), 0, 1.2)
   return terminar([saturar(o.map((x) => x / 3), 1.4)], 0.001, 0.03)
 }
-/** Pulso grave de la capa de tensión. */
+/** Low pulse of the tension layer. */
 export function sub(midi: number): Onda[] {
   const o = vacia(0.5)
   for (let i = 0; i < o.length; i++) { const t = i / SR, x = Math.sin(2 * Math.PI * hz(midi) * t); o[i] = Math.tanh(2.4 * x) * golpeEnv(t, 0.004, 0.13) }
   return terminar([filtrar(o, 'lp', 420)], 0.003, 0.1)
 }
 
-/** Güira: el peine raspa dientes de metal. Cada diente es un impulso. */
+/** Güira: the comb scrapes metal teeth. Each tooth is an impulse. */
 function guira(semilla: number, dur: number, dientes: number, acento: number): Onda[] {
   const r = azar(semilla), o = vacia(dur + 0.05), pulso = blanco(largo(0.0032), r)
   multiplicar(pulso, (t) => Math.exp(-t / 0.0009))
@@ -146,7 +146,7 @@ export function campana(): Onda[] {
   for (const [f, c, a] of [[587, 0.09, 1], [845, 0.075, 0.85], [1370, 0.04, 0.4], [2130, 0.025, 0.35], [3480, 0.012, 0.3]] as const) modo(o, 0, f, c, a, 0.0003)
   return terminar([saturar(o, 1.6)])
 }
-/** El "pium" de la octapad: marca registrada de la villera. */
+/** The octapad "pium": trademark of cumbia villera. */
 export function octapad(i: number): Onda[] {
   const o = vacia(0.5), [desde, hasta] = ([[1250, 260], [900, 185], [640, 130]] as const)[i]
   bombazo(o, 0, desde, hasta, 0.13, 1, 0.075)
@@ -181,7 +181,7 @@ export function tic(): Onda[] {
   modo(o, 0, 6100, 0.003, 0.6, 0.0002)
   return terminar([o])
 }
-/** Platillo al revés que empuja al compás siguiente. */
+/** Reversed cymbal that pushes into the next bar. */
 export function subida(): Onda[] {
   const dur = 1.9, r = azar(1740)
   return terminar([0, 1].map(() => multiplicar(filtrar(blanco(largo(dur), r), 'banda', (t) => 1200 + 5200 * (t / dur) ** 2, 0.8), (t) => (t / dur) ** 2.6)), 0.01, 0.015)

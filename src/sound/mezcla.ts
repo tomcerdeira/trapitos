@@ -5,7 +5,7 @@ const NIVEL: Record<Bus, number> = { musica: 0.95, voces: 1.6, efectos: 1.5, mot
 export type Espacio = 'calle' | 'abierto' | 'sala'
 const ESPACIOS: readonly Espacio[] = ['calle', 'abierto', 'sala']
 
-/** Mueve un parámetro sin saltos. Un valor igual al anterior no agrega eventos. */
+/** Moves a parameter without jumps. A value equal to the last one adds no events. */
 export class Perilla {
   private ultimo = NaN
   constructor(private readonly p: AudioParam, private readonly tau = 0.06) {}
@@ -14,7 +14,7 @@ export class Perilla {
     this.ultimo = v
     this.p.setTargetAtTime(v, t, tau)
   }
-  /** Sin deslizamiento: solo para algo que todavía no suena. */
+  /** No glide: only for something that is not sounding yet. */
   ya(v: number, t: number) { this.ultimo = v; this.p.setValueAtTime(v, t) }
 }
 export function ganancia(ctx: BaseAudioContext, v: number, a?: AudioNode): GainNode {
@@ -24,7 +24,7 @@ export function ganancia(ctx: BaseAudioContext, v: number, a?: AudioNode): GainN
   return g
 }
 
-/** El compresor de la norma sube el nivel solo: (1 / curva(0 dB)) ^ 0,6. Acá se deshace. */
+/** The standard compressor raises the level on its own: (1 / curve(0 dB)) ^ 0.6. This undoes it. */
 function compresor(ctx: BaseAudioContext, umbral: number, razon: number, ataque: number, suelta: number, a: AudioNode) {
   const c = ctx.createDynamicsCompressor(), regalo = -0.6 * umbral * (1 - 1 / razon)
   c.threshold.value = umbral
@@ -35,7 +35,7 @@ function compresor(ctx: BaseAudioContext, umbral: number, razon: number, ataque:
   c.connect(ganancia(ctx, 10 ** (-regalo / 20), a))
   return c
 }
-/** Techo: lineal hasta 0,7 y después se dobla hacia 0,96. */
+/** Ceiling: linear up to 0.7, then it bends towards 0.96. */
 function techo(ctx: BaseAudioContext, a: AudioNode) {
   const w = ctx.createWaveShaper(), n = 4097, curva = new Float32Array(n)
   for (let i = 0; i < n; i++) { const x = (i / (n - 1)) * 2 - 1, m = Math.abs(x) * 2; curva[i] = Math.sign(x) * (m < 0.7 ? m : 0.7 + 0.26 * Math.tanh((m - 0.7) / 0.26)) }
@@ -47,15 +47,15 @@ function techo(ctx: BaseAudioContext, a: AudioNode) {
 export interface Mezcla {
   readonly ctx: BaseAudioContext
   readonly bus: Record<Bus, GainNode>
-  /** Entrada común del eco de lugar (calle, abierto o interior). */
+  /** Shared input of the place echo (street, open or indoors). */
   readonly eco: GainNode
-  /** Eco de sala propio de la música. */
+  /** The music's own room echo. */
   readonly sala: GainNode
   silenciar(m: boolean): void
-  /** Baja la música, y un poco el ambiente y los motores, mientras alguien grita. */
+  /** Lowers the music, and a little of the ambience and engines, while someone shouts. */
   agachar(segundos: number, db: number, cuando: number): void
   lugar(pesos: Record<Espacio, number>): void
-  /** Una vez por cuadro: suelta los agaches que esperaban su hora (el trueno llega después del relámpago). */
+  /** Once per frame: releases the ducks waiting for their time (the thunder arrives after the lightning). */
   pulso(): void
 }
 
@@ -70,7 +70,7 @@ export function crearMezcla(ctx: BaseAudioContext, banco: Banco): Mezcla {
   for (const v of vueltas) v.conv.connect(v.g)
   salaMusica.connect(ganancia(ctx, 0.8, bus.musica))
   const perillas = vueltas.map((v) => new Perilla(v.g.gain, 0.5))
-  // Cada eco se carga al llegar del taller, durante la pantalla de carga: preparar uno traba varios milisegundos.
+  // Each echo is loaded when it arrives from the workshop, during the loading screen: preparing one blocks for several milliseconds.
   for (const { id, conv, de } of [...vueltas.map((v) => ({ id: `ir/${v.k}`, conv: v.conv, de: eco })), { id: 'ir/sala', conv: salaMusica, de: sala }]) banco.alLlegar(id, (m) => { conv.buffer = m.buffer; de.connect(conv) })
   let hasta = 0, hondo = 0, futuros: { segundos: number; db: number; cuando: number }[] = []
   const agachar = (segundos: number, db: number, cuando: number) => {
