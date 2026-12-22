@@ -1,3 +1,4 @@
+import type { BarrioId } from '../rules'
 import { Ambiente } from './ambiente'
 import { type Banco, crearBanco } from './banco'
 import { azar, SR } from './dsp'
@@ -15,6 +16,8 @@ export interface Sound {
   /** `amount`: fuerza (choque, golpe, pasos), cercanía 0-1 (sensor), racha (bien, clavado), 3 o más = "dale, dale, daaale", km (trueno sin lugar). */
   play(name: SfxName, at?: { x: number; z: number }, amount?: number): void
   music(mood: Animo): void
+  /** Barrio donde está el jugador: cambia la música de la calle y el ambiente en la próxima barra de compás. */
+  place(id: BarrioId): void
   engine(on: { rpm: number; load: number } | null): void
 }
 
@@ -35,6 +38,8 @@ const DEFS = {
   whoosh: { gan: 0.4, vaiven: 0.12, eco: 0.05, pausa: 0.08, fuerza: true }, vuelo: { gan: 0.55 },
   uiTap: { gan: 0.5, bus: 'ui' }, uiAbrir: { gan: 0.36, bus: 'ui' }, uiCerrar: { gan: 0.34, bus: 'ui' }, compra: { gan: 0.42, bus: 'ui', eco: 0.05 }, telefono: { gan: 0.34, bus: 'ui', agacha: [1.7, 4] },
   ovni: { gan: 0.5, cerca: 30, eco: 0.5, agacha: [3.5, 7] }, sensor: { gan: 0.17, bus: 'ui', pausa: 0.05 }, paloma: { gan: 0.4, cerca: 5, eco: 0.15, vaiven: 0.08 }, persiana: { gan: 0.5, cerca: 7, eco: 0.25, vaiven: 0.05 },
+  rociador: { gan: 0.3, cerca: 6, eco: 0.06, vaiven: 0.08 }, limpiavidrios: { gan: 0.32, cerca: 6, eco: 0.08, vaiven: 0.12, pausa: 0.2 }, ofrecer: { gan: 0.4, bus: 'ui', eco: 0.08 }, venta: { gan: 0.4, cerca: 7, eco: 0.06, vaiven: 0.06 },
+  cafe: { gan: 0.36, cerca: 6, eco: 0.06, vaiven: 0.05 }, ropa: { gan: 0.42, eco: 0.06, vaiven: 0.08 }, pregon: { gan: 0.6, bus: 'voces', cerca: 8, eco: 0.26, vaiven: 0.07, agacha: [0.8, 5], pausa: 0.6 },
   apagon: { gan: 0.6, eco: 0.3, agacha: [1, 8] },
 } as const satisfies Record<string, Def>
 export type SfxName = keyof typeof DEFS
@@ -62,8 +67,8 @@ class Nucleo {
     Object.assign(this.oyente, { x: l.x, z: l.z, yaw: l.yaw, altura: s.altitude })
     this.mezcla.pulso()
     this.motores.update(dt, this.oyente, trafico)
-    this.ambiente.update(dt, this.oyente, s)
     this.musica.update(s.tension)
+    this.ambiente.update(dt, this.oyente, s, this.musica.barrio)
   }
   play(nombre: SfxName, at?: { x: number; z: number }, cuanto?: number) {
     const d: Def = DEFS[nombre], t = this.mezcla.ctx.currentTime, previo = this.ultimo.get(nombre)
@@ -108,6 +113,7 @@ export function createSound(offline?: { ctx: BaseAudioContext; banco: Banco }): 
     update(dt, l, trafico, s) { if (!vivo || vivo.state === 'running') nucleo.update(dt, l, trafico, s) },
     play(nombre, at, cuanto) { if (!mudo && (!vivo || vivo.state === 'running')) nucleo.play(nombre, at, cuanto) },
     music(m) { nucleo.musica.poner(m) },
+    place(id) { nucleo.musica.mudar(id) },
     engine(on) { nucleo.motores.conductor(on) },
   }
 }

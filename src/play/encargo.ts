@@ -3,6 +3,7 @@ import { pathLength, route } from '../city/route'
 import type { Vec2 } from '../core/types'
 import type { Blip, HudState } from '../hud/types'
 import { type Barrio, type Rng, pick, plata } from '../rules'
+import { SABOR, type Llamado } from '../sabor'
 import { type Trouble, type World, near } from './world'
 
 const RING_SECONDS = 14
@@ -14,7 +15,7 @@ const SPARE = 16
 const ARRIVE = 9
 const PAY = 11_000
 
-const CALLS = [
+const CALLS: readonly Llamado[] = [
   { who: 'La Turca', ask: 'Nene, dejé el auto por ahí y ya estoy en el restaurante. Traémelo entero.', bye: 'Sos un ángel. No le cuentes a mi marido.' },
   { who: 'El doctor Paz', ask: 'Trapito, tengo audiencia en diez minutos. Necesito mi auto en la otra punta.', bye: 'Caso ganado. Mandame la factura. Mentira, no.' },
   { who: 'Un DJ', ask: 'Amigo, los parlantes están en el baúl y la fiesta arrancó. Volá.', bye: 'Te anoto en la lista. Más uno.' },
@@ -29,10 +30,10 @@ export class Encargo implements Trouble {
   private left = RING_SECONDS
   private total = RING_SECONDS
   private path: Vec2[] = []
-  private readonly call: (typeof CALLS)[number]
+  private readonly call: Llamado
 
   constructor(private w: World, rng: Rng, private readonly barrio: Barrio, private readonly car: Car, private readonly to: Vec2, private done: (paid: number, ok: boolean) => void) {
-    this.call = pick(rng, CALLS)
+    this.call = pick(rng, [SABOR[barrio.id].llamado, ...CALLS])
     w.sound.play('telefono')
     w.hud.say('Tu celu', `Llama ${this.call.who}.`, 5)
   }

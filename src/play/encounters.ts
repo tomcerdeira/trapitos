@@ -1,10 +1,11 @@
 import type { CarKind, Rng } from '../rules'
 import { pick } from '../rules'
+import type { Sorpresa } from '../sabor'
 import type { World } from './world'
 
-type Kind = 'lluvia' | 'apagon' | 'gol' | 'dolar' | 'filmando' | 'limo' | 'campeones' | 'ufo'
+type Kind = 'lluvia' | 'apagon' | 'gol' | 'dolar' | 'filmando' | 'limo' | 'campeones' | 'ufo' | 'barrio'
 interface Encounter { title: string; sub: string; seconds: number; car?: CarKind }
-const ALL: Record<Kind, Encounter> = {
+const ALL: Record<Exclude<Kind, 'barrio'>, Encounter> = {
   lluvia: { title: 'Se largó', sub: 'Bajo la lluvia pagan 30% más', seconds: 95 },
   apagon: { title: 'Se cortó la luz', sub: 'Edesur, siempre presente', seconds: 32 },
   gol: { title: '¡GOOOOL!', sub: 'Propinas x3 mientras dure el festejo', seconds: 26 },
@@ -22,10 +23,12 @@ export class Encounters {
   private next: number
   private night = false
   special: CarKind | null = null
+  private info(k: Kind): Encounter { return k === 'barrio' ? this.local : ALL[k] }
 
-  constructor(private w: World, private rng: Rng, level: number, firstDay: boolean) {
+  constructor(private w: World, private rng: Rng, level: number, firstDay: boolean, private local: Sorpresa) {
     this.next = firstDay ? 75 : 40
     this.bag = firstDay ? ['gol', 'lluvia', 'limo'] : (['lluvia', 'gol', 'apagon', 'dolar', 'filmando', 'limo', ...(level > 3 ? ['campeones'] : [])] as Kind[]).sort(() => rng() - 0.5)
+    this.bag.unshift('barrio') // lo propio del barrio va primero
   }
 
   update(dt: number, busy: boolean): void {
@@ -38,7 +41,7 @@ export class Encounters {
     if (k) this.start(k)
   }
   private start(k: Kind) {
-    const e = ALL[k]
+    const e = this.info(k)
     const { look, sound, hud, rig } = this.w
     this.on.set(k, e.seconds)
     hud.shout(e.title, 'neutro', e.sub)
@@ -53,13 +56,15 @@ export class Encounters {
     this.on.delete(k)
     if (k === 'lluvia') this.w.look.env.weather = 'nublado'
     if (k === 'apagon') this.w.look.env.setPower(true)
-    if (ALL[k].car && this.special === ALL[k].car) this.special = null
+    const { car } = this.info(k)
+    if (car && this.special === car) this.special = null
   }
   /** Multiplicador de propina. `perfect` consume la filmación. */
   boost(perfect: boolean): number {
     let k = 1
     if (this.on.has('lluvia')) k *= 1.3
     if (this.on.has('gol')) k *= 3
+    if (this.on.has('barrio')) k *= this.local.boost
     if (this.on.has('dolar')) k *= 1.25
     if (perfect && this.on.has('filmando')) { k *= 4; this.stop('filmando') }
     return k
@@ -69,4 +74,4 @@ export class Encounters {
 }
 
 export const wantsValet = (rng: Rng, kind: CarKind): boolean => !['limo', 'bus', 'ufo', 'flete'].includes(kind) && rng() < 0.22
-export const thanks = (rng: Rng): string => pick(rng, ['Impecable, maestro. Tomá.', 'Ni un rayón. Crack.', 'Gracias, jefe. Hasta mañana.', 'Está más limpio que cuando lo dejé.'])
+export const thanks = (rng: Rng, local: readonly string[]): string => pick(rng, [...local, 'Impecable, maestro. Tomá.', 'Ni un rayón. Crack.', 'Gracias, jefe. Hasta mañana.', 'Está más limpio que cuando lo dejé.'])

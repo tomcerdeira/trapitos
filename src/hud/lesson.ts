@@ -22,6 +22,8 @@ const PC: Record<LessonId, Hint> = {
   guiar: { text: 'Mantené S: dale, dale. Con A y D le quebrás.', place: 'junto-guia', draw: () => row(key('A', 'baja', 1.9), key('S', 'larga'), key('D', 'baja', 2.3)) },
   frenar: { text: 'Soltá y frena. Si quedó bien, ¡ahí!', place: 'junto-guia', draw: () => row(key('Espacio', 'baja')) },
   precio: { text: 'Elegí antes de que se quemen. Lo picante no siempre lo pagan.', place: 'centro', draw: () => row(key('1', 'baja'), key('2', 'baja', 0.3), key('3', 'baja', 0.6)) },
+  celu: { text: 'Ya tenés unos mangos. Abrí el celu y comprá algo para ofrecer.', place: 'centro', draw: () => row(key('Tab', 'baja')) },
+  ofrecer: { text: 'Escuchá qué necesita y ofrecele lo que le sirve.', place: 'junto-boton', draw: () => row(key('E', 'baja')) },
 }
 const TOUCH: Record<LessonId, Hint> = {
   mover: { text: 'Apoyá el pulgar a la izquierda y caminá. A fondo corrés.', place: 'junto-palanca', draw: () => stick('gira') },
@@ -29,8 +31,10 @@ const TOUCH: Record<LessonId, Hint> = {
   guiar: { text: 'Pulgar para abajo: dale, dale. A los costados le quebrás.', place: 'centro', draw: () => stick('dale') },
   frenar: { text: 'Soltá y frena. Si quedó bien, tocá ¡Ahí!', place: 'centro', draw: () => stick('suelta') },
   precio: { text: 'Tocá un billete antes de que se queme. Lo picante no siempre lo pagan.', place: 'centro', draw: tap },
+  celu: { text: 'Ya tenés unos mangos. Tocá Celu y comprá algo para ofrecer.', place: 'centro', draw: tap },
+  ofrecer: { text: 'Escuchá qué necesita y ofrecele lo que le sirve.', place: 'junto-boton', draw: tap },
 }
-const BUTTON: Partial<Record<LessonId, Action>> = { silbar: 'silbar', frenar: 'ahi' }
+const BUTTON: Partial<Record<LessonId, Action>> = { silbar: 'silbar', frenar: 'ahi', ofrecer: 'usar' }
 
 /** Una pista por vez. En vertical van apiladas con los subtítulos; en el resto, al lado de lo que enseñan. */
 export function createLesson(host: HTMLElement, stack: HTMLElement, glow: (a: Action | null) => void) {

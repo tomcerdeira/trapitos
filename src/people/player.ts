@@ -4,12 +4,14 @@ import { clips, model } from '../assets'
 import type { City } from '../city/city'
 import type { Input } from '../core/inputTypes'
 import type { Frame, Vec2 } from '../core/types'
-import { U, shareUniforms } from '../core/uniforms'
+import type { Puesta } from '../ropa'
+import { U } from '../core/uniforms'
 import { Acting } from './acting'
 import { extraClips } from './clips'
 import { type Capsule, Cloth } from './cloth'
 import { Locomotion, fitClip } from './motion'
 import { CH, PoseRig } from './pose'
+import { Head, Outfit, makeHats } from './outfit'
 import { makeMate } from './props'
 import { Rig, SIDES, type Side, detach } from './rig'
 import { type NearBoxes, angleTo, clearSpot, duty, overlaps, around, slide, solids } from './solid'
@@ -25,29 +27,9 @@ const KNOCK = 3.6
 const STUN = 0.42
 const ACCEL = 17
 const BRAKE = 25
-const SHOES = ['#ffffff', '#f4f4f0', '#d7262b', '#1d6fe0', '#f0b51e']
 
 const damp = (from: number, to: number, rate: number, dt: number) => from + (to - from) * (1 - Math.exp(-rate * dt))
 const clamp = THREE.MathUtils.clamp
-
-/** Zapatillas teñidas según la mejora, sin tocar el resto de la textura. */
-function wearShoes(meshes: THREE.SkinnedMesh[], shoe: { value: THREE.Vector4 }) {
-  for (const o of meshes) {
-    const m = (o.material as THREE.MeshStandardMaterial).clone()
-    o.material = m
-    o.castShadow = o.receiveShadow = true
-    if (!/body/.test(m.name)) continue
-    m.onBeforeCompile = (s) => {
-      shareUniforms(s)
-      s.uniforms.uShoe = shoe
-      s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform vec4 uShoe;\nvoid main() {').replace('#include <map_fragment>', `#include <map_fragment>
-        if (vMapUv.y > 0.72 && abs(abs(vMapUv.x - 0.5) - 0.185) < 0.1) diffuseColor.rgb = mix(diffuseColor.rgb, uShoe.rgb * (0.35 + 2.2 * dot(diffuseColor.rgb, vec3(0.33))), uShoe.a);
-        // Las manos vienen de otro cuerpo: se las lleva al tono de la cara.
-        if (vMapUv.y > 0.8 && abs(vMapUv.x - 0.5) > 0.24 && diffuseColor.r > diffuseColor.b * 1.25 && diffuseColor.r > 0.08) diffuseColor.rgb *= vec3(0.42, 0.33, 0.26);`)
-    }
-    m.customProgramCacheKey = () => 'trapito-zapatillas'
-  }
-}
 
 class Trapito implements Player {
   readonly root = new THREE.Group()
@@ -61,7 +43,10 @@ class Trapito implements Player {
   private acting = new Acting()
   private cloth = new Cloth()
   private mate = makeMate()
-  private shoe = { value: new THREE.Vector4(1, 1, 1, 0) }
+  private outfit: Outfit
+  private headLook: Head
+  private hats = makeHats()
+  private headRest: THREE.Quaternion
   private vel: Vec2 = { x: 0, z: 0 }
   private speedBonus = 1
   private blow: { x: number; z: number; t: number } | null = null
@@ -77,11 +62,15 @@ class Trapito implements Player {
 
   constructor(private city: City, private input: Input, private yaw: () => number) {
     const { meshes, bones } = detach(cloneSkinned(model('trapito')))
-    wearShoes(meshes, this.shoe)
+    for (const o of meshes) { o.material = (o.material as THREE.Material).clone(); o.castShadow = o.receiveShadow = true }
+    const [head, body] = [/head/, /body/].map((n) => meshes.find((o) => n.test((o.material as THREE.Material).name))!)
+    this.outfit = new Outfit(body)
+    this.headLook = new Head(head)
     this.body.add(...meshes)
     this.root.add(this.body, this.cloth.group)
-    this.body.add(this.mate)
+    this.body.add(this.mate, ...Object.values(this.hats))
     this.rig = new Rig(bones)
+    this.headRest = this.rig.rot[this.rig.id('Head')].clone().invert()
     this.poses = new PoseRig(this.rig)
     const foot = this.rig.id('L_Foot')
     const flat = this.rig.pos[foot].y
@@ -106,11 +95,14 @@ class Trapito implements Player {
   gesture(g: Gesture) { this.acting.play(g) }
   face(p: Vec2 | null) { this.target = p }
   setObstacles(near: NearBoxes) { solids.near = near }
-  setGear(trapo: number, zapatillas: number) {
+  setGear(trapo: number, zapatillas: number, puesta: Puesta = {}) {
     this.cloth.setLevel(trapo)
-    const k = clamp(Math.round(zapatillas), 0, SHOES.length - 1)
-    const c = new THREE.Color(SHOES[k])
-    this.shoe.value.set(c.r, c.g, c.b, k ? 1 : 0)
+    const k = clamp(Math.round(zapatillas), 0, 4)
+    this.outfit.wear(puesta, k)
+    this.hats.boina.visible = puesta.cabeza === 'boina'
+    this.hats.pelo.visible = puesta.cabeza !== 'gorra'
+    this.headLook.cap(puesta.cabeza === 'gorra')
+    this.hats.anteojos.visible = puesta.cara === 'anteojos'
     this.speedBonus = 1 + k * 0.03
   }
   teleport(x: number, z: number, heading: number) {
@@ -239,6 +231,7 @@ class Trapito implements Player {
     poses.arms(p)
     rig.skeletonRoot.updateMatrixWorld(true)
     this.showMate(dt)
+    this.holdHats()
   }
 
   /** La cabeza va adelante del cuerpo; el pecho la sigue un poco. */
@@ -264,6 +257,11 @@ class Trapito implements Player {
     }
     const low = Math.min(this.lift.L, this.lift.R, 0)
     if (low < -0.002) { this.rig.bones[this.rig.id('Bip01')].position.y += low; this.rig.fk() }
+  }
+
+  private holdHats() {
+    const i = this.rig.id('Head')
+    for (const o of Object.values(this.hats)) if (o.visible) { o.position.copy(this.rig.pos[i]); o.quaternion.multiplyQuaternions(this.rig.rot[i], this.headRest) }
   }
 
   private showMate(dt: number) {

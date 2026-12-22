@@ -1,6 +1,14 @@
 import { abajo, type Acorde, acordes, con, conducir, despejar, frase, grave, type Nota, type Tema, ubicarSeccion } from './armonia'
 import { ACORDES_ESTRIBILLO, ACORDES_ESTROFA, congas, crearCumbia, ESTRIBILLO, ESTROFA, guira, LA_MENOR, linea, repique } from './cumbia'
+import { crearChacarera } from './barrios/mataderos'
+import { crearElectrotango } from './barrios/madero'
+import { crearMurga } from './barrios/nunez'
+import { crearFinal } from './barrios/obelisco'
+import { crearCasa } from './barrios/palermo'
+import { crearVals } from './barrios/recoleta'
+import { crearMilonga } from './barrios/santelmo'
 import { crearTango } from './tango'
+import type { BarrioId } from '../rules'
 import type { Rng } from './dsp'
 
 /** El motivo a la mitad de velocidad, para que el bandoneón lo respire solo. */
@@ -16,7 +24,7 @@ const PORTADA: readonly Parte[] = [
 function crearPortada(): Tema {
   let voces: number[] = []
   return {
-    bpm: 90, swing: 0.02,
+    bpm: 90, swing: 0.02, nivel: 1.12,
     compas(n, r) {
       const { s, k, proxima } = ubicarSeccion(PORTADA, n), a = s.acordes[k % 8], sigue = k + 1 < s.largo ? s.acordes[(k + 1) % 8] : proxima.acordes[0], c = s.canto?.[k % 8] ?? []
       voces = conducir(voces, a, 62, s.modo === 'solo' ? 4 : 3)
@@ -43,7 +51,7 @@ const FILOS = acordes('Dm Dm Edim Dm Gm Dm C#dim A7b9')
 function crearTension(): Tema {
   let voces: number[] = []
   return {
-    bpm: 126, swing: 0,
+    bpm: 126, swing: 0, nivel: 1.25,
     compas(n, r) {
       const k = n % 8, fase = Math.min(3, Math.floor(n / 8) % 5), a = FILOS[k], o = OBSTINADOS[(Math.floor(n / 4) + fase) % 4], notas: Nota[] = []
       const hueco = n % 32 === 31
@@ -63,4 +71,9 @@ function crearTension(): Tema {
   }
 }
 
-export const TEMAS = { titulo: crearPortada, calle: crearCumbia, noche: crearTango, tension: crearTension } as const
+export const TEMAS = { titulo: crearPortada, tension: crearTension } as const
+/** La música de la calle en cada barrio, de día y de noche. */
+export const CALLES: Record<BarrioId, (noche: boolean) => Tema> = {
+  boca: crearCumbia, mataderos: crearChacarera, santelmo: (noche) => (noche ? crearTango() : crearMilonga()), palermo: crearCasa,
+  nunez: crearMurga, recoleta: crearVals, madero: crearElectrotango, obelisco: crearFinal,
+}

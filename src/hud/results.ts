@@ -17,7 +17,7 @@ export const showDayEnd = (sheets: Sheets): Hud['dayEnd'] => (r, a) => {
   const won = h('b.ganado.fina', {}, plata(0))
   const lines: [string, string][] = [
     ['Autos', String(stats.parked)], ['Clavados', String(stats.perfect)], ['Choques', String(stats.crashes)],
-    ['Mejor racha', String(stats.maxCombo)], ['El más cerca', Number.isFinite(stats.best) ? `${stats.best} cm` : 'Ninguno'], ['En el bolsillo', plata(r.money)],
+    ['Ventas', String(stats.sold)], ['Mejor racha', String(stats.maxCombo)], ['El más cerca', Number.isFinite(stats.best) ? `${stats.best} cm` : 'Ninguno'], ['En el bolsillo', plata(r.money)],
   ]
   const rows = lines.map(([k, v]) => h('div', {}, h('dt', {}, k), h('dd.fina', {}, v)))
   const stamp = h('span.sello.fina', {}, r.rank)

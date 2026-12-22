@@ -1,15 +1,16 @@
 import type { Banco } from './banco'
+import type { BarrioId } from '../rules'
 import { azar, suave } from './dsp'
 import { type Lugar, type Oyente, type Pileta, ubicar } from './espacio'
+import { bajoTecho, type Clima, PAISAJES, type Suceso } from './lugares'
 import { ganancia, type Mezcla, Perilla } from './mezcla'
 
-export interface Clima { hours: number; rain: number; indoors?: boolean; altitude: number; crowd: number }
-const CAMAS = ['viento', 'ciudad', 'lluvia', 'chapa', 'murmullo', 'grillos'] as const
-type Cama = (typeof CAMAS)[number]
 const PASO = 0.1
+/** Segundos en cero antes de soltar una cama: el volumen ya se apagó del todo. */
+const REPOSO = 6
+interface Cama { p: Perilla; f: AudioBufferSourceNode; g: GainNode; cero: number }
+interface Agenda { sucesos: readonly Suceso[]; faltan: number[]; ultimo: number[] }
 
-interface Suceso { grupo: string; /** Segundos medios entre dos. */ cada: number; gan: number; cerca: number; dist: readonly [number, number]; cuando: (c: Clima, noche: number) => number; tono?: number }
-const bajoTecho = (c: Clima) => 1 - suave((c.altitude - 30) / 90)
 /** Vida que nadie pide: cuándo aparece, a qué distancia y qué tan seguido. */
 const SUCESOS: readonly Suceso[] = [
   { grupo: 'gorrion', cada: 3.2, gan: 0.36, cerca: 6, dist: [6, 28], cuando: (c, n) => bajoTecho(c) * (1 - n) * (1 - c.rain) },
@@ -86,32 +87,43 @@ class Radio {
 
 export class Ambiente {
   private readonly r = azar(77)
-  private readonly camas = new Map<Cama, Perilla>()
-  private readonly faltan = SUCESOS.map((s) => s.cada * this.r())
-  private readonly ultimo = SUCESOS.map(() => -1)
+  private readonly camas = new Map<string, Cama>()
+  private readonly comunes = this.agenda(SUCESOS)
+  private propios = this.agenda([])
+  private barrio: BarrioId | null = null
   private readonly radio: Radio
   private readonly l: Lugar = { dist: 0, pan: 0, gan: 0, corte: 0, eco: 0 }
   private reloj = 0
   constructor(private readonly m: Mezcla, private readonly b: Banco, private readonly pileta: Pileta) { this.radio = new Radio(m, b, this.r) }
 
-  update(dt: number, o: Oyente, c: Clima) {
+  private agenda(sucesos: readonly Suceso[]): Agenda { return { sucesos, faltan: sucesos.map((s) => s.cada * this.r()), ultimo: sucesos.map(() => -1) } }
+
+  update(dt: number, o: Oyente, c: Clima, barrio: BarrioId) {
     this.reloj += dt
     if (this.reloj < PASO) return
-    const paso = this.reloj, t = this.m.ctx.currentTime, noche = 1 - suave((c.hours - 5.5) / 1.5) * (1 - suave((c.hours - 19) / 1.7)), alto = suave((c.altitude - 25) / 320), suelo = bajoTecho(c), adentro = c.indoors ? 0.3 : 1
+    if (barrio !== this.barrio) {
+      if (this.barrio) for (const { id } of PAISAJES[this.barrio].camas) this.nivel(id, 0, this.m.ctx.currentTime)
+      this.barrio = barrio
+      this.propios = this.agenda(PAISAJES[barrio].sucesos)
+    }
+    const { camas, pesos, radio } = PAISAJES[barrio], paso = this.reloj, t = this.m.ctx.currentTime, noche = 1 - suave((c.hours - 5.5) / 1.5) * (1 - suave((c.hours - 19) / 1.7)), alto = suave((c.altitude - 25) / 320), suelo = bajoTecho(c), adentro = c.indoors ? 0.3 : 1
     this.reloj = 0
-    this.nivel('viento', (0.03 + 0.36 * alto + 0.08 * c.rain) * adentro, t)
-    this.nivel('ciudad', (0.2 - 0.07 * noche) * (1 - 0.45 * alto) * adentro, t)
+    this.nivel('viento', (0.03 + 0.36 * alto + 0.08 * c.rain) * adentro * (pesos.viento ?? 1), t)
+    this.nivel('ciudad', (0.2 - 0.07 * noche) * (1 - 0.45 * alto) * adentro * (pesos.ciudad ?? 1), t)
     this.nivel('lluvia', c.rain * 0.46 * (1 - 0.7 * alto) * adentro, t)
     this.nivel('chapa', c.rain * suelo * (c.indoors ? 0.7 : 0.2), t)
-    this.nivel('murmullo', Math.min(1, c.crowd) * 0.42 * suelo * (c.indoors ? 1.3 : 1), t)
-    this.nivel('grillos', noche * suelo * (1 - c.rain) * 0.055 * adentro, t)
+    this.nivel('murmullo', Math.min(1, c.crowd) * 0.42 * suelo * (c.indoors ? 1.3 : 1) * (pesos.murmullo ?? 1), t)
+    this.nivel('grillos', noche * suelo * (1 - c.rain) * 0.055 * adentro * (pesos.grillos ?? 1), t)
+    for (const x of camas) this.nivel(x.id, x.nivel(c, noche) * adentro, t)
+    this.descansar(t)
     this.m.lugar({ calle: (1 - alto) * (c.indoors ? 0 : 0.75), abierto: 0.25 + 0.6 * alto, sala: c.indoors ? 0.9 : 0 })
-    this.radio.update(paso, o, suelo * (1 - 0.8 * c.rain) * (c.hours > 1.5 && c.hours < 7 ? 0 : 1), this.l)
-    this.sucesos(paso, o, c, noche)
+    this.radio.update(paso, o, radio * suelo * (1 - 0.8 * c.rain) * (c.hours > 1.5 && c.hours < 7 ? 0 : 1), this.l)
+    this.sucesos(this.comunes, paso, o, c, noche, pesos)
+    this.sucesos(this.propios, paso, o, c, noche, pesos)
   }
-  private nivel(k: Cama, v: number, t: number) {
-    let p = this.camas.get(k)
-    if (!p) {
+  private nivel(k: string, v: number, t: number) {
+    let x = this.camas.get(k)
+    if (!x) {
       const mu = this.b.get(k)
       if (!mu || v < 0.002) return
       const { ctx } = this.m, f = ctx.createBufferSource(), g = ganancia(ctx, 0, this.m.bus.ambiente)
@@ -119,20 +131,26 @@ export class Ambiente {
       f.loop = true
       f.connect(g)
       f.start(t, this.r() * mu.buffer.duration)
-      this.camas.set(k, p = new Perilla(g.gain, 0.7))
+      this.camas.set(k, x = { p: new Perilla(g.gain, 0.7), f, g, cero: 0 })
     }
-    p.a(v < 0.002 ? 0 : v, t)
+    if (v >= 0.002) x.cero = 0
+    else if (!x.cero) x.cero = t
+    x.p.a(v < 0.002 ? 0 : v, t)
   }
-  private sucesos(dt: number, o: Oyente, c: Clima, noche: number) {
-    SUCESOS.forEach((s, i) => {
-      this.faltan[i] -= dt * Math.max(0, s.cuando(c, noche))
-      if (this.faltan[i] > 0) return
-      this.faltan[i] = s.cada * (0.45 + 1.1 * this.r())
+  /** Una cama muda gasta lo mismo que una que suena: se suelta y vuelve a armarse si hace falta. */
+  private descansar(t: number) {
+    for (const [k, x] of this.camas) if (x.cero && t - x.cero > REPOSO) { x.f.stop(t); x.f.disconnect(); x.g.disconnect(); this.camas.delete(k) }
+  }
+  private sucesos({ sucesos, faltan, ultimo }: Agenda, dt: number, o: Oyente, c: Clima, noche: number, pesos: Readonly<Record<string, number>>) {
+    sucesos.forEach((s, i) => {
+      faltan[i] -= dt * Math.max(0, s.cuando(c, noche)) * (pesos[s.grupo] ?? 1)
+      if (faltan[i] > 0) return
+      faltan[i] = s.cada * (0.45 + 1.1 * this.r())
       const ids = this.b.variantes(s.grupo)
       if (!ids.length) return
       let n = Math.floor(this.r() * ids.length)
-      if (n === this.ultimo[i]) n = (n + 1) % ids.length
-      this.ultimo[i] = n
+      if (n === ultimo[i]) n = (n + 1) % ids.length
+      ultimo[i] = n
       const a = this.r() * 6.28, d = s.dist[0] + (s.dist[1] - s.dist[0]) * this.r(), l = ubicar(o, o.x + Math.cos(a) * d, o.z + Math.sin(a) * d, this.l, s.cerca)
       this.pileta.tirar(this.b.get(ids[n]), { gan: s.gan * l.gan * (c.indoors ? 0.4 : 1), pan: l.pan, corte: l.corte, eco: l.eco, tono: 1 + (this.r() - 0.5) * (s.tono ?? 0.06) })
     })

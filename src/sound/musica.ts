@@ -1,10 +1,12 @@
+import type { BarrioId } from '../rules'
 import type { Instrumento, Nota, Tema } from './armonia'
 import type { Banco } from './banco'
 import { azar, type Rng } from './dsp'
 import { ganancia, type Mezcla } from './mezcla'
-import { TEMAS } from './temas'
+import { CALLES, TEMAS } from './temas'
 
 export type Animo = 'titulo' | 'calle' | 'noche' | 'tension' | 'silencio'
+const deCalle = (a: Animo) => a === 'calle' || a === 'noche'
 type Pista = 'centro' | 'bajo' | 'izq' | 'der' | 'canto' | 'aire'
 /** Paneo y envío a la sala de cada pista. */
 const PISTAS: Record<Pista, readonly [number, number]> = { centro: [0, 0.06], bajo: [0, 0.02], izq: [-0.38, 0.14], der: [0.4, 0.14], canto: [0.06, 0.24], aire: [0, 0.4] }
@@ -15,32 +17,50 @@ const TIMBRES: Record<Instrumento, Timbre> = {
   bajo: { pista: 'bajo', gan: 0.3, ms: 7, suelta: 0.04 }, contrabajo: { pista: 'bajo', gan: 0.42, ms: 6, suelta: 0.07 }, sub: { pista: 'bajo', gan: 0.4, ms: 0 },
   guiraLarga: { pista: 'der', gan: 1.05, ms: -5 }, guiraCorta: { pista: 'der', gan: 0.9, ms: -4 }, conga: { pista: 'izq', gan: 0.72, ms: 2 }, tumba: { pista: 'izq', gan: 0.72, ms: 3 }, congaDedo: { pista: 'izq', gan: 0.55, ms: 1 }, congaSlap: { pista: 'izq', gan: 0.75, ms: 1 },
   campana: { pista: 'der', gan: 0.2, ms: 0 }, octapad0: { pista: 'izq', gan: 0.34, ms: 0 }, octapad1: { pista: 'centro', gan: 0.36, ms: 0 }, octapad2: { pista: 'der', gan: 0.38, ms: 0 }, timbal0: { pista: 'izq', gan: 0.6, ms: 0 }, timbal1: { pista: 'der', gan: 0.6, ms: 0 },
+  guitarra: { pista: 'izq', gan: 0.56, ms: 4, suelta: 0.05 }, violin: { pista: 'canto', gan: 0.27, ms: 12, suelta: 0.06 }, pizz: { pista: 'der', gan: 0.5, ms: 3, suelta: 0.05 }, rhodes: { pista: 'izq', gan: 0.34, ms: 6, suelta: 0.07 },
+  bronce: { pista: 'der', gan: 0.32, ms: 5, suelta: 0.05 }, vidrio: { pista: 'aire', gan: 0.24, ms: 0, suelta: 0.3 }, hondo: { pista: 'bajo', gan: 0.27, ms: 3, suelta: 0.06 },
+  leguero: { pista: 'centro', gan: 0.44, ms: 2 }, legueroAro: { pista: 'centro', gan: 0.6, ms: 0 }, redoblante: { pista: 'centro', gan: 0.42, ms: 2 }, murguero: { pista: 'centro', gan: 0.36, ms: 0 }, chapon0: { pista: 'der', gan: 0.5, ms: 0 }, chapon1: { pista: 'der', gan: 0.62, ms: 0 }, patada: { pista: 'centro', gan: 0.36, ms: 0 },
   bombo: { pista: 'centro', gan: 0.42, ms: 0 }, escobilla0: { pista: 'der', gan: 0.75, ms: -2 }, escobilla1: { pista: 'izq', gan: 0.5, ms: 0 }, aro: { pista: 'centro', gan: 0.7, ms: 2 }, tic: { pista: 'der', gan: 0.6, ms: 0 },
   palmas: { pista: 'aire', gan: 1, ms: 4 }, eh: { pista: 'aire', gan: 0.55, ms: 0 }, subida: { pista: 'aire', gan: 0.4, ms: 0 }, platillo: { pista: 'aire', gan: 0.7, ms: 0 },
 }
 /** Muestra o grupo de muestras de los instrumentos sin altura. */
-const FIJOS: Partial<Record<Instrumento, string>> = { conga: 'conga0', tumba: 'conga1', guiraLarga: 'guiraLarga*', guiraCorta: 'guiraCorta*', congaDedo: 'congaDedo*', palmas: 'palmas*' }
-const NIVEL: Record<Exclude<Animo, 'silencio'>, number> = { titulo: 1.12, calle: 1, noche: 1, tension: 1.25 }
+const FIJOS: Partial<Record<Instrumento, string>> = { conga: 'conga0', tumba: 'conga1', guiraLarga: 'guiraLarga*', guiraCorta: 'guiraCorta*', congaDedo: 'congaDedo*', leguero: 'leguero*', legueroAro: 'legueroAro*', redoblante: 'redoblante*', palmas: 'palmas*' }
 /** Segundos de música ya agendados: aguanta un cuadro muy trabado. */
 const ANTICIPO = 0.7
 const VOCES_MAX = 60
 
-interface Bandeja { salida: GainNode; pistas: Record<Pista, GainNode>; tema: Tema | null; animo: Animo; r: Rng; compas: number; inicio: number; notas: Nota[]; cursor: number; hasta: number; fuentes: Set<AudioBufferSourceNode> }
+interface Bandeja { salida: GainNode; pistas: Record<Pista, GainNode>; tema: Tema | null; animo: Animo; barrio: BarrioId; r: Rng; compas: number; inicio: number; notas: Nota[]; cursor: number; hasta: number; fuentes: Set<AudioBufferSourceNode> }
 
 export class Musica {
   private readonly bandejas: Bandeja[]
   private activa = 0
   private pedido: Animo = 'silencio'
+  private lugar: BarrioId = 'boca'
   private arranques = 0
   private tension = 0
   constructor(private readonly m: Mezcla, private readonly b: Banco) { this.bandejas = [0, 1].map(() => this.bandeja()) }
 
   poner(a: Animo) { this.pedido = a }
+  mudar(b: BarrioId) {
+    if (b === this.lugar) { void this.b.pedir(b); return }
+    this.lugar = b
+    this.limpiar()
+    void this.b.pedir(b)
+  }
+  /** El barrio que se oye: el nuevo recién desde la barra en que entra su tema. */
+  get barrio(): BarrioId {
+    const y = this.bandejas[this.activa]
+    return y.tema && deCalle(y.animo) && deCalle(this.pedido) ? y.barrio : this.lugar
+  }
+  private limpiar() { this.b.conservar([this.lugar, ...this.bandejas.filter((x) => x.tema && deCalle(x.animo)).map((x) => x.barrio)]) }
 
   update(tension: number) {
     this.tension = tension
     const t = this.m.ctx.currentTime, y = this.bandejas[this.activa]
-    if (!y.tema) { if (this.pedido !== 'silencio' && this.b.get('bajo/28') && this.b.get('tic') && this.b.get('eh')) this.arrancar(y, this.pedido, t + 0.12, 0.012) } else if (this.pedido !== y.animo && y.hasta === Infinity) this.cambiar(y, t)
+    void this.b.pedir(this.lugar)
+    const llego = this.pedido === 'silencio' || (this.b.get('bajo/28') && this.b.get('tic') && this.b.get('eh') && (!deCalle(this.pedido) || this.b.tiene(this.lugar)))
+    if (llego && !y.tema) this.arrancar(y, this.pedido, t + 0.12, 0.012)
+    else if (llego && y.hasta === Infinity && (this.pedido !== y.animo || (deCalle(y.animo) && y.barrio !== this.lugar)) && !this.bandejas[1 - this.activa].tema) this.cambiar(y, t)
     for (const x of this.bandejas) this.avanzar(x, t)
   }
 
@@ -54,7 +74,7 @@ export class Musica {
       return [k, g]
     })) as Record<Pista, GainNode>
     // El envío sigue el volumen de la bandeja: al salir, el eco sale con ella.
-    const b: Bandeja = { salida, pistas, tema: null, animo: 'silencio', r: azar(1), compas: 0, inicio: 0, notas: [], cursor: 0, hasta: Infinity, fuentes: new Set() }
+    const b: Bandeja = { salida, pistas, tema: null, animo: 'silencio', barrio: 'boca', r: azar(1), compas: 0, inicio: 0, notas: [], cursor: 0, hasta: Infinity, fuentes: new Set() }
     this.envios.set(b, envio)
     return b
   }
@@ -66,8 +86,9 @@ export class Musica {
   private arrancar(b: Bandeja, animo: Animo, t: number, entra: number) {
     if (animo === 'silencio') return
     for (const f of b.fuentes) f.stop(t)
-    Object.assign(b, { tema: TEMAS[animo](), animo, r: azar(2000 + this.arranques++ * 17), compas: 0, inicio: t, notas: [], cursor: 0, hasta: Infinity })
-    this.volumen(b, NIVEL[animo], t, entra)
+    const tema = animo === 'calle' || animo === 'noche' ? CALLES[this.lugar](animo === 'noche') : TEMAS[animo]()
+    Object.assign(b, { tema, animo, barrio: this.lugar, r: azar(2000 + this.arranques++ * 17), compas: 0, inicio: t, notas: [], cursor: 0, hasta: Infinity })
+    this.volumen(b, tema.nivel ?? 1, t, entra)
     this.cargar(b)
   }
   /** El cambio cae en la próxima barra de compás: lo viejo se va en un compás y lo nuevo entra entero. */
@@ -81,12 +102,12 @@ export class Musica {
     this.activa = 1 - this.activa
     this.arrancar(this.bandejas[this.activa], this.pedido, borde, 0.012)
   }
-  private readonly barra = (b: Bandeja) => 240 / b.tema!.bpm
+  private readonly barra = (b: Bandeja) => (b.tema!.negras ?? 4) * 60 / b.tema!.bpm
 
   private cargar(b: Bandeja) {
     const notas = b.tema!.compas(b.compas, b.r)
-    if (this.tension > 0.12 && b.animo !== 'tension') for (let j = 0; j < 8; j++) {
-      if (j % 2 === 0) notas.push({ i: 'sub', t: j / 2, m: b.animo === 'noche' ? 26 : 33, v: this.tension * (j % 4 ? 0.7 : 1) })
+    if (this.tension > 0.12 && b.animo !== 'tension') for (let j = 0; j < (b.tema!.negras ?? 4) * 2; j++) {
+      if (j % 2 === 0) notas.push({ i: 'sub', t: j / 2, m: b.tema!.pulso ?? 33, v: this.tension * (j % 4 ? 0.7 : 1) })
       notas.push({ i: 'tic', t: j / 2, v: this.tension * (j % 2 ? 0.35 : 0.6) })
     }
     b.notas = notas.sort((x, y) => x.t - y.t)
@@ -94,12 +115,12 @@ export class Musica {
   }
   private avanzar(b: Bandeja, t: number) {
     if (!b.tema) return
-    if (t > b.hasta) { b.tema = null; b.animo = 'silencio'; return }
-    const negra = 60 / b.tema.bpm
+    if (t > b.hasta) { b.tema = null; b.animo = 'silencio'; this.limpiar(); return }
+    const negra = 60 / b.tema.bpm, dura = this.barra(b)
     for (;;) {
       if (b.cursor >= b.notas.length) {
-        if (b.inicio + negra * 4 > t + ANTICIPO) return
-        b.inicio += negra * 4
+        if (b.inicio + dura > t + ANTICIPO) return
+        b.inicio += dura
         b.compas++
         this.cargar(b)
         continue

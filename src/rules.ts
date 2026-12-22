@@ -1,4 +1,6 @@
 // Reglas y datos del juego. Sin three ni DOM.
+import type { Puesta, RopaId } from './ropa'
+import type { CosaId } from './ventas'
 
 export type Rng = () => number
 
@@ -158,7 +160,7 @@ export interface Upgrade<K> { id: K; name: string; levels: string[]; base: numbe
 
 export const SELF_UPS: Upgrade<SelfUp>[] = [
   { id: 'trapo', name: 'Trapo', levels: ['Franela limpia', 'Rejilla premium', 'Toalla de hotel', 'Trapo de oro'], base: 14_000, growth: 3.4 },
-  { id: 'llantas', name: 'Zapatillas', levels: ['Con cordones', 'Con cámara de aire', 'Altas llantas', 'Edición limitada'], base: 12_000, growth: 3.3 },
+  { id: 'llantas', name: 'Zapatillas', levels: ['De feria', 'Con cámara de aire', 'Altas llantas', 'Edición limitada'], base: 12_000, growth: 3.3 },
   { id: 'labia', name: 'Chamuyo', levels: ['"Jefe"', '"Maestro"', '"Capo di tutti"', 'Doctorado en verso'], base: 16_000, growth: 3.4 },
   { id: 'mate', name: 'Mate', levels: ['Lavado', 'Amargo', 'Con yuyos', 'De la abuela'], base: 18_000, growth: 3.5 },
   { id: 'silbato', name: 'Silbato', levels: ['De plástico', 'De árbitro', 'De final del mundo'], base: 10_000, growth: 3.6 },
@@ -190,8 +192,8 @@ export const choriIncome = (barrio: Barrio, lvl: number) => 500 * lvl * barrio.m
 
 // ---------- Objetivo del turno ----------
 
-export interface Stats { parked: number; perfect: number; crashes: number; maxCombo: number; best: number; picantes: number; earned: number }
-export const emptyStats = (): Stats => ({ parked: 0, perfect: 0, crashes: 0, maxCombo: 0, best: Infinity, picantes: 0, earned: 0 })
+export interface Stats { parked: number; perfect: number; crashes: number; maxCombo: number; best: number; picantes: number; earned: number; sold: number }
+export const emptyStats = (): Stats => ({ parked: 0, perfect: 0, crashes: 0, maxCombo: 0, best: Infinity, picantes: 0, earned: 0, sold: 0 })
 
 export interface Goal { text: string; done: (s: Stats) => boolean }
 export const GOALS: Goal[] = [
@@ -202,6 +204,8 @@ export const GOALS: Goal[] = [
   { text: 'Cobrá picante 2 veces', done: (s) => s.picantes >= 2 },
   { text: 'Estacioná 11 autos', done: (s) => s.parked >= 11 },
 ]
+/** Solo para quien ya lleva algo para ofrecer. */
+export const GOAL_VENTA: Goal = { text: 'Vendé 5 cosas', done: (s) => s.sold >= 5 }
 export const goalBonus = (b: Barrio) => 6000 * b.mult
 
 // ---------- Cosas que pasan en la vereda ----------
@@ -272,12 +276,17 @@ export interface Save {
   spots: Partial<Record<BarrioId, Record<SpotUp, number>>>
   daily: DailyResult | null
   muted: boolean
+  /** Prendas compradas y lo que lleva puesto. */
+  ropa: RopaId[]
+  puesta: Puesta
+  /** Lo que lleva para ofrecer. */
+  cosas: CosaId[]
 }
 
 export const newSave = (): Save => ({
   money: 0, total: 0, day: 1, best: null,
   self: { trapo: 0, llantas: 0, labia: 0, mate: 0, silbato: 0 },
-  owned: ['boca'], spots: {}, daily: null, muted: false,
+  owned: ['boca'], spots: {}, daily: null, muted: false, ropa: [], puesta: {}, cosas: [],
 })
 
 export const NO_SPOT: Record<SpotUp, number> = { conos: 0, parlante: 0, chori: 0, perro: 0 }

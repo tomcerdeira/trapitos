@@ -2,11 +2,18 @@ import type { Rng } from './dsp'
 
 export type Instrumento = 'keytar' | 'acordeon' | 'bandoneon' | 'cuerdas' | 'piano' | 'organo' | 'bajo' | 'contrabajo' | 'sub'
   | 'guiraLarga' | 'guiraCorta' | 'conga' | 'tumba' | 'congaDedo' | 'congaSlap' | 'campana' | 'octapad0' | 'octapad1' | 'octapad2' | 'timbal0' | 'timbal1'
+  | 'guitarra' | 'violin' | 'pizz' | 'rhodes' | 'bronce' | 'vidrio' | 'hondo' | 'leguero' | 'legueroAro' | 'redoblante' | 'murguero' | 'chapon0' | 'chapon1' | 'patada'
   | 'bombo' | 'escobilla0' | 'escobilla1' | 'aro' | 'tic' | 'palmas' | 'eh' | 'subida' | 'platillo'
 /** `t` y `d` en negras desde el principio del compás. */
 export interface Nota { i: Instrumento; t: number; v: number; m?: number; d?: number; /** Nota desde la que resbala. */ desde?: number }
 export interface Tema {
   bpm: number
+  /** Negras por compás. */
+  negras?: number
+  /** Volumen que lo deja parejo con los otros temas. */
+  nivel?: number
+  /** Nota del pulso de tensión que se le suma encima. */
+  pulso?: number
   /** Atraso de la segunda semicorchea de cada par, en negras. */
   swing: number
   compas(n: number, r: Rng): Nota[]
@@ -14,7 +21,7 @@ export interface Tema {
 
 const LETRAS: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }
 /** "A4.2 C#5.4 -.2": nota y duración en semicorcheas. `-` es silencio, `~` adelante resbala desde la anterior. */
-export function frase(texto: string): Nota[][] {
+export function frase(texto: string, negras = 4): Nota[][] {
   return texto.split('|').map((compas) => {
     let t = 0, previa = 0
     const notas: Nota[] = []
@@ -27,12 +34,12 @@ export function frase(texto: string): Nota[][] {
       }
       t += d
     }
-    if (Math.abs(t - 4) > 1e-6) throw new Error(`Compás de ${t} negras: ${compas}`)
+    if (Math.abs(t - negras) > 1e-6) throw new Error(`Compás de ${t} negras: ${compas}`)
     return notas
   })
 }
 
-const TIPOS: Record<string, readonly number[]> = { '': [0, 4, 7], m: [0, 3, 7], 7: [0, 4, 7, 10], m7: [0, 3, 7, 10], maj7: [0, 4, 7, 11], m9: [0, 3, 7, 10, 14], '7b9': [0, 4, 7, 10, 13], m6: [0, 3, 7, 9], m7b5: [0, 3, 6, 10], dim: [0, 3, 6, 9] }
+const TIPOS: Record<string, readonly number[]> = { '': [0, 4, 7], m: [0, 3, 7], 7: [0, 4, 7, 10], m7: [0, 3, 7, 10], maj7: [0, 4, 7, 11], 6: [0, 4, 7, 9], m9: [0, 3, 7, 10, 14], maj9: [0, 4, 7, 11, 14], '7b9': [0, 4, 7, 10, 13], m6: [0, 3, 7, 9], m7b5: [0, 3, 6, 10], dim: [0, 3, 6, 9] }
 export interface Acorde { raiz: number; bajo: number; notas: readonly number[] }
 export function acorde(nombre: string): Acorde {
   const [cuerpo, bajo] = nombre.split('/'), x = /^([A-G])([#b]?)(.*)$/.exec(cuerpo)!
@@ -58,8 +65,8 @@ export function conducir(previo: readonly number[], a: Acorde, centro: number, v
   return orden.sort((x, y) => x - y)
 }
 /** El acompañamiento no pisa al canto: saca las notas que quedan a un semitono de una nota larga que suena a la vez. */
-export function despejar(fondo: readonly Nota[], canto: readonly Nota[]): Nota[] {
-  const largas = canto.filter((c) => c.m && (c.d ?? 0) >= 0.75)
+export function despejar(fondo: readonly Nota[], canto: readonly Nota[], larga = 0.75): Nota[] {
+  const largas = canto.filter((c) => c.m && (c.d ?? 0) >= larga)
   return fondo.filter((n) => !largas.some((c) => { const x = Math.abs(n.m! - c.m!) % 12; return (x === 1 || x === 11) && n.t < c.t + c.d! && c.t < n.t + (n.d ?? 0.5) }))
 }
 /** Fundamental en el registro del bajo. */
@@ -90,6 +97,8 @@ export function adornar(notas: readonly Nota[], r: Rng, escala: readonly number[
     return d >= 0.75 ? [{ ...n, d: 0.25 }, { ...n, m: alta, t: n.t + 0.25, d: 0.25, v: n.v * 0.8 }, { ...n, t: n.t + 0.5, d: d - 0.5 }] : [{ ...n, d: 0.25 }, { ...n, t: n.t + 0.25, d: 0.25, v: n.v * 0.75 }]
   })
 }
+/** Todo el compás a otra altura. */
+export const transportar = (notas: Nota[], sube: number): Nota[] => (sube ? notas.map((x) => (x.m ? { ...x, m: x.m + sube, desde: x.desde && x.desde + sube } : x)) : notas)
 /** Busca en qué sección cae el compás `n` y cuántas vueltas lleva la forma. */
 export function ubicarSeccion<T extends { largo: number }>(forma: readonly T[], n: number) {
   const total = forma.reduce((s, x) => s + x.largo, 0)

@@ -24,10 +24,12 @@ import { loadSave, writeSave } from './play/save'
 import { Shift } from './play/shift'
 import type { World } from './play/world'
 import { type Niveles, createPuesto } from './puesto/puesto'
+import { type RopaId, prenda, puedeIr, traba, vestirPara } from './ropa'
 import {
   BARRIOS, type BarrioId, NO_SPOT, SELF_UPS, SPOT_UPS, type SelfUp, type SpotUp,
   barrioById, dailyAverage, dailyGrid, dailyNumber, plata, rankOf, spotOf, upCost,
 } from './rules'
+import { type CosaId, abierta, cosa } from './ventas'
 import { createSound } from './sound/sound'
 
 const canvas = document.querySelector<HTMLCanvasElement>('#c')!
@@ -90,7 +92,8 @@ function furnish() {
   // Adelante del jugador: a la espalda lo tapaba la cámara.
   puesto.set(c.edge, { x: p.x + Math.sin(p.heading) * AHEAD, z: p.z + Math.cos(p.heading) * AHEAD }, spotOf(save, here) as Niveles, c.slots)
 }
-function place(id: BarrioId) { furnish(); const p = pose(id); player.teleport(p.x, p.z, p.heading); player.setGear(save.self.trapo, save.self.llantas) }
+function place(id: BarrioId) { sound.place(id); furnish(); const p = pose(id); player.teleport(p.x, p.z, p.heading); dress() }
+const dress = () => player.setGear(save.self.trapo, save.self.llantas, save.puesta)
 
 function showTitle() {
   mode = 'titulo'
@@ -178,13 +181,11 @@ function openMap() {
 }
 function closeMap() { hud.cityMap(save, null); void rig.dive(player, 3).then(() => { rig.follow(player); mode = 'juego' }) }
 async function travel(id: BarrioId) {
-  const b = barrioById(id)
-  if (!save.owned.includes(id)) {
-    if (save.money < b.cost) { sound.play('mal'); return }
-  }
+  if (!puedeIr(save, id)) { sound.play('mal'); hud.say('', traba(save, id)!, 3); return }
   hud.cityMap(save, null)
   shift?.quit()
   here = id
+  world.update({ puesta: vestirPara(save, id) }) // se cambia en el camino
   startShift()
   await fly(7.5, ARRIVALS[here])
   if (!save.owned.includes(id)) conquer(id)
@@ -207,6 +208,16 @@ function openPhone() {
   const b = barrioById(here)
   hud.phone(save, b, {
     buy(group, id) {
+      if (group === 'ropa' || group === 'cosa') {
+        const item = group === 'ropa' ? prenda(id as RopaId) : cosa(id as CosaId)
+        const has = group === 'ropa' ? save.ropa.includes(id as RopaId) : save.cosas.includes(id as CosaId)
+        if (has || save.money < item.cost || ('barrios' in item && !abierta(save, item))) return sound.play('mal')
+        const money = save.money - item.cost
+        world.update('zona' in item ? { money, ropa: [...save.ropa, item.id], puesta: { ...save.puesta, [item.zona]: item.id } } : { money, cosas: [...save.cosas, item.id] })
+        dress()
+        sound.play('zona' in item ? 'ropa' : 'compra')
+        return openPhone()
+      }
       const self = group === 'self'
       const up = (self ? SELF_UPS : SPOT_UPS).find((u) => u.id === id)!
       const spot = spotOf(save, b.id)
@@ -215,9 +226,16 @@ function openPhone() {
       if (lvl >= up.levels.length || save.money < cost) return sound.play('mal')
       const money = save.money - cost
       world.update(self ? { money, self: { ...save.self, [id]: lvl + 1 } } : { money, spots: { ...save.spots, [b.id]: { ...NO_SPOT, ...spot, [id]: lvl + 1 } } })
-      player.setGear(save.self.trapo, save.self.llantas)
+      dress()
       furnish()
       sound.play('compra')
+      openPhone()
+    },
+    wear(id) {
+      const { zona } = prenda(id)
+      world.update({ puesta: { ...save.puesta, [zona]: save.puesta[zona] === id ? undefined : id } })
+      dress()
+      sound.play('ropa')
       openPhone()
     },
     close() { hud.close(); mode = 'juego' },

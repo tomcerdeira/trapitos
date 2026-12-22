@@ -1,5 +1,6 @@
 import type * as THREE from 'three'
 import type { Frame, System, Vec2 } from '../core/types'
+import type { Puesta } from '../ropa'
 import type { Box, Car } from '../cars/types'
 import type { Slot } from '../city/slots'
 
@@ -18,8 +19,8 @@ export interface Player extends System {
   /** Le pegaron desde `from`: se dobla, retrocede y pierde el control un instante. */
   hurt(from: Vec2): void
   teleport(x: number, z: number, heading: number): void
-  /** 0 a 4: trapo y zapatillas según las mejoras. */
-  setGear(trapo: number, zapatillas: number): void
+  /** Trapo y zapatillas de 0 a 4 según las mejoras, y la ropa puesta. */
+  setGear(trapo: number, zapatillas: number, puesta?: Puesta): void
   setObstacles(near: (x: number, z: number, r: number) => Box[]): void
 }
 

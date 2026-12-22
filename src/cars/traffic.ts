@@ -279,6 +279,7 @@ class CityTraffic implements Traffic, TrafficSounds {
     a.blinker = a.backing = a.slide = a.spinRate = 0
   }
   headlights(car: Car) { (car as Auto).flash = 0.75 }
+  wash(car: Car) { (car as Auto).dirt = 0 }
   honk(car: Car) { (car as Auto).flash = 0.25; this.onHonk?.(car) }
 
   hail(kind: Hail, to: Vec2): Car {

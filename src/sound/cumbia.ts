@@ -1,4 +1,4 @@
-import { abajo, type Acorde, acordes, adornar, con, conducir, escalaDe, frase, grave, type Nota, type Tema, ubicarSeccion } from './armonia'
+import { abajo, type Acorde, acordes, adornar, con, conducir, escalaDe, frase, grave, type Nota, type Tema, transportar, ubicarSeccion } from './armonia'
 import type { Rng } from './dsp'
 
 export const LA_MENOR = [9, 11, 0, 2, 4, 5, 7, 8]
@@ -20,9 +20,13 @@ const S = (largo: number, acordesS: readonly Acorde[], canto: Nota[][] | null, v
 const E = ACORDES_ESTROFA, C = ACORDES_ESTRIBILLO, P = ACORDES_PUENTE
 const FORMA: readonly Seccion[] = [
   S(4, E, null, null, 'guira'), S(4, E, RESPUESTA, 'organo', 'medio'),
-  S(8, E, ESTROFA, 'keytar', 'lleno'), S(8, E, RESPUESTA, 'acordeon', 'lleno'), S(8, C, ESTRIBILLO, 'juntos', 'lleno'),
-  S(4, E, null, null, 'corte'), S(8, E, ESTROFA, 'acordeon', 'lleno', 0, 0.35), S(8, P, PUENTE, 'keytar', 'medio'),
+  S(8, E, ESTROFA, 'acordeon', 'lleno'), S(8, E, RESPUESTA, 'keytar', 'lleno'), S(8, C, ESTRIBILLO, 'juntos', 'lleno'),
+  S(4, E, null, null, 'corte'), S(8, E, ESTROFA, 'keytar', 'lleno', 0, 0.35), S(8, P, PUENTE, 'acordeon', 'medio'),
   S(8, E, null, 'solo', 'lleno'), S(8, C, ESTRIBILLO, 'juntos', 'lleno', 2, 0.2), S(8, E, ESTROFA, 'keytar', 'lleno', 2, 0.4), S(4, E, RESPUESTA, 'organo', 'corte', 2),
+]
+/** De noche la cumbia se sienta en la vereda: acordeón, cuerdas y la güira casi al aire. */
+const FORMA_NOCHE: readonly Seccion[] = [
+  S(4, E, null, null, 'guira'), S(8, E, ESTROFA, 'acordeon', 'medio'), S(8, P, PUENTE, 'acordeon', 'medio'), S(8, C, ESTRIBILLO, 'organo', 'medio'), S(8, E, RESPUESTA, 'acordeon', 'medio', 0, 0.25), S(4, E, null, null, 'guira'), S(8, E, ESTROFA, 'organo', 'medio', 0, 0.3), S(8, C, ESTRIBILLO, 'acordeon', 'medio'),
 ]
 const BAJOS = [
   [[0, 0, 1.4], [2, 2, 0.8], [3, 1, 0.8]], [[0, 0, 1.4], [2, 2, 0.45], [2.5, 2, 0.4], [3, 1, 0.8]], [[0, 0, 0.9], [1.5, 0, 0.4], [2, 2, 0.8], [3, 3, 0.45], [3.5, 2, 0.45]],
@@ -77,22 +81,24 @@ function melodia(s: Seccion, k: number, r: Rng, mano: { m: number }, cambia: boo
   if (s.voz === 'solo') return solo(s.acordes[k % 8], r, mano)
   if (!s.canto || !s.voz) return []
   const c = adornar(s.canto[k % s.canto.length], r, escalaDe(s.acordes[k % 8], LA_MENOR), s.adorno), v = cambia ? ({ keytar: 'acordeon', acordeon: 'keytar', juntos: 'juntos', organo: 'organo' } as const)[s.voz] : s.voz
-  if (v === 'juntos') return [...con(c, 'keytar'), ...con(c, 'acordeon', 0.55), ...abajo(c, s.acordes[k % 8], LA_MENOR, 'acordeon', 0.62)]
+  if (v === 'juntos') return [...con(c, 'keytar'), ...abajo(c, s.acordes[k % 8], LA_MENOR, 'acordeon', 0.75)]
   return v === 'organo' ? con(c, 'organo', 0.9, 0) : con(c, v)
 }
 
-export function crearCumbia(): Tema {
+export function crearCumbia(noche: boolean): Tema {
   let voces: number[] = []
   const mano = { m: 76 }
   return {
-    bpm: 94, swing: 0.018,
+    bpm: noche ? 86 : 94, swing: 0.018, nivel: 1,
     compas(n, r) {
-      const { s, k, vuelta, proxima } = ubicarSeccion(FORMA, n), sube = s.tono + (vuelta % 3 === 2 ? -2 : 0)
+      const { s, k, vuelta, proxima } = ubicarSeccion(noche ? FORMA_NOCHE : FORMA, n), sube = s.tono + (vuelta % 3 === 2 ? -2 : 0)
       const a = s.acordes[k % 8], sigue = k + 1 < s.largo ? s.acordes[(k + 1) % 8] : proxima.acordes[0], ultimo = k === s.largo - 1
       voces = conducir(voces, a, 62, 3)
       const notas = melodia(s, k, r, mano, vuelta % 2 === 1)
-      if (s.ritmo !== 'corte' || k % 2 === 0) notas.push(...guira(r, s.ritmo === 'guira' && k < 2 ? 0.65 + 0.15 * k : 0.85))
-      if (s.ritmo !== 'guira' || k >= 1) notas.push(...congas(r, 0.8))
+      if (s.ritmo !== 'corte' || k % 2 === 0) notas.push(...guira(r, (s.ritmo === 'guira' && k < 2 ? 0.65 + 0.15 * k : 0.85) * (noche ? 0.6 : 1)))
+      if (s.ritmo !== 'guira' || k >= 1) notas.push(...congas(r, noche ? 0.55 : 0.8))
+      // El fuelle solo, con la quinta vacía: el puerto antes de que arranque la banda.
+      if (!s.canto && s.ritmo === 'guira') for (const x of [grave(a.bajo, 57), grave(a.bajo, 57) + 7]) notas.push({ i: 'acordeon', t: 0, m: x, d: 3.7, v: 0.36 })
       if (s.ritmo !== 'guira' || k >= 2) notas.push(...linea(a, sigue, r, k % 4 === 3 ? 2 : k % 2))
       if (s.ritmo === 'lleno') {
         for (const t of [0.5, 1.5, 2.5, 3.5]) for (const m of voces) notas.push({ i: 'organo', t, m, d: 0.2, v: t % 2 === 0.5 ? 0.52 : 0.44 })
@@ -100,9 +106,9 @@ export function crearCumbia(): Tema {
       } else if (s.ritmo === 'medio') for (const m of voces) notas.push({ i: 'cuerdas', t: 0, m, d: 3.9, v: 0.34 })
       if (s.voz === 'juntos') for (const t of [0, 1, 2, 3]) notas.push({ i: 'campana', t, v: t % 2 ? 0.4 : 0.55 })
       if (s.ritmo === 'corte') { notas.push({ i: 'palmas', t: 1, v: 0.7 }, { i: 'palmas', t: 3, v: 0.8 }); if (k % 2) notas.push({ i: 'eh', t: 3, v: 0.65 }, ...repique(k)) }
-      if (ultimo) notas.push(...repique(Math.floor(n / 4) + vuelta))
+      if (ultimo && !noche) notas.push(...repique(Math.floor(n / 4) + vuelta))
       if (k === 0 && n > 0 && s.ritmo === 'lleno') notas.push({ i: 'platillo', t: 0, v: 0.5 })
-      return sube ? notas.map((x) => (x.m ? { ...x, m: x.m + sube, desde: x.desde && x.desde + sube } : x)) : notas
+      return transportar(notas, sube)
     },
   }
 }

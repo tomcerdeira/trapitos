@@ -35,3 +35,7 @@
   .mapa .arriba b { font-size: 32px; }
   .mapa::before { background: linear-gradient(0deg, rgba(8, 9, 18, 0.82) 0, rgba(8, 9, 18, 0.4) 90px, transparent 170px); }
 }
+
+.mapa .pie-mapa .vestir { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 4px; font-size: 15px; font-weight: 650; }
+.mapa .vestir span { color: #ffb4a6; }
+.mapa .vestir .tiene { color: var(--verde); }

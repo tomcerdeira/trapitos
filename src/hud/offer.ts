@@ -1,0 +1,28 @@
+import type { Input } from '../core/inputTypes'
+import { plata } from '../rules'
+import { h } from './dom'
+import type { OfferAsk } from './types'
+
+/** Lo que llevás en la bandeja: se elige con 1, 2, 3 o tocando. Sin respuesta, se va. */
+export function askOffer(host: HTMLElement, q: OfferAsk, input: Input | null): { done: Promise<number | null>; finish(i: number | null): void; poll(): void } {
+  const keys = new AbortController()
+  let resolve: (i: number | null) => void
+  const done = new Promise<number | null>((ok) => { resolve = ok })
+  let over = false
+  const bar = h('i')
+  bar.style.animationDuration = `${q.seconds}s`
+  const box = h('div.bandeja', { role: 'group', 'aria-label': '¿Qué le ofrecés?' }, h('p', {}, '¿Qué le ofrecés?'),
+    h('div', {}, ...q.options.map((o, i) => h('button', { type: 'button', onclick: () => finish(i) }, h('kbd.tecla', {}, String(i + 1)), h('b.fina', {}, o.name), h('span', {}, plata(o.price))))), h('u', {}, bar))
+  host.append(box)
+  const timer = setTimeout(() => finish(null), q.seconds * 1000)
+  function finish(i: number | null) {
+    if (over || (i !== null && !q.options[i])) return
+    over = true
+    clearTimeout(timer)
+    keys.abort()
+    box.remove()
+    resolve(i)
+  }
+  addEventListener('keydown', (e) => { if (!e.repeat && ['1', '2', '3'].includes(e.key)) finish(Number(e.key) - 1) }, { signal: keys.signal })
+  return { done, finish, poll: () => (['precio1', 'precio2', 'precio3'] as const).forEach((a, i) => { if (input?.pressed(a)) finish(i) }) }
+}

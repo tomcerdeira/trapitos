@@ -68,7 +68,7 @@ function melodia(s: Seccion, k: number, a: Acorde, r: Rng, vuelta: number): Nota
 export function crearTango(): Tema {
   let voces: number[] = []
   return {
-    bpm: 88, swing: 0.03,
+    bpm: 88, swing: 0.03, nivel: 0.86, pulso: 26,
     compas(n, r) {
       const { s, k, vuelta, proxima } = ubicarSeccion(FORMA, n), a = s.acordes[k % 8], sigue = k + 1 < s.largo ? s.acordes[(k + 1) % 8] : proxima.acordes[0]
       voces = conducir(voces, a, 60, 4)

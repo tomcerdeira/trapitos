@@ -1,4 +1,6 @@
 import type { Barrio, BarrioId, CarPlan, Price, Save, SelfUp, SpotUp, Stats } from '../rules'
+import type { RopaId } from '../ropa'
+import type { CosaId } from '../ventas'
 import type { Vec2 } from '../core/types'
 import type { Input } from '../core/inputTypes'
 import type { GuideState } from '../cars/types'
@@ -15,6 +17,8 @@ export interface HudState {
   /** Acción que se puede hacer ahora, por ejemplo { action: 'silbar', label: 'Silbar' }. */
   prompts: { action: import('../core/inputTypes').Action; label: string }[]
   objective: string | null
+  /** Hay algo nuevo que se puede comprar o copar. */
+  news?: { telefono: boolean; mapa: boolean }
   guide: (GuideState & { perfect: number; side?: 1 | -1; view?: 1 | -1 }) | null
   /** Mandado al volante: segundos que quedan y totales, metros hasta el destino, daño de 0 a 1. */
   trip?: { left: number; total: number; meters: number; damage: number } | null
@@ -35,8 +39,10 @@ export interface Marker {
 export type Controls = 'teclado' | 'tactil'
 /** `mute` cambia el sonido y devuelve si quedó mudo. `muted` es el estado al abrir. */
 export interface PauseActions { resume(): void; mute(): boolean; title(): void; credits(): void; muted?: boolean }
-export type LessonId = 'mover' | 'silbar' | 'guiar' | 'frenar' | 'precio'
+export type LessonId = 'mover' | 'silbar' | 'guiar' | 'frenar' | 'precio' | 'celu' | 'ofrecer'
 export interface PriceAsk { plan: CarPlan; amounts: Record<Price, number>; seconds: number }
+export interface OfferAsk { options: { name: string; price: number }[]; seconds: number }
+export type Compra = 'self' | 'spot' | 'ropa' | 'cosa'
 export interface Hud {
   mount(input: Input): void
   set(s: HudState): void
@@ -55,11 +61,13 @@ export interface Hud {
   cityMap(save: Save, a: { select(id: BarrioId): void; travel(id: BarrioId): void; close(): void } | null): void
   placeBarrios(at: (id: BarrioId) => { x: number; y: number; visible: boolean }): void
   askPrice(q: PriceAsk): Promise<Price>
+  /** Índice elegido, o null si no ofreció nada. */
+  offer(q: OfferAsk): Promise<number | null>
   say(who: string, text: string, seconds?: number): void
   /** Texto grande y breve: "¡Clavado!", "+$4.500". */
   shout(text: string, tone: 'bien' | 'mal' | 'plata' | 'neutro', sub?: string): void
   choice(title: string, text: string, options: string[]): Promise<number>
-  phone(save: Save, barrio: Barrio, a: { buy(group: 'self' | 'spot', id: SelfUp | SpotUp): void; close(): void }): void
+  phone(save: Save, barrio: Barrio, a: { buy(group: Compra, id: SelfUp | SpotUp | RopaId | CosaId): void; wear(id: RopaId): void; close(): void }): void
   dayEnd(r: { stats: Stats; day: number; money: number; rank: string; card: HTMLCanvasElement }, a: { share(): Promise<string>; tweet(): void; next(): void }): void
   daily(r: { n: number; cms: (number | null)[] | null; card: HTMLCanvasElement | null }, a: { start(): void; share(): Promise<string>; tweet(): void; close(): void }): void
   credits(): void

@@ -111,6 +111,7 @@ export function createPlay(city: City): Play {
       map.hours(s.hours)
       plaque.set(s.street, s.barrio)
       prompts.set(s.prompts)
+      if (s.news?.telefono !== last.news?.telefono || s.news?.mapa !== last.news?.mapa) prompts.news(s.news)
       guide.set(s.guide)
       trip.set(s.trip)
       last = s

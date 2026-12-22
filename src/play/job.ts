@@ -5,7 +5,7 @@ import { type World, near } from './world'
 
 type Phase = 'llega' | 'espera' | 'guiar' | 'cobrar' | 'fin'
 export interface JobResult { car: Car; slot: Slot; plan: CarPlan; grade: Grade; kerb: number; price: Price; paid: number }
-interface Terms { barrio: Barrio; combo: number; boost: (perfect: boolean) => number; rng: Rng; free?: boolean; keys?: (car: Car, slot: Slot) => void }
+interface Terms { barrio: Barrio; combo: number; boost: (perfect: boolean) => number; rng: Rng; free?: boolean; keys?: (car: Car, slot: Slot) => void; line?: string }
 
 const REACH = 13
 const FAR_ENOUGH = 0.72
@@ -50,7 +50,7 @@ export class Job {
   }
 
   private waitCar() {
-    if (this.car.state === 'listo') { this.phase = 'espera'; this.t = 0; this.w.hud.say(this.car.plan.driver.name, this.car.plan.line, 4) }
+    if (this.car.state === 'listo') { this.phase = 'espera'; this.t = 0; this.w.hud.say(this.car.plan.driver.name, this.terms.line ?? this.car.plan.line, 4) }
     else if (this.t > 40) this.cancel()
   }
 
@@ -117,7 +117,7 @@ export class Job {
     w.player.gesture('cobrar')
     const boost = terms.boost(grade === 'clavado')
     const amounts = Object.fromEntries((['voluntad', 'tarifa', 'picante'] as const).map((p) => [p, Math.round((priceFor(terms.barrio, car.plan.spec, p) * comboMult(terms.combo) * boost) / 100) * 100])) as Record<Price, number>
-    const price = await w.hud.askPrice({ plan: car.plan, amounts, seconds: 5 })
+    const price = await w.hud.askPrice({ plan: { ...car.plan, line: terms.line ?? car.plan.line }, amounts, seconds: 5 })
     const tip = resolveTip(terms.rng, { barrio: terms.barrio, plan: car.plan, price, grade, combo: terms.combo, labia: w.save.self.labia, boost })
     w.hud.say(car.plan.driver.name, tip.ok ? car.plan.driver.gracias : car.plan.driver.chau, 3)
     if (tip.ok) { w.hud.shout(`+${plata(tip.amount)}`, 'plata'); w.sound.play('billete') } else w.sound.play('mal')

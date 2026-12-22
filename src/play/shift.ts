@@ -2,7 +2,10 @@ import type { Car } from '../cars/types'
 import type { Slot } from '../city/slots'
 import type { Frame } from '../core/types'
 import type { Blip, HudState, LessonId } from '../hud/types'
-import { CARDS, type Card, GOALS, NO_SPOT, type Goal, type Rng, type Stats, choriIncome, crashCost, emptyStats, goalBonus, pick, planCar, plata, priceFor, seeded, shuffled } from '../rules'
+import { BARRIOS, CARDS, type Card, GOALS, GOAL_VENTA, NO_SPOT, type Goal, type Rng, type Stats, choriIncome, crashCost, emptyStats, goalBonus, pick, planCar, plata, priceFor, seeded, shuffled } from '../rules'
+import { PRENDA_BONUS, falta, puedeIr, prenda, traba } from '../ropa'
+import { SABOR } from '../sabor'
+import { COSAS, abierta } from '../ventas'
 import { Duel } from './duel'
 import { Encargo } from './encargo'
 import { Encounters, thanks, wantsValet } from './encounters'
@@ -10,6 +13,7 @@ import { Heat } from './heat'
 import { Job, type JobResult, perfectKerb } from './job'
 import { Threats } from './threats'
 import { Valet, type ValetResult } from './valet'
+import { Ventas } from './ventas'
 import { type Cuadra, type Parked, type Trouble, type World, near } from './world'
 
 const CALL_RANGE = 26
@@ -21,6 +25,7 @@ const WHIP_PAUSE = 0.55
 const VALET_PAY = 2.6
 const CALL_EVERY = 55
 const STORY_PAY = 1500
+const PASSERBY_EVERY = 38
 
 /** Un día en la cuadra: demanda, trabajos, problemas, sorpresas y reloj. */
 export class Shift {
@@ -35,6 +40,9 @@ export class Shift {
   private telling = false
   readonly heat: Heat
   readonly encounters: Encounters
+  readonly ventas: Ventas
+  private chatter = 22
+  private passers: (readonly [string, string])[]
   private parked: Parked[] = []
   private threats: Threats
   private goal: Goal | null
@@ -48,10 +56,12 @@ export class Shift {
     this.rng = seeded(w.save.day * 977 + home.edge.id)
     this.threats = new Threats(w, this.rng, (d) => this.earn(d), () => this.spot.perro > 0)
     this.heat = new Heat(w, (part) => { const cut = Math.round((Math.max(0, this.stats.earned) * part) / 100) * 100; this.earn(-cut); return cut })
-    this.encounters = new Encounters(w, this.rng, level, w.save.day === 1)
-    this.goal = w.save.day === 1 ? GOALS[0] : pick(this.rng, GOALS)
+    this.encounters = new Encounters(w, this.rng, level, w.save.day === 1, SABOR[home.barrio.id].sorpresa)
+    this.ventas = new Ventas(w, this.rng, home.barrio, () => this.boost(false), (paid) => { if (paid > 0) this.stats.sold++; this.earn(paid); this.reached() })
+    this.passers = shuffled(this.rng, SABOR[home.barrio.id].vereda)
+    this.goal = w.save.day === 1 ? GOALS[0] : pick(this.rng, w.save.cosas.length ? [...GOALS, GOAL_VENTA] : GOALS)
     w.look.env.hours = DAY_START
-    this.stories = shuffled(this.rng, CARDS)
+    this.stories = [...shuffled(this.rng, CARDS), SABOR[home.barrio.id].historia]
     this.openSlots()
   }
 
@@ -67,7 +77,7 @@ export class Shift {
     this.w.traffic.keepFree(mid.filter((_, i) => i < 3 || i % 3 === 0).slice(0, FREE_SLOTS + this.spot.conos))
   }
   private get spot() { return { ...NO_SPOT, ...this.w.save.spots[this.home.barrio.id] } }
-  private boost(perfect: boolean) { return (1 + this.spot.parlante * 0.15) * this.encounters.boost(perfect) }
+  private boost(perfect: boolean) { return (1 + this.spot.parlante * 0.15) * (1 + this.w.save.ropa.length * PRENDA_BONUS) * this.encounters.boost(perfect) }
 
   private earn(delta: number) {
     if (!delta) return
@@ -81,7 +91,7 @@ export class Shift {
     const s = this.free().sort((a, b) => near(a, p) - near(b, p))[0]
     return s && near(s, p) < CALL_RANGE ? s : null
   }
-  private get busy() { return !!this.job || !!this.valet || !!this.duel || !!this.encargo?.driving }
+  private get busy() { return !!this.job || !!this.valet || !!this.duel || !!this.encargo?.driving || this.ventas.busy }
 
   private whistle(slot: Slot) {
     const { w } = this
@@ -91,7 +101,9 @@ export class Shift {
     const seek = special ? undefined : w.traffic.cars.filter((c) => c.state === 'busca').sort((a, b) => near(a, slot) - near(b, slot))[0]
     const car = seek && near(seek, slot) < 90 ? seek : w.traffic.spawnSeeker(planCar(this.rng, Math.min(3, this.level), special ?? undefined), slot)
     const valet = this.stats.parked > 1 && wantsValet(this.rng, car.plan.spec.kind)
+    const line = !special && this.rng() < 0.55 ? pick(this.rng, SABOR[this.home.barrio.id].llegan) : undefined
     this.job = new Job(w, car, slot, {
+      line,
       barrio: this.home.barrio, combo: this.combo, boost: (p) => this.boost(p), rng: this.rng,
       keys: valet ? (c, s) => this.takeKeys(c, s) : undefined,
     }, (r) => this.settle(r))
@@ -121,6 +133,7 @@ export class Shift {
     if (r.price === 'picante') this.heat.add(r.paid > 0 ? 0.3 : 0.55)
     if (r.grade === 'choque') this.heat.add(0.4)
     this.record(r)
+    if (r.grade !== 'choque') this.ventas.arrive(r.car)
   }
 
   private record(r: JobResult, stays = true) {
@@ -134,7 +147,10 @@ export class Shift {
     if (r.price === 'picante' && r.paid > 0) s.picantes++
     this.earn(r.paid + choriIncome(this.home.barrio, this.spot.chori))
     if (stays) this.parked.push({ car: r.car, slot: r.slot, paid: Math.max(0, r.paid), backIn: 60 + this.rng() * 60, kerb: r.kerb, victim: false })
-    if (!this.goal?.done(s)) return
+    this.reached()
+  }
+  private reached() {
+    if (!this.goal?.done(this.stats)) return
     const bonus = goalBonus(this.home.barrio)
     this.goal = null
     this.earn(bonus)
@@ -164,7 +180,7 @@ export class Shift {
     for (const p of this.parked) {
       if (p.victim || (p.backIn -= dt) > 0) continue
       const extra = Math.round((p.paid * 0.35) / 100) * 100
-      if (extra) { this.earn(extra); this.w.hud.say(p.car.plan.driver.name, thanks(this.rng), 2.5); this.w.sound.play('moneda', p.car) }
+      if (extra) { this.earn(extra); this.w.hud.say(p.car.plan.driver.name, thanks(this.rng, SABOR[this.home.barrio.id].gracias), 2.5); this.w.sound.play('moneda', p.car) }
       this.w.traffic.leave(p.car)
     }
     this.parked = this.parked.filter((p) => p.backIn > 0 || p.victim)
@@ -193,18 +209,36 @@ export class Shift {
     if (slot && w.input.pressed('silbar')) this.whistle(slot)
     this.errand(f.dt)
     this.owners(f.dt)
-    const handsFull = this.job?.phase === 'guiar' || this.job?.phase === 'cobrar' || !!this.valet || !!this.encargo
+    const handsFull = this.job?.phase === 'guiar' || this.job?.phase === 'cobrar' || !!this.valet || !!this.encargo || this.ventas.busy
+    this.ventas.update(f.dt, !this.busy && !this.trouble)
+    this.passerby(f.dt, handsFull || !!this.job || !!this.trouble)
     this.encounters.update(f.dt, handsFull)
     this.threats.update(f.dt, this.parked, 2500 * this.home.barrio.mult, handsFull || this.heat.stars > 0, whipped)
     this.heat.update(f.dt)
     if (!this.ended && this.t > DAY_SECONDS && !this.busy && !this.heat.stars) { this.ended = true; this.over() }
   }
 
+  /** Alguien del barrio pasa y tira una frase. */
+  private passerby(dt: number, busy: boolean) {
+    if (busy || (this.chatter -= dt) > 0) return
+    this.chatter = PASSERBY_EVERY + this.rng() * 20
+    const next = this.passers.shift()
+    if (!next) return
+    this.passers.push(next)
+    this.w.hud.say(next[0], next[1], 3.5)
+    this.w.sound.play('pregon', { x: this.w.player.pos.x + 6, z: this.w.player.pos.z + 4 })
+  }
+
   private get trouble(): Trouble | null { return this.duel ?? this.valet ?? (this.heat.stars ? this.heat : null) ?? this.threats.current ?? this.encargo }
 
   /** Qué enseñar el primer día. */
   get lesson(): LessonId | null {
-    if (this.w.save.day > 1 || this.stats.parked > 1 || this.valet || this.trouble) return null
+    const { save } = this.w
+    if (save.day <= 2 && !this.job && !this.trouble && !this.busy && this.stats.parked) {
+      if (!save.cosas.length && save.money >= COSAS[0].cost) return 'celu'
+      if (save.cosas.length && !this.stats.sold && this.ventas.prompts.length) return 'ofrecer'
+    }
+    if (save.day > 1 || this.stats.parked > 1 || this.ventas.busy || this.valet || this.trouble) return null
     if (!this.job) return this.candidate() ? 'silbar' : 'mover'
     if (this.job.phase === 'guiar') return (this.job.state?.progress ?? 0) > 0.8 ? 'frenar' : 'guiar'
     return this.job.phase === 'cobrar' ? 'precio' : null
@@ -215,8 +249,10 @@ export class Shift {
   get route() { return this.encargo?.route }
   get blips(): Blip[] {
     const list: Blip[] = [...(this.trouble?.blips ?? [])]
+    if (this.ventas.busy) return list
     if (this.duel || this.valet || this.encargo?.driving || this.job?.phase === 'guiar' || this.job?.phase === 'cobrar') return list
     if (this.job) return [...list, { x: this.job.slot.x, z: this.job.slot.z, kind: 'lugar' }, { x: this.job.car.x, z: this.job.car.z, kind: 'cliente' }]
+    if (!this.trouble) list.push(...this.ventas.blips)
     const p = this.w.player.pos
     for (const s of this.free().sort((a, b) => near(a, p) - near(b, p)).slice(0, 2)) list.push({ x: s.x, z: s.z, kind: 'lugar' })
     for (const c of this.w.traffic.cars) if (c.state === 'busca' && near(c, p) < 120) list.push({ x: c.x, z: c.z, kind: 'busca' })
@@ -227,14 +263,29 @@ export class Shift {
     if (this.trouble?.objective) return this.trouble.objective
     if (this.job?.phase === 'llega') return 'Ahí viene. Parate cerca del lugar'
     if (this.job?.phase === 'espera') return 'Acercate al lugar para guiarlo'
-    if (this.job) return null
+    if (this.job || this.ventas.busy) return null
     if (this.stats.parked < 2) return slot ? 'Silbale a un auto' : 'Andá hasta un lugar libre'
-    return this.goal ? `${this.goal.text}: ${plata(goalBonus(this.home.barrio))}` : null
+    return this.goal ? `${this.goal.text}: ${plata(goalBonus(this.home.barrio))}` : this.dream()
+  }
+  /** Sin objetivo del día, se apunta al próximo barrio. */
+  private dream() {
+    const { save } = this.w
+    const b = BARRIOS.find((x) => !save.owned.includes(x.id))
+    return b ? puedeIr(save, b.id) ? `Ya podés copar ${b.name}` : `Para ${b.name}: ${traba(save, b.id)}` : null
+  }
+  private get news() {
+    const { save } = this.w
+    const b = BARRIOS.find((x) => !save.owned.includes(x.id))
+    return {
+      telefono: COSAS.some((c) => !save.cosas.includes(c.id) && abierta(save, c) && save.money >= c.cost) || (!!b && falta(save, b.id).some((r) => save.money >= prenda(r).cost)),
+      mapa: !!b && puedeIr(save, b.id),
+    }
   }
 
   private prompts(slot: Slot | null): HudState['prompts'] {
     if (this.job?.phase === 'guiar') return (this.job.state?.progress ?? 0) > 0.72 ? [{ action: 'ahi', label: '¡Ahí!' }] : []
-    return [...(slot ? [{ action: 'silbar' as const, label: 'Silbar' }] : []), ...(this.trouble?.prompts ?? [])]
+    if (this.ventas.busy) return this.ventas.prompts
+    return [...(!this.trouble && !this.busy ? this.ventas.prompts : []), ...(slot ? [{ action: 'silbar' as const, label: 'Silbar' }] : []), ...(this.trouble?.prompts ?? [])]
   }
 
   hud(): HudState {
@@ -243,9 +294,9 @@ export class Shift {
     const e = w.city.nearestEdge(w.player.pos.x, w.player.pos.z)
     const g = this.job?.phase === 'guiar' ? this.job.state : null
     return {
-      money: w.save.money, today: this.stats.earned, hours: w.look.env.hours, heat: this.heat.stars, street: e ? w.streetName(e) : '', barrio: this.home.barrio.name, combo: this.combo, trip: this.encargo?.trip,
+      money: w.save.money, today: this.stats.earned, hours: w.look.env.hours, heat: this.heat.stars, street: e ? w.streetName(e) : '', barrio: this.home.barrio.name, combo: this.combo, news: this.news, trip: this.encargo?.trip,
       prompts: this.prompts(slot), objective: this.objective(slot), guide: g ? { ...g, perfect: perfectKerb(w.save.self.trapo) } : null,
     }
   }
-  quit(): void { this.gone = true; this.job?.cancel(); this.valet?.close(); this.duel?.close(); this.encargo?.close(); this.threats.clear(); this.heat.close(); this.encounters.clear() }
+  quit(): void { this.gone = true; this.job?.cancel(); this.valet?.close(); this.duel?.close(); this.encargo?.close(); this.threats.clear(); this.ventas.close(); this.heat.close(); this.encounters.clear() }
 }

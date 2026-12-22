@@ -4,6 +4,7 @@ import { createBarrioMap } from './barrios'
 import { device, h } from './dom'
 import { type Front, createFront } from './front'
 import { createLesson } from './lesson'
+import { askOffer } from './offer'
 import { createPause, creditsFrom } from './pause'
 import { createPhone } from './phone'
 import { createPhoto } from './photo'
@@ -33,6 +34,7 @@ export function createHud(root: HTMLElement, city: City, front: Front = createFr
   el.prepend(play.el, map.el, stack)
   let input: Input | null = null
   let price: ReturnType<typeof askPrice> | null = null
+  let tray: ReturnType<typeof askOffer> | null = null
   let cancelChoice: (() => void) | null = null
   let shooting = false
   let started = false
@@ -61,7 +63,8 @@ export function createHud(root: HTMLElement, city: City, front: Front = createFr
       mode()
       play.set(s)
       price?.poll()
-      const low = price ? 'precio' : s.guide ? 'guia' : ''
+      tray?.poll()
+      const low = price || tray ? 'precio' : s.guide ? 'guia' : ''
       if (el.dataset.abajo !== low) el.dataset.abajo = low
     },
     minimap(c, yaw, blips, route) { if (!play.el.classList.contains('fuera')) play.minimap(c, yaw, blips, route) },
@@ -88,6 +91,13 @@ export function createHud(root: HTMLElement, city: City, front: Front = createFr
       if (price === mine) { price = null; el.dataset.abajo = ''; speech.hush() }
       return picked
     },
+    async offer(q) {
+      tray?.finish(null)
+      const mine = tray = askOffer(stack, q, input)
+      const picked = await mine.done
+      if (tray === mine) tray = null
+      return picked
+    },
     say: speech.say,
     shout: speech.shout,
     choice(title, text, options) {
@@ -106,6 +116,7 @@ export function createHud(root: HTMLElement, city: City, front: Front = createFr
     close() {
       cancelChoice?.()
       price?.finish('voluntad')
+      tray?.finish(null)
       pause.drop()
       sheets.close()
     },

@@ -19,6 +19,12 @@ const S: Fono = { d: 0.07, f: [400, 1600, 2600, 3600], av: 0, ruido: [6200, 1.6,
 const QU: readonly Fono[] = [{ d: 0.012, f: [350, 2100, 2700, 3600], av: 0 }, { d: 0.028, f: [380, 2050, 2700, 3600], av: 0, ah: 0.35, ruido: [2300, 2.2, 0.75], cruce: 0.008 }]
 const T: readonly Fono[] = [{ d: 0.05, f: [350, 1700, 2700, 3600], av: 0 }, { d: 0.014, f: [380, 1700, 2700, 3600], av: 0, ruido: [3600, 1.2, 0.5], cruce: 0.006 }]
 
+const P: readonly Fono[] = [{ d: 0.05, f: [330, 900, 2300, 3400], av: 0 }, { d: 0.012, f: [380, 1000, 2400, 3400], av: 0, ruido: [900, 1, 0.45], cruce: 0.006 }]
+const F: Fono = { d: 0.08, f: [380, 1200, 2500, 3500], av: 0, ruido: [4200, 0.7, 0.16], cruce: 0.02 }
+const K: readonly Fono[] = [{ d: 0.03, f: [400, 1400, 2500, 3500], av: 0 }, { d: 0.026, f: [500, 1400, 2500, 3500], av: 0, ah: 0.3, ruido: [1700, 2, 0.6], cruce: 0.008 }]
+const CH: readonly Fono[] = [{ d: 0.035, f: [350, 1900, 2700, 3600], av: 0 }, { d: 0.075, f: [350, 1900, 2700, 3600], av: 0, ruido: [3300, 1.5, 0.4], cruce: 0.012 }]
+const N: Fono = { d: 0.055, f: [260, 1500, 2400, 3400], av: 0.4, cruce: 0.025 }
+
 function mezclaFono(a: Fono, b: Fono, k: number) {
   const f = a.f.map((x, i) => mezclar(x, b.f[i], k))
   return { f, av: mezclar(a.av, b.av, k), ah: mezclar(a.ah ?? 0, b.ah ?? 0, k) }
@@ -132,6 +138,16 @@ export function quebra(i: number): Onda[] {
   const seq = [...QU, v('e', 0.085, 0.8), B, R, v('a', [0.26, 0.2, 0.34][i])]
   return terminar([gritar(seq, [[0, 165 * k], [0.35, 172 * k], [0.62, 238 * k], [0.8, 220 * k], [1, 150 * k]], { semilla: 71 + i })], 0.002, 0.06)
 }
+
+/** Pregones: el arranque plano, la sílaba fuerte arriba y estirada, y la caída que se la lleva la calle. */
+const PREGONES: readonly (readonly [readonly Fono[], Melodia])[] = [
+  [[v('a', 0.09), v('i', 0.05), ...K, v('a', 0.1), F, v('e', 0.5)], [[0, 165], [0.3, 172], [0.5, 236], [0.82, 228], [1, 158]]],
+  [[...CH, v('u', 0.08), ...P, v('e', 0.09), ...T, v('i', 0.36), N, v('e', 0.11), S], [[0, 176], [0.32, 182], [0.52, 262], [0.78, 246], [1, 165]]],
+  [[G, v('o', 0.1), M, v('i', 0.38), ...T, v('a', 0.13), S], [[0, 170], [0.2, 180], [0.42, 250], [0.74, 232], [1, 150]]],
+  [[L, v('i', 0.09), M, ...P, v('i', 0.09), v('o', 0.05), L, v('o', 0.09), S, B, v('i', 0.3), D, R, v('i', 0.08), v('o', 0.12)], [[0, 172], [0.35, 190], [0.6, 256], [0.8, 226], [1, 160]]],
+  [[...K, v('a', 0.09), F, v('e', 0.17), v('o', 0.01, 0), ...K, v('a', 0.09), F, v('e', 0.42)], [[0, 178], [0.24, 214], [0.4, 184], [0.62, 254], [0.85, 238], [1, 164]]],
+]
+export const pregon = (i: number): Onda[] => terminar([gritar(PREGONES[i][0], PREGONES[i][1], { semilla: 151 + i, escala: [1, 1.05, 0.96, 1.03, 0.98][i], aspereza: 0.9 })], 0.004, 0.08)
 
 const goool = (dur: number, f0: number, tm: Partial<Timbre>) =>
   gritar([G, v('o', dur), { ...L, d: 0.16 }], [[0, f0 * 0.8], [0.12, f0], [0.55, f0 * 1.07], [0.85, f0 * 0.98], [1, f0 * 0.78]], tm)

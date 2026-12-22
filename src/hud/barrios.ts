@@ -1,5 +1,6 @@
 import './barrios.css'
 import { BARRIOS, type BarrioId, type Save, barrioById, plata } from '../rules'
+import { VESTIR, falta, nombres, puedeIr, traba } from '../ropa'
 import { NEW_HERE } from './news'
 import { clamp, h } from './dom'
 import type { Hud } from './types'
@@ -31,19 +32,20 @@ export function createBarrioMap(): BarrioMap {
   const state = (save: Save, id: BarrioId) => {
     const b = barrioById(id)
     if (save.owned.includes(id)) return 'Tu cuadra'
-    return save.money >= b.cost ? `Copar por ${plata(b.cost)}` : `Cerrada, ${plata(b.cost)}`
+    return puedeIr(save, id) ? `Copar por ${plata(b.cost)}` : save.money >= b.cost ? `Falta ropa, ${plata(b.cost)}` : `Cerrada, ${plata(b.cost)}`
   }
 
   const detail = (save: Save) => {
     const b = barrioById(selected)
     const own = save.owned.includes(b.id)
-    const short = b.cost - save.money
+    const block = traba(save, b.id)
+    const dress = VESTIR[b.id].length > 0 && h('p.vestir', {}, 'Se entra con: ', ...VESTIR[b.id].map((r) => h('span', { class: save.ropa.includes(r) ? 'tiene' : '' }, nombres([r]))))
     const deal = own ? 'La cuadra es tuya. El viaje es gratis.'
-      : short > 0 ? `Te faltan ${plata(short)}. Las propinas valen ${b.mult.toLocaleString('es-AR')} veces más.`
+      : block ? `${block}${falta(save, b.id).length ? ' La ropa se compra en el celu.' : ''} Las propinas valen ${b.mult.toLocaleString('es-AR')} veces más.`
       : `Pagás la entrada y le ganás al jefe. Las propinas valen ${b.mult.toLocaleString('es-AR')} veces más.`
     foot.replaceChildren(
-      h('div', { 'aria-live': 'polite' }, h('h2.fina', {}, b.name), h('p', {}, b.blurb), h('p.nuevo', {}, NEW_HERE[b.id]), h('p.trato', {}, deal)),
-      h('button.btn.lleno.ir', { type: 'button', disabled: !own && short > 0, onclick: () => actions?.travel(b.id) }, own ? 'Ir' : `Copar por ${plata(b.cost)}`))
+      h('div', { 'aria-live': 'polite' }, h('h2.fina', {}, b.name), h('p', {}, b.blurb), h('p.nuevo', {}, NEW_HERE[b.id]), dress, h('p.trato', {}, deal)),
+      h('button.btn.lleno.ir', { type: 'button', disabled: !!block, onclick: () => actions?.travel(b.id) }, own ? 'Ir' : `Copar por ${plata(b.cost)}`))
   }
 
   const measure = () => {
@@ -95,7 +97,7 @@ export function createBarrioMap(): BarrioMap {
           actions?.select(b.id)
         } }, h('b.fina', {}, b.name), h('span', {}, state(save, b.id)))
         node.classList.toggle('mia', save.owned.includes(b.id))
-        node.classList.toggle('cerrada', !save.owned.includes(b.id) && save.money < b.cost)
+        node.classList.toggle('cerrada', !puedeIr(save, b.id))
         node.classList.toggle('sel', b.id === selected)
         const stem = h('div.tallo')
         const tip = h('div.punta')

@@ -62,6 +62,8 @@ export interface Traffic extends System {
   drive(car: Car, input: DriveInput, dt: number): { hit: number }
   headlights(car: Car): void
   honk(car: Car): void
+  /** Lo deja sin una mota de polvo. */
+  wash(car: Car): void
   /** Faros y luces de este cuadro para el mapa de luz. */
   glows(): Glow[]
   /** Vehículo especial guionado: patrullero, grúa, bondi. */

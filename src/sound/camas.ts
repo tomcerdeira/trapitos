@@ -3,8 +3,8 @@ import { bajo, congaAbierta, guiraCorta, guiraLarga, lengueta } from './instrume
 
 const ESTEREO = [0, 1] as const
 /** Vaivén que se repite justo con el lazo: suma de senos de período entero. */
-const vaiven = (t: number, dur: number, fase: number) => 0.5 + 0.25 * Math.sin(2 * Math.PI * t / dur * 2 + fase) + 0.15 * Math.sin(2 * Math.PI * t / dur * 5 + fase * 2.3) + 0.1 * Math.sin(2 * Math.PI * t / dur * 9 + fase * 4.1)
-const ruidoLazo = (dur: number, r: Rng) => cerrarLazo(rosa(largo(dur + 0.5), r), largo(0.5))
+export const vaiven = (t: number, dur: number, fase: number) => 0.5 + 0.25 * Math.sin(2 * Math.PI * t / dur * 2 + fase) + 0.15 * Math.sin(2 * Math.PI * t / dur * 5 + fase * 2.3) + 0.1 * Math.sin(2 * Math.PI * t / dur * 9 + fase * 4.1)
+export const ruidoLazo = (dur: number, r: Rng) => cerrarLazo(rosa(largo(dur + 0.5), r), largo(0.5))
 
 /** Lluvia sobre asfalto: siseo parejo más miles de gotas sueltas y algún charco. */
 export function lluvia(): Onda[] {
@@ -19,7 +19,7 @@ export function lluvia(): Onda[] {
   })
 }
 /** Burbuja: el tono sube porque se achica. */
-function charco(r: Rng): Onda {
+export function charco(r: Rng): Onda {
   const o = vacia(0.05), f = entre(r, 700, 1900)
   let fase = 0
   for (let i = 0; i < o.length; i++) { const t = i / SR; fase += f * (1 + t * 14) / SR; o[i] = Math.sin(2 * Math.PI * fase) * golpeEnv(t, 0.001, 0.011) }

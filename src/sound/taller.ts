@@ -1,11 +1,10 @@
-import { cocinar, RECETAS } from './catalogo'
+import type { BarrioId } from '../rules'
+import { cocinar, RECETAS, type Receta } from './catalogo'
+import { DE_BARRIO } from './materiales'
 
-onmessage = (e: MessageEvent<{ parte: number; de: number }>) => {
-  const { parte, de } = e.data
-  RECETAS.forEach((r, i) => {
-    if (i % de !== parte) return
-    const h = cocinar(r)
-    postMessage(h, { transfer: h.canales.map((c) => c.buffer) })
-  })
+const entregar = (r: Receta) => { const h = cocinar(r); postMessage(h, { transfer: h.canales.map((c) => c.buffer) }) }
+onmessage = (e: MessageEvent<{ parte: number; de: number } | { barrio: BarrioId }>) => {
+  if ('barrio' in e.data) DE_BARRIO[e.data.barrio].forEach(entregar)
+  else { const { parte, de } = e.data; RECETAS.filter((_, i) => i % de === parte).forEach(entregar) }
   postMessage(null)
 }

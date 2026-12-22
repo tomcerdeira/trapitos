@@ -1,7 +1,7 @@
 import { azar, entre, filtrar, golpeEnv, largo, mezclar, type Onda, rafaga, type Rng, SR, suave, sumar, terminar, vacia } from './dsp'
 
 /** Canto: tono que sigue una curva [segundo, Hz] con algo de armónicos. */
-function canto(o: Onda, t0: number, p: readonly (readonly [number, number])[], a: number, armonicos: readonly number[] = [1, 0.12], trino = 0) {
+export function canto(o: Onda, t0: number, p: readonly (readonly [number, number])[], a: number, armonicos: readonly number[] = [1, 0.12], trino = 0) {
   const fin = p[p.length - 1][0], i0 = largo(t0), n = Math.min(o.length - i0, largo(fin))
   let fase = 0, k = 0
   for (let i = 0; i < n; i++) {

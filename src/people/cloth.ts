@@ -7,7 +7,7 @@ const H = 14
 const N = W * H
 const STEP = 1 / 120
 const LEVELS = [
-  { base: '#e8641b', stripe: '#ffd9b0', shine: 0 },
+  { base: '#8f8268', stripe: '#a5583a', shine: 0 },
   { base: '#f2c21a', stripe: '#1d3f91', shine: 0 },
   { base: '#74b4e0', stripe: '#ffffff', shine: 0 },
   { base: '#f4f1e8', stripe: '#c9281f', shine: 0 },
@@ -38,10 +38,25 @@ function weave(level: number): THREE.CanvasTexture {
   g.strokeStyle = 'rgba(0,0,0,.28)'
   g.lineWidth = 3
   g.strokeRect(7, 7, 242, 370)
+  if (!level) tear(g)
   const t = new THREE.CanvasTexture(c)
   t.colorSpace = THREE.SRGBColorSpace
   t.anisotropy = 8
   return t
+}
+
+/** El trapo del primer día: agujeros, flecos y un pedazo menos. */
+function tear(g: CanvasRenderingContext2D) {
+  g.globalCompositeOperation = 'destination-out'
+  const hole = (x: number, y: number, r: number) => {
+    g.beginPath()
+    for (let a = 0; a < 14; a++) { const q = r * (0.7 + 0.45 * Math.abs(Math.sin(a * 2.3 + x))); g.lineTo(x + Math.cos((a / 14) * Math.PI * 2) * q, y + Math.sin((a / 14) * Math.PI * 2) * q * 1.25) }
+    g.fill()
+  }
+  for (const [x, y, r] of [[70, 150, 26], [178, 112, 17], [150, 236, 34], [52, 270, 20], [214, 292, 24], [110, 330, 15], [196, 190, 9]]) hole(x, y, r)
+  g.beginPath(); g.moveTo(256, 236); g.lineTo(222, 262); g.lineTo(236, 300); g.lineTo(196, 330); g.lineTo(210, 384); g.lineTo(256, 384); g.fill()
+  for (let x = 0; x < 256; x += 13) { const h = 14 + ((x * 31) % 46); g.beginPath(); g.moveTo(x, 384); g.lineTo(x + 5, 384 - h); g.lineTo(x + 10, 384); g.fill() }
+  g.globalCompositeOperation = 'source-over'
 }
 
 /** Volúmenes del cuerpo que el trapo no atraviesa. */
@@ -66,7 +81,7 @@ export class Cloth {
   tipSpeed = 0
 
   constructor() {
-    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, W - 1, H - 1), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.92 }))
+    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, W - 1, H - 1), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.92, alphaTest: 0.5 }))
     this.mesh.castShadow = this.mesh.receiveShadow = true
     this.mesh.frustumCulled = false
     this.trail = new THREE.Mesh(this.ribbon(), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.NormalBlending }))

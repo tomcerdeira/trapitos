@@ -4,6 +4,7 @@ import * as fauna from './fauna'
 import * as golpes from './golpes'
 import * as inst from './instrumentos'
 import * as ui from './interfaz'
+import * as oficio from './oficio'
 import * as autos from './vehiculos'
 import * as voz from './voz'
 
@@ -17,9 +18,9 @@ export interface Receta {
 }
 export interface Hecho { id: string; canales: Onda[]; sr: number; lazo?: readonly [number, number] }
 
-const varios = (id: string, n: number, f: (i: number) => Onda[]): Receta[] => Array.from({ length: n }, (_, i) => ({ id: `${id}${i}`, hacer: () => f(i) }))
-const uno = (id: string, hacer: () => Onda[]): Receta => ({ id, hacer })
-function cama(id: string, hacer: () => Onda | Onda[], mitad = false): Receta {
+export const varios = (id: string, n: number, f: (i: number) => Onda[]): Receta[] => Array.from({ length: n }, (_, i) => ({ id: `${id}${i}`, hacer: () => f(i) }))
+export const uno = (id: string, hacer: () => Onda[]): Receta => ({ id, hacer })
+export function cama(id: string, hacer: () => Onda | Onda[], mitad = false): Receta {
   return { id, mitad, lazo: [0, Infinity], hacer: () => { const o = hacer(); return parejo(Array.isArray(o) ? o : [o]) } }
 }
 /** Las camas y los motores se llevan a la misma energía, no al mismo pico. */
@@ -29,10 +30,10 @@ function parejo(c: Onda[]): Onda[] {
   const k = Math.min(0.13 / Math.sqrt(e / (c.length * c[0].length)), 0.97 / pico(c))
   return c.map((x) => x.map((s) => s * k))
 }
-const escala = (id: string, desde: number, hasta: number, paso: number, f: (m: number) => Onda[], extra: Partial<Receta> = {}): Receta[] =>
+export const escala = (id: string, desde: number, hasta: number, paso: number, f: (m: number) => Onda[], extra: Partial<Receta> = {}): Receta[] =>
   Array.from({ length: Math.floor((hasta - desde) / paso) + 1 }, (_, i) => ({ id: `${id}/${desde + i * paso}`, hacer: () => f(desde + i * paso), ...extra }))
-const SOSTENIDO = { lazo: [inst.ATAQUE, inst.ATAQUE + inst.LAZO], mitad: true } as const
-const MITAD = { mitad: true } as const
+export const SOSTENIDO = { lazo: [inst.ATAQUE, inst.ATAQUE + inst.LAZO], mitad: true } as const
+export const MITAD = { mitad: true } as const
 
 /** En orden de urgencia: primero lo que se oye en la portada. */
 export const RECETAS: readonly Receta[] = [
@@ -56,6 +57,7 @@ export const RECETAS: readonly Receta[] = [
   cama('lluvia', camas.lluvia), cama('chapa', camas.lluviaChapa), cama('murmullo', voz.murmullo, true),
   ...[0, 1].flatMap((i): Receta[] => [{ id: `trueno${i}`, hacer: () => golpes.trueno(false, i), ...MITAD }, { id: `truenoLejos${i}`, hacer: () => golpes.trueno(true, i), ...MITAD }]),
   { ...uno('gol0', voz.golMultitud), ...MITAD }, ...varios('persiana', 2, golpes.persiana), { ...uno('ovni', ui.ovni), ...MITAD }, uno('apagon', fauna.apagon),
+  ...varios('rociador', 2, oficio.rociador), ...varios('limpiavidrios', 3, oficio.limpiavidrios), uno('ofrecer', oficio.ofrecer), ...varios('venta', 3, oficio.venta), uno('cafe', oficio.cafe), ...varios('ropa', 2, oficio.ropa), ...varios('pregon', 5, voz.pregon),
   cama('radio/cumbia', camas.radioCumbia, true), cama('radio/relator', () => camas.porParlante(voz.relator()), true),
 ]
 
