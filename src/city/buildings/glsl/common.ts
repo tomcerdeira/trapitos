@@ -33,7 +33,7 @@ vec3 lampTone(vec3 h){
   if(h.x<.46) return mix(vec3(1.,.5,.19),vec3(1.,.63,.32),h.y); if(h.x<.74) return vec3(1.,.77,.52); if(h.x<.92) return vec3(.94,.95,.88);
   return vec3(.3,.5,1.)*(.6+.25*sin(uTime*6.3+h.y*50.)*sin(uTime*2.1+h.z*30.)+.15*step(.6,fract(uTime*.7+h.z)));
 }
-/** Luz de la ventana \`id\` (columna, piso). Se prende por departamento de tres vanos; las oficinas, por piso; la escalera, siempre.
+/** Light of window \`id\` (column, floor). Turns on per three-bay apartment; offices, per floor; the staircase, always.
  * When the window gets smaller than a pixel it tends to the apartment average and then the building's, with the same total brightness. */
 vec3 windowLight(vec2 id, float seed, bool office, float px){
   float occ=occupancy(seed); vec3 w=h32(id+seed*1.7); vec3 own, group, mean;

@@ -1,4 +1,4 @@
-/** Empaqueta color, rugosidad y normal de cada superficie en un canal cada uno: una sola textura para todo.
+/** Packs color, roughness and normal of each surface into one channel each: a single texture for everything.
  * R = luminance averaging 0.5, G = roughness, B and A = normal xy.
  * The artworks go at the end, in color and multiplied by their coverage so filtering leaves no fringe. */
 export function packSurfaces(images: ImageBitmap[], art: ImageBitmap[], size: number): Uint8Array<ArrayBuffer> {

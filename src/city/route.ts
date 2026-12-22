@@ -12,7 +12,7 @@ export function route(city: City, from: Vec2, to: Vec2, reach = 3000): Vec2[] {
   const t = city.onEdge(a, from.x, from.z).t
   for (const [n, d] of [[a.a, t], [a.b, a.length - t]] as const) { cost.set(n, d); open.add(n) }
   while (open.size) {
-    // ponytail: barrido lineal de la frontera (decenas de nodos); un heap si algún día cruza toda la ciudad
+    // ponytail: linear scan of the frontier (tens of nodes); a heap if it ever has to cross the whole city
     let at = -1, best = Infinity
     for (const n of open) if (cost.get(n)! < best) { best = cost.get(n)!; at = n }
     if (at === b.a || at === b.b) return [from, ...trace(city, back, at), to]

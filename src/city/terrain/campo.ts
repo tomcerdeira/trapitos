@@ -19,7 +19,7 @@ const COPAS = `
         }`
 
 const hechos = new Map<boolean, THREE.MeshStandardMaterial>()
-/** `arbolado` pinta copas y sombras, para plazas vistas de lejos.
+/** `arbolado` paints treetops and shadows, for squares seen from far away.
  * Grass, ballast and runway. The paint's metalness is the part covered by weeds. Vertex color with blotches at three scales, no visible repetition. */
 export function materialCampo(arbolado = false): THREE.MeshStandardMaterial {
   const antes = hechos.get(arbolado)
