@@ -3,7 +3,7 @@ import { seeded } from '../../rules'
 
 type G = CanvasRenderingContext2D
 const SIZE = 1024
-/** Zonas del atlas de carteles en píxeles: x, y, ancho, alto. */
+/** Sign atlas regions in pixels: x, y, width, height. */
 const SHEETS = {
   blanco: [0, 0, 16, 16], revistas: [0, 300, 512, 256], diarios: [512, 300, 512, 256], afiche1: [0, 560, 256, 384], afiche2: [256, 560, 256, 384], afiche3: [512, 560, 256, 384],
   parada: [768, 560, 128, 256], chapa: [896, 560, 128, 128], toldo: [768, 820, 256, 64], tapa: [896, 690, 128, 128],
@@ -20,7 +20,7 @@ const COLS = 17
 const GX = 32
 interface Glyph { u0: number; u1: number; v0: number; v1: number; w: number }
 const glyphs = new Map<string, Glyph>()
-/** Medida y lugar de una letra. El ancho va en unidades de altura de línea. */
+/** Size and place of a letter. Width is in units of line height. */
 export const glyph = (c: string): Glyph => glyphs.get(c) ?? glyphs.get(' ')!
 
 function letters(g: G) {

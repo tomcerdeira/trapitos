@@ -22,7 +22,7 @@ function pintar(c: HTMLCanvasElement) {
   })
 }
 
-/** Normal y rugosidad salen de lo claro del dibujo: lo oscuro está hundido. */
+/** Normal and roughness come from the lightness of the drawing: dark parts are sunken. */
 function relieves(color: HTMLCanvasElement, normal: THREE.DataTexture, aspero: THREE.DataTexture) {
   const chico = lienzo(FINO)
   const g = chico.getContext('2d', { willReadFrequently: true })!
@@ -40,7 +40,7 @@ function celda(c: Celda, alto: (x: number, y: number) => number, n: Uint8Array, 
     const dx = (alto(Math.max(x0, x - 1), y) - alto(Math.min(x1, x + 1), y)) * c.relieve
     const dy = (alto(x, Math.min(y1, y + 1)) - alto(x, Math.max(y0, y - 1))) * c.relieve
     const l = 127 / Math.hypot(dx, dy, 1)
-    // La textura se sube sin dar vuelta: la fila 0 es v = 1
+    // The texture is uploaded without flipping: row 0 is v = 1
     const k = ((FINO - 1 - y) * FINO + x) * 4
     n[k] = 128 + dx * l; n[k + 1] = 128 + dy * l; n[k + 2] = 128 + l; n[k + 3] = 255
     a[k] = a[k + 1] = 255 * Math.min(1, Math.max(0.05, c.aspero[0] + (h - 0.5) * c.aspero[1])); a[k + 2] = a[k + 3] = 255
@@ -52,7 +52,7 @@ function datos(): THREE.DataTexture {
   return t
 }
 
-/** Material único del puesto. Usa el mismo programa que las piedras de los lugares famosos: no compila nada nuevo. */
+/** Single material for the stall. Uses the same program as the stones of the famous places: compiles nothing new. */
 export function crearLamina(): THREE.MeshStandardMaterial {
   const c = lienzo(LAMINA)
   const [map, normalMap, roughnessMap] = [new THREE.CanvasTexture(c), datos(), datos()]

@@ -9,7 +9,7 @@ const VIDRIO = pintura('#141b20', 0.08, 0.2, '#ffd6a0', 0.6)
 const VELA = pintura('#f6f3ea', 0.9)
 const LONA = pintura('#e8e2d0', 0.95)
 
-/** Casco por cuadernas, proa hacia +z. `y` es la línea de flotación. */
+/** Frame-built hull, bow toward +z. `y` is the waterline. */
 export function casco(k: Kit, L: number, B: number, alto: number, calado: number, p: Pintura, fondo: Pintura = BORDO, n = 16): void {
   const manga = (t: number) => (B / 2) * Math.min(1, (1 - t) ** 0.62 * 1.9) * Math.min(1, 0.72 + t * 1.5)
   const borda = (t: number) => alto * (0.86 + 0.5 * Math.max(0, t - 0.55) ** 2 * 2.6 + 0.12 * (1 - t) ** 3)
@@ -43,7 +43,7 @@ function palo(k: Kit, z: number, alto: number, base: number, fino: boolean) {
   for (const s of [-1, 1]) for (let i = 1; i < 14; i++) { const t = i / 22; k.barra('liso', V(s * (6 - 5.7 * t), base + (alto - base) * 0.88 * t, z - 3 + 3 * t), V(s * (6 - 5.7 * t), base + (alto - base) * 0.88 * t, z + 2.2 - 2.2 * t), 0.03, HIERRO) }
 }
 
-/** Fragata escuela del Dique 3: tres palos, chimenea y casco blanco. 81 m. */
+/** Training frigate at Dique 3: three masts, funnel and white hull. 81 m. */
 export function fragata(k: Kit, fino: boolean): void {
   casco(k, 81, 13.3, 6.4, 3, BLANCO, BORDO, fino ? 26 : 10)
   k.tubo('liso', V(0, 6.8, 38), V(0, 11, 52), 0.34, CREMA, 8, 0.16)
@@ -68,7 +68,7 @@ export function velero(k: Kit, x: number, z: number, giro: number, L: number, ni
     for (const q of [V(0, L * 0.1, L * 0.49), V(0, L * 0.1, -L * 0.48), V(L * 0.12, L * 0.1, 0), V(-L * 0.12, L * 0.1, 0)]) k.barra('liso', q, V(0, L * 1.2, L * 0.06), 0.025, ACERO)
   })
 }
-/** Carguero para el canal de acceso, 190 m. */
+/** Freighter for the access channel, 190 m. */
 export function carguero(k: Kit, color: Pintura): void {
   casco(k, 190, 30, 13, 2, color, BORDO, 14)
   const tonos = ['#8a3b2c', '#2f5d86', '#b98a34', '#5d6a63', '#a7a49b'].map((c) => pintura(c, 0.8))

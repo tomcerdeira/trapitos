@@ -2,15 +2,15 @@ import * as THREE from 'three'
 import { LENSES, type Lens, herds, layerOf } from '../../look/lens'
 
 export interface Lod { geometry: number; until: number }
-/** Cosa sembrada: `kind` indexa la tabla de niveles del Pool. */
+/** Planted thing: `kind` indexes the Pool's level table. */
 export interface Item { kind: number; x: number; y: number; z: number; turn: number; sx: number; sy: number; tint: number }
 interface Live extends Item { id: number; level: number }
 
 const REBASE = 1500
 const SLICE = 900
-/** Lo que el viento mueve una copa fuera de su esfera. */
+/** How far the wind moves a canopy outside its sphere. */
 const SWAY = 0.5
-/** En el agua no se distingue nada más chico que esto. */
+/** In the water nothing smaller than this can be made out. */
 const MIRROR_MIN = 0.9
 const m = new THREE.Matrix4()
 const q = new THREE.Quaternion()
@@ -18,7 +18,7 @@ const at = new THREE.Vector3()
 const size = new THREE.Vector3()
 const UP = new THREE.Vector3(0, 1, 0)
 
-/** Las copias de una geometría que ve una cámara. */
+/** The copies of a geometry that a camera sees. */
 class Copies {
   readonly mesh: THREE.InstancedMesh
   private room = 32
@@ -53,7 +53,7 @@ class Copies {
   }
 }
 
-/** Miles de cosas repetidas: cada una con su nivel de detalle y su recorte por cámara. `far`: también dan sombra lejos. */
+/** Thousands of repeated things: each with its level of detail and per-camera culling. `far`: they also cast shadows far away. */
 export class Pool {
   readonly root = new THREE.Group()
   private sets = new Map<Lens, Copies[]>()
@@ -63,10 +63,10 @@ export class Pool {
   private cursor = 0
   private drawScale = 1
   private matrices: Float32Array
-  /** Centro y radio de cada una, en metros desde `root`. */
+  /** Center and radius of each, in meters from `root`. */
   private balls: Float32Array
   private tints: Float32Array
-  /** Geometría a la vista, o -1. */
+  /** Geometry in view, or -1. */
   private shown: Int16Array
 
   constructor(capacity: number, private geometries: THREE.BufferGeometry[], material: THREE.Material, far: boolean, depth?: THREE.Material) {

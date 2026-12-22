@@ -1,5 +1,5 @@
-// Prepara los modelos descargados (assets-raw) para el juego (public/a).
-// Uso: node scripts/build-models.mjs [auto|persona ...]
+// Prepares the downloaded models (assets-raw) for the game (public/a).
+// Usage: node scripts/build-models.mjs [auto|persona ...]
 import { Document, NodeIO } from '@gltf-transform/core'
 import { ALL_EXTENSIONS, EXTTextureWebP } from '@gltf-transform/extensions'
 import { dedup, join, meshopt, prune, resample, simplify, textureCompress, weld } from '@gltf-transform/functions'
@@ -12,7 +12,7 @@ const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies(
 const only = process.argv.slice(2)
 const RAW = 'assets-raw'
 
-// len en metros. still: las ruedas no giran (comparten material con burletes). flip: el frente quedó hacia +x. paint/glass/drop: expresiones sobre el nombre del material.
+// len in meters. still: wheels do not spin (they share material with weatherstrips). flip: the front ended up toward +x. paint/glass/drop: expressions on the material name.
 const CARS = {
   fiat147: { flip: true, len: 3.64, paint: /^body$/, glass: /glass/, tris: 34000 },
   p405: { flip: true, len: 4.4, paint: /_Body/, glass: /^$/, drop: /Collision|Shadow/ },
@@ -72,7 +72,7 @@ const rotateY = (g, a) => {
   for (const v of [g.p, g.n]) for (let i = 0; i < v.length; i += 3) { const [x, z] = [v[i], v[i + 2]]; v[i] = c * x + s * z; v[i + 2] = -s * x + c * z }
 }
 
-/** Pintura en gris claro: el color real se multiplica en el juego. */
+/** Paint in light gray: the real color is multiplied in the game. */
 async function neutral(img) {
   const { data } = await sharp(img).resize(32, 32, { fit: 'fill' }).greyscale().raw().toBuffer({ resolveWithObject: true })
   const hi = [...data].sort((a, b) => a - b)[Math.floor(data.length * 0.7)] || 128
@@ -96,11 +96,11 @@ async function buildCar(name, c) {
       parts.push({ g: triangles(node, prim), mat, mn, wheel, loose: c.wheels && isWheelNode })
     }
   }
-  if (c.wheels) { // el paquete trae todos los autos juntos: quedarse con las ruedas de este
+  if (c.wheels) { // the pack brings all the cars together: keep this one's wheels
     const b = bounds(parts.filter((p) => !p.loose))
     parts = parts.filter((p) => { if (!p.loose) return true; const w = bounds([p]); return [0, 2].every((a) => (w.min[a] + w.max[a]) / 2 > b.min[a] - 0.1 && (w.min[a] + w.max[a]) / 2 < b.max[a] + 0.1) })
   }
-  if (!c.spin) { // girar hasta que la caja sea lo más angosta posible
+  if (!c.spin) { // rotate until the box is as narrow as possible
     let best = [1e9, 0]
     const probe = parts.filter((p) => !p.wheel)
     const pts = probe.flatMap((p) => { const o = []; for (let i = 0; i < p.g.p.length; i += 33 * 3) o.push([p.g.p[i], p.g.p[i + 2]]); return o })
@@ -133,7 +133,7 @@ async function buildCar(name, c) {
       m.setNormalTexture(role === 'paint' ? null : await copy(mat?.getNormalTexture()))
       if (role !== 'paint') m.setMetallicRoughnessTexture(await copy(mat?.getMetallicRoughnessTexture()))
     }
-    if (c.hue) { // misma carrocería, otros colores
+    if (c.hue) { // same body, other colors
       const [r, g, bl, al] = m.getBaseColorFactor()
       const px = await sharp({ create: { width: 1, height: 1, channels: 3, background: { r: r * 255, g: g * 255, b: bl * 255 } } }).modulate({ hue: c.hue }).raw().toBuffer()
       m.setBaseColorFactor([px[0] / 255, px[1] / 255, px[2] / 255, al])
@@ -187,7 +187,7 @@ async function finish(doc, out, size, steps = []) {
   await io.write(out, doc)
 }
 
-// ---------- Personas (Microsoft Rocketbox) ----------
+// ---------- People (Microsoft Rocketbox) ----------
 const PEOPLE = {
   trapito: { body: 'Construction_Male_07', head: 'Male_Adult_17', size: 1024 },
   rival: { body: 'Construction_Male_08', head: 'Male_Adult_20' },
@@ -218,7 +218,7 @@ async function buildPerson(name, c) {
     if (/opacity/.test(m.getName())) m.setAlphaMode('MASK').setAlphaCutoff(0.4).setDoubleSided(true)
   }
   for (const p of mesh.listPrimitives()) await dress(p, c.body)
-  if (c.head) { // cabeza de otro personaje sobre el mismo esqueleto
+  if (c.head) { // another character's head on the same skeleton
     const other = await io.read(`${RAW}/conv/${c.head}.glb`)
     const on = other.getRoot().listNodes().find((n) => n.getMesh() && n.getSkin())
     const prim = on.getMesh().listPrimitives().find((p) => /_head/.test(p.getMaterial().getName()))

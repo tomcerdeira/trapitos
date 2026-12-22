@@ -19,7 +19,7 @@ function lineas(): Linea[] {
 const PIEDRA = pintura('#a39d90', 1)
 const TALUD = pintura('#6d6554', 1)
 const CIMA = pintura('#b9b3a6', 1)
-/** Perfil [hacia el agua, altura] del murallón de la ciudad y del talud de enfrente. */
+/** Profile [toward the water, height] of the city seawall and the opposite embankment. */
 const MURO: P2[] = [[-0.5, -0.2], [-0.5, 0.95], [0, 0.95], [0.05, 0.8], [0.35, NIVEL - 1.5]]
 const BARRANCA: P2[] = [[-2, 0], [0, -0.2], [5, NIVEL - 1]]
 
@@ -48,7 +48,7 @@ function espuma(todas: Linea[]): THREE.Mesh {
   return o
 }
 
-/** Murallón, talud y espuma de toda la costa. */
+/** Seawall, embankment and foam along the whole coast. */
 export function crearOrilla(): THREE.Object3D {
   const todas = lineas()
   const k = new Kit()

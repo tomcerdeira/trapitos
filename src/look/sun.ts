@@ -1,11 +1,11 @@
 import * as THREE from 'three'
 
-// Sol, luna y atmósfera en CPU: dan el color de las luces y de la bruma. El cielo dibujado usa el mismo modelo en GLSL (atmosphere.ts).
+// Sun, moon and atmosphere on CPU: they give the color of the lights and the haze. The drawn sky uses the same model in GLSL (atmosphere.ts).
 
 type RGB = [number, number, number]
 const RAD = Math.PI / 180
 const LAT = -34.6 * RAD
-// Declinación y mediodía corridos unos minutos del dato real: así el sol cae 19:31 y las 18:20 quedan doradas.
+// Declination and noon shifted a few minutes from the real data: so the sun sets at 19:31 and 18:20 stays golden.
 const DECL = -20 * RAD
 const NOON = 12.55
 
@@ -17,8 +17,8 @@ export const MIE_EXT = 1.11
 const R = 6360
 
 /**
- * Potencia del sol para el cielo. El modelo cuenta poca dispersión múltiple: la base duplica para llegar a la proporción real entre cielo y sol.
- * Bajo el horizonte se realza y se enfría, como hace el ojo, y así la hora azul compite con los faroles.
+ * Sun power for the sky. The model counts little multiple scattering: the base doubles it to reach the real sky to sun ratio.
+ * Below the horizon it is boosted and cooled, as the eye does, so the blue hour competes with the street lamps.
  */
 export function skyPower(sunY: number, out: THREE.Vector3): THREE.Vector3 {
   const { smoothstep } = THREE.MathUtils
@@ -33,7 +33,7 @@ export function sunDirection(hours: number, out: THREE.Vector3): THREE.Vector3 {
   const north = Math.cos(LAT) * Math.sin(DECL) - Math.sin(LAT) * Math.cos(DECL) * Math.cos(h)
   return out.set(east, y, -north).normalize()
 }
-/** La luna recorre un arco alto de noche. No es un cálculo real. */
+/** The moon follows a high arc at night. It is not a real calculation. */
 export function moonDirection(hours: number, out: THREE.Vector3): THREE.Vector3 {
   const a = (((hours - 18 + 24) % 24) / 12) * Math.PI
   return out.set(Math.cos(a) * 0.8, 0.35 + 0.5 * Math.sin(a), -0.62).normalize()
@@ -45,7 +45,7 @@ function chapman(x: number, h: number, c: number): number {
   const x0 = Math.sqrt(1 - c * c) * (x + h)
   return 2 * Math.sqrt(x0) * Math.exp(Math.min(60, x - x0)) - (k / (1 - k * c)) * Math.exp(-h)
 }
-/** Luz que llega a la altura h (km) desde el coseno cenital c. */
+/** Light reaching height h (km) from zenith cosine c. */
 export function transmittance(h: number, c: number, turbidity: number): RGB {
   const r = 8 * Math.max(0, chapman(R / 8, h / 8, c))
   const m = 1.2 * Math.max(0, chapman(R / 1.2, h / 1.2, c)) * BETA_M * MIE_EXT * turbidity
@@ -53,7 +53,7 @@ export function transmittance(h: number, c: number, turbidity: number): RGB {
   const o = 15 / Math.max(0.09, Math.sqrt(Math.max(0, 1 - q * q * (1 - c * c))))
   return BETA_R.map((b, i) => Math.exp(-(b * r + m + BETA_O[i] * o))) as RGB
 }
-/** Radiancia del cielo para una dirección, con el sol de potencia 1. */
+/** Sky radiance for a direction, with the sun at power 1. */
 export function skyRadiance(dir: THREE.Vector3, sun: THREE.Vector3, turbidity: number): RGB {
   const c = dir.dot(sun)
   const pr = (3 / (16 * Math.PI)) * (1 + c * c)

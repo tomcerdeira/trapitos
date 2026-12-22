@@ -7,7 +7,7 @@ import { anyone, isWoman, outfit } from './wardrobe'
 
 type Habit = 'pasea' | 'mira' | 'charla'
 
-/** Peatón con rutina: da vueltas a las manzanas, cruza en las esquinas, a veces se queda. */
+/** Pedestrian with a routine: walks around blocks, crosses at corners, sometimes stays. */
 export class Walker extends Person {
   habit: Habit = 'pasea'
   dog: { x: number; z: number; heading: number; at: number } | null = null
@@ -40,7 +40,7 @@ export class Walker extends Person {
     else this.set('camina')
   }
 
-  /** Lo pone sobre la vereda, a `at` (0 a 1) del lado `side`. */
+  /** Places it on the sidewalk, at `at` (0 to 1) of side `side`. */
   place(b: Block, side: number, at: number) {
     this.block = b
     this.way = this.rnd() < 0.5 ? 1 : -1
@@ -54,7 +54,7 @@ export class Walker extends Person {
     this.floor = this.y = 0.15
     if (this.dog) Object.assign(this.dog, { x: this.x + Math.sin(this.heading) * 1.2, z: this.z + Math.cos(this.heading) * 1.2, heading: this.heading })
   }
-  /** Se queda parado en `p`, mirando a `heading`. */
+  /** Stands still at `p`, looking at `heading`. */
   stand(p: Vec2, heading: number, habit: Habit, clip: 'celular' | 'habla' | 'escucha') {
     this.x = p.x
     this.z = p.z
@@ -89,7 +89,7 @@ export class Walker extends Person {
     const dodge = this.dodge(crowd)
     this.bump += (dodge.slow - this.bump) * (1 - Math.exp(-dt * 6))
     this.turnTo(goal + dodge.turn, 5.5, dt)
-    // En la calle se apura.
+    // In the street they hurry.
     this.speed = this.pace * (this.floor < 0.1 ? 1.25 : 1) * (1 - this.bump * 0.75)
     this.x += Math.sin(this.heading) * this.speed * dt
     this.z += Math.cos(this.heading) * this.speed * dt
@@ -98,7 +98,7 @@ export class Walker extends Person {
     this.pullDog(dt)
   }
 
-  /** Se corre a la derecha del que viene de frente y frena si lo tiene encima. */
+  /** Moves to the right of an oncoming one and brakes if about to collide. */
   private dodge(crowd: readonly Vec2[]) {
     const [fx, fz] = [Math.sin(this.heading), Math.cos(this.heading)]
     let [turn, slow] = [0, 0]

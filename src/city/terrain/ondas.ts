@@ -16,7 +16,7 @@ function dato(px: Uint8Array): THREE.DataTexture {
   return t
 }
 
-/** Pendiente (rg) y altura (b) de un oleaje que se repite sin costura. */
+/** Slope (rg) and height (b) of a seamlessly repeating swell. */
 export function texturaOlas(): THREE.DataTexture {
   if (olas) return olas
   const rng = seeded(1536)
@@ -39,7 +39,7 @@ export function texturaOlas(): THREE.DataTexture {
   return (olas = dato(px))
 }
 
-/** Ruido suave en cuatro canales, para variar color a gran escala. */
+/** Smooth noise in four channels, to vary color at large scale. */
 export function texturaManchas(): THREE.DataTexture {
   if (manchas) return manchas
   const rng = seeded(1810)

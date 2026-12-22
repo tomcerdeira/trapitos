@@ -8,7 +8,7 @@ import { pause } from './job'
 import { type World, near } from './world'
 
 const REACH = 4.6
-/** Lo que se queda al lado del auto quien recién estacionó. */
+/** What stays next to the car of someone who just parked. */
 const LINGER = 26
 const GONE = 11
 const STROKES = 7
@@ -18,7 +18,7 @@ const SI = ['Justo lo que necesitaba.', 'Me salvaste.', '¿Cómo supiste?', 'Dam
 const NO = ['No, gracias, jefe.', 'No es lo que necesito.', 'Paso, maestro.']
 const BUENO = ['Y... bueno, dale.', 'Mirá que sos insistidor.', 'Está bien, me convenciste.']
 
-/** Venderles algo a los que acaban de estacionar y a los que esperan en la calle. */
+/** Sell something to those who just parked and to those waiting in the street. */
 export class Ventas {
   private fresh: { car: Car; left: number } | null = null
   private served = new WeakSet<Car>()
@@ -29,7 +29,7 @@ export class Ventas {
   constructor(private w: World, private rng: Rng, private barrio: Barrio, private boost: () => number, private sold: (paid: number) => void) {}
 
   get busy(): boolean { return this.talking || !!this.wipe }
-  /** Quien estacionó se queda un rato: es el mejor cliente. */
+  /** Whoever parked stays a while: the best customer. */
   arrive(car: Car) { this.fresh = { car, left: LINGER } }
 
   private target(): Car | null {
@@ -74,7 +74,7 @@ export class Ventas {
       return this.done()
     }
     w.player.gesture('bronca')
-    // Pide algo que no llevás: así se entera de qué conviene comprar.
+    // Asks for something you do not carry: that way you learn what is worth buying.
     w.hud.say(who, save.cosas.includes(need) ? pick(rng, NO) : `¿No tenés ${cosa(need).name.toLowerCase()}?`, 3)
     this.done()
   }
@@ -92,7 +92,7 @@ export class Ventas {
     if (paid) { this.w.hud.shout(`+${plata(paid)}`, 'plata'); this.w.sound.play('moneda', this.w.player.pos) }
   }
 
-  /** Cada toque es una pasada de secador. */
+  /** Each tap is one squeegee pass. */
   private scrub(dt: number) {
     const { w } = this
     const j = this.wipe!

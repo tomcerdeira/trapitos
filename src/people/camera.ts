@@ -16,12 +16,12 @@ type Look = { dx: number; dy: number; zoom: number }
 const clamp = THREE.MathUtils.clamp
 const damp = (from: number, to: number, rate: number, dt: number) => from + (to - from) * (1 - Math.exp(-rate * dt))
 const forward = (yaw: number, pitch: number, out: THREE.Vector3) => out.set(Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch))
-/** Ruido suave de mano: senos de períodos que no encajan. */
+/** Smooth handheld noise: sines with periods that don't line up. */
 const hand = (t: number, k: number) => Math.sin(t * 0.83 + k) * 0.5 + Math.sin(t * 1.71 + k * 2.3) * 0.3 + Math.sin(t * 3.17 + k * 4.1) * 0.12
 const PIVOT = 1.5
 const PULL = 12
 const EASE = 4
-/** Más cerca que esto, un auto o un tronco molesta en el cuadro. */
+/** Closer than this, a car or a trunk gets in the way in the frame. */
 const LENS = 1.5
 const limit = (from: number, to: number, down: number, up: number, dt: number) => (to < from ? Math.max(to, from - down * dt) : Math.min(to, from + up * dt))
 
@@ -43,14 +43,14 @@ class Rig implements CameraRig {
   private swing = 0
   private rel = new THREE.Vector3()
   private relYaw = 0
-  /** El primer cuadro de seguir no viene de ningún lado. */
+  /** The first follow frame doesn't come from anywhere. */
   private fresh = true
   private zoom = 1
   private idle = 0
   private kick = 0
   private trauma = 0
   private isFree = false
-  /** Empujón de un golpe: resorte que se va y vuelve. */
+  /** Push from a hit: spring that goes and returns. */
   private jolt = { x: new THREE.Vector3(), v: new THREE.Vector3() }
   private dodge = new THREE.Vector3()
   private orbit = { yaw: 0, pitch: 0 }
@@ -65,7 +65,7 @@ class Rig implements CameraRig {
 
   constructor(private camera: THREE.PerspectiveCamera, private city: City) { this.framing = new Framing(city) }
 
-  // ---------- Modos ----------
+  // ---------- Modes ----------
 
   private enter(mode: Mode) {
     if (this.mode === mode) return
@@ -76,10 +76,10 @@ class Rig implements CameraRig {
     this.mode = mode
   }
   private snapshot(): View { return { pos: this.view.pos.clone(), look: this.view.look.clone(), fov: this.view.fov, roll: this.view.roll } }
-  /** Una promesa de vuelo siempre se resuelve, aunque otro modo lo corte. */
+  /** A flight promise always resolves, even if another mode cuts it off. */
   private endFlight() { this.flight = null; const f = this.finish; this.finish = null; f?.() }
 
-  /** Al terminar la bajada ya está siguiendo al jugador: quien espera la promesa puede tardar un cuadro. */
+  /** When the descent ends it is already following the player: whoever awaits the promise may lag a frame. */
   private land() {
     const down = !this.flight!.climb
     this.endFlight()
@@ -150,7 +150,7 @@ class Rig implements CameraRig {
     this.flight = f
     return new Promise((r) => { this.finish = r })
   }
-  /** La toma con la que termina el vuelo es la primera de seguir: no hay corte. */
+  /** The shot the flight ends on is the first follow shot: no cut. */
   private landing(pos: THREE.Vector3, heading: number): View {
     this.yaw = heading
     this.pitch = 0.05
@@ -173,7 +173,7 @@ class Rig implements CameraRig {
   }
   free(on: boolean) { this.isFree = on; this.zoom = 1; if (!on) this.pitch = clamp(this.pitch, -0.35, 0.95) }
 
-  // ---------- Cuadro ----------
+  // ---------- Frame ----------
 
   update(f: Frame, look: Look) {
     const dt = Math.min(f.dt, 0.05)
@@ -209,7 +209,7 @@ class Rig implements CameraRig {
 
   private get tall() { return this.camera.aspect < 0.8 }
 
-  /** Hombro libre: derecho por gusto, izquierdo si de ese lado hay pared. */
+  /** Free shoulder: right by preference, left if there is a wall on that side. */
   private shoulder(dt: number, base: THREE.Vector3, right: THREE.Vector3): number {
     const want = (this.tall ? 0.42 : 1.05) * Math.min(1, this.zoom)
     const room = (s: number) => Math.min(want, Math.max(0, freeArm(this.city, base, base.clone().addScaledVector(right, s * (want + 0.1))) - 0.1))
@@ -220,18 +220,18 @@ class Rig implements CameraRig {
     return THREE.MathUtils.clamp(this.offset, -room(-1), room(1))
   }
 
-  /** Brazo desde el hombro hasta la cámara, acortado por lo que haya en el medio. Con dt 0 se acomoda de golpe. */
+  /** Arm from the shoulder to the camera, shortened by whatever is in between. With dt 0 it snaps into place. */
   private behind(dt: number, speed: number, out: View) {
     const dir = forward(this.yaw, this.pitch, new THREE.Vector3())
     const right = new THREE.Vector3(-Math.cos(this.yaw), 0, Math.sin(this.yaw))
     const want = (this.tall ? 4.6 : 4.1) * this.zoom + this.kick * 0.6
     const base = this.pivot.x.clone().setY(this.pivot.x.y + PIVOT)
-    // El resorte del pivote puede meterse en la pared cuando el jugador va pegado.
+    // The pivot spring can push into the wall when the player is right against it.
     this.city.collide(base, AIR + 0.03)
     const origin = base.clone().addScaledVector(right, this.shoulder(dt, base, right))
     const back = origin.clone().addScaledVector(dir, -want)
     back.y = Math.max(back.y, this.pivot.x.y + 0.25)
-    // Con una pared casi paralela resbala por ella en vez de pegarse a la nuca.
+    // With an almost parallel wall it slides along it instead of sticking to the nape.
     this.city.collide(back, AIR + 0.03)
     const free = freeArm(this.city, origin, back)
     this.arm = dt ? limit(this.arm, free, PULL, EASE, dt) : free
@@ -244,7 +244,7 @@ class Rig implements CameraRig {
     out.roll = 0
   }
 
-  /** De espaldas a la pared no hay lugar atrás: la cámara se abre al costado y el jugador sigue en cuadro. */
+  /** With the back to the wall there is no room behind: the camera swings out to the side and the player stays in frame. */
   private sidestep(dt: number, free: number, base: THREE.Vector3, right: THREE.Vector3, dir: THREE.Vector3, out: View) {
     const goal = clamp((1.7 - free) / 0.9, 0, 1)
     this.swing = dt ? limit(this.swing, goal, 1.8, 3.2, dt) : goal
@@ -260,7 +260,7 @@ class Rig implements CameraRig {
     out.look.copy(out.pos).add(aim)
   }
 
-  /** Gira la mira lo justo para que el jugador no pase del tercio de afuera. */
+  /** Turns the aim just enough so the player does not go past the outer third. */
   private hold(out: View) {
     const [dx, dz] = [this.pivot.x.x - out.pos.x, this.pivot.x.z - out.pos.z]
     if (Math.hypot(dx, dz) < 0.3) return
@@ -271,7 +271,7 @@ class Rig implements CameraRig {
     out.look.copy(out.pos).add(aim.applyAxisAngle(THREE.Object3D.DEFAULT_UP, off - Math.sign(off) * edge))
   }
 
-  /** Ni adentro de una pared o un tronco, ni a los saltos: todo lo que no sea girar tiene velocidad máxima. */
+  /** Never inside a wall or a trunk, and no jumps: everything except turning has a maximum speed. */
   private steady(dt: number, out: View) {
     this.avoid(dt, out)
     const aim = out.look.clone().sub(out.pos)
@@ -289,7 +289,7 @@ class Rig implements CameraRig {
     this.relYaw = this.yaw
     out.look.copy(out.pos).add(aim)
   }
-  /** Nada pegado a la lente: al costado de troncos y kioscos y, desde ahí, por arriba de los autos. El punto de mira no cambia. */
+  /** Nothing stuck to the lens: go to the side of trunks and kiosks and, from there, over the cars. The look-at point does not change. */
   private avoid(dt: number, out: View) {
     const goal = new THREE.Vector3()
     const ahead = out.look.clone().sub(out.pos).setY(0).normalize()
@@ -319,7 +319,7 @@ class Rig implements CameraRig {
 
   private chasePlayer(dt: number, out: View) {
     const p = this.player!
-    // Mira un poco hacia donde va.
+    // Looks a little toward where they are going.
     const lead = Math.min(0.55, p.speed * 0.085)
     const goal = new THREE.Vector3(p.pos.x + Math.sin(p.heading) * lead, p.pos.y, p.pos.z + Math.cos(p.heading) * lead)
     this.pivot.step(goal, 13, dt)
@@ -357,7 +357,7 @@ class Rig implements CameraRig {
     const origin = this.pivot.x.clone().setY(1.75)
     const back = origin.clone().addScaledVector(dir, -((this.tall ? 7.4 : 5.9) * this.zoom + fast * 1.3))
     back.y = Math.max(back.y, 0.7)
-    // El propio auto no tapa: el brazo arranca por encima del techo.
+    // Their own car does not block: the arm starts above the roof.
     const free = freeArm(this.city, origin, back)
     this.arm = limit(this.arm, free, PULL * 1.5, EASE, dt)
     out.pos.lerpVectors(origin, back, clamp(this.arm / (origin.distanceTo(back) || 1), 0, 1))
@@ -373,7 +373,7 @@ class Rig implements CameraRig {
     out.fov = this.tall ? 58 : 42
   }
 
-  /** De la toma anterior a la nueva. Desde la calle al cielo sube primero y después avanza. */
+  /** From the previous shot to the new one. From the street to the sky it rises first and then advances. */
   private mixIn(dt: number, goal: View) {
     const v = this.view
     const leaving = this.mode === 'cielo' && this.from.pos.y < 200
@@ -413,7 +413,7 @@ class Rig implements CameraRig {
   }
 }
 
-/** El punto de la caja más cercano a la lente, si está a menos de LENS y no quedó atrás. */
+/** The point on the box closest to the lens, if it is within LENS and not left behind. */
 function inFront(b: Box, p: Vec2, ahead: Vec2) {
   const q = nearest(b, p.x, p.z)
   const [dx, dz] = [q.x - p.x, q.z - p.z]

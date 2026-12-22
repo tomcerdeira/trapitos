@@ -2,20 +2,20 @@ import type { Vec2 } from '../../core/types'
 import type { Block, City, Edge } from '../city'
 import { type Run, facing } from './facing'
 
-/** Lado de vereda en coordenadas de la manzana. (ax, az) está en la línea interior, paralela al cordón; el exterior es (nx, nz). */
+/** Sidewalk side in block coordinates. (ax, az) is on the inner line, parallel to the curb; the outside is (nx, nz). */
 export interface Side {
   ax: number; az: number
   dx: number; dz: number
   nx: number; nz: number
   len: number
   walk: number
-  /** Vereda donde la pared más se acerca al cordón. */
+  /** Sidewalk where the wall gets closest to the curb. */
   least: number
-  /** Metros libres hasta la manzana de enfrente (pared a pared). */
+  /** Free meters to the block across the street (wall to wall). */
   gap: number
-  /** Calle que marca este cordón. */
+  /** Street that marks this curb. */
   edge: Edge | null
-  /** Esquina de verdad al empezar y al terminar. */
+  /** True corner at the start and at the end. */
   cornerA: boolean
   cornerB: boolean
 }
@@ -44,7 +44,7 @@ function ringOf(b: Block): Vec2[] {
   return s.length >= 3 ? s : p
 }
 
-/** Distancia desde el medio del lado hasta la primera manzana de enfrente. */
+/** Distance from the middle of the side to the first block across. */
 function gapAhead(near: Block[], b: Block, x: number, z: number, nx: number, nz: number): number {
   let best = 60
   for (const o of near) {
@@ -63,10 +63,10 @@ function gapAhead(near: Block[], b: Block, x: number, z: number, nx: number, nz:
   return best
 }
 
-/** La vereda de enfrente también ocupa: en un pasaje se reparte lo que hay. */
+/** The opposite sidewalk also takes space: in a narrow alley what there is gets shared. */
 const walkIn = (walk: number, gap: number) => (gap >= walk * 2 + 3 ? walk : Math.max(0.35, Math.min(walk, (gap - 3) / 2, gap / 2)))
 
-/** Donde se cruzan las líneas interiores de dos tramos seguidos; si casi se continúan, cada uno termina en la suya. */
+/** Where the inner lines of two consecutive segments cross; if they almost continue, each ends on its own. */
 function joint(p: Run, q: Run): [Vec2, Vec2] {
   const v = p.to
   const foot = (r: Run): Vec2 => { const t = (v.x - r.ax) * r.dx + (v.z - r.az) * r.dz; return { x: r.ax + r.dx * t, z: r.az + r.dz * t } }
@@ -106,7 +106,7 @@ export function outlineOf(city: City, b: Block): Outline {
   return out
 }
 
-/** Dirección del lado más largo: ordena baldosas y senderos. */
+/** Direction of the longest side: orders tiles and paths. */
 export function mainAxis(o: Outline): Vec2 {
   const s = o.sides.reduce((a, b) => (b.len > a.len ? b : a))
   return { x: s.dx, z: s.dz }

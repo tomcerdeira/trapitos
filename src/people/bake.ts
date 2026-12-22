@@ -4,15 +4,15 @@ import { fitClip, measureGait } from './motion'
 import { CH, PoseRig, writePose } from './pose'
 import { Rig, detach } from './rig'
 
-// La multitud no anima esqueletos: cada personaje hornea sus ciclos en una textura (3 texeles por hueso, un cuadro por fila)
-// y la GPU mezcla. 45 personas cuestan lo mismo que una.
+// The crowd does not animate skeletons: each character bakes its cycles into a texture (3 texels per bone, one frame per row)
+// and the GPU blends. 45 people cost the same as one.
 
 export type FolkClip = 'camina' | 'canchero' | 'corre' | 'quieto' | 'celular' | 'celularCamina' | 'habla' | 'escucha' | 'perro' | 'trabaja' | 'golpe' | 'festeja'
-export interface Track { row: number; frames: number; seconds: number; /** Metros por ciclo, 0 si no camina. */ stride: number; once: boolean; /** Mano por cuadro, en el espacio del personaje. */ hands: THREE.Matrix4[] }
+export interface Track { row: number; frames: number; seconds: number; /** Meters per cycle, 0 if not walking. */ stride: number; once: boolean; /** Hand per frame, in character space. */ hands: THREE.Matrix4[] }
 export interface Baked { texture: THREE.DataTexture; tracks: Map<string, Track>; near: THREE.BufferGeometry; far: THREE.BufferGeometry; source: THREE.MeshStandardMaterial }
 
 type PoseName = keyof typeof FOLK_POSES
-interface Recipe { clip: string; frames: number; seconds?: number; pose?: PoseName; /** Congela el clip base en su primer cuadro. */ still?: boolean; gait?: boolean; once?: boolean; hand?: 'L' | 'R' }
+interface Recipe { clip: string; frames: number; seconds?: number; pose?: PoseName; /** Freezes the base clip on its first frame. */ still?: boolean; gait?: boolean; once?: boolean; hand?: 'L' | 'R' }
 const RECIPES: Record<FolkClip, Recipe> = {
   camina: { clip: 'walk', frames: 24, gait: true }, canchero: { clip: 'canchero', frames: 24, gait: true }, corre: { clip: 'run', frames: 20, gait: true },
   quieto: { clip: 'idle', frames: 84 }, celular: { clip: 'idle', frames: 44, seconds: 5.5, pose: 'celular', still: true, hand: 'R' },
@@ -21,7 +21,7 @@ const RECIPES: Record<FolkClip, Recipe> = {
   festeja: { clip: 'festejo', frames: 72 },
 }
 
-/** Pasa la geometría al espacio de la primera: cada nivel de detalle viene cuantizado con su propia escala. */
+/** Moves the geometry into the space of the first: each level of detail comes quantized with its own scale. */
 function aligned(m: THREE.SkinnedMesh, ref: THREE.SkinnedMesh): THREE.BufferGeometry {
   if (m === ref) return m.geometry
   const d = ref.skeleton.boneInverses[0].clone().invert().multiply(m.skeleton.boneInverses[0])
@@ -53,7 +53,7 @@ class Sheet {
   }
 }
 
-/** Hornea un personaje. Es un generador: el que llama decide cuántos cuadros hace por vez. */
+/** Bakes a character. It is a generator: the caller decides how many frames it does at a time. */
 export function* bakePerson(scene: THREE.Group, clips: ReadonlyMap<string, THREE.AnimationClip>): Generator<void, Baked> {
   const { meshes, bones } = detach(scene)
   const near = meshes.find((m) => m.name.startsWith('cerca') || m.parent?.name === 'cerca') ?? meshes[0]
@@ -104,7 +104,7 @@ export function* bakePerson(scene: THREE.Group, clips: ReadonlyMap<string, THREE
   return { texture: sheet.texture, tracks, near: near.geometry, far: aligned(far, near), source: near.material as THREE.MeshStandardMaterial }
 }
 
-/** Corrimiento para que el pie más bajo del ciclo apoye justo en el piso. */
+/** Offset so the lowest foot of the cycle rests exactly on the ground. */
 function lowestFoot(rig: Rig, mixer: THREE.AnimationMixer, action: THREE.AnimationAction, clip: THREE.AnimationClip, flat: number): number {
   let low = Infinity
   for (let i = 0; i < 16; i++) {

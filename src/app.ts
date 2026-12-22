@@ -85,11 +85,11 @@ const center = toMeters(-58.378, -34.612)
 
 const AHEAD = 13
 const pose = (id: BarrioId) => doorstep(city, cuadras.get(id)!)
-/** Lo que compraste para la cuadra aparece en la vereda. */
+/** What you bought for the block appears on the sidewalk. */
 function furnish() {
   const c = cuadras.get(here)!
   const p = pose(here)
-  // Adelante del jugador: a la espalda lo tapaba la cámara.
+  // In front of the player: behind, the camera hid it.
   puesto.set(c.edge, { x: p.x + Math.sin(p.heading) * AHEAD, z: p.z + Math.cos(p.heading) * AHEAD }, spotOf(save, here) as Niveles, c.slots)
 }
 function place(id: BarrioId) { sound.place(id); furnish(); const p = pose(id); player.teleport(p.x, p.z, p.heading); dress() }
@@ -105,7 +105,7 @@ function showTitle() {
 }
 function toggleMute() { world.update({ muted: !save.muted }); sound.setMuted(save.muted) }
 
-/** Aparece en la cuadra del barrio y baja del cielo hasta su hombro. */
+/** Appears on the barrio's block and comes down from the sky to their shoulder. */
 async function fly(seconds: number, via?: (typeof ARRIVALS)[BarrioId]) {
   mode = 'vuelo'
   place(here)
@@ -122,7 +122,6 @@ async function enter(begin: () => void) {
   begin()
   sound.play('vuelo')
   await fly(7.5, ARRIVALS[here])
-  sound.music(look.env.night > 0.5 ? 'noche' : 'calle')
 }
 
 function startShift() { daily = null; shift = new Shift(world, cuadras.get(here)!, BARRIOS.findIndex((b) => b.id === here), () => void endShift()) }
@@ -149,7 +148,7 @@ async function share(card: HTMLCanvasElement, text: string, cm: number | null): 
   catch (e) { console.error('Falló compartir', e); return 'No se pudo. Probá de nuevo' }
 }
 
-// ---------- Desafío del día ----------
+// ---------- Daily challenge ----------
 
 function openDaily() {
   const n = dailyNumber(new Date())
@@ -170,7 +169,7 @@ async function showDaily(n: number, cms: (number | null)[]) {
   hud.daily({ n, cms, card }, { start() {}, share: () => share(card, text, null), tweet: () => void open(tweetUrl(text, challengeUrl(null)), '_blank', 'noopener'), close() { hud.close(); if (daily) { daily.quit(); daily = null; here = save.owned.at(-1) ?? 'boca'; showTitle() } } })
 }
 
-// ---------- Mapa y teléfono ----------
+// ---------- Map and phone ----------
 
 function openMap() {
   if (daily || player.mode !== 'libre') return
@@ -185,7 +184,7 @@ async function travel(id: BarrioId) {
   hud.cityMap(save, null)
   shift?.quit()
   here = id
-  world.update({ puesta: vestirPara(save, id) }) // se cambia en el camino
+  world.update({ puesta: vestirPara(save, id) }) // changes along the way
   startShift()
   await fly(7.5, ARRIVALS[here])
   if (!save.owned.includes(id)) conquer(id)
@@ -266,7 +265,7 @@ function openPause() {
   })
 }
 
-// ---------- Cuadro ----------
+// ---------- Frame ----------
 
 const v = new THREE.Vector3()
 function toScreen(x: number, y: number, z: number) {
@@ -288,7 +287,7 @@ function step(dt: number) {
     if (input.pressed('mapa')) openMap()
     else if (input.pressed('telefono')) openPhone()
     else if (input.pressed('foto')) openPhoto()
-    else if (before === 'juego' && input.pressed('pausa')) openPause() // el Esc que cierra la foto no abre la pausa
+    else if (before === 'juego' && input.pressed('pausa')) openPause() // the Esc that closes the photo does not open the pause
     ;(shift ?? daily)?.update(f)
   }
   rig.update(f, input.look)
@@ -303,7 +302,7 @@ function step(dt: number) {
   for (const s of systems) s.update(f)
   look.setGlows([...streets.glows(), ...buildings.glows(), ...hitos.glows(), ...puesto.glows(), ...traffic.glows()])
   sound.update(dt, { x: camera.position.x, z: camera.position.z, yaw: rig.yaw }, emitters(), { hours: look.env.hours, rain: look.env.weather === 'lluvia' ? look.env.wet : 0, altitude: f.altitude, crowd: crowd.positions().length / 45, tension: shift?.tension ?? 0 })
-  if (mode === 'juego') play()
+  if (mode === 'juego') { if (!shift?.duel) sound.music(look.env.night > 0.5 ? 'noche' : 'calle'); play() }
   if (mode === 'mapa') hud.placeBarrios((id) => { const c = cuadras.get(id)!; return toScreen(c.x, 40, c.z) })
   input.end()
   before = mode
@@ -323,12 +322,12 @@ addEventListener('pointerdown', unlock, { capture: true })
 addEventListener('keydown', unlock, { capture: true })
 function resize() { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); look.resize(innerWidth, innerHeight) }
 addEventListener('resize', resize)
-// Chrome usa el primer Esc para soltar el mouse: eso también es pausa.
+// Chrome uses the first Esc to release the mouse: that is also a pause.
 document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && mode === 'juego' && !hud.open) openPause() })
 resize()
 sound.setMuted(save.muted)
 place(here)
-/** Con la calle del jugador y el cielo ya en escena se arman todos los shaders: después nada se traba. */
+/** With the player's street and the sky already in the scene all shaders get built: afterwards nothing stutters. */
 async function warm() {
   const soon = () => new Promise((r) => setTimeout(r))
   rig.follow(player)

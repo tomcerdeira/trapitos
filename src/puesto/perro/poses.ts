@@ -2,16 +2,16 @@ import type * as THREE from 'three'
 import { HUESOS, type Hueso } from './huesos'
 
 type YZ = readonly [y: number, z: number]
-/** Postura del cuerpo. Los apoyos son [y, z] de la muñeca o el garrón en el espacio del perro. */
+/** Body posture. Supports are [y, z] of the wrist or hock in dog space. */
 export interface Pose {
-  /** Altura y avance de la cadera, y cuánto se arquea cada tramo (negativo levanta el frente). */
+  /** Hip height and advance, and how much each segment arches (negative lifts the front). */
   y: number; z: number; cadera: number; lomo: number; pecho: number; cuello: number; cabeza: number
   manoI: YZ; manoD: YZ; pataI: YZ; pataD: YZ
-  /** Rumbo del pie: 0 como parado. */
+  /** Foot heading: 0 as when standing. */
   pieMano: number; piePata: number; piePataD: number
-  /** Cuánto se abren las patas de atrás. */
+  /** How far the hind legs spread. */
   abre: number; abreD: number; cola: number
-  /** 1 estira la cola en el piso. */
+  /** 1 stretches the tail on the ground. */
   reposo: number
 }
 export const PARADO: Pose = { y: 0.47, z: -0.22, cadera: 0, lomo: 0, pecho: 0, cuello: 0, cabeza: 0, manoI: [0.075, 0.13], manoD: [0.075, 0.13], pataI: [0.135, -0.3], pataD: [0.135, -0.3], pieMano: 0, piePata: 0, piePataD: 0, abre: 0, abreD: 0, cola: 0, reposo: 0 }
@@ -29,7 +29,7 @@ export function acercar(p: Pose, meta: Pose, k: number): Pose {
 }
 
 const TAU = Math.PI * 2
-/** Ángulo en el plano del costado: abajo es pi, adelante es pi / 2. */
+/** Angle in the side plane: down is pi, forward is pi / 2. */
 const rumbo = (y: number, z: number) => { const a = Math.atan2(z, y); return a < -1 ? a + TAU : a }
 const resto = (h: Hueso, k: Hueso): YZ => [HUESOS[k][1][1] - HUESOS[h][1][1], HUESOS[k][1][2] - HUESOS[h][1][2]]
 interface Pata { a: Hueso; b: Hueso; c: Hueso; r1: number; r2: number; l1: number; l2: number; dobla: 1 | -1 }
@@ -39,7 +39,7 @@ const pata = (a: Hueso, b: Hueso, c: Hueso, dobla: 1 | -1): Pata => {
 }
 const PATAS = { manoI: pata('brazoI', 'codoI', 'manoI', 1), manoD: pata('brazoD', 'codoD', 'manoD', 1), pataI: pata('musloI', 'rodillaI', 'pataI', -1), pataD: pata('musloD', 'rodillaD', 'pataD', -1) }
 
-/** Dos huesos que llegan a un apoyo, con el pie en un rumbo dado. `giro` es la inclinación del hueso padre. */
+/** Two bones reaching a support, with the foot at a given heading. `giro` is the tilt of the parent bone. */
 function apoyar(h: Record<Hueso, THREE.Bone>, q: Pata, raiz: YZ, giro: number, [y, z]: YZ, pie: number) {
   const d = Math.min(q.l1 + q.l2 - 1e-3, Math.max(Math.abs(q.l1 - q.l2) + 1e-3, Math.hypot(y - raiz[0], z - raiz[1])))
   const base = rumbo(y - raiz[0], z - raiz[1])

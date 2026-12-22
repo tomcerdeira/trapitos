@@ -3,15 +3,15 @@ import type { City } from '../city'
 import { ORILLAS } from './costa'
 import { contorno, diques } from './lugares'
 
-// El piso de las calles es un plano que pasa por encima del agua. Lo que está hundido se dibuja
-// primero y una tapa invisible guarda esa profundidad: el piso ya no puede pisar el agua.
+// The street floor is a plane that passes over the water. What is sunken is drawn
+// first and an invisible lid keeps that depth: the floor can no longer cover the water.
 export const HUNDIDO = -3
 const TAPA = -2
-/** Solo hace falta cerca de la ciudad: más allá, el corte lejano de la cámara dejaría ver una raya. */
+/** Only needed near the city: farther out, the camera's far clip would show a line. */
 const LADO = 14_000
 const recortar = (v: number) => Math.min(LADO, Math.max(-LADO, v))
 
-/** Costa completa de noroeste a sudeste: ribera lejana, ciudad con Riachuelo, orilla sur y ribera del sur. */
+/** Full coast from northwest to southeast: far riverbank, city with Riachuelo, south shore and southern riverbank. */
 const COSTA = [4, 2, 3, 5]
 
 function mar(): THREE.BufferGeometry {
@@ -20,7 +20,7 @@ function mar(): THREE.BufferGeometry {
   return new THREE.ShapeGeometry(new THREE.Shape([...p, new THREE.Vector2(LADO, -LADO), new THREE.Vector2(-LADO, -LADO)]))
 }
 
-/** Tapas de solo profundidad sobre el río y los diques. */
+/** Depth-only lids over the river and the docks. */
 export function crearTapas(city: City): THREE.Object3D {
   const m = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide })
   const g = new THREE.Group()

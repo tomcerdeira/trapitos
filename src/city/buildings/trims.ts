@@ -4,7 +4,7 @@ import type { Mesher } from './mesher'
 import { type Volume, heightOf } from './plan'
 import { MANSARD, type Wall, lookOf, on, plain, roofLook, wallsOf } from './shell'
 
-/** Moldura corrida: perfil de escalones [vuelo, alto] con ingletes en las esquinas. */
+/** Continuous molding: stepped profile [overhang, height] with miters at the corners. */
 function ledge(m: Mesher, w: Wall, y: number, steps: readonly (readonly [number, number])[]) {
   const pts: [number, number][] = [[0, y]]
   let v = y
@@ -32,7 +32,7 @@ function endCaps(m: Mesher, w: Wall, y: number, steps: readonly (readonly [numbe
   }
 }
 
-/** Caja pegada al muro, sin cara trasera. */
+/** Box against the wall, with no back face. */
 export function block(m: Mesher, w: Wall, u0: number, u1: number, y0: number, y1: number, out: number, from = 0) {
   const [tx, tz, nx, nz] = [w.tx, w.tz, w.nx, w.nz]
   m.quad(on(w, u0, y0, out), on(w, u1, y0, out), on(w, u1, y1, out), on(w, u0, y1, out), [nx, 0, nz], [u0, y0, u1, y0, u1, y1, u0, y1])
@@ -69,7 +69,7 @@ function mouldings(m: Mesher, v: Volume, w: Wall) {
 
 export const balusterPosts = (w: Wall): number[] => { const n = Math.max(1, Math.round(w.len / 2.9)); return Array.from({ length: n + 1 }, (_, i) => 0.17 + ((w.len - 0.34) * i) / n) }
 
-/** Pilastras entre vanos y almohadillado de planta baja. */
+/** Pilasters between bays and ground floor rustication. */
 function pilasters(m: Mesher, v: Volume, w: Wall) {
   const classic = v.style === STYLE.frances || (v.style === STYLE.colonial && v.seed % 5 < 3) || v.style === STYLE.dock
   if (!classic || w.len < 5 || w.bays < 2) return
@@ -86,7 +86,7 @@ function pilasters(m: Mesher, v: Volume, w: Wall) {
   }
 }
 
-/** Balcones de losa. Devuelve los tramos con baranda liviana para el kit. */
+/** Slab balconies. Returns the sections with light railing for the kit. */
 interface Rail { w: Wall; u0: number; u1: number; y: number; out: number }
 export function slabs(v: Volume): { rails: Rail[]; solid: Rail[] } {
   const res = { rails: [] as Rail[], solid: [] as Rail[] }
@@ -144,7 +144,7 @@ function dormers(m: Mesher, v: Volume, w: Wall) {
   }
 }
 
-/** Galería de madera del conventillo: piso, pies derechos y alero de chapa. */
+/** Conventillo wooden gallery: floor, posts and sheet metal eave. */
 function gallery(m: Mesher, v: Volume, w: Wall): void {
   const spec = SPECS[v.style]
   const rng = seeded(v.seed + 900)
@@ -165,7 +165,7 @@ function gallery(m: Mesher, v: Volume, w: Wall): void {
 }
 export const hasGallery = (v: Volume): boolean => v.style === STYLE.chapa && v.floors > 0 && v.seed % 10 < 6 && v.street
 
-/** Todo lo que sobresale de los frentes. */
+/** Everything that sticks out of the fronts. */
 export function trims(m: Mesher, v: Volume) {
   if (v.style === STYLE.muro) return
   const gal = hasGallery(v)

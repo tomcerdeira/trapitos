@@ -5,7 +5,7 @@ import { treeAtlas } from './treeAtlas'
 const CUT = 0.42
 type Shader = Parameters<THREE.Material['onBeforeCompile']>[0]
 
-/** Viento: balanceo de la rama más temblor de la hoja. Lo comparten la copa y su sombra. */
+/** Wind: branch sway plus leaf tremble. Shared by the canopy and its shadow. */
 const SWAY_PARS = 'varying float vHoja; attribute vec2 aHoja; uniform float uTime; uniform vec2 uWind;'
 const SWAY = /* glsl */ `
   vHoja = aHoja.x;
@@ -21,7 +21,7 @@ const SWAY = /* glsl */ `
   vec3 tiembla = sin(uTime * vec3(4.1, 5.3, 3.7) + transformed.yzx * 2.3 + fase);
   transformed += tiembla * aHoja.x * fuerza * 0.035;`
 
-/** Los mipmaps adelgazan la hoja: se compensa el alfa con la distancia. */
+/** Mipmaps thin out the leaf: alpha is compensated with distance. */
 const ALPHA = /* glsl */ `
 #ifdef USE_MAP
   vec2 texel = vMapUv * 2048.0;
@@ -31,7 +31,7 @@ const ALPHA = /* glsl */ `
 CANTO
 #include <alphatest_fragment>`
 
-/** Una lámina vista de canto se lee como una pincelada: se borra. */
+/** A sheet seen edge-on reads as a brush stroke: it is removed. */
 const EDGE_ON = /* glsl */ `
 if (vHoja > 0.5) diffuseColor.a *= smoothstep(0.1, 0.38, abs(dot(normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))), normalize(vViewPosition))));`
 
@@ -41,10 +41,10 @@ const swayed = (s: Shader, edge = '') => {
   s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vHoja;').replace('#include <alphatest_fragment>', ALPHA.replace('CANTO', edge))
 }
 
-/** La luz que atraviesa la hoja usa el último sol calculado, ya con su sombra. */
+/** The light passing through the leaf uses the last computed sun, already with its shadow. */
 const THROUGH = /* glsl */ `
 if (vHoja > 0.5) {
-  // La normal inflada mira a veces para atrás: sin esto el borde de la copa brilla blanco.
+  // The inflated normal sometimes faces backward: without this the canopy edge glows white.
   material.specularF90 *= 0.08;
   material.specularColor *= 0.35;
   material.specularColorBlended *= 0.35;
@@ -57,7 +57,7 @@ if (vHoja > 0.5) {
   reflectedLight.directDiffuse += directLight.color * pow(material.diffuseColor, vec3(0.86)) * vec3(1.05, 1.1, 0.72) * RECIPROCAL_PI * (contra * 0.5 + brillo * 1.5);
 }
 #endif
-// La luz de look termina a 11 m: el farol que se cuela entre las hojas ilumina el resto de la copa.
+// The look light ends at 11 m: the street lamp filtering through the leaves lights the rest of the canopy.
 if (vHoja > 0.5) {
   float abajo = 0.65 - 0.35 * (vec4(geometryNormal, 0.0) * viewMatrix).y;
   reflectedLight.indirectDiffuse += material.diffuseColor * vec3(1.0, 0.74, 0.46) * abajo * uNight * uPower * 0.14;

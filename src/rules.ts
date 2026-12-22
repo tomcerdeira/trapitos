@@ -1,4 +1,4 @@
-// Reglas y datos del juego. Sin three ni DOM.
+// Game rules and data. No three or DOM.
 import type { Puesta, RopaId } from './ropa'
 import type { CosaId } from './ventas'
 
@@ -54,7 +54,7 @@ export const BARRIOS: Barrio[] = [
 
 export const barrioById = (id: BarrioId) => BARRIOS.find((b) => b.id === id)!
 
-// ---------- Vehículos ----------
+// ---------- Vehicles ----------
 
 export type CarKind = 'fitito' | 'sedan' | 'taxi' | 'suv' | 'pickup' | 'flete' | 'cabrio' | 'limo' | 'bus' | 'ufo'
 
@@ -98,16 +98,16 @@ export function planCar(rng: Rng, tier: number, forced?: CarKind): CarPlan {
   return { spec, color: pick(rng, PAINT), driver, line: pick(rng, driver.lines), slack: 1.5 + rng() * 0.9 }
 }
 
-// ---------- Conductores ----------
+// ---------- Drivers ----------
 
 export interface Driver {
   name: string
   lines: string[]
-  tarifa: number // probabilidad de aceptar la tarifa
-  picante: number // probabilidad de aceptar el precio picante
+  tarifa: number // probability of accepting the rate
+  picante: number // probability of accepting the steep price
   gracias: string
   chau: string
-  kind?: boolean // ser bueno con esta persona da tiempo extra
+  kind?: boolean // being good to this person gives extra time
 }
 
 const DRIVERS: Driver[] = [
@@ -151,7 +151,7 @@ export function resolveTip(rng: Rng, t: TipInput): { ok: boolean; amount: number
 
 export const crashCost = (barrio: Barrio, car: CarSpec) => Math.round((1500 * barrio.mult * car.pay) / 100) * 100
 
-// ---------- Mejoras ----------
+// ---------- Upgrades ----------
 
 export type SelfUp = 'trapo' | 'llantas' | 'labia' | 'mate' | 'silbato'
 export type SpotUp = 'conos' | 'parlante' | 'chori' | 'perro'
@@ -190,7 +190,7 @@ export const upCost = (u: Upgrade<string>, lvl: number, mult = 1) => Math.round(
 
 export const choriIncome = (barrio: Barrio, lvl: number) => 500 * lvl * barrio.mult
 
-// ---------- Objetivo del turno ----------
+// ---------- Shift objective ----------
 
 export interface Stats { parked: number; perfect: number; crashes: number; maxCombo: number; best: number; picantes: number; earned: number; sold: number }
 export const emptyStats = (): Stats => ({ parked: 0, perfect: 0, crashes: 0, maxCombo: 0, best: Infinity, picantes: 0, earned: 0, sold: 0 })
@@ -204,16 +204,16 @@ export const GOALS: Goal[] = [
   { text: 'Cobrá picante 2 veces', done: (s) => s.picantes >= 2 },
   { text: 'Estacioná 11 autos', done: (s) => s.parked >= 11 },
 ]
-/** Solo para quien ya lleva algo para ofrecer. */
+/** Only for those who already carry something to offer. */
 export const GOAL_VENTA: Goal = { text: 'Vendé 5 cosas', done: (s) => s.sold >= 5 }
 export const goalBonus = (b: Barrio) => 6000 * b.mult
 
-// ---------- Cosas que pasan en la vereda ----------
+// ---------- Things that happen on the sidewalk ----------
 
 export interface CardOutcome { text: string; money: number }
 export interface Card { title: string; text: string; options: { label: string; roll: (r: Rng) => CardOutcome }[] }
 
-/** `money` va en múltiplos de la tarifa del barrio. */
+/** `money` is in multiples of the barrio's rate. */
 export const CARDS: Card[] = [
   { title: 'Tu primo Fabián', text: 'Consiguió veinte conos naranjas. No quiere decir de dónde.', options: [
     { label: 'Comprar dos', roll: (r) => (r() < 0.6 ? { text: 'Los revendiste a un arquitecto. Negoción.', money: 5 } : { text: 'Eran de la autopista. La autopista los quiere de vuelta.', money: -3 }) },
@@ -238,7 +238,7 @@ export const CARDS: Card[] = [
     { label: 'Caer con hambre', roll: (r) => (r() < 0.5 ? { text: 'Nadie dijo nada. Comiste por tres.', money: 1 } : { text: 'Te hicieron lavar la parrilla.', money: -1 }) } ] },
 ]
 
-// ---------- Rango ----------
+// ---------- Rank ----------
 
 const RANKS: [number, string][] = [
   [0, 'Trapito raso'], [50_000, 'Dueño de media cuadra'], [250_000, 'Encargado de vereda'], [900_000, 'Gerente de cordón'],
@@ -246,7 +246,7 @@ const RANKS: [number, string][] = [
 ]
 export const rankOf = (total: number) => RANKS.filter(([min]) => total >= min).at(-1)![1]
 
-// ---------- Desafío del día ----------
+// ---------- Daily challenge ----------
 
 export const DAILY_CARS = 8
 const DAILY_CRASH_CM = 200
@@ -256,7 +256,7 @@ export function dailyNumber(now: Date): number {
   return Math.max(1, Math.round((day - Date.UTC(2026, 11, 22)) / 86_400_000) + 1)
 }
 
-export interface DailyResult { n: number; cms: (number | null)[] } // null = choque
+export interface DailyResult { n: number; cms: (number | null)[] } // null = collision
 
 export const dailyAverage = (cms: (number | null)[]) =>
   Math.round(cms.reduce<number>((a, c) => a + (c ?? DAILY_CRASH_CM), 0) / cms.length)
@@ -264,7 +264,7 @@ export const dailyAverage = (cms: (number | null)[]) =>
 export const dailyGrid = (cms: (number | null)[]) =>
   cms.map((c) => (c === null ? '💥' : c <= 28 ? '🟩' : c <= 80 ? '🟨' : '🟥')).join('')
 
-// ---------- Partida guardada ----------
+// ---------- Saved game ----------
 
 export interface Save {
   money: number
@@ -276,10 +276,10 @@ export interface Save {
   spots: Partial<Record<BarrioId, Record<SpotUp, number>>>
   daily: DailyResult | null
   muted: boolean
-  /** Prendas compradas y lo que lleva puesto. */
+  /** Garments bought and what is being worn. */
   ropa: RopaId[]
   puesta: Puesta
-  /** Lo que lleva para ofrecer. */
+  /** What they carry to offer. */
   cosas: CosaId[]
 }
 

@@ -1,29 +1,29 @@
-/** Estilos de fachada. El orden es el índice que lee el shader. */
+/** Facade styles. The order is the index the shader reads. */
 export const STYLE = { chapa: 0, colonial: 1, frances: 2, racional: 3, balconero: 4, vidrio: 5, dock: 6, ph: 7, galpon: 8, muro: 9 } as const
 export type StyleId = (typeof STYLE)[keyof typeof STYLE]
 
-/** Capas de la textura de superficies, en el orden en que se empaquetan. */
+/** Layers of the surface texture, in the order they are packed. */
 export const LAYERS = ['plaster', 'worn', 'chapa', 'brick', 'concrete', 'panel', 'tiles', 'grass'] as const
 export const LAYER = { plaster: 0, worn: 1, chapa: 2, brick: 3, concrete: 4, panel: 5, tiles: 6, grass: 7 } as const
-/** Capas de dibujos a color, después de las superficies: cuatro motivos en cada una. */
+/** Color artwork layers, after the surfaces: four motifs in each. */
 export const ART_LAYERS = 3
-/** Metros que cubre cada capa antes de repetirse. */
+/** Meters each layer covers before repeating. */
 const LAYER_METERS = [4.2, 4.2, 2.1, 1.35, 3.4, 1.6, 1.8, 3]
 
 export const FACE = { front: 0, party: 1, back: 2, roof: 3, trim: 4, yard: 5, prop: 6, leaf: 7, walk: 8 } as const
 export const ROOF = { membrana: 0, baldosa: 1, brea: 2, chapa: 3, verde: 4, teja: 5, pizarra: 6, cemento: 7 } as const
 
 export const FLAG = { shop: 1, closed: 2, balconies: 4, office: 8 } as const
-/** Ancho y alto máximos de una cortina metálica. */
+/** Maximum width and height of a metal roll-up shutter. */
 export const ROLLER = { w: 3.2, h: 3.1 }
 
 interface StyleSpec {
-  /** Ventana: ancho y alto máximos, antepecho, profundidad del hueco. */
+  /** Window: maximum width and height, sill, recess depth. */
   w: number; h: number; sill: number; recess: number
-  /** Marco: ancho de moldura, flecha del arco, hojas, probabilidad de persiana. */
+  /** Frame: molding width, arch rise, leaves, shutter probability. */
   surround: number; arch: number; cols: number; blinds: number
   bay: number; ground: number; floor: number
-  /** Vuelo de la cornisa superior: también da la sombra analítica de lejos. */
+  /** Overhang of the top cornice: also gives the analytic shadow from afar. */
   cornice: number
 }
 export const SPECS: StyleSpec[] = [
@@ -39,15 +39,15 @@ export const SPECS: StyleSpec[] = [
   { w: 0, h: 0, sill: 0, recess: 0, surround: 0, arch: 0, cols: 1, blinds: 0, bay: 1000, ground: 3, floor: 3, cornice: 0 },
 ]
 
-/** Ventana de planta baja en viviendas y vidriera de local: las usan el shader y el kit de rejas y carteles. */
+/** Ground floor window in housing and shopfront: used by the shader and the bars and signs kit. */
 export const HOME = { y: 0.85, h: 1.75 }
 export const SHOP = { y: 0.35, h: 2.5 }
-/** Dintel de la vidriera según el alto de la planta baja; arriba va el cartel. */
+/** Shopfront lintel based on ground floor height; the sign goes above. */
 export const shopTop = (ground: number): number => SHOP.y + Math.min(SHOP.h, ground - 1.25)
 
 const f = (v: number) => v.toFixed(3)
 const vec4s = (name: string, rows: number[][]) => `const vec4 ${name}[${rows.length}] = vec4[${rows.length}](${rows.map((r) => `vec4(${r.map(f).join(',')})`).join(',')});`
-/** Las mismas tablas, para el shader. */
+/** The same tables, for the shader. */
 export const STYLE_GLSL = [
   vec4s('WIN_A', SPECS.map((s) => [s.w / 2, s.h, s.sill, s.recess])),
   vec4s('WIN_B', SPECS.map((s) => [s.surround, s.arch, s.cols, s.blinds])),

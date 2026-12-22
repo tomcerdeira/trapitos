@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { shareUniforms } from '../../core/uniforms'
 import { texturaManchas, texturaOlas } from './ondas'
 
-/** Nivel del río bajo la calle. */
+/** River level below the street. */
 export const NIVEL = -1.8
 
 const CABEZA_V = 'varying vec3 vAgua;\nvoid main() {'
@@ -15,7 +15,7 @@ uniform sampler2D manchas;
 const RELOJ = 'uniform float uTime;\n'
 const declarar = (s: string, linea: string, nombre: string) => (s.includes(`uniform float ${nombre}`) ? '' : linea)
 
-/** Río marrón: oleaje en tres escalas, vetas de sedimento y Riachuelo oscuro. `quieta` es para lagos y piletas. */
+/** Brown river: waves at three scales, sediment streaks and dark Riachuelo. `quieta` is for lakes and pools. */
 function crearAgua(quieta: boolean): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ color: quieta ? '#3d4a3c' : '#857259', roughness: 0.16, metalness: 0, envMapIntensity: 1.15, polygonOffset: !quieta, polygonOffsetFactor: 3, polygonOffsetUnits: 24 })
   m.onBeforeCompile = (s) => {
@@ -56,7 +56,7 @@ function crearAgua(quieta: boolean): THREE.MeshStandardMaterial {
 }
 
 let lago: THREE.MeshStandardMaterial | null = null
-/** Agua de lagos, diques chicos y piletas. */
+/** Water of lakes, small docks and pools. */
 export const materialAgua = (): THREE.MeshStandardMaterial => (lago ??= crearAgua(true))
 
 export function crearRio(): THREE.Mesh {
@@ -67,7 +67,7 @@ export function crearRio(): THREE.Mesh {
   return o
 }
 
-/** Espuma y barro húmedo pegados a la orilla. uv.x = metros hacia el agua, uv.y = metros a lo largo. */
+/** Foam and wet mud along the shore. uv.x = meters toward the water, uv.y = meters along. */
 export function materialEspuma(): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ color: '#d8ccb4', roughness: 0.75, blending: THREE.CustomBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 18 })
   m.defines = { USE_UV: '' }

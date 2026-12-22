@@ -4,26 +4,26 @@ import { cornersOf, edgeToBox, overlap, wrap } from './obb'
 import type { Style } from './personality'
 import type { Box, GuideState, TrapoCommand } from './types'
 
-// Estacionar marcha atrás de verdad: modelo de bicicleta sobre una "S" ideal.
-// Marco del lugar: u a favor de la marcha, w metros desde el cordón hacia la calzada, phi > 0 = trompa hacia la calzada.
+// Real reverse parking: bicycle model over an ideal "S".
+// Spot frame: u along the direction of travel, w meters from the curb toward the road, phi > 0 = nose toward the road.
 
-/** Medidas del auto. `axle`: del eje trasero al centro de la caja. */
+/** Car measurements. `axle`: from the rear axle to the center of the box. */
 export interface Dims { len: number; width: number; wheelbase: number; axle: number }
-/** Cordón a la derecha del auto = 1, a la izquierda = -1. (x, z) es un punto del cordón. */
+/** Curb to the right of the car = 1, to the left = -1. (x, z) is a point on the curb. */
 export interface KerbFrame { x: number; z: number; heading: number; kerb: 1 | -1 }
 interface Pose { u: number; w: number; phi: number }
 
 const STEP = 0.05
 const KERB_GOAL = 0.08
 const MAX_STEER = Math.tan(0.86)
-/** La línea ideal deja volante de sobra para corregir. */
+/** The ideal line leaves plenty of steering to correct. */
 const PLAN_STEER = [Math.tan(0.62), Math.tan(0.74)]
 const EASE = 0.7
 const FREE = 6
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 const smooth = (x: number) => { const t = clamp(x, 0, 1); return t * t * (3 - 2 * t) }
 
-/** Camino ideal muestreado cada STEP metros de marcha atrás, del auto al costado hasta adentro. */
+/** Ideal path sampled every STEP meters of reverse, from the car alongside to inside. */
 interface Line { poses: Pose[]; curv: number[]; length: number }
 
 function sweep(k: number, theta: number): { du: number; dw: number; phis: number[]; curv: number[] } {
@@ -51,7 +51,7 @@ function sweep(k: number, theta: number): { du: number; dw: number; phis: number
   return { du, dw, phis, curv }
 }
 
-/** La "S" que se corre `drop` metros de costado y termina derecha en u = 0. */
+/** The "S" that shifts `drop` meters sideways and ends straight at u = 0. */
 function lineFor(k: number, drop: number): Line | null {
   let [lo, hi] = [0.1, 1.25]
   if (-sweep(k, hi).dw < drop) return null
@@ -83,9 +83,9 @@ export class Parking {
   private readonly phase: number
   private readonly flip: number
   private readonly bias: number
-  /** Último golpe: contra qué caja y con qué fuerza. */
+  /** Last hit: against which box and with what force. */
   hit: { box: Box; force: number } | null = null
-  /** Metros que sobran en el peor punto del camino ideal: negativo = no entra. */
+  /** Spare meters at the worst point of the ideal path: negative = does not fit. */
   readonly room: number
 
   constructor(private f: KerbFrame, private d: Dims, private boxes: Box[], private style: Style, rng: Rng) {
@@ -102,7 +102,7 @@ export class Parking {
     const [dx, dz] = [p.x - this.f.x, p.z - this.f.z]
     return { u: dx * fx + dz * fz, w: (dx * fz - dz * fx) * this.f.kerb }
   }
-  /** Caja del auto en el mundo con el eje trasero en `p`. */
+  /** Car box in the world with the rear axle at `p`. */
   private boxAt(p: Pose): Box {
     const { x, z, heading, kerb } = this.f
     const [fx, fz] = [Math.sin(heading), Math.cos(heading)]
@@ -110,7 +110,7 @@ export class Parking {
     return { x: x + fx * u + fz * w * kerb, z: z + fz * u - fx * w * kerb, heading: wrap(heading + p.phi * kerb), halfLen: this.d.len / 2, halfWidth: this.d.width / 2 }
   }
 
-  /** Vecinos: fin del de atrás, principio del de adelante y cuánto sobresale. */
+  /** Neighbors: end of the one behind, start of the one ahead and how far it sticks out. */
   private gap() {
     let [rear, front, out] = [-Infinity, Infinity, 2]
     for (const b of this.boxes) {
@@ -160,11 +160,11 @@ export class Parking {
     return Math.min(edgeToBox(c[0], c[1], b), edgeToBox(c[2], c[3], b))
   }
 
-  /** Dónde espera el auto antes de entrar. */
+  /** Where the car waits before entering. */
   start(): Box { return this.boxAt(this.line.poses[0]) }
   box(): Box { return this.boxAt(this.pose) }
   get speed() { return this.v }
-  /** Ángulo de las ruedas de adelante, positivo a la izquierda. */
+  /** Front wheel angle, positive to the left. */
   get wheel() { return Math.atan(this.steer * this.d.wheelbase) * this.f.kerb }
 
   private at(trip: number) {
@@ -180,7 +180,7 @@ export class Parking {
     const wave = Math.sin(x * this.style.waves * Math.PI * 2 + this.phase) * this.flip * Math.sin(Math.PI * Math.min(1, x * 1.3)) ** 2
     return this.bias * smooth((x - 0.08) / 0.62) + this.style.sway * wave
   }
-  /** Metros que el conductor se aparta de la línea ideal, positivo hacia la calzada. */
+  /** Meters the driver strays from the ideal line, positive toward the road. */
   private get stray() { return this.sway(this.trip) + this.fix }
 
   step(cmd: TrapoCommand, dt: number): GuideState {
@@ -205,7 +205,7 @@ export class Parking {
     this.rest = Math.max(0, this.rest - h)
     return this.touch()
   }
-  /** Soltar o pisar llega con la demora de una persona; frenar es más rápido que arrancar. */
+  /** Releasing or pressing takes a person's delay; braking is faster than starting. */
   private pedals(cmd: TrapoCommand, h: number) {
     const back = Math.abs(cmd.back) < 0.12 ? 0 : clamp(cmd.back, -1, 1)
     if (Math.sign(back) !== Math.sign(this.want)) { this.want = back; this.since = 0 } else this.want = back

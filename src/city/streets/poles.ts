@@ -13,7 +13,7 @@ const hasPoles = (city: City, e: Edge): boolean => {
   if (isAvenue(e) || e.width < 11 || zone === 'madero' || zone === 'obelisco' || zone === 'recoleta') return false
   return hash(e.street + 19) < (zone === 'boca' || zone === 'mataderos' ? 0.75 : 0.42)
 }
-/** Postes de madera del lado izquierdo, pegados al cordón. */
+/** Wooden poles on the left side, against the curb. */
 export function polesOf(city: City, e: Edge): Pole[] {
   if (!hasPoles(city, e)) return []
   const l = lanesOf(city, e)

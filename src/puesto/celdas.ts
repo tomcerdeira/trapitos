@@ -1,4 +1,4 @@
-/** Lámina de 2048: x, y, ancho y alto en píxeles, relieve (normal) y rugosidad [media, variación con lo claro]. */
+/** 2048 sheet: x, y, width and height in pixels, relief (normal) and roughness [mean, variation with lightness]. */
 export interface Celda { x: number; y: number; w: number; h: number; relieve: number; aspero: readonly [number, number] }
 const c = (x: number, y: number, w: number, h: number, relieve: number, media: number, varia = 0): Celda => ({ x, y, w, h, relieve, aspero: [media, varia] })
 

@@ -1,8 +1,8 @@
 import * as THREE from 'three'
 import { NO_REFLECT } from './reflection'
 
-// Lo opaco usa su alfa como cobertura de MSAA, así el hueco alrededor del jugador sale suave y sin recompilar materiales.
-// Lo transparente mezcla de verdad: un objeto vacío que se dibuja primero en su lista apaga la cobertura.
+// Opaque things use their alpha as MSAA coverage, so the hole around the player is smooth and without recompiling materials.
+// Transparent things truly blend: an empty object drawn first in their list turns coverage off.
 
 export class Veil {
   readonly root = new THREE.Group()
@@ -16,7 +16,7 @@ export class Veil {
     this.root.name = 'velo'
     this.root.add(gate)
   }
-  /** Un material propio con alphaToCoverage haría que three apague el estado para los que siguen: hasta off() ese pedido se ignora. */
+  /** A custom material with alphaToCoverage would make three turn the state off for those that follow: until off() that request is ignored. */
   on() {
     const gl = this.r.getContext()
     gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE)

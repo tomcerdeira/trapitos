@@ -5,7 +5,7 @@ import { bend, type Lane, type Pt, Roads, straight, type Track } from './lanes'
 import { overlap, wrap } from './obb'
 import type { Box } from './types'
 
-/** El carril que pasa más cerca de un punto, a favor del rumbo si se puede. */
+/** The lane passing closest to a point, along the heading if possible. */
 export function nearestLane(roads: Roads, p: Vec2, heading?: number): { lane: Lane; s: number } | null {
   let best: { lane: Lane; s: number; d: number } | null = null
   for (const e of roads.city.edgesNear(p.x, p.z, 45)) for (const dir of [1, -1] as const) {
@@ -24,7 +24,7 @@ export function nearestLane(roads: Roads, p: Vec2, heading?: number): { lane: La
 
 const behindOf = (p: Pt, len: number): Track => straight({ x: p.x - Math.sin(p.heading) * len, z: p.z - Math.cos(p.heading) * len, heading: p.heading }, len)
 
-/** Pone al auto en una maniobra suelta que arranca donde está parado. */
+/** Puts the car in a free maneuver that starts where it is stopped. */
 export function startMove(a: Auto, move: Track, done: () => void) {
   a.lane = a.turn = a.next = a.clearing = a.wish = null
   a.past = [behindOf(a, 12)]
@@ -33,7 +33,7 @@ export function startMove(a: Auto, move: Track, done: () => void) {
   a.arrive = done
 }
 
-/** Choques de la maniobra contra las cajas fijas: 0 = pasa limpio. */
+/** Maneuver collisions against the fixed boxes: 0 = passes clean. */
 function scrapes(a: Auto, from: Pt, move: Track, boxes: Box[]): number {
   const { axle, wheelbase, len, width } = a.dims
   const past = behindOf(from, 12)
@@ -48,14 +48,14 @@ function scrapes(a: Auto, from: Pt, move: Track, boxes: Box[]): number {
   return n
 }
 
-/** Estacionado casi en la esquina no hay lugar para meterse: sale derecho a la cuadra que sigue. */
+/** Parked almost at the corner there is no room to merge: goes straight out to the next block. */
 function around(roads: Roads, lane: Lane, s: number): Lane {
   if (s < lane.len - 1) return lane
   const next = roads.options(lane).sort((p, q) => Math.abs(Roads.angle(lane.way, p.way)) - Math.abs(Roads.angle(lane.way, q.way)))[0]
   return next && next.len > 12 ? next : lane
 }
 
-/** Sale del cordón, o de donde haya quedado, y se mete en el carril. */
+/** Leaves the curb, or wherever it ended up, and merges into the lane. */
 export function rejoin(a: Auto, roads: Roads, flow: Flow, boxes: Box[], done: () => void): boolean {
   const near = nearestLane(roads, a, a.heading)
   if (!near) return false
@@ -86,7 +86,7 @@ export function rejoin(a: Auto, roads: Roads, flow: Flow, boxes: Box[], done: ()
   a.aside = Math.abs(roads.city.onEdge(way.edge, a.x, a.z).side * way.dir - way.lanes[index]) > 1.4
   a.held = 0
   if (!a.aside && !corner) { a.hold = a.again = a.clear = null; return true }
-  // El que sale por la esquina la reserva, como el que dobla.
+  // The one exiting through the corner reserves it, like one that turns.
   const go = () => { if (corner) a.next = roads.turn(near.lane, lane); return true }
   if (!a.aside) { a.again = a.clear = null; a.hold = () => (flow.idle(lane.way.from) || a.held > 3) && go(); return true }
   a.hold = a.again = () => (a.held > 1.4 || flow.wanted(a)) && !flow.guidedNear(a) && a.clear!() && go()

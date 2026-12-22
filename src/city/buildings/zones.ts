@@ -2,17 +2,17 @@ import type { Rng } from '../../rules'
 import { toMeters } from '../city'
 import { STYLE, type StyleId } from './styles'
 
-/** Un estilo posible en una zona: peso y pisos sobre la planta baja. */
+/** A possible style in a zone: weight and floors above the ground floor. */
 interface Choice { style: StyleId; weight: number; min: number; max: number }
 export interface Zone {
   name: string
   choices: Choice[]
-  /** Multiplica el ancho de los lotes. */
+  /** Multiplies the width of the lots. */
   wide: number
   shops: number
-  /** 0 impecable, 1 muy castigado. */
+  /** 0 pristine, 1 badly worn. */
   wear: number
-  /** Patios con pasto, árboles y piletas. */
+  /** Patios with grass, trees and pools. */
   green: number
   palette: 'boca' | 'casco' | 'paris' | 'gris' | 'barrio'
 }
@@ -46,7 +46,7 @@ const PLACES: [Zone, number, number, number][] = [
 ]
 const SPOTS = PLACES.map(([zone, lon, lat, r]) => ({ zone, r, ...toMeters(lon, lat) }))
 
-/** Zona dominante de una manzana. Los bordes entre barrios se mezclan de a manzanas. */
+/** Dominant zone of a block. Borders between barrios blend block by block. */
 export function zoneAt(x: number, z: number, rng: Rng): Zone {
   let [best, d] = [BARRIO, 1 + rng() * 0.2]
   for (const s of SPOTS) {
@@ -60,9 +60,9 @@ export function choose(zone: Zone, rng: Rng, avenue: boolean): { style: StyleId;
   const total = zone.choices.reduce((s, k) => s + k.weight * lean(k, avenue), 0)
   let r = rng() * total
   const pick = zone.choices.find((k) => (r -= k.weight * lean(k, avenue)) <= 0) ?? zone.choices[0]
-  // La mayoría cerca del mínimo y algunos bien altos: así se quiebra el perfil
+  // Most near the minimum and a few quite tall: that breaks up the skyline
   const span = Math.pow(rng(), avenue ? 0.8 : 1.5) * (pick.max - pick.min + 0.99)
   return { style: pick.style, floors: Math.floor(pick.min + span) }
 }
-/** En las avenidas mandan los edificios altos. */
+/** On avenues the tall buildings dominate. */
 const lean = (k: Choice, avenue: boolean) => (avenue && k.max >= 4 ? 3 : 1)

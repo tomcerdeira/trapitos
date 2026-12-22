@@ -15,7 +15,7 @@ const RELOJ = pintura('#f3eedd', 0.5, 0, '#fff0cc', 2)
 const TIERRA = pintura('#a08a6c', 1, 0.35)
 const RETIRO = 24
 
-/** Recova de dos plantas con torre del reloj, 92 m de frente. */
+/** Two-story arcade with clock tower, 92 m of frontage. */
 function* recova(k: Kit, fino: boolean): Generator<void> {
   const [w, n, pb, alto] = [92, 23, 5.4, 10.6]
   if (!fino) {
@@ -53,7 +53,7 @@ function torre(k: Kit, y: number) {
   k.con(k.giro(0, y + 6.5, -4.3, Math.PI / 4, 0), () => k.torno('chapa', [[8.9, 0], [8.7, 0.3], [0.2, 5.4]], 0, 0, 0, TEJA, 4).tubo('liso', V(0, 5.2, 0), V(0, 8, 0), 0.07, HIERRO_VERDE, 6))
 }
 
-/** El Resero: jinete y caballo de bronce sobre pedestal. */
+/** El Resero: bronze rider and horse on a pedestal. */
 function resero(k: Kit) {
   k.caja('concrete', 0, 0.5, 0, 6.4, 0.7, 4.4, GRANITO).caja('concrete', 0, 1.9, 0, 4.2, 2.3, 2.1, GRANITO).caja('liso', 0, 3.1, 0, 4.5, 0.16, 2.4, GRANITO).caja('liso', 0, 1.9, 1.07, 1.7, 0.9, 0.04, BRONCE)
   k.en(0, 3.18, 0, Math.PI / 2, () => {

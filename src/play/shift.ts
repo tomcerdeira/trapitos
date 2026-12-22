@@ -27,7 +27,7 @@ const CALL_EVERY = 55
 const STORY_PAY = 1500
 const PASSERBY_EVERY = 38
 
-/** Un día en la cuadra: demanda, trabajos, problemas, sorpresas y reloj. */
+/** A day on the block: demand, jobs, problems, surprises and clock. */
 export class Shift {
   readonly stats: Stats = emptyStats()
   combo = 0
@@ -65,7 +65,7 @@ export class Shift {
     this.openSlots()
   }
 
-  /** El jefe del barrio defiende la cuadra antes de que puedas laburar. */
+  /** The barrio boss defends the block before you can work. */
   challenge(done: (won: boolean) => void): void {
     const p = this.w.city.pointOn(this.home.edge, this.home.edge.length * 0.5 + 16, 0)
     this.duel = new Duel(this.w, p, this.level, (won) => { this.duel = null; done(won) })
@@ -85,7 +85,7 @@ export class Shift {
     this.w.update({ money: Math.max(0, this.w.save.money + delta), total: this.w.save.total + Math.max(0, delta) })
   }
 
-  /** El lugar libre más cercano al jugador. */
+  /** The free spot closest to the player. */
   private candidate(): Slot | null {
     const p = this.w.player.pos
     const s = this.free().sort((a, b) => near(a, p) - near(b, p))[0]
@@ -124,7 +124,7 @@ export class Shift {
     this.w.sound.play(paid > 0 ? 'billete' : 'mal')
     if (r.late) this.heat.add(0.6)
     this.record({ car: r.car, slot: r.slot, plan: r.car.plan, grade: r.grade, kerb: r.kerb, price: 'voluntad', paid }, !r.late)
-    if (r.late) this.w.traffic.leave(r.car) // si no, queda cortando la calle
+    if (r.late) this.w.traffic.leave(r.car) // otherwise it ends up blocking the street
   }
 
   private settle(r: JobResult | null) {
@@ -218,7 +218,7 @@ export class Shift {
     if (!this.ended && this.t > DAY_SECONDS && !this.busy && !this.heat.stars) { this.ended = true; this.over() }
   }
 
-  /** Alguien del barrio pasa y tira una frase. */
+  /** Someone from the barrio passes by and throws out a line. */
   private passerby(dt: number, busy: boolean) {
     if (busy || (this.chatter -= dt) > 0) return
     this.chatter = PASSERBY_EVERY + this.rng() * 20
@@ -231,7 +231,7 @@ export class Shift {
 
   private get trouble(): Trouble | null { return this.duel ?? this.valet ?? (this.heat.stars ? this.heat : null) ?? this.threats.current ?? this.encargo }
 
-  /** Qué enseñar el primer día. */
+  /** What to teach on the first day. */
   get lesson(): LessonId | null {
     const { save } = this.w
     if (save.day <= 2 && !this.job && !this.trouble && !this.busy && this.stats.parked) {
@@ -267,7 +267,7 @@ export class Shift {
     if (this.stats.parked < 2) return slot ? 'Silbale a un auto' : 'Andá hasta un lugar libre'
     return this.goal ? `${this.goal.text}: ${plata(goalBonus(this.home.barrio))}` : this.dream()
   }
-  /** Sin objetivo del día, se apunta al próximo barrio. */
+  /** Without a daily objective, aim for the next barrio. */
   private dream() {
     const { save } = this.w
     const b = BARRIOS.find((x) => !save.owned.includes(x.id))

@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 
-// Trapo: verlet a paso fijo en metros de mundo, así la inercia del que corre lo hace flamear solo.
+// Trapo: fixed-step verlet in world meters, so a runner's inertia makes it flutter on its own.
 
 const W = 9
 const H = 14
@@ -14,7 +14,7 @@ const LEVELS = [
   { base: '#e2a81c', stripe: '#fff2b8', shine: 0.35 },
 ] as const
 
-/** Franela con dobladillo, trama y rayas en las puntas. */
+/** Flannel cloth with hem, weave and stripes at the ends. */
 function weave(level: number): THREE.CanvasTexture {
   const { base, stripe } = LEVELS[level]
   const c = document.createElement('canvas')
@@ -27,7 +27,7 @@ function weave(level: number): THREE.CanvasTexture {
   for (const [y, h] of [[26, 22], [56, 7], [299, 7], [314, 34]]) g.fillRect(0, y, 256, h)
   for (let y = 0; y < 384; y += 3) { g.fillStyle = `rgba(0,0,0,${0.05 + 0.05 * ((y / 3) % 2)})`; g.fillRect(0, y, 256, 1) }
   for (let x = 0; x < 256; x += 3) { g.fillStyle = 'rgba(255,255,255,.055)'; g.fillRect(x, 0, 1, 384) }
-  for (let i = 0; i < 26; i++) { // manchas de uso
+  for (let i = 0; i < 26; i++) { // wear stains
     const [x, y, r] = [(i * 97) % 256, (i * 151) % 384, 8 + ((i * 37) % 26)]
     const s = g.createRadialGradient(x, y, 0, x, y, r)
     s.addColorStop(0, `rgba(40,26,14,${level === 4 ? 0.03 : 0.1})`)
@@ -45,7 +45,7 @@ function weave(level: number): THREE.CanvasTexture {
   return t
 }
 
-/** El trapo del primer día: agujeros, flecos y un pedazo menos. */
+/** The first-day trapo: holes, frayed edges and a missing piece. */
 function tear(g: CanvasRenderingContext2D) {
   g.globalCompositeOperation = 'destination-out'
   const hole = (x: number, y: number, r: number) => {
@@ -59,7 +59,7 @@ function tear(g: CanvasRenderingContext2D) {
   g.globalCompositeOperation = 'source-over'
 }
 
-/** Volúmenes del cuerpo que el trapo no atraviesa. */
+/** Body volumes the trapo does not pass through. */
 export interface Capsule { a: THREE.Vector3; b: THREE.Vector3; r: number }
 
 const TRAIL = 30
@@ -77,7 +77,7 @@ export class Cloth {
   private textures = new Map<number, THREE.CanvasTexture>()
   private history: number[] = []
   private hand = new THREE.Vector3()
-  /** Velocidad de la punta en m/s. */
+  /** Tip speed in m/s. */
   tipSpeed = 0
 
   constructor() {
@@ -122,7 +122,7 @@ export class Cloth {
   }
   reset() { this.fresh = true }
 
-  /** `hand` y `down` en mundo; `down`: hacia dónde sale la tela del puño. */
+  /** `hand` and `down` in world space; `down`: the direction the cloth comes out of the fist. */
   update(dt: number, t: number, hand: THREE.Vector3, down: THREE.Vector3, whip: number, body: readonly Capsule[], floor: number, wind: THREE.Vector2) {
     if (this.fresh || hand.distanceToSquared(this.hand) > 9) this.hang(hand)
     const from = this.hand.clone()
@@ -161,7 +161,7 @@ export class Cloth {
         p[k + a] += v + acc[a] * STEP * STEP
       }
     }
-    // En el latigazo se enrosca: angosto y un poco más largo.
+    // On the whip it curls up: narrow and a bit longer.
     const rx = (this.size[0] / (W - 1)) * (1 - whip * 0.62)
     const ry = (this.size[1] / (H - 1)) * (1 + whip * 0.36)
     for (let it = 0; it < 7; it++) {
@@ -180,7 +180,7 @@ export class Cloth {
     p[b] -= dx * k; p[b + 1] -= dy * k; p[b + 2] -= dz * k
   }
 
-  /** El puño frunce el borde de arriba. */
+  /** The fist gathers the top edge. */
   private pin(hand: THREE.Vector3, down: THREE.Vector3) {
     for (let y = 0; y < 2; y++) for (let x = 0; x < W; x++) {
       const k = (y * W + x) * 3
@@ -209,7 +209,7 @@ export class Cloth {
     }
   }
 
-  /** Copia la tela a la malla, relativa al origen del personaje. */
+  /** Copies the cloth to the mesh, relative to the character's origin. */
   draw(origin: THREE.Vector3, strength: number) {
     this.group.position.copy(origin)
     const a = this.mesh.geometry.attributes.position as THREE.BufferAttribute
@@ -219,7 +219,7 @@ export class Cloth {
     this.drawTrail(origin, strength)
   }
 
-  /** Guarda el filo de la tela en cada paso: la estela queda curva aunque el cuadro sea largo. */
+  /** Stores the cloth edge at each step: the trail stays curved even if the frame is long. */
   private remember() {
     const mid = (Math.floor(H * 0.72) * W + (W >> 1)) * 3
     const tip = (N - 1 - (W >> 1)) * 3

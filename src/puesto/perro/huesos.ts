@@ -1,6 +1,6 @@
 import type { P3 } from '../../city/hitos/kit'
 
-/** Perro parado mirando a +z, en metros. */
+/** Standing dog facing +z, in meters. */
 export const HUESOS = {
   cadera: [null, [0, 0.47, -0.22]], lomo: ['cadera', [0, 0.485, -0.04]], pecho: ['lomo', [0, 0.47, 0.13]],
   cuello: ['pecho', [0, 0.53, 0.23]], cabeza: ['cuello', [0, 0.685, 0.335]], mandibula: ['cabeza', [0, 0.672, 0.345]], ojos: ['cabeza', [0, 0.722, 0.405]],
@@ -14,7 +14,7 @@ export const HUESOS = {
 export type Hueso = keyof typeof HUESOS
 export const NOMBRES = Object.keys(HUESOS) as Hueso[]
 
-/** Volumen de carne: de a con radio ra hasta b con radio rb, aplastado en x. */
+/** Flesh volume: from a with radius ra to b with radius rb, squashed in x. */
 export interface Carne { h: Hueso; a: P3; ra: number; b: P3; rb: number; ancho?: number }
 const c = (h: Hueso, a: P3, ra: number, b: P3, rb: number, ancho = 1): Carne => ({ h, a, ra, b, rb, ancho })
 const par = (f: (s: 1 | -1, l: 'I' | 'D') => Carne[]) => [...f(1, 'I'), ...f(-1, 'D')]

@@ -2,7 +2,7 @@ export const DEPTH = /* glsl */ `
 varying vec2 vUv; uniform sampler2D uDepth; uniform vec2 uRange;
 void main() { float d = textureLod(uDepth, vUv, 0.0).r; gl_FragColor = vec4(uRange.x * uRange.y / (uRange.y - (uRange.y - uRange.x) * d), 0.0, 0.0, 1.0); }`
 
-/** Oclusión por horizontes (GTAO) a media resolución, con normales sacadas de la profundidad. */
+/** Horizon-based occlusion (GTAO) at half resolution, with normals derived from depth. */
 export const AO = /* glsl */ `
 varying vec2 vUv; uniform sampler2D uDepth; uniform vec2 uPx, uProj; uniform float uSlices;
 #define PI 3.14159265
@@ -50,7 +50,7 @@ void main() {
   gl_FragColor = vec4(sum / max(w, 1e-3));
 }`
 
-/** Aire iluminado: rayos de sol recortados por las sombras y halo de los faroles. */
+/** Lit air: sun rays cut by the shadows and street lamp halos. */
 export const AIR = /* glsl */ `
 precision highp sampler2DShadow;
 varying vec2 vUv; uniform sampler2D uDepth, uLightMap; uniform sampler2DShadow uShadowB, uShadowC;
@@ -87,7 +87,7 @@ export const AIR_BLUR = /* glsl */ `
 varying vec2 vUv; uniform sampler2D uSrc; uniform vec2 uPx;
 void main() { vec3 s = vec3(0.0); for (int x = -2; x < 2; x++) for (int y = -2; y < 2; y++) s += textureLod(uSrc, vUv + (vec2(x, y) + 0.5) * uPx, 0.0).rgb; gl_FragColor = vec4(s / 16.0, 1.0); }`
 
-/** Reducción de 13 muestras. La primera además recorta: solo pasa lo que brilla de verdad. */
+/** 13-sample downsample. The first one also thresholds: only what truly shines passes. */
 export const DOWN = /* glsl */ `
 varying vec2 vUv; uniform sampler2D uSrc, uExposure; uniform vec2 uPx; uniform float uCut;
 vec3 s(float x, float y) { vec3 c = textureLod(uSrc, vUv + vec2(x, y) * uPx, 0.0).rgb; return any(isnan(c)) ? vec3(0.0) : clamp(c, 0.0, 120.0); }
@@ -148,7 +148,7 @@ vec3 film(vec3 c) {
   c = pow(max(OUTSET * c, 0.0), vec3(2.2));
   return clamp(FROM2020 * c, 0.0, 1.0);
 }
-// Un faro de frente puede dar infinito o negativo en un píxel: sin tope queda un punto negro en el centro de la luz.
+// A head-on headlight can give infinity or negative in a pixel: without a cap a black dot remains at the center of the light.
 vec3 src(vec2 uv) { vec3 c = textureLod(uSrc, uv, 0.0).rgb; return any(isnan(c)) ? vec3(60.0) : clamp(c, 0.0, 60.0); }
 vec3 srgb(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
 void main() {
@@ -164,7 +164,7 @@ void main() {
     float d = textureLod(uDepth, vUv, 0.0).r, z = uRange.x * uRange.y / (uRange.y - (uRange.y - uRange.x) * d);
     float ao = textureLod(uAo, vUv, 0.0).r, l = dot(c, vec3(0.2126, 0.7152, 0.0722)) * e;
     ao = mix(ao, 1.0, max(1.0 - exp(-z * uHazeDensity), max(smoothstep(0.9, 3.0, l), smoothstep(1500.0, 5000.0, z))));
-    // Alfa menor que 1 = borde a medio borrar delante del jugador (patch.ts): ahí la profundidad mezcla dos objetos y la oclusión miente.
+    // Alpha below 1 = half-faded edge in front of the player (patch.ts): there depth mixes two objects and occlusion lies.
     vec2 w = uPx * 5.0;
     float whole = min(min(textureLod(uSrc, vUv + w, 0.0).a, textureLod(uSrc, vUv - w, 0.0).a), min(min(textureLod(uSrc, vUv + vec2(w.x, -w.y), 0.0).a, textureLod(uSrc, vUv + vec2(-w.x, w.y), 0.0).a), textureLod(uSrc, vUv, 0.0).a));
     ao = mix(1.0, ao, smoothstep(0.9, 0.99, whole));

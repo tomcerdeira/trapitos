@@ -3,7 +3,7 @@ import { GREEN, HALF, YELLOW } from '../../cars/lanes'
 import { shareUniforms } from '../../core/uniforms'
 import { signAtlas } from './signAtlas'
 
-/** El adelanto del ciclo, en segundos, viaja en el tinte de cada semáforo. */
+/** The cycle offset, in seconds, travels in each traffic light's tint. */
 export const lightTint = (offset: number) => 0.8 + offset / 200
 const VERTEX = /* glsl */ `
 vMat = aMat;
@@ -11,11 +11,11 @@ vMat = aMat;
 if (aMat.z > 2.5 && aMat.z < 5.5) vMat.w = floor((instanceColor.r - 0.8) * 200.0 + 0.5);
 #endif
 if (aMat.z > 8.5) {
-  // Un cable lejano no puede medir menos que un píxel: titila.
+  // A distant cable cannot measure less than a pixel: it flickers.
   float lejos = -(modelViewMatrix * vec4(position, 1.0)).z;
   transformed += objectNormal * max(0.0, lejos * 0.0007 - 0.01);
 }`
-/** El mismo ciclo que obedecen los autos: `lightPhase` de cars/lanes. */
+/** The same cycle the cars obey: `lightPhase` from cars/lanes. */
 const EMISSIVE = /* glsl */ `
 {
   float g = vMat.z;

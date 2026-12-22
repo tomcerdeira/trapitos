@@ -1,28 +1,28 @@
 import * as THREE from 'three'
 import { U } from '../core/uniforms'
 
-// Se importa antes de compilar cualquier material: cambia los trozos de shader que comparten Standard, Physical y Lambert.
+// Imported before compiling any material: it changes the shader chunks shared by Standard, Physical and Lambert.
 
-/** Valores propios del paquete. Viajan con U, así llegan a todos los materiales. */
+/** The package's own values. They travel with U, so they reach all materials. */
 export const L = {
-  /** Intensidad de lluvia que cae ahora, 0 a 1. */
+  /** Intensity of rain falling now, 0 to 1. */
   uRain: { value: 0 },
-  /** Metros en que la bruma baja a 1/e. */
+  /** Meters in which the haze drops to 1/e. */
   uHazeHeight: { value: 520 },
-  /** Peso del brillo de la bruma del lado del sol. */
+  /** Weight of the haze glow on the sun side. */
   uHazeSun: { value: 0.3 },
-  /** Color del cielo en el horizonte: a lo que tiende la bruma lejana. */
+  /** Sky color at the horizon: what the far haze tends to. */
   uHorizon: { value: new THREE.Color('#c4ccd0') },
-  /** x = penumbra variable, y = intensidad de la sombra, z = suma de cielo por altura. */
-  /** Rebote de la cuadra sobre lo que está en sombra: multiplica la luz de ambiente. */
+  /** x = variable penumbra, y = shadow intensity, z = added sky by height. */
+  /** Block bounce onto what is in shade: multiplies the ambient light. */
   uFill: { value: new THREE.Color(0, 0, 0) },
   uShade: { value: new THREE.Vector3(1, 1, 0.3) },
 }
 
-/** Tamaño de un téxel de cada cascada en coordenadas de textura. */
+/** Size of a texel of each cascade in texture coordinates. */
 export const shadowTexel = { value: new THREE.Vector3(1 / 2048, 1 / 2048, 1 / 2048) }
 
-// Los trozos compartidos usan nombres lk*: un material puede declarar su propio uWet o uTime sin chocar con estos.
+// The shared chunks use lk* names: a material can declare its own uWet or uTime without clashing with these.
 Object.assign(U, L, {
   lkTime: U.uTime, lkWet: U.uWet, lkNight: U.uNight, lkPower: U.uPower, lkRain: L.uRain, lkLightMap: U.uLightMap, lkLightRect: U.uLightRect, lkShade: L.uShade, lkFill: L.uFill, lkShadowTexel: shadowTexel,
   lkReveal: U.uReveal, lkSunDir: U.uSunDir, lkSunColor: U.uSunColor, lkHaze: U.uHaze, lkHorizon: L.uHorizon, lkHazeDensity: U.uHazeDensity, lkHazeHeight: L.uHazeHeight, lkHazeSun: L.uHazeSun,
@@ -37,7 +37,7 @@ vec3 lookHazeColor(vec3 d, float len) {
   float tight = 0.0207 / pow(1.7396 - 1.72 * c, 1.5);
   return mix(lkHaze, lkHorizon, 1.0 - exp(-len / 9000.0)) + lkSunColor * lkHazeSun * (wide + tight * 0.5) * smoothstep(-0.12, 0.04, lkSunDir.y);
 }
-// El azul se dispersa antes que el rojo: lo lejano se enfría. El término cúbico cierra el horizonte visto desde el aire.
+// Blue scatters before red: distant things cool down. The cubic term closes the horizon seen from the air.
 vec3 lookHazeAmount(vec3 from, vec3 to) {
   float dy = to.y - from.y;
   float a = exp(-max(from.y, 0.0) / lkHazeHeight);
@@ -46,7 +46,7 @@ vec3 lookHazeAmount(vec3 from, vec3 to) {
   return 1.0 - exp(-lkHazeDensity * len * max(mean, 0.0) * vec3(0.78, 1.0, 1.3) - 2.2 * pow(len / 17000.0, 3.0));
 }`
 
-/** Charcos y gotas. La calle usa lookPuddle para saber dónde hay espejo. */
+/** Puddles and drops. The street uses lookPuddle to know where there is a mirror. */
 export const WET_GLSL = /* glsl */ `
 uniform float lkWet; uniform float lkRain; uniform float lkTime;
 float lookHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -86,28 +86,28 @@ vec3 lookGlow(vec3 p, vec3 n) {
   if (lkNight < 0.1 || p.y > 40.0) return vec3(0.0);
   vec2 uv = (p.xz + n.xz * 1.3 - lkLightRect.xy) * lkLightRect.z;
   vec2 e = smoothstep(vec2(0.0), vec2(0.08), uv) * smoothstep(vec2(0.0), vec2(0.08), 1.0 - uv);
-  // Fuera del mapa, y desde el aire, las calles igual brillan: es la red de luz que se ve de noche desde un avión.
+  // Off the map, and from the air, streets still glow: it is the grid of light seen at night from a plane.
   float inside = e.x * e.y * lkLightRect.w;
   vec3 street = vec3(1.0, 0.58, 0.27) * 1.7 * lkNight * lkPower * (0.45 + 0.9 * lookNoise(p.xz * 0.045)) * (n.y > 0.5 && (p.y > 0.1 || p.y < -0.3) ? 0.15 : 1.0);
   float wrap = 0.3 + 0.7 * smoothstep(-0.9, 0.7, n.y);
   vec3 lamps = vec3(0.0);
   if (inside > 0.0) {
-    // La pendiente del mapa dice de qué lado está el farol: da volumen a caras, autos y paredes.
+    // The map's slope tells which side the street lamp is on: gives volume to faces, cars and walls.
     lamps = textureLod(lkLightMap, uv, 0.0).rgb;
     float here = dot(lamps, vec3(0.3, 0.6, 0.1)), s = 2.0 * lkLightRect.z;
     vec2 g = vec2(dot(textureLod(lkLightMap, uv + vec2(s, 0.0), 0.0).rgb, vec3(0.3, 0.6, 0.1)), dot(textureLod(lkLightMap, uv + vec2(0.0, s), 0.0).rgb, vec3(0.3, 0.6, 0.1))) - here;
     lamps *= inside * max(0.12, 1.0 + 1.5 * dot(n.xz, g) / (length(g) + here * 0.12 + 1e-3));
   }
-  // Las copas y los pisos altos reciben lo que devuelve la calle, no el cono del farol.
+  // Canopies and upper floors receive what the street bounces back, not the lamp's cone.
   return (lamps + street * max(0.0, 1.0 - inside)) * wrap * mix(0.26 * (1.0 - smoothstep(12.0, 40.0, p.y)), 1.0, 1.0 - smoothstep(3.5, 10.5, p.y)) + vec3(0.1, 0.13, 0.21) * lkNight * (0.55 + 0.45 * lkPower);
 }
-// Cuánto queda de algo que tapa al jugador: un cono blando de la cámara al pecho, más ancho en metros cerca del jugador.
+// How much remains of something covering the player: a soft cone from camera to chest, wider in meters near the player.
 float lookKeep(vec3 p, vec3 n) {
   #ifdef NO_REVEAL
     return 1.0;
   #else
     vec3 axis = lkReveal.xyz - cameraPosition, q = p - cameraPosition;
-    // Casi todo está más lejos que el jugador: sale acá sin hacer cuentas.
+    // Almost everything is farther than the player: exits here without doing math.
     if (lkReveal.w < 0.5 || dot(q, q) > dot(axis, axis) * 1.3 + 2.0 || p.y < 0.2 || (p.y < 0.4 && n.y > 0.5)) return 1.0;
     float full = length(axis); axis /= full;
     float t = dot(q, axis), near = smoothstep(0.75, 1.15, length(q));
@@ -196,9 +196,9 @@ const FOG = /* glsl */ `
 	{
 		vec3 lookP = lookWorldPos();
 		gl_FragColor.rgb = mix(gl_FragColor.rgb, lookHazeColor(normalize(lookP - cameraPosition), distance(lookP, cameraPosition)), lookHazeAmount(cameraPosition, lookP));
-		// El alfa se vuelve cobertura de MSAA (veil.ts). Sin ruido: la oclusión lee una sola muestra de profundidad y lo mostraría como manchas.
+		// Alpha becomes MSAA coverage (veil.ts). No noise: occlusion reads a single depth sample and would show it as blotches.
 		#ifdef NO_REVEAL
-			// Contorno de luz del jugador: de noche lo despega del fondo.
+			// Player rim light: at night it separates them from the background.
 			gl_FragColor.rgb += vec3(1.0, 0.8, 0.58) * lkReveal.w * lkNight * (0.05 + 0.15 * lkPower) * pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 4.0);
 		#endif
 		gl_FragColor.a *= lookKeep(lookP, lookWorldDir(normal));
@@ -215,7 +215,7 @@ function swap(name: Chunk, from: string, to: string) {
 const before = (name: Chunk, code: string) => { chunks[name] = `${code}\n${chunks[name]}` }
 const after = (name: Chunk, code: string) => { chunks[name] = `${chunks[name]}\n${code}` }
 
-// lights_pars_begin también lo usan Phong, Toon y ShadowMaterial: solo se activa donde existe vViewPosition y luz física o Lambert.
+// lights_pars_begin is also used by Phong, Toon and ShadowMaterial: only enabled where vViewPosition exists with physical light or Lambert.
 before('lights_pars_begin', `#if defined( STANDARD ) || defined( LAMBERT )\n${LIT_PARS}\n#endif`)
 after('shadowmap_pars_fragment', `#ifdef LOOK_LIT\n${SHADOW_PARS}\n#endif`)
 swap('lights_fragment_begin', DIRECT, CASCADES)

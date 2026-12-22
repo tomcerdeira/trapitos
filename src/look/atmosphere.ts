@@ -2,7 +2,7 @@ import { BETA_M, BETA_O, BETA_R, MIE_EXT } from './sun'
 
 const v3 = (v: readonly number[]) => `vec3(${v.map((n) => n.toExponential(5)).join(',')})`
 
-/** Mismo modelo que sun.ts. Distancias en km. */
+/** Same model as sun.ts. Distances in km. */
 export const ATMOSPHERE = /* glsl */ `
 #define PI 3.14159265
 const float RE = 6360.0;
@@ -46,7 +46,7 @@ vec3 skyRadiance(vec3 dir, vec3 sun, float turb) {
   return sum;
 }`
 
-/** Mapas del cielo: u = azimut, v = raíz de la elevación. */
+/** Sky maps: u = azimuth, v = square root of elevation. */
 export const SKY_MAP = /* glsl */ `
 vec2 skyUv(vec3 d) { return vec2(atan(d.z, d.x) / 6.2831853 + 0.5, sqrt(clamp(asin(clamp(d.y, 0.0, 1.0)) / 1.5707963, 0.0, 1.0))); }
 vec3 skyDir(vec2 uv) { float a = (uv.x - 0.5) * 6.2831853, e = uv.y * uv.y * 1.5707963; return vec3(cos(a) * cos(e), sin(e), sin(a) * cos(e)); }`

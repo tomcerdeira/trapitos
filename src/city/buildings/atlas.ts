@@ -14,10 +14,10 @@ const ADS = [['PINTURAS', 'EL OMBÚ', 'cubre todo, menos la humedad'], ['YERBA',
 const TAGS = ['AGUANTE', 'tomi 10', 'NO ESTACIONAR', 'LUCHO TE AMO', 'EL BARRIO', 'ROCK Y BONDI', 'VOLVÉ FLOR', 'KAZE']
 const POSTERS = [['MILONGA', 'viernes 22 hs'], ['FLETES', 'EL TORTUGA'], ['CUMBIA', 'en vivo'], ['SE BUSCA', 'gato gordo'], ['CLASES DE', 'BANDONEÓN'], ['COMPRO', 'heladeras'], ['CIRCO', 'última semana'], ['VOTE', 'LISTA 8']]
 
-/** Recorte de cada dibujo: x, y, ancho, alto en fracciones, con y desde abajo. */
+/** Crop of each artwork: x, y, width, height as fractions, with y from the bottom. */
 export type Rect = [number, number, number, number]
 const SIZE = 2048
-/** Alto de la hoja de pintadas: avisos, firmas y afiches arriba, murales cuadrados abajo. */
+/** Height of the graffiti sheet: notices, tags and posters on top, square murals below. */
 const DECAL_H = 3584
 const rect = (x: number, y: number, w: number, h: number, tall = SIZE): Rect => [x / SIZE, 1 - (y + h) / tall, w / SIZE, h / tall]
 const tile = (x: number, y: number, w: number, h: number) => rect(x, y, w, h, DECAL_H)
@@ -122,7 +122,7 @@ function drawTag(g: Pen, i: number) {
   g.fillText(TAGS[i], 0, 0)
   g.restore()
 }
-/** Afiches pegados de a cuatro, con puntas arrancadas. */
+/** Posters pasted in fours, with torn corners. */
 function drawPosters(g: Pen, i: number) {
   const { x, y, w, h } = onWall(DECALS.ads + DECALS.tags + DECALS.murals + i)
   const rng = seeded(i * 31 + 8)
@@ -141,7 +141,7 @@ function drawPosters(g: Pen, i: number) {
   wear(g, rng, x, y, w, h, 90, 'rgba(0,0,0,.3)')
   g.restore()
 }
-/** Mural: franjas, sol y siluetas de bailarines. */
+/** Mural: stripes, sun and silhouettes of dancers. */
 function drawMural(g: Pen, i: number) {
   const { x, y, w, h } = onWall(DECALS.ads + DECALS.tags + i)
   const rng = seeded(i + 700)
@@ -167,7 +167,7 @@ function drawDecals(g: Pen) {
 }
 
 const RAIL_PX = 512
-/** Barandas de un metro de paso, blancas para teñirlas por instancia. */
+/** One-meter railing sections, white so they can be tinted per instance. */
 function drawRails(g: Pen) {
   g.strokeStyle = g.fillStyle = '#fff'
   const row = (r: number, f: () => void) => { g.save(); g.beginPath(); g.rect(0, r * RAIL_PX, RAIL_PX, RAIL_PX); g.clip(); g.translate(0, r * RAIL_PX); f(); g.restore() }
@@ -190,7 +190,7 @@ function drawRails(g: Pen) {
 }
 
 export interface Atlas { signs: THREE.Texture; decals: THREE.Texture; rails: THREE.Texture }
-/** Los textos se redibujan cuando llegan las tipografías del juego. */
+/** The texts are redrawn when the game fonts arrive. */
 export function makeAtlas(): Atlas {
   const signs = sheet(SIZE, SIZE, drawSigns)
   const decals = sheet(SIZE, DECAL_H, drawDecals)

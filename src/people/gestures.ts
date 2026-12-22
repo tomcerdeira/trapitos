@@ -1,8 +1,8 @@
 import type { ArmPose, Curl, Pose } from './pose'
 import type { Gesture } from './types'
 
-// Señas de trapito. Cada una devuelve la pose buscada en el segundo `t`; los resortes hacen el resto.
-// Brazos: [afuera, arriba, adelante] desde el hombro, 1 = brazo estirado. El trapo va en la derecha.
+// Trapito hand signals. Each one returns the target pose at second `t`; the springs do the rest.
+// Arms: [out, up, forward] from the shoulder, 1 = arm stretched. The trapo goes in the right hand.
 
 type V3 = [number, number, number]
 const TAU = Math.PI * 2
@@ -10,9 +10,9 @@ const clamp = (x: number) => Math.min(1, Math.max(0, x))
 const ease = (x: number) => { const k = clamp(x); return k * k * (3 - 2 * k) }
 const mix = (a: number, b: number, k: number) => a + (b - a) * k
 const mix3 = (a: V3, b: V3, k: number): V3 => [mix(a[0], b[0], k), mix(a[1], b[1], k), mix(a[2], b[2], k)]
-/** Sube entre a y b, baja entre c y d. */
+/** Rises between a and b, falls between c and d. */
 const hold = (t: number, a: number, b: number, c: number, d: number) => ease((t - a) / (b - a)) * (1 - ease((t - c) / (d - c)))
-/** Clave a clave con suavizado; tiempos en segundos. */
+/** Keyframe to keyframe with smoothing; times in seconds. */
 function keys(t: number, list: [number, V3][]): V3 {
   if (t <= list[0][0]) return list[0][1]
   for (let i = 1; i < list.length; i++) if (t < list[i][0]) return mix3(list[i - 1][1], list[i][1], ease((t - list[i - 1][0]) / (list[i][0] - list[i - 1][0])))
@@ -21,23 +21,23 @@ function keys(t: number, list: [number, V3][]): V3 {
 
 const OPEN: Curl = [0.05, 0.02, 0.02, 0.04, 0.08]
 const FIST: Curl = [0.7, 0.8, 0.85, 0.9, 0.9]
-/** Yemas juntas para arriba. */
+/** Fingertips together, pointing up. */
 const PINCH: Curl = [1.4, 0.6, 0.62, 0.68, 0.76]
 
 export interface GestureDef {
-  /** Segundos. En los que se mantienen, un ciclo. */
+  /** Seconds. For the held ones, one cycle. */
   dur: number
   hold?: boolean
   pose: (t: number) => Pose
-  /** Resortes más rápidos en ese momento. */
+  /** Faster springs at that moment. */
   snap?: (t: number) => number
   clip?: 'festejo'
-  /** 0 a 1: cuánto se estira y se afina el trapo. */
+  /** 0 to 1: how much the trapo stretches and thins. */
   whip?: (t: number) => number
   prop?: 'mate'
 }
 
-/** Barrido con los dos brazos hacia un costado; `s` 1 es la izquierda del personaje. */
+/** Sweep with both arms to one side; `s` 1 is the character's left. */
 function sweep(t: number, s: 1 | -1): Pose {
   const w = t * TAU * 1.25
   const k = 0.5 - 0.5 * Math.cos(w)
@@ -51,7 +51,7 @@ function sweep(t: number, s: 1 | -1): Pose {
   }
 }
 
-/** Dedos en montoncito: "¿qué hacés, maestro?". */
+/** Fingers bunched together: "¿qué hacés, maestro?". */
 function bronca(t: number): Pose {
   const inn = hold(t, 0, 0.28, 1.95, 2.3)
   const beat = Math.sin(t * TAU * 2.7) * inn
@@ -74,7 +74,7 @@ function latigazo(t: number): Pose {
   }
 }
 
-/** Recibe un golpe: se encoge, cubre la cara y se recompone. */
+/** Takes a hit: shrinks, covers the face and recovers. */
 export const HURT: GestureDef = {
   dur: 0.75,
   snap: (t) => (t < 0.16 ? 2.4 : 1),
@@ -141,7 +141,7 @@ export const GESTURES: Record<Gesture, GestureDef> = {
       }
     },
   },
-  // Primero frota los dedos; después abre la palma y la hace saltar: "dale, poné".
+  // First rubs the fingers; then opens the palm and bounces it: "dale, poné".
   cobrar: {
     dur: 2.6,
     pose: (t) => {
@@ -194,7 +194,7 @@ export const GESTURES: Record<Gesture, GestureDef> = {
   },
 }
 
-/** Poses de la gente: no las usa el jugador, se hornean en bucle. `k` va de 0 a 1 en el ciclo. */
+/** Poses for the people: the player does not use them, they are baked in a loop. `k` goes from 0 to 1 over the cycle. */
 export const FOLK_POSES = {
   celular: (k: number): Pose => {
     const a = Math.sin(k * TAU)

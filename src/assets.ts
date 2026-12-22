@@ -20,7 +20,7 @@ export const clips = new Map<string, THREE.AnimationClip>()
 const gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
 const images = new THREE.TextureLoader()
 
-/** La compresión corre el origen de cada rueda: se la cuelga de un eje en su centro. */
+/** Compression shifts the origin of each wheel: it is hung from an axle at its center. */
 function centerWheels(scene: THREE.Group) {
   scene.updateMatrixWorld(true)
   for (const w of scene.children.filter((o) => /^wheel\d$/.test(o.name))) {
@@ -37,7 +37,7 @@ function centerWheels(scene: THREE.Group) {
 async function loadModel(name: ModelName) {
   const g = await gltf.loadAsync(url(`${name}.glb`))
   g.scene.traverse((o) => { if (o instanceof THREE.Mesh) { o.castShadow = true; o.receiveShadow = true } })
-  // Los autos se achican solos al armar su lámina.
+  // Cars shrink on their own when building their sheet.
   if (SMALL && name === 'trapito') await halveMaps(g.scene)
   centerWheels(g.scene)
   models.set(name, g.scene)
@@ -62,12 +62,12 @@ const streetJobs: Job[] = MODELS.map((m) => () => loadModel(m))
 
 async function run(jobs: Job[], onProgress: (f: number) => void) {
   let done = 0
-  const retry = async (j: Job) => { try { await j() } catch { await j() } } // un corte de red no arruina la carga
+  const retry = async (j: Job) => { try { await j() } catch { await j() } } // a network drop does not ruin the load
   await Promise.all(jobs.map(async (j) => { await retry(j); onProgress(++done / jobs.length) }))
 }
-/** Lo que hace falta para ver el mapa. */
+/** What is needed to see the map. */
 export const loadMap = (onProgress: (f: number) => void): Promise<void> => run(mapJobs, onProgress)
-/** Autos y animaciones. */
+/** Cars and animations. */
 export const loadStreet = (onProgress: (f: number) => void): Promise<void> => run(streetJobs, onProgress)
 
 export function model(name: ModelName): THREE.Group {

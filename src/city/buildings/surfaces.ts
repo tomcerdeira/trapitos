@@ -15,7 +15,7 @@ const setup = (data: Uint8Array<ArrayBuffer>, size: number): THREE.DataArrayText
   t.needsUpdate = true
   return t
 }
-/** Gris neutro mientras se empaquetan las texturas de verdad. */
+/** Neutral gray while the real textures are packed. */
 export const blankSurfaces = () => setup(Uint8Array.from({ length: DEPTH * 4 }, (_, i) => (i < LAYERS.length * 4 ? [128, 200, 128, 128][i % 4] : 0)), 1)
 export const packedSurfaces = setup
 

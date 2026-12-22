@@ -1,4 +1,4 @@
-// Lo que el trapito les ofrece a los conductores. Sin three ni DOM.
+// What the trapito offers drivers. No three or DOM.
 import type { Barrio, Rng, Save } from './rules'
 import { pick } from './rules'
 
@@ -8,11 +8,11 @@ export interface Cosa {
   name: string
   note: string
   cost: number
-  /** Barrios copados que hacen falta para que te la vendan. */
+  /** Barrios taken over that are needed before they sell it to you. */
   barrios: number
-  /** Precio en unidades de $1.500, por el multiplicador del barrio. */
+  /** Price in units of $1.500, times the barrio multiplier. */
   pay: number
-  /** Lo que dice quien la necesita. */
+  /** What the one who needs it says. */
   pistas: readonly string[]
 }
 
@@ -31,17 +31,17 @@ export const abierta = (s: Save, c: Cosa): boolean => s.owned.length >= c.barrio
 export const precio = (b: Barrio, c: Cosa, boost: number): number => Math.round((1500 * c.pay * b.mult * boost) / 100) * 100
 
 const DULCES: readonly CosaId[] = ['chupetines', 'gomitas']
-/** Con qué probabilidad compra otra cosa que la que necesita. */
+/** Probability of buying something other than what they need. */
 export const suerte = (need: CosaId, got: CosaId): number => need === got ? 1 : DULCES.includes(need) && DULCES.includes(got) ? 0.65 : got === 'vidrios' ? 0.3 : 0.12
 
-/** Qué necesita este conductor: casi siempre algo que llevás, a veces algo que todavía no compraste. */
+/** What this driver needs: almost always something you carry, sometimes something you have not bought yet. */
 export function necesita(rng: Rng, s: Save, local: readonly CosaId[], rain: boolean): CosaId {
   const open = COSAS.filter((c) => abierta(s, c)).map((c) => c.id)
   const have = [...s.cosas, ...local.filter((c) => s.cosas.includes(c))]
   const need = pick(rng, rng() < 0.8 ? have : open)
   return rain && need === 'vidrios' ? pick(rng, s.cosas) : need
 }
-/** Hasta tres para ofrecer: siempre está la correcta si la tenés. */
+/** Up to three to offer: the right one is always there if you have it. */
 export function bandeja(rng: Rng, s: Save, need: CosaId): CosaId[] {
   const rest = s.cosas.filter((c) => c !== need).map((c) => [rng(), c] as const).sort((a, b) => a[0] - b[0]).map(([, c]) => c)
   const some = [...(s.cosas.includes(need) ? [need] : []), ...rest].slice(0, 3)

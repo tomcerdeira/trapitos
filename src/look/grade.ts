@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 
-/** Revelado de la imagen en un momento del día. */
+/** Image development for a time of day. */
 export interface Grade {
   key: number
   min: number

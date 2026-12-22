@@ -29,12 +29,12 @@ const HAIL: Record<Hail, { key: VehicleKey; name: string }> = { patrulla: { key:
 const JOIN = 12
 const RETRY = 0.35
 const SETTLE = 1.6
-/** Segundos desde el silbido: entra a pocos metros, y si ni así, ya está ahí. */
+/** Seconds since the whistle: enters a few meters away, and failing that, is already there. */
 const SHORT = 8.5
 const LIMIT = 12
 const still: GuideState = { progress: 0, kerb: 0, rear: 0, front: 0, angle: 0, bumps: 0, bumped: false, drift: 0 }
 
-/** Agregado al contrato: bocina, conductores apurados y golpes, para el sonido. */
+/** Added to the contract: horn, hurried drivers and hits, for the sound. */
 export interface TrafficSounds { onHonk: ((c: Car) => void) | null; onBump: ((c: Car, force: number) => void) | null }
 
 class CityTraffic implements Traffic, TrafficSounds {
@@ -115,7 +115,7 @@ class CityTraffic implements Traffic, TrafficSounds {
     if (a.dims.len > 6) this.clearRoom(slot, a.dims.len)
     return a
   }
-  /** Un vehículo largo necesita también el lugar de atrás y el de adelante. */
+  /** A long vehicle also needs the spot behind and the one ahead. */
   private clearRoom(slot: Slot, len: number) {
     for (const b of this.kerb.near(slot.x, slot.z, len / 2 + 3.6)) if (Math.abs(Math.cos(b.heading - slot.heading)) > 0.9) { if (this.caller.hidden(b, b.dims.len)) this.kerb.remove(b); else this.leave(b) }
   }
@@ -134,7 +134,7 @@ class CityTraffic implements Traffic, TrafficSounds {
     if (!this.caller.ready(a, { lane, s }) && !this.caller.send(a, { lane, s }, this.clock)) this.steerTo(a, lane, s)
     if (a.dims.len > 5 && !this.plan(a, slot, false)) this.clearRoom(slot, a.dims.len)
   }
-  /** Carril y metro donde el auto se abre para quedar al lado del lugar de adelante. */
+  /** Lane and meter where the car swings out to end up beside the spot ahead. */
   private targetLane(slot: Slot): { lane: Lane; s: number } {
     const e = this.city.edges[slot.edge]
     const w = this.roads.way(e, slot.side < 0 && !e.oneWay ? -1 : 1)
@@ -146,7 +146,7 @@ class CityTraffic implements Traffic, TrafficSounds {
     const from = a.next?.to ?? a.lane ?? a.turn?.to
     a.route = (from && routeTo(this.roads, from, a.lane && !a.next ? a.s + (a.speed * a.speed) / 5 + 2 : 0, lane, s, 420)?.turns) || []
   }
-  /** Aparece unas decenas de metros antes, donde no se vea. */
+  /** Appears a few dozen meters before, where unseen. */
   private enterFrom(a: Auto, lane: Lane, s: number, dist: number) {
     for (let i = 0; i < 14; i++) {
       const u = upstream(this.roads, this.rng, lane, s, dist + i * 7)
@@ -158,7 +158,7 @@ class CityTraffic implements Traffic, TrafficSounds {
     }
     this.enterNear(a, lane, s, dist)
   }
-  /** Sin entrada libre río arriba: cualquier calle cercana desde donde se pueda llegar. */
+  /** No free entry upstream: any nearby street from which it can get there. */
   private enterNear(a: Auto, to: Lane, s: number, dist: number) {
     const goal = to.at(s)
     const spots = this.city.edgesNear(goal.x, goal.z, 190).flatMap((e) => ([1, -1] as const).filter((d) => this.roads.alive(e, d)).map((d) => this.roads.lane(this.roads.way(e, d), 0)))
@@ -180,7 +180,7 @@ class CityTraffic implements Traffic, TrafficSounds {
     const p = new Parking(kerbOf(slot, this.city.edges[slot.edge]), a.dims, boxes, styleOf(a.plan.driver), seeded(a.id * 97 + 5))
     return keep || p.room > 0.12 ? p : null
   }
-  /** Sale del carril y frena al lado del lugar de adelante. Espera si hay alguien en el medio. */
+  /** Leaves the lane and brakes beside the spot ahead. Waits if someone is in between. */
   private approach(a: Auto, slot: Slot): boolean {
     const p = this.plan(a, slot)!
     const end = p.start()
@@ -194,7 +194,7 @@ class CityTraffic implements Traffic, TrafficSounds {
     startMove(a, track, () => this.ready(a, p))
     return true
   }
-  /** El que está saliendo del cordón justo donde se maniobra, o el que tapa el camino. */
+  /** The one pulling out from the curb right where the maneuver happens, or the one blocking the path. */
   private inTheWay(a: Auto, slot: Slot, track: Track): Auto[] {
     const beside = (o: Auto) => o.lane === a.goal?.lane && o.speed < 4 && a.stuck < 3 && o.s > a.s + 2 && o.s < a.s + 9 + a.dims.len
     const near = (o: Auto, ...at: Vec2[]) => at.some((p) => Math.hypot(o.x - p.x, o.z - p.z) < 5 + (a.dims.len + o.dims.len) / 2)
@@ -296,7 +296,7 @@ class CityTraffic implements Traffic, TrafficSounds {
     this.sendTo(a, near.lane, near.s)
     return a
   }
-  /** El que estaba parado se va por su lado; el objeto del juego queda libre para volver a entrar. */
+  /** The one that was parked goes its own way; the game's target is free to enter again. */
   private replace(a: Auto) {
     const { x, z, heading } = a
     this.goOff(this.movers.twin(a))
@@ -350,7 +350,7 @@ class CityTraffic implements Traffic, TrafficSounds {
     if (a.state === 'llega' && a.goal && a.lane && a.lane !== a.goal.lane && !a.wish && !a.next && !a.route.length) this.reroute(a)
     if (a.lane || a.turn) this.signal(a)
   }
-  /** El patrullero, la grúa o el bondi que tapa el lugar se corre unos metros para adelante. */
+  /** The police car, tow truck or bus blocking the spot moves a few meters forward. */
   private makeRoom(a: Auto) {
     const [fx, fz] = [Math.sin(a.heading), Math.cos(a.heading)]
     for (const o of this.movers.list) {
@@ -371,7 +371,7 @@ class CityTraffic implements Traffic, TrafficSounds {
     a.scoot -= d
     if (a.scoot <= 0.01) a.scoot = a.speed = 0
   }
-  /** Vigila a los que vienen: si uno se traba, entra por otro lado. El juego no espera a un embotellamiento. */
+  /** Watches those coming: if one gets stuck, it enters elsewhere. The game does not wait for a traffic jam. */
   private hurry(dt: number) {
     for (const a of [...this.movers.list]) {
       this.recycle(a)
@@ -390,7 +390,7 @@ class CityTraffic implements Traffic, TrafficSounds {
       if (this.caller.send(a, a.goal, this.clock, a.coming > 4 ? 14 : undefined, a.coming > 1 && (a.stuck < 1 || a.stuck > 3) ? (a.coming > 3 ? 8 : FAINT) : Infinity)) a.retry = SETTLE
     }
   }
-  /** Calle sin salida: pega la vuelta. El que no puede (largo, o de una sola mano) desaparece. */
+  /** Dead end: turns around. One that cannot (long, or one-way) disappears. */
   private turnBack(a: Auto) {
     const from = a.lane!.way
     if (a.dims.len > 6 || from.edge.oneWay) { if (a.still > 5) this.movers.drop(a); return }
@@ -400,7 +400,7 @@ class CityTraffic implements Traffic, TrafficSounds {
     a.state = 'sale'
     a.aside = false
   }
-  /** El que quedó quieto donde nadie mira, desaparece. */
+  /** One that stood still where nobody is looking disappears. */
   private recycle(a: Auto) {
     if (a.still > 1.5 && a.lane && !a.goal && !a.wish && !a.next && !this.flow.on(a.lane).some((o) => o.s > a.s) && !this.roads.options(a.lane).length) { this.turnBack(a); return }
     if ((a.state !== 'transito' && a.state !== 'busca' && a.state !== 'sale') || (a.still < 3 && a.held < 5) || !this.caller.hidden(a, a.dims.len)) return
@@ -408,7 +408,7 @@ class CityTraffic implements Traffic, TrafficSounds {
     a.hold = null
     this.movers.drop(a)
   }
-  /** Se acabó el tiempo: termina la llegada donde esté. */
+  /** Time ran out: ends the arrival wherever it is. */
   private deliver(a: Auto) {
     if (a.hail) { if (!a.goal) return; if (a.lane !== a.goal.lane || Math.abs(a.s - a.goal.s) > 45) this.movers.put(a, a.goal.lane, Math.max(3, a.goal.s - 6)); a.goal.s = a.s; a.speed = 0; return }
     const p = a.slot && this.plan(a, a.slot)
@@ -424,7 +424,7 @@ class CityTraffic implements Traffic, TrafficSounds {
     a.speed = 0
     a.place(end.x, end.z, end.heading)
   }
-  /** Lugares libres de la cuadra del jugador, como puntos de llegada. */
+  /** Free spots on the player's block, as arrival points. */
   private look(at: { x: number; z: number; n: number }, dt: number) {
     if ((this.rescan -= dt) <= 0) {
       this.rescan = 0.4
@@ -440,7 +440,7 @@ class CityTraffic implements Traffic, TrafficSounds {
     if (r) a.route = r.turns
     else if (!this.seen(a.x, a.z, 4)) this.enterFrom(a, g.lane, g.s, 60)
   }
-  /** Guiño antes de doblar; el que busca lugar lo lleva puesto. */
+  /** Blinker before turning; one looking for a spot keeps it on. */
   private signal(a: Auto) {
     if (a.state === 'llega' && !a.hail) return
     const turn = a.turn ?? a.next ?? a.wish
@@ -455,7 +455,7 @@ class CityTraffic implements Traffic, TrafficSounds {
     const lod = NEAR[f.quality]
     this.fleet.begin()
     this.fx.begin()
-    // De cerca a lejos: así cada pase corta la lista donde deja de ver (look/trim).
+    // Near to far: so each pass cuts the list where it stops seeing (look/trim).
     const away = (a: Auto) => Math.hypot(a.x - cam.x, a.z - cam.z, cam.y)
     for (const { a, dist } of this.cars.map((a) => ({ a, dist: away(a) })).sort((p, q) => p.dist - q.dist)) {
       if (a.moving || a.alarm > 0 || Math.abs(a.pitch) + Math.abs(a.roll) > 0.0005) a.settle(dt)

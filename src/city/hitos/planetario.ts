@@ -18,7 +18,7 @@ const LAGO = pintura('#4c5240', 0.2)
 const CY = 11.6
 const R = 10
 
-/** Casquete facetado: triángulos alternados como los paneles reales. */
+/** Faceted dome cap: alternating triangles like the real panels. */
 function* domo(k: Kit, seg: number, filas: number): Generator<void> {
   const q = (i: number, j: number): [number, number, number] => {
     const [a, e] = [((i + (j % 2) / 2) / seg) * Math.PI * 2, (j / filas) * Math.PI * 0.5]

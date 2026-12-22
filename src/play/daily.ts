@@ -4,7 +4,7 @@ import { DAILY_CARS, type Rng, planCar, seeded } from '../rules'
 import { Job, perfectKerb } from './job'
 import type { Cuadra, World } from './world'
 
-/** Desafío del día: los mismos 8 autos y lugares para todo el mundo. */
+/** Daily challenge: the same 8 cars and spots for everyone. */
 export class Daily {
   readonly cms: (number | null)[] = []
   private job: Job | null = null

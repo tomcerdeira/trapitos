@@ -44,7 +44,7 @@ function trazar(pts: P2[]): { giro: number; vias: Via[] } {
   return { giro: Math.atan2(e.ux, e.uz), vias: vias.slice(0, MAX_VIAS) }
 }
 
-/** Trocha con durmientes: 3 m de ancho por 0,65 m de largo en cada repetición. */
+/** Track with sleepers: 3 m wide by 0.65 m long per repeat. */
 function materialCama(): THREE.MeshStandardMaterial {
   const c = document.createElement('canvas')
   c.width = 128; c.height = 32
@@ -74,7 +74,7 @@ function catenaria(k: Kit, v: Via, giro: number) {
   k.en(v.x, 0, v.z, giro, () => { for (let z = v.a + 20; z < v.b; z += 60) { k.barra('liso', V(2.4, 0.2, z), V(2.4, 7.4, z), 0.22, HIERRO).barra('liso', V(2.4, 6.9, z), V(-0.3, 6.6, z), 0.09, HIERRO) } })
 }
 
-/** Playas de maniobras: balasto, vías, columnas y formaciones estacionadas. */
+/** Rail yards: ballast, tracks, columns and parked trains. */
 export function crearPlayas(city: City): { objetos: THREE.Object3D[]; detalle: THREE.Mesh[] } {
   const rng = seeded(1857)
   const [piso, cama] = [new Kit(), new Kit()]

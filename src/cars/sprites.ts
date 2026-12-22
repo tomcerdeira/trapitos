@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 
-/** Manchas de luz o de humo: un solo dibujo para todas. */
+/** Light or smoke puffs: a single texture for all. */
 export class Sprites {
   readonly points: THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial>
   private n = 0

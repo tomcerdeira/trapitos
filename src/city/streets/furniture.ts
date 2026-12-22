@@ -10,7 +10,7 @@ const STONE: Finish = { color: '#a8a296', rough: 0.85 }
 const RUBBER: Finish = { color: '#15171a', rough: 0.7 }
 
 type Levels = THREE.BufferGeometry[]
-/** El origen de cada mueble está en el piso; +z mira a la calzada. */
+/** The origin of each prop is on the ground; +z faces the roadway. */
 type Maker = () => Levels
 
 const LAMP_ARM = 2.1
@@ -53,7 +53,7 @@ function head(x: number, y: number, z: number): THREE.BufferGeometry[] {
     ]),
   ]
 }
-/** Semáforo, con brazo o sin él. Mira hacia +x, de donde viene el tránsito de esa vereda; el color sale del `tint` (ver lightTint). */
+/** Traffic light, with or without arm. Faces +x, where that sidewalk's traffic comes from; the color comes from `tint` (see lightTint). */
 function light(arm: boolean): Levels {
   const heads = arm ? [...head(0, 5.35, 3.8), ...head(0.05, 2.75, 0.02)] : head(0.05, 3, 0.02)
   const tall = arm ? 5.6 : 3.5
@@ -108,7 +108,7 @@ function bench(): Levels {
 }
 const mailbox = (): Levels => [lathe([[0.27, 0], [0.27, 0.12], [0.22, 0.16], [0.22, 1.18], [0.27, 1.22], [0.27, 1.28], [0.2, 1.38], [0.08, 1.46], [0, 1.48]], [0, 0, 0], { color: '#a4161a', rough: 0.35 }, 16)]
 const cabinet = (): Levels => [join([box([0.9, 1.25, 0.42], [0, 0.68, 0], { color: '#8f9790', rough: 0.6 }), box([0.96, 0.05, 0.48], [0, 1.32, 0], GALVA), box([0.015, 1.1, 0.43], [0, 0.68, 0.003], DARK), box([0.94, 0.08, 0.46], [0, 0.04, 0], STONE)])]
-/** Borde de la cazuela del árbol: ladrillo al ras. */
+/** Tree pit edge: flush brick. */
 const pit = (): Levels => [join([[0, 0.55, 1.2, 0.1], [0, -0.55, 1.2, 0.1], [0.55, 0, 0.1, 1], [-0.55, 0, 0.1, 1]].map(([x, z, w, d]) => box([w, 0.07, d], [x, -0.005, z], { color: '#8d8378', rough: 0.9 })))]
 function fountain(): Levels {
   const water: Finish = { color: '#29413f', rough: 0.04, metal: 0.1 }
@@ -124,7 +124,7 @@ export const MAKERS = {
   refugio: shelter, parada: stopPole, bolardo: bollard, poste: woodPole, bicis: bikeRack, banco: bench, buzon: mailbox, caja: cabinet, cazuela: pit, fuente: fountain,
 } satisfies Record<string, Maker>
 export type Furniture = keyof typeof MAKERS
-/** Metros a los que cambia de nivel y a los que desaparece. */
+/** Meters at which it changes level and at which it disappears. */
 export const RANGE: Record<Furniture, [number, number]> = {
   led: [70, 400], sodio: [70, 400], farola: [45, 260], semaforoA: [60, 300], semaforoB: [60, 300], chapa: [90, 90], tacho: [40, 120], contenedor: [55, 260], kiosco: [70, 300],
   refugio: [70, 300], parada: [120, 120], bolardo: [80, 80], poste: [60, 400], bicis: [90, 90], banco: [110, 110], buzon: [140, 140], caja: [140, 140], cazuela: [70, 70], fuente: [300, 300],

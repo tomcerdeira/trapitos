@@ -2,7 +2,7 @@ import type { Box } from '../../cars/types'
 import type { Furniture } from './furniture'
 import type { Item } from './pool'
 
-/** Caja al ras del piso en ejes del mueble: centro x, z, medio ancho en x y medio largo en z. */
+/** Box flush with the ground in prop axes: center x, z, half width in x and half length in z. */
 interface Foot { x: number; z: number; hx: number; hz: number; turn?: number }
 const round = (r: number, z = 0): Foot[] => [{ x: 0, z, hx: r * 0.93, hz: r * 0.93 }]
 const pole = round(0.12)
@@ -22,17 +22,17 @@ export function boxesOf(it: Item, feet: readonly Foot[]): Box[] {
   return feet.map((f) => ({ x: it.x + (f.x * c + f.z * s) * it.sx, z: it.z + (-f.x * s + f.z * c) * it.sx, heading: it.turn + (f.turn ?? 0), halfWidth: f.hx * it.sx, halfLen: f.hz * it.sx }))
 }
 export const trunkBox = (it: Item, r: number): Box => ({ x: it.x, z: it.z, heading: it.turn, halfWidth: r * it.sx, halfLen: r * it.sx })
-/** Medio alcance de la caja en una dirección unitaria. */
+/** Half extent of the box in a unit direction. */
 export const reachOf = (b: Box, nx: number, nz: number): number => {
   const [s, c] = [Math.sin(b.heading), Math.cos(b.heading)]
   return Math.abs(nx * c - nz * s) * b.halfWidth + Math.abs(nx * s + nz * c) * b.halfLen
 }
 
 const CELL = 6
-/** Ninguna caja mide más que esto desde su centro. */
+/** No box measures more than this from its center. */
 const WIDEST = 3.9
 const key = (i: number, j: number) => i * 65536 + j
-/** Grilla de cajas sólidas: se consulta varias veces por cuadro. */
+/** Grid of solid boxes: queried several times per frame. */
 export class Solids {
   private cells = new Map<number, Box[]>()
   private at = (b: Box) => key(Math.floor(b.x / CELL), Math.floor(b.z / CELL))

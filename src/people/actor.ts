@@ -12,11 +12,11 @@ import { casting } from './wardrobe'
 const STILL: Record<Npc['mood'], FolkClip> = { camina: 'quieto', corre: 'quieto', quieto: 'quieto', trabaja: 'trabaja', golpe: 'golpe', festeja: 'festeja', habla: 'habla' }
 const RADIUS = 0.32
 const ARRIVED = 0.6
-/** Metros que mira alrededor para esquivar, de a poco más. */
+/** Meters it looks around to dodge, a bit more each time. */
 const REACH = [9, 17, 30]
 let ids = 1
 
-/** Personaje de la partida. La partida manda posición, rumbo y ánimo; acá se resuelve cómo se ve. */
+/** The run's character. The run sends position, heading and mood; how it looks is resolved here. */
 export class Actor extends Person implements Npc {
   readonly id = ids++
   readonly root = new THREE.Group()
@@ -59,7 +59,7 @@ export class Actor extends Person implements Npc {
     const step = this.steps[0] ?? this.path[0] ?? to
     const heading = Math.atan2(step.x - this.x, step.z - this.z)
     this.turnTo(heading, 12, dt)
-    // Avanza hacia donde mira: dobla como una persona, no como una ficha.
+    // Moves toward where it faces: turns like a person, not like a game piece.
     const v = Math.min(speed, Math.max(0.8, left * 3)) * Math.max(0.12, Math.cos(heading - this.heading)) ** 1.5
     const [ox, oz] = [this.x, this.z]
     slide(city, this, Math.sin(this.heading) * v * dt, Math.cos(this.heading) * v * dt, RADIUS, near(this.x, this.z, 3))
@@ -67,7 +67,7 @@ export class Actor extends Person implements Npc {
   }
   private settle() { this.goal = null; this.path = []; this.steps = []; this.stuck = 0; this.roam = 0 }
 
-  /** Trabado: vuelve a buscar, cada vez más lejos. Si la meta está tapada, alcanza con quedar al lado. */
+  /** Stuck: searches again, farther each time. If the goal is blocked, ending up beside it is enough. */
   private stalled(slow: boolean, left: number, dt: number): boolean {
     this.stuck = slow ? this.stuck + dt : Math.max(0, this.stuck - dt * 2)
     this.roam = Math.max(0, this.roam - dt)
@@ -90,7 +90,7 @@ export class Actor extends Person implements Npc {
     if (this.think <= 0) { shortcut(city, this, this.path); this.think = 0.35 }
   }
 
-  /** Los próximos metros, esquivando lo que haya. Si no hay salida cerca, mira más lejos y sostiene lo que encontró. */
+  /** The next few meters, dodging whatever is there. If there is no way out nearby, looks farther and keeps what it found. */
   private around(city: City, near: NearBoxes) {
     for (let k = this.roam > 0 ? 1 : 0; k < REACH.length; k++) {
       const to = this.carrot(REACH[k] - 1)
@@ -100,7 +100,7 @@ export class Actor extends Person implements Npc {
       if (end && Math.hypot(end.x - to.x, end.z - to.z) < 0.7) return
     }
   }
-  /** Punto del camino a `d` metros como mucho. */
+  /** Point of the path at `d` meters at most. */
   private carrot(d: number): Vec2 {
     let here: Vec2 = this
     for (const p of this.path) {

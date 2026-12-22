@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import type { Playing } from './batch'
 
-/** Mate de calabaza con bombilla y virola. Origen en el centro de la calabaza. */
+/** Gourd mate with bombilla and rim band. Origin at the center of the gourd. */
 export function makeMate(): THREE.Group {
   const g = new THREE.Group()
   const part = (geo: THREE.BufferGeometry, m: THREE.Material) => { const o = new THREE.Mesh(geo, m); o.castShadow = true; g.add(o); return o }
@@ -20,7 +20,7 @@ export function makeMate(): THREE.Group {
 const NECK = 0.4
 const PROPS = 20
 
-/** Teléfonos y correas: dos llamadas de dibujo para toda la calle. */
+/** Phones and leashes: two draw calls for the whole street. */
 export class CrowdProps {
   private phones = new THREE.InstancedMesh(phoneGeometry(), phoneMaterial(), PROPS)
   private leashes = new THREE.InstancedMesh(leashGeometry(), new THREE.MeshStandardMaterial({ color: '#8c2320', roughness: 0.7 }), PROPS)
@@ -47,7 +47,7 @@ export class CrowdProps {
     this.a.setFromMatrixPosition(h).applyMatrix4(person)
     this.b.set(dog.x - origin.x + Math.sin(dog.heading) * 0.17, y + NECK, dog.z - origin.z + Math.cos(dog.heading) * 0.17)
     const d = this.b.sub(this.a)
-    // Columna z = tramo completo; columna y = cuánto cuelga.
+    // Column z = full span; column y = how much it hangs.
     this.m.set(1, 0, d.x, this.a.x, 0, 1, d.y, this.a.y, 0, 0, d.z, this.a.z, 0, 0, 0, 1)
     this.leashes.setMatrixAt(this.n.leash++, this.m)
   }
@@ -55,10 +55,10 @@ export class CrowdProps {
     for (const [o, n] of [[this.phones, this.n.phone], [this.leashes, this.n.leash]] as const) { o.count = n; o.visible = n > 0; if (n) o.instanceMatrix.needsUpdate = true }
   }
 }
-/** La pantalla mira a la palma y asoma por arriba del puño. */
+/** The screen faces the palm and pokes out above the fist. */
 const PHONE_GRIP = new THREE.Matrix4().makeRotationZ(Math.PI / 2).setPosition(-0.0, 0.035, 0.012)
 
-/** Caja con la cara +z apuntada al texel claro: carcasa y pantalla en un solo material. */
+/** Box with the +z face pointed at the light texel: case and screen in a single material. */
 function phoneGeometry() {
   const g = new THREE.BoxGeometry(0.148, 0.074, 0.009)
   const uv = g.attributes.uv as THREE.BufferAttribute

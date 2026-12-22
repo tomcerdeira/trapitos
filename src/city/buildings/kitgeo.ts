@@ -4,7 +4,7 @@ import { seeded } from '../../rules'
 import type { KitType } from './kitplan'
 
 type Geo = THREE.BufferGeometry
-/** Pinta una pieza con color de vértice. Valores mayores a 1.5 brillan de noche. */
+/** Paints a piece with vertex color. Values above 1.5 glow at night. */
 function paint(g: Geo, color: THREE.ColorRepresentation = '#fff', glow = 1): Geo {
   const c = new THREE.Color(color).multiplyScalar(glow)
   const flat = g.index ? g.toNonIndexed() : g
@@ -15,7 +15,7 @@ function paint(g: Geo, color: THREE.ColorRepresentation = '#fff', glow = 1): Geo
 const box = (w: number, h: number, d: number, x: number, y: number, z: number, color?: THREE.ColorRepresentation, glow?: number) => paint(new THREE.BoxGeometry(w, h, d).translate(x, y, z), color, glow)
 const join = (parts: Geo[]): Geo => mergeGeometries(parts.map((p) => { const g = p.index ? p.toNonIndexed() : p; if (!g.attributes.color) paint(g); return g }))!
 
-/** Cuadrilátero a, b, c, d en sentido antihorario. */
+/** Quad a, b, c, d counterclockwise. */
 function quad(a: number[], b: number[], c: number[], d: number[], color?: THREE.ColorRepresentation): Geo {
   const g = new THREE.BufferGeometry()
   g.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...c, ...a, ...c, ...d], 3))
@@ -27,7 +27,7 @@ const side = (x: number, y0: number, y1: number): Geo => quad([x, y0, 0], [x, y0
 
 const card = () => join([quad([-0.5, 0, 1], [0.5, 0, 1], [0.5, 1, 1], [-0.5, 1, 1]), side(-0.5, 0, 1), side(0.5, 0, 1)])
 const handrail = () => join([quad([-0.5, 0.94, 1], [0.5, 0.94, 1], [0.5, 1, 1], [-0.5, 1, 1]), quad([-0.5, 1, 1], [0.5, 1, 1], [0.5, 1, 0.93], [-0.5, 1, 0.93]), side(-0.5, 0.94, 1), side(0.5, 0.94, 1), quad([-0.5, 0.03, 1.01], [0.5, 0.03, 1.01], [0.5, 0.07, 1.01], [-0.5, 0.07, 1.01])])
-/** Losa con moldura abajo: solo las caras que se ven. */
+/** Slab with molding below: only the visible faces. */
 const balcony = () => join([
   quad([-0.5, -0.1, 1], [0.5, -0.1, 1], [0.5, 0, 1], [-0.5, 0, 1]), quad([-0.5, 0, 1], [0.5, 0, 1], [0.5, 0, 0], [-0.5, 0, 0]), quad([0.5, -0.1, 1], [0.5, -0.1, 0], [0.5, 0, 0], [0.5, 0, 1]), quad([-0.5, -0.1, 0], [-0.5, -0.1, 1], [-0.5, 0, 1], [-0.5, 0, 0]),
   quad([-0.48, -0.2, 0.9], [0.48, -0.2, 0.9], [0.5, -0.1, 1], [-0.5, -0.1, 1], '#dcdcdc'), quad([0.48, -0.2, 0.9], [0.48, -0.2, 0], [0.5, -0.1, 0], [0.5, -0.1, 1], '#dcdcdc'), quad([-0.48, -0.2, 0], [-0.48, -0.2, 0.9], [-0.5, -0.1, 1], [-0.5, -0.1, 0], '#dcdcdc'), quad([-0.48, -0.2, 0], [0.48, -0.2, 0], [0.48, -0.2, 0.9], [-0.48, -0.2, 0.9], '#d0d0d0'),
@@ -101,25 +101,25 @@ function yagi(): Geo {
   return join(parts)
 }
 const satellite = () => join([box(0.04, 0.7, 0.04, 0, 0.35, 0, '#8c8c88'), paint(new THREE.SphereGeometry(0.75, 14, 4, 0, Math.PI * 2, 0, 0.5).scale(1, 0.7, 1).translate(0, -0.55, 0).rotateX(-0.9).rotateY(0.5).translate(0, 0.8, 0)), box(0.02, 0.02, 0.45, 0.12, 0.85, 0.25, '#777')])
-/** Balaustres de un tramo de unos 2,6 m. */
+/** Balusters of a section about 2.6 m long. */
 function balusters(): Geo {
   const n = 9
   const profile = [[0.075, 0], [0.075, 0.07], [0.035, 0.11], [0.072, 0.27], [0.03, 0.45], [0.05, 0.54], [0.07, 0.62]].map(([r, y]) => new THREE.Vector2(r, y))
   return join(Array.from({ length: n }, (_, i) => new THREE.LatheGeometry(profile, 7).scale(1 / 2.6, 1, 1).translate(-0.5 + (i + 0.5) / n, 0, 0)))
 }
-/** Gabinete de gas, tablero de luz y portero eléctrico. */
+/** Gas cabinet, electrical panel and intercom. */
 const meters = () => join([
   box(0.46, 0.6, 0.07, 0, 0.3, 0.035), box(0.38, 0.52, 0.012, 0, 0.3, 0.076, '#d2d2d2'), ...[0.12, 0.17, 0.22].map((y) => box(0.26, 0.018, 0.012, 0, y, 0.086, '#3a3d3e')), box(0.03, 0.05, 0.02, 0.15, 0.32, 0.086, '#3a3d3e'),
   box(0.3, 0.4, 0.06, 0.06, 0.92, 0.03, '#c9c6bb'), box(0.22, 0.14, 0.01, 0.06, 0.98, 0.064, '#33404a'), box(0.03, 1.9, 0.03, -0.17, 1.6, 0.02, '#77797a'),
   box(0.13, 0.24, 0.03, 0.02, 1.32, 0.015, '#a88a4a'), ...[0, 1, 2].map((i) => box(0.022, 0.022, 0.012, 0.045, 1.26 + i * 0.05, 0.035, '#2a2c2e')), box(0.05, 0.05, 0.01, -0.01, 1.4, 0.032, '#2a2c2e'),
 ])
-/** Silla de madera y cajón con un mate. */
+/** Wooden chair and crate with a mate. */
 const seat = () => join([
   box(0.42, 0.035, 0.4, 0, 0.44, 0), ...[-0.18, 0.18].flatMap((x) => [box(0.035, 0.44, 0.035, x, 0.22, 0.17), box(0.035, 0.92, 0.035, x, 0.46, -0.18)]), ...[0.6, 0.72, 0.85].map((y) => box(0.36, 0.06, 0.02, 0, y, -0.18)),
   box(0.44, 0.03, 0.34, 0.62, 0.36, 0, '#9a7a4e'), ...[0.06, 0.16, 0.26].flatMap((y) => [box(0.44, 0.07, 0.015, 0.62, y, 0.165, '#a98656'), box(0.015, 0.07, 0.34, 0.845, y, 0, '#8d6c44'), box(0.015, 0.07, 0.34, 0.395, y, 0, '#8d6c44')]),
   paint(new THREE.CylinderGeometry(0.045, 0.035, 0.09, 8).translate(0.56, 0.42, 0.03), '#6b3f22'), paint(new THREE.CylinderGeometry(0.05, 0.05, 0.27, 8).translate(0.72, 0.51, -0.03), '#2c6a8f'),
 ])
-/** Cantero angosto con geranios. El ancho lo da la ventana. */
+/** Narrow planter with geraniums. The window gives the width. */
 function flowerBox(): Geo {
   const rng = seeded(33)
   const parts = [box(1, 0.17, 0.19, 0, 0.085, 0.1, '#a5603c')]

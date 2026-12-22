@@ -1,7 +1,7 @@
 import { type Rng, seeded } from '../../rules'
 
 type Pen = CanvasRenderingContext2D
-/** Dibujos cuadrados que se pintan sobre cortinas metálicas y paredones. */
+/** Square artworks painted on metal roll-up shutters and blank walls. */
 export const ARTS = 12
 const TAU = Math.PI * 2
 const TITULO = "'Archivo Variable', sans-serif"
@@ -10,11 +10,11 @@ const ARCHIVO = "'Archivo Variable', sans-serif"
 const disc = (g: Pen, x: number, y: number, r: number, color: string | CanvasGradient) => { g.fillStyle = color; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill() }
 const shape = (g: Pen, color: string, pts: number[]) => { g.fillStyle = color; g.beginPath(); for (let i = 0; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]); g.fill() }
 const fade = (g: Pen, a: string, b: string) => { const f = g.createLinearGradient(0, 0, 0, 1); f.addColorStop(0, a); f.addColorStop(1, b); g.fillStyle = f; g.fillRect(0, 0, 1, 1) }
-/** Letras con sombra corrida y filo claro, como en un colectivo viejo. */
+/** Letters with offset shadow and light edge, as on an old bus. */
 function lettering(g: Pen, text: string, y: number, size: number, color: string, shade: string, font = TITULO, max = 0.82) {
   g.save()
   g.translate(0.5, y)
-  g.scale(1 / 512, 1 / 512) // las tipografías fallan con cuerpos menores a un píxel
+  g.scale(1 / 512, 1 / 512) // fonts fail at sizes below one pixel
   g.font = `800 ${size * 512}px ${font}`
   const k = Math.min(1, (max * 512) / g.measureText(text).width)
   g.scale(k, 1)
@@ -24,7 +24,7 @@ function lettering(g: Pen, text: string, y: number, size: number, color: string,
   g.fillStyle = color; g.fillText(text, 0, 0)
   g.restore()
 }
-/** Voluta del fileteado: hoja que se enrosca, con filo claro. */
+/** Fileteado scroll: curling leaf, with a light edge. */
 function scroll(g: Pen, x: number, y: number, r: number, turn: number, flip: number, color: string) {
   g.save()
   g.translate(x, y); g.rotate(turn); g.scale(r * flip, r)
@@ -148,7 +148,7 @@ const DRAW: ((g: Pen, rng: Rng) => void)[] = [
   (g) => filete(g, '#6d1518', '#2f8fb0', '#e6a62f', 'TALLER', 'LA FLOR', 'se arregla todo'), garden, bandoneon, mate,
   cat, (g) => graffiti(g, 'BARRIO', '#8be0d2', '#7b3fa0', '#e9b43a'), bus, (g, rng) => (rng() < 0.5 ? waves(g) : ball(g)),
 ]
-/** Dibuja el motivo `i` en un cuadrado de lado `s`, gastado por el sol y los roces. */
+/** Draws motif `i` in a square of side `s`, worn by sun and scuffs. */
 export function drawArt(g: Pen, i: number, x: number, y: number, s: number) {
   const rng = seeded(i * 77 + 5)
   g.save()
@@ -160,7 +160,7 @@ export function drawArt(g: Pen, i: number, x: number, y: number, s: number) {
   for (let k = 0; k < 420; k++) { g.fillStyle = `rgba(0,0,0,${0.12 + rng() * 0.4})`; const low = rng() ** 0.5; g.fillRect(rng(), low, 0.002 + rng() * 0.012, 0.002 + rng() * 0.02) }
   g.restore()
 }
-/** Hojas de cuatro motivos para la textura de superficies. */
+/** Sheets of four motifs for the surface texture. */
 export async function artSheets(size: number, count: number): Promise<ImageBitmap[]> {
   await Promise.all(['Archivo Variable'].map((f) => document.fonts.load(`20px '${f}'`)))
   return Promise.all(Array.from({ length: count }, (_, l) => {

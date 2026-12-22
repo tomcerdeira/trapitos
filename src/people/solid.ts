@@ -3,24 +3,24 @@ import type { Box } from '../cars/types'
 import type { City } from '../city/city'
 
 export type NearBoxes = (x: number, z: number, r: number) => Box[]
-/** Autos sólidos. Los comparten el jugador, la gente y la cámara. */
+/** Solid cars. Shared by the player, the people and the camera. */
 export const solids: { near: NearBoxes } = { near: () => [] }
 
-/** Sitio en la vereda donde se para el jugador mientras guía. Lo elige el encuadre, lo camina el jugador. */
+/** Place on the sidewalk where the player stands while guiding. The framing picks it, the player walks to it. */
 export const duty: { post: Vec2 | null } = { post: null }
-/** Postes y troncos: molestan para caminar, no para la cámara. */
+/** Posts and trunks: they get in the way of walking, not of the camera. */
 export const thin = (b: Box) => b.halfLen < 0.5 && b.halfWidth < 0.5
-/** Kioscos, árboles y colectivos tapan de arriba a abajo; un auto, hasta el techo. */
+/** Kiosks, trees and buses block from top to bottom; a car, up to its roof. */
 export const topOf = (b: Box) => (b.halfLen < 1.4 || b.halfWidth > 1.15 ? 4 : 1.55)
 
-/** Punto en coordenadas del auto: u al costado, v a lo largo. */
+/** Point in car coordinates: u sideways, v lengthwise. */
 export function toBox(b: Box, x: number, z: number) {
   const [s, c] = [Math.sin(b.heading), Math.cos(b.heading)]
   const [dx, dz] = [x - b.x, z - b.z]
   return { u: dx * c - dz * s, v: dx * s + dz * c, s, c }
 }
 
-/** El punto de la caja más cercano a (x, z). */
+/** The point on the box closest to (x, z). */
 export function nearest(b: Box, x: number, z: number): Vec2 {
   const q = toBox(b, x, z)
   const [u, v] = [Math.min(b.halfWidth, Math.max(-b.halfWidth, q.u)), Math.min(b.halfLen, Math.max(-b.halfLen, q.v))]
@@ -28,7 +28,7 @@ export function nearest(b: Box, x: number, z: number): Vec2 {
 }
 export const overlaps = (b: Box, x: number, z: number, r: number) => { const q = toBox(b, x, z); return Math.abs(q.u) < b.halfWidth + r && Math.abs(q.v) < b.halfLen + r }
 
-/** Saca un círculo de adentro de los autos. Muta `p`. */
+/** Pushes a circle out of cars. Mutates `p`. */
 export function pushBoxes(p: Vec2, r: number, boxes: readonly Box[]): boolean {
   let hit = false
   for (const b of boxes) {
@@ -51,7 +51,7 @@ export function insideBuilding(city: City, x: number, z: number, margin = 0): bo
   return city.blocksNear(x, z, margin + 1).some((b) => b.kind !== 1 && city.toBlock(b, x, z).dist < margin - 1e-3)
 }
 
-/** El lugar libre más cercano a `p`: aparecer adentro de un auto o de un kiosco no vale. */
+/** The nearest free spot to `p`: appearing inside a car or a kiosk is not allowed. */
 export function clearSpot(city: City, p: Vec2, r: number): Vec2 {
   const boxes = solids.near(p.x, p.z, 9)
   const floor = city.groundAt(p.x, p.z)
@@ -65,7 +65,7 @@ export function clearSpot(city: City, p: Vec2, r: number): Vec2 {
   return spare ?? p
 }
 
-/** Mueve un círculo sin atravesar paredes ni autos. Nunca termina adentro: si no hay salida, no se mueve. */
+/** Moves a circle without passing through walls or cars. Never ends up inside: if there is no way out, it does not move. */
 export function slide(city: City, p: Vec2, dx: number, dz: number, r: number, boxes: readonly Box[]): boolean {
   const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / (r * 0.6)))
   let hit = false
@@ -84,7 +84,7 @@ export function slide(city: City, p: Vec2, dx: number, dz: number, r: number, bo
   return hit
 }
 
-/** true si el segmento no toca edificios. `margin` metros de aire. */
+/** true if the segment does not touch buildings. `margin` meters of clearance. */
 export function clearLine(city: City, a: Vec2, b: Vec2, margin: number, step = 1.5): boolean {
   const l = Math.hypot(b.x - a.x, b.z - a.z)
   const n = Math.ceil(l / step)
@@ -96,7 +96,7 @@ export function clearLine(city: City, a: Vec2, b: Vec2, margin: number, step = 1
   return true
 }
 
-/** Rumbo que rodea el auto más cercano que corta el paso. Devuelve el rumbo corregido. */
+/** Heading that goes around the nearest car blocking the way. Returns the corrected heading. */
 export function around(x: number, z: number, heading: number, r: number, reach: number, boxes: readonly Box[]): number {
   const [fx, fz] = [Math.sin(heading), Math.cos(heading)]
   let best = reach
@@ -112,7 +112,7 @@ export function around(x: number, z: number, heading: number, r: number, reach: 
   }
   return out
 }
-/** La esquina del auto que menos desvía. */
+/** The car corner that deviates the least. */
 function roundCorner(b: Box, x: number, z: number, heading: number, r: number): number {
   const [s, c] = [Math.sin(b.heading), Math.cos(b.heading)]
   const here = toBox(b, x, z)

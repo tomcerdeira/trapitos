@@ -14,9 +14,9 @@ import type { Block, City } from './city'
 
 export interface Buildings extends System {
   glows(): Glow[]
-  /** Se cumple cuando toda la ciudad lejana y las texturas están en su lugar. */
+  /** Resolves when the whole far city and the textures are in place. */
   readonly ready: Promise<void>
-  /** Hay geometría pedida que todavía no se ve. */
+  /** There is requested geometry that is not visible yet. */
   busy(): boolean
 }
 
@@ -29,16 +29,16 @@ const REACH: Record<Quality, { near: number; mid: number; kit: number; texture: 
 const BAND = 36
 const MID_CELL = 420
 const FAR_CELL = 1300
-/** Desde acá la ciudad lejana usa un volumen por cuadra. */
+/** From here the far city uses one volume per block. */
 const COARSE = 1900
-/** Y desde acá, uno por lado de manzana. */
+/** And from here, one per side of the block. */
 const ULTRA = 3800
 const LIGHTS = 26
 const AHEAD = 650
 const TONES = ['#ffb067', '#ffd9a8', '#cfe2ff', '#ffc98c']
 
 interface Near extends KitBlock { mesh: THREE.Mesh; lights: ShopLight[] }
-interface Cell { key: string; x: number; z: number; radius: number; ids: number[]; mesh: THREE.Mesh | null; asked: boolean; /** Cajas finas, simples y mínimas de una celda lejana. */ boxes: [number, number, number] }
+interface Cell { key: string; x: number; z: number; radius: number; ids: number[]; mesh: THREE.Mesh | null; asked: boolean; /** Fine, simple and minimal boxes of a far cell. */ boxes: [number, number, number] }
 
 const geometryOf = (d: MeshData): THREE.BufferGeometry => {
   const g = new THREE.BufferGeometry()
@@ -50,7 +50,7 @@ const geometryOf = (d: MeshData): THREE.BufferGeometry => {
   return g
 }
 
-/** Agrupa manzanas en celdas cuadradas. */
+/** Groups blocks into square cells. */
 function cellsOf(blocks: readonly Block[], size: number): Cell[] {
   const map = new Map<string, Cell>()
   for (const b of blocks) {
@@ -141,7 +141,7 @@ class CityBuildings implements Buildings {
     else if (a.type === 'far') this.addFar(a)
     else { this.lod.uSurf.value.dispose(); this.lod.uSurf.value = packedSurfaces(a.data, a.size); this.done() }
   }
-  /** Sube a la placa de a poco para no trabar el cuadro. */
+  /** Uploads to the GPU gradually so the frame does not stall. */
   private unpack() {
     let cost = 0
     while (this.inbox.length && cost < 1) {
@@ -151,17 +151,17 @@ class CityBuildings implements Buildings {
     }
   }
 
-  /** Desde el aire la franja punteada se ve como ruido: se achica hasta un corte limpio. */
+  /** From the air the dithered band looks like noise: it shrinks to a clean cut. */
   private aim(f: Frame) {
     const eye = f.camera.position
-    // Con la cámara casi horizontal el foco cae lejísimos: el detalle no se despega de lo que está cerca
+    // With the camera almost horizontal the focus lands very far: the detail does not detach from what is near
     const k = Math.min(1, AHEAD / Math.max(1, Math.hypot(f.focus.x - eye.x, f.focus.z - eye.z)))
     this.center.set(eye.x + (f.focus.x - eye.x) * k, eye.z + (f.focus.z - eye.z) * k)
     this.lod.uLod.value.set(this.center.x, this.center.y, THREE.MathUtils.lerp(BAND, 2, THREE.MathUtils.smoothstep(f.altitude, 60, 250)), 0)
   }
   private dist(o: { x: number; z: number }) { return Math.hypot(o.x - this.center.x, o.z - this.center.y) }
 
-  /** `load`: radio que se va armando aunque todavía no se muestre, para aterrizar con todo listo. */
+  /** `load`: radius being built even if not shown yet, to land with everything ready. */
   private streamNear(reach: number, load: number): number {
     let ready = reach
     if (load > 0) for (const b of this.city.blocksNear(this.center.x, this.center.y, load + 70)) {
@@ -189,7 +189,7 @@ class CityBuildings implements Buildings {
   }
 
   update(f: Frame) {
-    // Un cuadro con la cámara en NaN dejaría los anillos en NaN para siempre
+    // A frame with the camera at NaN would leave the rings at NaN forever
     if (!Number.isFinite(f.altitude + f.camera.position.x + f.camera.position.z + f.focus.x + f.focus.z)) return
     this.unpack()
     this.aim(f)
@@ -198,7 +198,7 @@ class CityBuildings implements Buildings {
     const near = Math.sqrt(Math.max(0, r.near ** 2 - (f.altitude * 1.4) ** 2))
     const mid = r.mid * (1 - 0.35 * smoothstep(f.altitude, 60, 250)) * (1 - smoothstep(f.altitude, 1200, 1800))
     this.goal = { near: this.streamNear(near, f.altitude < 700 ? Math.max(near, 130) : 0), mid: this.streamMid(mid) }
-    // El anillo se abre de a poco y se cierra al instante: nunca deja un hueco
+    // The ring opens gradually and closes instantly: it never leaves a hole
     for (const k of ['near', 'mid'] as const) this.shown[k] = Math.min(this.goal[k], this.shown[k] + f.dt * (k === 'near' ? 260 : 1200))
     this.show(f.altitude, f.camera.position)
     this.dress(f, r.kit)
@@ -207,7 +207,7 @@ class CityBuildings implements Buildings {
     const mid = this.shown.mid > BAND ? this.shown.mid : -1
     const near = this.shown.near > BAND ? this.shown.near : -1
     const outer = Math.max(mid, near)
-    const horizon = 2700 + altitude * 24 // desde la vereda, los edificios tapan todo lo demás
+    const horizon = 2700 + altitude * 24 // from the sidewalk, the buildings hide everything else
     this.rings.near.value.set(-1, near)
     this.rings.mid.value.set(near, mid)
     this.rings.far.value.set(outer, 1e6)
@@ -249,5 +249,5 @@ class CityBuildings implements Buildings {
   }
 }
 
-/** Todos los edificios de la ciudad. `skip`: manzanas que dibuja otro sistema. */
+/** All the buildings in the city. `skip`: blocks drawn by another system. */
 export const createBuildings = (city: City, skip: ReadonlySet<number>, quality: Quality = 'alta'): Buildings => new CityBuildings(city, skip, quality)

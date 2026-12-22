@@ -24,25 +24,25 @@ const AIR: Record<Weather, { cover: number; storm: number; rain: number }> = {
 }
 const LIGHT_CANVAS = 1_300_000
 const PIXELS: Record<Quality, number> = { alta: 2_600_000, media: 1_300_000, baja: 620_000, minima: 420_000 }
-/** Cuadros por prueba, y los primeros que no cuentan porque traen subidas. */
+/** Frames per trial, and the first ones that don't count because they carry uploads. */
 const TRIAL = { frames: 16, skip: 5 }
 const { damp, smoothstep, clamp } = THREE.MathUtils
 
 export interface LookExtras {
-  /** Apagar en pruebas o durante una cinemática. */
+  /** Turn off in tests or during a cutscene. */
   readonly adaptive: Adaptive
-  /** Salta sin transición al clima y la hora pedidos. Para el arranque y los cortes. */
+  /** Jumps without transition to the requested weather and time. For startup and cuts. */
   snap(): void
   /**
-   * Compila y dibuja una vez todo lo que hay en la escena, para todos los niveles, sin trabar la página. Va antes del primer cuadro.
-   * Lo que nazca después con otro material o con otros atributos se compila al aparecer.
+   * Compiles and draws once everything in the scene, for all levels, without freezing the page. Goes before the first frame.
+   * Whatever is created later with another material or other attributes compiles when it appears.
    */
   prepare(onProgress?: (f: number) => void): Promise<void>
-  /** Dibuja unos cuadros de verdad y baja al nivel que la placa aguanta. `draw` hace un cuadro entero. */
+  /** Draws a few real frames and drops to the level the GPU can sustain. `draw` makes a whole frame. */
   tune(draw: () => void): Promise<void>
 }
 
-/** Milisegundos por cuadro, por la mediana. Con la pestaña oculta no hay cuadros: devuelve 0. */
+/** Milliseconds per frame, by median. With the tab hidden there are no frames: returns 0. */
 async function pace(draw: () => void): Promise<number> {
   const gaps: number[] = []
   let last = 0
@@ -109,7 +109,7 @@ class LookImpl implements Look, LookExtras {
     let [hours, weather]: [number, Weather] = [18 + 1 / 3, 'claro']
     return {
       get hours() { return hours },
-      // Un salto de más de media hora no se puede fundir: se rehace el cielo de una vez.
+      // A jump of more than half an hour cannot be blended: the sky is rebuilt at once.
       set hours(v) { const h = ((v % 24) + 24) % 24; const d = Math.abs(h - hours); if (Math.min(d, 24 - d) > 0.5) self.jump = true; hours = h },
       get weather() { return weather },
       set weather(v) { weather = v },
@@ -119,7 +119,7 @@ class LookImpl implements Look, LookExtras {
       setPower(on) { U.uPower.value = on ? 1 : 0 },
     }
   }
-  /** El rayo cae del lado al que mira la cámara, corrido al azar. */
+  /** The lightning strikes on the side the camera faces, randomly offset. */
   private aimFlash() {
     const d = this.sky.shared.uFlashDir.value
     if (this.last) this.last.camera.getWorldDirection(d)
@@ -137,7 +137,7 @@ class LookImpl implements Look, LookExtras {
   }
   private fit() {
     const light = this.tier === 'baja' || this.tier === 'minima'
-    // La interfaz no va en este lienzo: achicarlo en los niveles bajos ahorra el último pase y no toca los textos.
+    // The UI is not on this canvas: shrinking it on low levels saves the last pass and leaves the text alone.
     const ratio = Math.min(window.devicePixelRatio || 1, 2, light ? Math.sqrt(LIGHT_CANVAS / (this.css.w * this.css.h)) : 2)
     const [w, h] = [Math.round(this.css.w * ratio), Math.round(this.css.h * ratio)]
     if (this.renderer.domElement.width !== w || this.renderer.domElement.height !== h) this.renderer.setSize(w, h, false)
@@ -164,7 +164,7 @@ class LookImpl implements Look, LookExtras {
       this.drawScene(f)
       this.mirror.warm(r, scene, camera)
     }, (k) => onProgress(0.45 + k * 0.45))
-    // Cuadros enteros: cielo, lluvia, luz de faroles, desenfoque y todos los pases.
+    // Whole frames: sky, rain, street lamp light, blur and all passes.
     this.focus = 6
     for (const [h, w] of [[23, 'lluvia'], [hours, weather]] as const) {
       env.hours = h; env.weather = w; this.jump = true
@@ -187,7 +187,7 @@ class LookImpl implements Look, LookExtras {
       const before = { tier: this.tier, ms }
       this.tier = next
       ms = await pace(draw)
-      // Si bajar no mejora, el límite es la pantalla y no la placa.
+      // If lowering doesn't help, the limit is the screen and not the GPU.
       if (ms > before.ms * 0.9) { this.tier = before.tier; break }
     }
     adaptive.enabled = on
@@ -216,7 +216,7 @@ class LookImpl implements Look, LookExtras {
     this.scene.matrixWorldAutoUpdate = true
     this.develop(f, snap)
   }
-  /** Un cuadro sí y otro no: el piso sabe desde dónde se dibujó cada reflejo. */
+  /** Every other frame: the floor knows from where each reflection was drawn. */
   private reflect(f: Frame, snap: boolean) {
     const wet = this.wet > 0.05 && f.altitude < 160 && this.tier !== 'minima'
     if (!wet) { U.uReflectOn.value = 0; return }
@@ -226,7 +226,7 @@ class LookImpl implements Look, LookExtras {
     }
   }
   private beat = 0
-  /** Un vuelo o un viaje carga mundo nuevo: esos cuadros no dicen si la placa alcanza. */
+  /** A flight or a trip loads new world: those frames don't tell whether the GPU keeps up. */
   private settle(f: Frame) {
     if (Math.abs(f.altitude - this.was.y) > 0.6 || Math.hypot(f.focus.x - this.was.x, f.focus.z - this.was.z) > 20) this.adaptive.hold(performance.now())
     this.was.set(f.focus.x, f.altitude, f.focus.z)
@@ -239,7 +239,7 @@ class LookImpl implements Look, LookExtras {
     L.uRain.value = go(L.uRain.value, want.rain, 0.5)
     this.wet = go(this.wet, want.rain, want.rain > this.wet ? 0.18 : 0.035)
     this.flashT += dt
-    // Dos descargas seguidas, como un rayo de verdad.
+    // Two discharges in a row, like real lightning.
     const t = this.flashT
     this.flash = t > 1.2 ? 0 : Math.exp(-t * 9) + 0.8 * Math.exp(-Math.abs(t - 0.19) * 22) * (t > 0.12 ? 1 : 0)
     U.uWet.value = this.wet
@@ -262,7 +262,7 @@ class LookImpl implements Look, LookExtras {
     this.rain.ambient.value.copy(skyLight).multiplyScalar(0.1 * (1 + this.flash * 5))
     this.fillAround(f, beam, skyLight)
     L.uShade.value.set(this.tier === 'baja' || this.tier === 'minima' ? 0 : 1, 1 - this.state.storm * 0.35, 0.3)
-    // Rebote de vereda y fachadas: con el sol bajo la cuadra entera devuelve luz cálida al lado en sombra.
+    // Bounce from sidewalk and facades: with a low sun the whole block returns warm light to the shaded side.
     L.uFill.value.setRGB(1, 0.9, 0.76).multiplyScalar(0.95 * smoothstep(this.state.sun.y, -0.03, 0.12) * (1 - 0.5 * smoothstep(this.state.sun.y, 0.45, 0.9)) * (1 - this.state.storm * 0.6))
     gradeAt(hours, this.state.storm, this.grade)
     const high = smoothstep(f.altitude, 60, 600)
@@ -270,7 +270,7 @@ class LookImpl implements Look, LookExtras {
     this.grade.power *= 1 + 0.12 * high
     this.grade.sat *= 1 + 0.12 * high
   }
-  /** Colores de la cuadra imaginaria que rodea al mapa de entorno: sin ella los autos reflejan campo abierto. */
+  /** Colors of the imaginary block surrounding the environment map: without it cars reflect open countryside. */
   private fillAround(f: Frame, beam: THREE.Color, sky: THREE.Color) {
     const u = this.around.u
     const lamps = this.state.night * U.uPower.value
@@ -282,7 +282,7 @@ class LookImpl implements Look, LookExtras {
     u.uGround.value.add(this.tint.setRGB(0.034, 0.028, 0.024).multiplyScalar(lamps))
   }
   private tint = new THREE.Color()
-  /** Con far de 30 km el plano cercano tiene que subir con la cámara, si no la ciudad titila desde el aire. */
+  /** With a 30 km far the near plane must rise with the camera, otherwise the city flickers from the air. */
   private frameDepth(f: Frame) {
     const near = clamp(f.altitude * 0.045, 0.12, 60)
     if (Math.abs(f.camera.near / near - 1) > 0.02 || f.camera.far !== 40000) { f.camera.near = near; f.camera.far = 40000 }
@@ -300,7 +300,7 @@ class LookImpl implements Look, LookExtras {
     r.shadowMap.needsUpdate = true
     r.setRenderTarget(this.post.scene)
     r.clear()
-    // Siempre prendido: cambiarlo al empezar a jugar obligaría a la placa a rearmar cada material.
+    // Always on: changing it when play starts would force the GPU to rebuild every material.
     this.veil.on()
     r.render(this.scene, f.camera)
     this.veil.off()
@@ -310,7 +310,7 @@ class LookImpl implements Look, LookExtras {
     this.post.render({
       camera: f.camera, dt: f.dt, quality: this.tier, grade: this.grade, focus: this.focus, shadows: this.shadows.lights, snap,
       sunAir: (1 - smoothstep(f.altitude, 8, 80)) * 0.0016 * smoothstep(this.state.sun.y, 0, 0.05) * (1 - this.state.storm),
-      // Mirado desde arriba el halo se acumula sobre la calzada y la vuelve leche.
+      // Seen from above the halo accumulates over the roadway and turns it milky.
       lampAir: low * (1 - 0.93 * smoothstep(f.altitude, 2.5, 9)) * U.uNight.value * (0.0006 + 0.0013 * L.uRain.value),
       sharp: 0.22 + (1 - this.adaptive.scale) * 0.4,
     })

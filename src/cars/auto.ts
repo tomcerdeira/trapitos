@@ -7,7 +7,7 @@ import type { VehicleKey } from './vehicles'
 
 export type Hail = 'patrulla' | 'grua' | 'bondi'
 let ids = 0
-/** Un vehículo del mundo: lo que ve el juego más lo que necesitan la conducción y el dibujo. */
+/** A vehicle in the world: what the game sees plus what driving and drawing need. */
 export class Auto implements Car {
   readonly id = ++ids
   x = 0
@@ -18,54 +18,54 @@ export class Auto implements Car {
   slot: Slot | null = null
   hail: Hail | null = null
 
-  // Conducción. `s` son metros del centro del auto sobre el tramo actual.
+  // Driving. `s` is meters of the car center along the current segment.
   s = 0
   lane: Lane | null = null
-  /** Curva que está haciendo, la que tiene concedida, la que todavía pisa con la cola y la que quiere. */
+  /** Curve it is taking, the one it has been granted, the one its tail is still on and the one it wants. */
   turn: Turn | null = null
   next: Turn | null = null
   clearing: Turn | null = null
   wish: Turn | null = null
   route: Turn[] = []
-  /** Maniobra fuera de los carriles. */
+  /** Maneuver outside the lanes. */
   move: Track | null = null
   past: Track[] = []
-  /** Punto del carril donde empieza la maniobra de llegada. */
+  /** Lane point where the arrival maneuver starts. */
   goal: { lane: Lane; s: number; stop: boolean; go: () => boolean } | null = null
-  /** A dónde va el que llamaron; sigue puesto mientras maniobra. */
+  /** Where the one that was called is heading; stays set while it maneuvers. */
   dest: { lane: Lane; s: number } | null = null
   arrive: (() => void) | null = null
   parking: Parking | null = null
   stuck = 0
-  /** Segundos sin moverse del punto `mark`, y los que le quedan de abrirse paso. */
+  /** Seconds without moving from point `mark`, and the seconds it has left to push its way through. */
   still = 0
   mark = { x: 0, z: 0 }
   nudge = 0
-  /** Metros que le faltan para correrse y dejar el lugar libre. */
+  /** Meters it still needs to move aside and free the spot. */
   scoot = 0
-  /** Espera el verde, primero en la fila. */
+  /** Waiting for green, first in line. */
   red = false
-  /** Segundos que lleva viniendo desde que lo llamaron. */
+  /** Seconds it has been coming since it was called. */
   coming = 0
   retry = 0
-  /** Lo llamaron y ya va derecho al lugar. */
+  /** It was called and is already heading straight to the spot. */
   rushing = false
   temper = 1
   slide = 0
   spinRate = 0
   backing = 0
-  /** Espera hueco en el carril para salir. */
+  /** Waiting for a gap in the lane to pull out. */
   hold: (() => boolean) | null = null
   held = 0
-  /** Salía y se arrepintió: vuelve al cordón y espera otra vez con la condición `again`. */
+  /** It was pulling out and changed its mind: goes back to the curb and waits again with condition `again`. */
   regret = false
-  /** Sale desde el cordón, no desde el medio del carril. */
+  /** Pulls out from the curb, not from the middle of the lane. */
   aside = false
   again: (() => boolean) | null = null
-  /** El carril al que sale está libre. */
+  /** The lane it is pulling into is clear. */
   clear: (() => boolean) | null = null
 
-  // Dibujo
+  // Drawing
   readonly tint: [number, number, number] = [1, 1, 1]
   y = 0
   pitch = 0
@@ -76,7 +76,7 @@ export class Auto implements Car {
   steer = 0
   dirt = 0.4
   skin = 0
-  /** 1 izquierda, -1 derecha, 2 balizas. */
+  /** 1 left, -1 right, 2 hazards. */
   blinker = 0
   brake = 0
   alarm = 0
@@ -90,17 +90,17 @@ export class Auto implements Car {
   constructor(readonly plan: CarPlan, readonly key: VehicleKey, readonly dims: Dims) { this.tilt = dims.width < 1 ? 0.45 : 0.12 }
 
   get moving() { return this.state !== 'estacionado' }
-  /** Está fuera de los carriles: el resto lo esquiva como a un obstáculo. */
+  /** It is outside the lanes: the rest steer around it like an obstacle. */
   get loose() { return this.moving && !this.lane && !this.turn }
   get track(): Track | null { return this.move ?? this.turn ?? this.lane }
 
   box(pad = 0): Box { return { x: this.x, z: this.z, heading: this.heading, halfLen: this.dims.len / 2 + pad, halfWidth: this.dims.width / 2 + pad } }
   place(x: number, z: number, heading: number) { this.x = x; this.z = z; this.heading = heading; this.lastHeading = heading }
 
-  /** Empujón de la suspensión, en m/s. */
+  /** Suspension kick, in m/s. */
   shove(forward: number, side = 0) { this.pitchV += forward * 0.5; this.rollV += side * 0.5 }
 
-  /** Suspensión, ruedas y luces a partir de lo que hizo el auto en este cuadro. */
+  /** Suspension, wheels and lights based on what the car did this frame. */
   settle(dt: number) {
     if (dt <= 0) return
     const a = Math.max(-9, Math.min(9, (this.speed - this.lastSpeed) / dt))

@@ -10,7 +10,7 @@ export function loadSave(): Save {
     if (!raw) return base
     const save = { ...base, ...raw, self: { ...base.self, ...raw.self } }
     if (raw.ropa) return save
-    // Partida de antes de la ropa: ya tiene lo que piden sus barrios.
+    // Save from before the clothes: already has what its barrios require.
     const dressed = { ...save, ropa: [...new Set(save.owned.flatMap((b) => VESTIR[b]))] }
     return { ...dressed, puesta: vestirPara(dressed, save.owned.at(-1) ?? 'boca') }
   } catch (e) {

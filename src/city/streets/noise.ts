@@ -4,7 +4,7 @@ import { seeded } from '../../rules'
 const N = 256
 export const hash = (n: number): number => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s) }
 
-/** Ruido de valor que cierra cada `period` celdas en la imagen. */
+/** Value noise that wraps every `period` cells in the image. */
 function layer(seed: number, period: number, octaves: number): Float32Array {
   const out = new Float32Array(N * N)
   let amp = 0.5
@@ -32,7 +32,7 @@ function stretch(a: Float32Array): Float32Array {
 }
 
 let data: Uint8Array<ArrayBuffer> | null = null
-/** R manchas grandes, G manchas medianas, B grano, A azar por texel. Los cuatro canales repiten. */
+/** R large blotches, G medium blotches, B grain, A random per texel. All four channels repeat. */
 function noiseData(): Uint8Array<ArrayBuffer> {
   if (data) return data
   const layers = [layer(11, 4, 5), layer(23, 8, 5), layer(37, 32, 3)]
@@ -58,7 +58,7 @@ export function noiseTexture(): THREE.DataTexture {
   return tex
 }
 
-/** La misma lectura que hace el shader, para sembrar árboles fuera de los senderos. */
+/** The same lookup the shader does, to plant trees off the paths. */
 export function sampleNoise(u: number, v: number, channel: 0 | 1 | 2): number {
   const d = noiseData()
   const wrap = (n: number) => ((n % N) + N) % N

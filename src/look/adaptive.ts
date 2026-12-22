@@ -1,24 +1,24 @@
 import type { Quality } from '../core/types'
 
 const ORDER: Quality[] = ['minima', 'baja', 'media', 'alta']
-const SLOW = 1.29 // veces el período buscado
+const SLOW = 1.29 // times the target period
 const EASY = 1.22
 const GOAL = 16.7
 const MIN = 0.62
-/** Cuadros más largos son cargas o pestañas ocultas: no dicen nada de la placa. */
+/** Longer frames are loading or hidden tabs: they say nothing about the GPU. */
 const HITCH = 250
 const WINDOW = 45
 const SUSTAINED = 1500
-/** Con el doble del período nadie espera: baja de nivel sin probar antes con la resolución. */
+/** At double the period nobody waits: it drops a level without trying resolution first. */
 const AWFUL = { times: 2, sustained: 500 }
 const HEADROOM = 20_000
 
 /**
- * Decide con la mediana de los últimos cuadros. Baja primero la resolución y después el nivel; sube de a poco.
- * Si ni en el fondo mejora el ritmo, el límite es la pantalla (30 Hz, ahorro de batería): devuelve todo y toma ese ritmo como normal.
+ * Decides with the median of the last frames. Lowers resolution first and then level; raises gradually.
+ * If even at the bottom the rate doesn't improve, the limit is the screen (30 Hz, battery saver): restores everything and takes that rate as normal.
  */
 export class Adaptive {
-  /** Escala de la resolución interna. */
+  /** Internal resolution scale. */
   scale = 1
   enabled = true
   private gaps: number[] = []
@@ -34,11 +34,11 @@ export class Adaptive {
 
   constructor(top: Quality) { this.top = top }
 
-  /** No mide por un rato: llegadas, viajes y cortes traen cargas propias. */
+  /** Doesn't measure for a while: arrivals, trips and cuts bring their own loads. */
   hold(now: number, ms = 2000) { this.quietUntil = Math.max(this.quietUntil, now + ms); this.forget() }
   private forget() { this.gaps = []; this.slowFor = this.easyFor = 0 }
 
-  /** Devuelve el nivel nuevo si hay que cambiarlo. */
+  /** Returns the new level if it must change. */
   tick(now: number, quality: Quality): Quality | null {
     const gap = now - this.last
     this.last = now
@@ -49,7 +49,7 @@ export class Adaptive {
     const { goal } = this
     this.slowFor = ms > goal * SLOW ? this.slowFor + gap : 0
     this.easyFor = ms < goal * EASY ? this.easyFor + gap : 0
-    // La pantalla volvió a ir más rápido.
+    // The screen went faster again.
     if (goal > GOAL && ms < goal * 0.8) this.goal = Math.max(GOAL, ms)
     if (this.slowFor > (ms > goal * AWFUL.times ? AWFUL.sustained : SUSTAINED)) return this.lower(now, quality, ms)
     if (this.easyFor > 2500) this.start = null
@@ -82,12 +82,12 @@ export class Adaptive {
   }
   private mark(now: number) { this.easyFor = 0; this.raisedAt = now }
 
-  /** Con la carga tapando la pantalla: nivel a probar si el actual dio `ms` por cuadro, o `null` si alcanza. */
+  /** With the loading screen covering: level to try if the current one gave `ms` per frame, or `null` if it is enough. */
   below(quality: Quality, ms: number): Quality | null {
     if (ms <= GOAL * SLOW) return null
     const i = ORDER.indexOf(quality)
     return ORDER[i - (ms > GOAL * 3 ? 2 : 1)] ?? (i ? ORDER[0] : null)
   }
-  /** Nivel pedido a mano: es también el techo al que puede volver. */
+  /** Manually chosen level: also the ceiling it can return to. */
   reset(top: Quality) { this.top = top; this.scale = 1; this.start = null; this.forget() }
 }

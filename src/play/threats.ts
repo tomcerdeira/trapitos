@@ -7,7 +7,7 @@ import { type Parked, type Trouble, type World, near } from './world'
 const WHIP = 2.8
 const WORK_SECONDS = 9
 
-/** Un chorro va por las ruedas de un auto que cuidás. */
+/** A thief goes for the wheels of a car you are watching. */
 class Thief implements Trouble {
   over = false
   private left = WORK_SECONDS
@@ -54,7 +54,7 @@ class Thief implements Trouble {
 const ARGUE = 8
 const TOW_SECONDS = 14
 
-/** La grúa se lleva un auto mal estacionado, salvo que le discutas. */
+/** The tow truck takes a badly parked car, unless you argue. */
 class Tow implements Trouble {
   over = false
   private truck: Car
@@ -88,7 +88,7 @@ class Tow implements Trouble {
 
 const WARN = ['¡Ese le está mirando las ruedas!', '¡Ojo con ese, que no viene a pasear!', '¡Che, el del auto! ¡Te lo están desarmando!']
 
-/** Reparte los problemas del día: de a uno, y con aire entre medio. */
+/** Spreads out the day's problems: one at a time, with breathing room in between. */
 export class Threats {
   private now: Trouble | null = null
   private next = 45

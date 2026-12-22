@@ -1,14 +1,14 @@
-/** Habitaciones y locales detrás del vidrio, calculados por rayo dentro de una caja. */
+/** Rooms and shops behind the glass, ray-computed inside a box. */
 export const ROOM = /* glsl */ `
 struct Box { float x0; float x1; float y0; float y1; float R; };
-/** Estantes: \`cell\` es el tamaño de cada producto. */
+/** Shelves: \`cell\` is the size of each product. */
 vec3 goods(vec2 p, vec2 cell, float seed, float mute){
   vec2 id=floor(p/cell); vec2 q=fract(p/cell); vec3 h=h32(id+seed*7.); vec3 g=h32(vec2(floor(id.x/5.),id.y)+seed);
   vec3 c=mix(g*g,h*h,.35)*.75+.03; c=mix(c,vec3(dot(c,vec3(.33))),mute);
   float item=step(q.x,.62+.33*h.z)*step(q.y,.4+.45*h.x)*step(.09,q.y);
   return mix(vec3(.045,.036,.03),c,item)+vec3(.13,.1,.07)*step(q.y,.09);
 }
-/** 0 almacén, 1 ropa, 2 café, 3 oficina. */
+/** 0 grocery, 1 clothing, 2 café, 3 office. */
 vec3 shopWall(int kind, vec2 p, float seed, vec3 tone){
   float y=p.y;
   if(kind==0) return y<2.25&&y>.12?goods(p,vec2(.15,.36),seed,.15):tone*.55;

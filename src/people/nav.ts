@@ -3,7 +3,7 @@ import type { Block, City } from '../city/city'
 import { Heap } from './detour'
 import { clearLine } from './solid'
 
-/** Esquina `i` de la manzana corrida `d` metros hacia la calle. */
+/** Corner `i` of the block offset `d` meters toward the street. */
 export function cornerOf(b: Block, i: number, d: number): Vec2 {
   const n = b.pts.length / 2
   const at = (k: number) => { const j = ((k % n) + n) % n; return [b.pts[j * 2], b.pts[j * 2 + 1]] }
@@ -16,7 +16,7 @@ export function cornerOf(b: Block, i: number, d: number): Vec2 {
 
 export const corners = (b: Block): number => b.pts.length / 2
 
-/** Esquina de enfrente a la que se puede cruzar en línea recta. */
+/** Opposite corner that can be crossed to in a straight line. */
 export function crossing(city: City, from: Vec2, own: Block, d: number, pick: number): { block: Block; corner: number; to: Vec2 } | null {
   const options: { block: Block; corner: number; to: Vec2; l: number }[] = []
   for (const b of city.blocksNear(from.x, from.z, 30)) {
@@ -35,16 +35,16 @@ const LOCAL = 170
 const OFF = 1.1
 const MAX_LINES = 160
 
-/** Camino más corto doblando en las esquinas de las manzanas. null si no hay o queda lejos. */
+/** Shortest path turning at block corners. null if there is none or it is too far. */
 function byCorners(city: City, from: Vec2, to: Vec2): Vec2[] | null {
   const span = Math.hypot(to.x - from.x, to.z - from.z)
   if (span > LOCAL) return null
   const pts: Vec2[] = [from, to]
-  /** Manzana de cada punto y su lugar en la vuelta. */
+  /** Block of each point and its place in the loop. */
   const own: [number, number, number][] = [[-1, 0, 0], [-2, 0, 0]]
   for (const b of city.blocksNear((from.x + to.x) / 2, (from.z + to.z) / 2, span / 2 + 70)) if (b.kind !== 1) for (let i = 0; i < corners(b); i++) { pts.push(cornerOf(b, i, OFF)); own.push([b.id, i, corners(b)]) }
   const l = (a: number, b: number) => Math.hypot(pts[a].x - pts[b].x, pts[a].z - pts[b].z)
-  // De una esquina se sigue a las vecinas de la misma manzana, a las de enfrente o a la meta.
+  // From a corner it continues to the neighbors on the same block, to the ones across, or to the goal.
   const linked = (a: number, b: number) => {
     if (b === 1 || own[a][0] !== own[b][0]) return l(a, b) < (b === 1 || a === 0 ? LOCAL : 60)
     const d = Math.abs(own[a][1] - own[b][1])
@@ -53,7 +53,7 @@ function byCorners(city: City, from: Vec2, to: Vec2): Vec2[] | null {
   const via = new Array<number>(pts.length).fill(-1)
   const done = new Set<number>()
   const heap = new Heap()
-  // La línea se comprueba recién al sacarla: casi ninguna hace falta.
+  // The line is checked only when taken out: almost none are needed.
   heap.push(0, 0)
   const tries: { to: number; via: number; g: number }[] = [{ to: 0, via: -1, g: 0 }]
   let lines = 0
@@ -68,7 +68,7 @@ function byCorners(city: City, from: Vec2, to: Vec2): Vec2[] | null {
   return null
 }
 
-/** Camino por las esquinas si está cerca, por la red de calles si no. */
+/** Path via the corners if close, via the street network otherwise. */
 export function route(city: City, from: Vec2, to: Vec2): Vec2[] {
   const direct = Math.hypot(to.x - from.x, to.z - from.z) < 160 && clearLine(city, from, to, 0.4)
   if (direct) return [{ ...to }]
@@ -103,7 +103,7 @@ export function route(city: City, from: Vec2, to: Vec2): Vec2[] {
   return path
 }
 
-/** Descarta los puntos que ya se pueden saltear en línea recta. Muta la lista. */
+/** Discards points that can already be skipped in a straight line. Mutates the list. */
 export function shortcut(city: City, from: Vec2, path: Vec2[]) {
   for (let i = Math.min(path.length - 1, 4); i > 0; i--) {
     if (Math.hypot(path[i].x - from.x, path[i].z - from.z) < 140 && clearLine(city, from, path[i], 0.45, 2)) { path.splice(0, i); return }

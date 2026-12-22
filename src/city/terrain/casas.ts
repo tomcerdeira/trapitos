@@ -13,7 +13,7 @@ const CUPO = 700
 const MS = 1.2
 const TECHOS = ['#8f4a34', '#a45a3f', '#b9b4a8', '#8d8a84', '#6e6b66', '#9a8b78', '#c6c0b2', '#7a4a3a'].map((c) => new THREE.Color(c))
 
-/** Las casas crecen desde el piso en el borde del radio: así no aparecen de golpe. */
+/** Houses grow from the ground at the radius edge: so they don't pop in. */
 function crecer(m: THREE.MeshStandardMaterial, clave: string, foco: { value: THREE.Vector3 }, casa: boolean) {
   m.onBeforeCompile = (s) => {
     shareUniforms(s)
@@ -57,7 +57,7 @@ function geoCopa(): THREE.BufferGeometry {
 
 interface Manzana { clave: string; x: number; z: number; giro: number; d: number }
 
-/** Casas y árboles del conurbano alrededor del foco, en un cupo fijo de manzanas. */
+/** Suburb houses and trees around the focus, in a fixed budget of blocks. */
 export class Casas {
   readonly root = new THREE.Group()
   private foco = { value: new THREE.Vector3(1e9, 1e9, 1) }

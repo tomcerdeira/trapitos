@@ -4,17 +4,17 @@ import { drawSign, LINES, liverySheet, SHEET } from './fileteado'
 import { type Cell, KIND, type Look, Soup } from './soup'
 import { finish, type VehicleModel, type WheelSpot } from './vehicles'
 
-// Colectivo de los setenta, trompa redonda y carrocería de chapa, armado sobre una planta redondeada.
+// Seventies bus, round nose and sheet metal body, built on a rounded floor plan.
 const [L, W, H] = [9.2, 2.42, 2.92]
 const [SILL, TOP] = [0.46, 2.36]
 const WHEEL = { front: 3.02, rear: -2.1, r: 0.47 }
-/** Centro del paño entre ruedas: ahí va el dibujo. */
+/** Center of the panel between wheels: the artwork goes there. */
 const ART = -0.05
 const GLASS_Y: [number, number] = [1.5, 2.26]
 const CHROME: Look = { color: '#dcdfe2', rough: 0.16, metal: 0.95 }
 const RUBBER: Look = { color: '#0d0d0e', rough: 0.8 }
 
-/** Planta: s en metros alrededor del coche, desde el fondo derecho hacia la trompa. */
+/** Floor plan: s in meters around the vehicle, from the back right toward the nose. */
 const NOSE = 1.05
 const TAIL = 0.6
 const FLAT = L - NOSE - TAIL
@@ -34,7 +34,7 @@ function plan(s: number): { x: number; z: number } {
   const k = cap((p - FLAT * 2 - FRONT) / REAR, TAIL, 3.4)
   return { x: -k.q, z: -L / 2 + TAIL - k.d }
 }
-/** Punto de la chapa: el techo se mete para adentro y el parabrisas cae para atrás. */
+/** Point on the body: the roof tucks inward and the windshield slopes back. */
 function skin(s: number, y: number, out = 0): THREE.Vector3 {
   const p = plan(s)
   const t = Math.max(0, (y - TOP) / (H - TOP))
@@ -63,7 +63,7 @@ function panes(): Pane[] {
   return out
 }
 
-/** Coordenada en la lámina: costados por z, trompa y cola por x. */
+/** Coordinate on the sheet: sides by z, nose and tail by x. */
 function sheetUv(s: number, p: THREE.Vector3): [number, number] {
   const nose = s > FLAT + 0.35 && s < FLAT + FRONT - 0.35
   const back = s > FLAT * 2 + FRONT + 0.3 && s < ROUND - 0.3
@@ -151,7 +151,7 @@ function trims(b: Soup, holes: Pane[]) {
   }
   b.add(box(W * 0.8, 0.22, L * 0.86), RUBBER, at(0, 0.52, -0.2))
 }
-/** Trompa: parrilla cromada con estrella, faros redondos, viseras y espejos. */
+/** Nose: chrome grille with star, round headlights, visors and mirrors. */
 function nose(b: Soup) {
   const z = L / 2
   b.add(new THREE.CylinderGeometry(0.42, 0.42, 0.03, 32).scale(1, 1, 0.5).rotateX(Math.PI / 2), { color: '#0b0b0c', rough: 0.6 }, at(0, 0.88, z - 0.005))
@@ -187,7 +187,7 @@ function cabin(b: Soup) {
   b.add(box(W - 0.2, 0.05, L - 1.1), { color: '#3a3833', rough: 0.85, kind: KIND.cabin }, at(0, 0.7, -0.15))
   b.add(box(W - 0.5, 0.03, L - 1.8), { ...wall, color: '#e9e4d0' }, at(0, 2.52, -0.2))
   for (const x of [-0.45, 0.45]) b.add(box(0.12, 0.03, L - 2.6), { color: '#fff8e0', kind: KIND.sign }, at(x, 2.5, -0.3))
-  // La pared interior deja libres las puertas y los pasarruedas.
+  // The inner wall leaves the doors and wheel arches clear.
   for (const [x, z0, z1] of [[1, -4.05, 3.65], [-1, 2.32, 3.65], [-1, -2.88, 1.36]]) b.add(box(0.03, 0.36, z1 - z0), wall, at(x * (W / 2 - 0.05), 1.29, (z0 + z1) / 2))
   for (const x of [-1, 1]) b.add(new THREE.CylinderGeometry(0.014, 0.014, L - 2.6, 6).rotateX(Math.PI / 2), CHROME, at(x * 0.42, 2.26, -0.3))
   for (const z of [1.8, -3.4]) for (const [x, y] of [[-1.02, 0.36], [-0.8, 0.54]]) b.add(box(0.3, 0.05, 0.84), RUBBER, at(x, y, z))
@@ -214,7 +214,7 @@ function wheel(): Soup {
 export function buildColectivo(): VehicleModel {
   const sheet = liverySheet()
   const g = sheet.getContext('2d', { willReadFrequently: true })!
-  // El cartel ocupa el rincón del techo en la zona de la cola, que nunca se ve de cerca.
+  // The sign takes the roof corner in the tail area, which is never seen up close.
   const [sx, sw, sh] = [SHEET.side + SHEET.front + 4, SHEET.rear - 8, 46]
   LINES.forEach((l, i) => drawSign(g, l, sx, i * SHEET.row + 2, sw, sh))
   const pixels = g.getImageData(0, 0, sheet.width, sheet.height)

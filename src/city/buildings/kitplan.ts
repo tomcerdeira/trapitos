@@ -8,12 +8,12 @@ import { balusterPosts, hasGallery, slabs } from './trims'
 
 export const KIT = ['balcony', 'card', 'handrail', 'bars', 'ac', 'awning', 'board', 'blade', 'lamp', 'pots', 'laundry', 'antenna', 'dish', 'decal', 'baluster', 'console', 'meter', 'seat', 'flowers'] as const
 export type KitType = (typeof KIT)[number]
-/** Fila de la textura de barandas. */
+/** Row of the railing texture. */
 export const RAIL = { iron: 0, bars: 1, glass: 2, wood: 3 } as const
 export const SIGNS = 24
 export const DECALS = { ads: 6, tags: 8, murals: 2, posters: 8 } as const
 const FIRST = { tag: DECALS.ads, mural: DECALS.ads + DECALS.tags, poster: DECALS.ads + DECALS.tags + DECALS.murals, art: DECALS.ads + DECALS.tags + DECALS.murals + DECALS.posters }
-/** Por instancia: matriz de 16, color de 3 y un índice. */
+/** Per instance: matrix of 16, color of 3 and one index. */
 export const STRIDE = 20
 
 class KitList {
@@ -29,7 +29,7 @@ class KitList {
     l.push(t[0] * s[0], 0, t[1] * s[0], 0, 0, s[1], 0, 0, n[0] * s[2], 0, n[1] * s[2], 0, p[0], p[1], p[2], 1, lin(16), lin(8), lin(0), extra)
   }
 }
-/** Local iluminado: posición en metros desde el centro de la manzana y tono de luz. */
+/** Lit shop: position in meters from the block center and light tone. */
 export type ShopLight = [number, number, number]
 
 const IRON = [0x1b1d20, 0x23282a, 0x2c2a27, 0x1f2b26]
@@ -42,7 +42,7 @@ function railing(k: KitList, w: Wall, u0: number, u1: number, y: number, out: nu
   if (row !== RAIL.wood) k.add('handrail', w, u, y, 0, [u1 - u0, 1, out], row === RAIL.glass ? 0x9ba1a4 : color)
 }
 
-/** Balcones franceses: uno por vano, o corrido en el primer piso. */
+/** French balconies: one per bay, or continuous on the first floor. */
 function frenchBalconies(k: KitList, v: Volume, w: Wall, rng: Rng) {
   const bw = w.len / w.bays
   const mode = v.seed % 4
@@ -80,7 +80,7 @@ function acUnits(k: KitList, v: Volume, w: Wall, rng: Rng) {
   }
 }
 
-/** Tramos seguidos de vidriera, sin la puerta de la casa. */
+/** Consecutive shopfront sections, without the house door. */
 function shopRuns(v: Volume, w: Wall): [number, number][] {
   const out: [number, number][] = []
   const main = w.i === v.main
@@ -139,7 +139,7 @@ function decals(k: KitList, v: Volume, w: Wall, rng: Rng) {
     k.add('decal', w, b * bw, poster ? 1.55 : 0.95 + rng() * 0.6, 0.02, [poster ? h : Math.min(h * 2, pier + 0.5), h, 1], 0xffffff, poster ? FIRST.poster + Math.floor(rng() * DECALS.posters) : FIRST.tag + Math.floor(rng() * DECALS.tags))
   }
 }
-/** Paredón: murales, afiches y firmas sin dejar más de unos cuatro metros vacíos. */
+/** Blank wall: murals, posters and tags leaving no more than about four meters empty. */
 function paintedWall(k: KitList, v: Volume, w: Wall, rng: Rng) {
   const bw = w.bays > 0 ? w.len / w.bays : 0
   const tall = Math.min(3, v.top - 0.35)
@@ -153,7 +153,7 @@ function paintedWall(k: KitList, v: Volume, w: Wall, rng: Rng) {
     else k.add('decal', w, u, 1.2 + rng() * 0.3, 0.02, [2.8, 1.3, 1], 0xffffff, FIRST.tag + Math.floor(rng() * DECALS.tags))
   }
 }
-/** Lo que se amontona al lado de la puerta: medidores, portero, macetas y alguna silla en la vereda. */
+/** What piles up next to the door: meters, intercom, pots and the odd chair on the sidewalk. */
 function doorstep(k: KitList, v: Volume, w: Wall, rng: Rng, lively: number) {
   if (v.style === STYLE.vidrio || v.style === STYLE.galpon || w.i !== v.main) return
   const bw = w.len / w.bays
@@ -165,7 +165,7 @@ function doorstep(k: KitList, v: Volume, w: Wall, rng: Rng, lively: number) {
   if (rng() < lively) { const u = door - s * (1.9 + rng()); if (free(u)) k.add('seat', w, u, 0.15, 0.5, [s, 1, 1], pick(rng, SEATS)) }
 }
 const SEATS = [0x2f6fa5, 0xb8392c, 0xd9a02e, 0x2f8a5c, 0x8a5a36]
-/** Canteros con flores bajo las ventanas. */
+/** Planters with flowers under the windows. */
 function windowBoxes(k: KitList, v: Volume, w: Wall, rng: Rng, lively: number) {
   if (v.style !== STYLE.chapa && v.style !== STYLE.colonial && v.style !== STYLE.ph) return
   const [bw, spec] = [w.len / w.bays, SPECS[v.style]]

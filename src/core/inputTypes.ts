@@ -1,17 +1,17 @@
 export type Action = 'silbar' | 'usar' | 'ahi' | 'correr' | 'latigazo' | 'mapa' | 'telefono' | 'pausa' | 'foto' | 'precio1' | 'precio2' | 'precio3'
 export interface Input {
-  /** x derecha, y adelante, largo máximo 1. Teclado, stick táctil o gamepad. */
+  /** x right, y forward, max length 1. Keyboard, touch stick or gamepad. */
   readonly move: { x: number; y: number }
-  /** Movimiento de cámara desde el cuadro anterior, en radianes. zoom: rueda o pellizco. */
+  /** Camera movement since the previous frame, in radians. zoom: wheel or pinch. */
   readonly look: { dx: number; dy: number; zoom: number }
   readonly touch: boolean
   held(a: Action): boolean
-  /** true solo en el cuadro en que se apretó. */
+  /** true only on the frame it was pressed. */
   pressed(a: Action): boolean
-  /** Un botón de la interfaz dispara una acción. */
+  /** A UI button triggers an action. */
   bind(el: HTMLElement, a: Action): void
-  /** Cierra el cuadro: borra `pressed` y `look`. */
+  /** Closes the frame: clears `pressed` and `look`. */
   end(): void
-  /** Con un panel abierto el juego no recibe nada. */
+  /** With a panel open the game receives nothing. */
   enabled: boolean
 }

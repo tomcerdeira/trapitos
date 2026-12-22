@@ -11,7 +11,7 @@ const gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
 const load = (file: string) => gltf.loadAsync(`${import.meta.env.BASE_URL}a/gente-${file}.glb`)
 
 let extras: Promise<Map<string, THREE.AnimationClip>> | null = null
-/** Clips que no están en la carga principal. Se bajan una vez, al crear el primer personaje. */
+/** Clips that are not in the main load. Downloaded once, when the first character is created. */
 export function extraClips(): Promise<Map<string, THREE.AnimationClip>> {
   extras ??= load('clips').then((g) => new Map(g.animations.map((c) => [c.name, c])))
   return extras

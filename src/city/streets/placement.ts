@@ -26,7 +26,7 @@ const WARM = '#ffab5c'
 const WHITE = '#fff1e0'
 export const lampGlow = (l: Lamp): Glow => ({ x: l.x, z: l.z, radius: l.radius, color: l.warm ? WARM : WHITE, power: l.power })
 
-/** Calle que da a un lado de la manzana. */
+/** Street along one side of the block. */
 export function edgeOfSide(city: City, b: Block, s: Side): Edge | null {
   const reach = Math.min(s.gap, 60) / 2
   const [x, z] = [b.cx + s.ax + s.dx * s.len * 0.5 + s.nx * reach, b.cz + s.az + s.dz * s.len * 0.5 + s.nz * reach]
@@ -115,7 +115,7 @@ function plantSide(p: Planter, city: City, b: Block, s: Side, info: SideInfo) {
   if (rng() < 0.5) put('tacho', from + (to - from) * rng(), 0.5, 0.75)
 }
 
-/** Lo de la esquina: cartel de calles y bolardos en el arco. */
+/** Corner items: street sign and bollards on the arc. */
 function plantCorner(p: Planter, s: Side, q: Side, here: SideInfo) {
   const diag = { x: s.nx + q.nx, z: s.nz + q.nz }
   const l = Math.hypot(diag.x, diag.z) || 1
@@ -130,7 +130,7 @@ function plantCorner(p: Planter, s: Side, q: Side, here: SideInfo) {
 
 const TILE = 72
 interface Tile { b: Block; i: number; j: number }
-/** Cuadros de una plaza que tocan el círculo: la Reserva mide 4 km y no se siembra entera. */
+/** Plaza cells touching the circle: the Reserva measures 4 km and is not planted whole. */
 export function parkTiles(city: City, b: Block, x: number, z: number, r: number): Tile[] {
   const f = plazaFrame(b, outlineOf(city, b))
   const c = toPlaza(f, x - b.cx, z - b.cz)
@@ -141,7 +141,7 @@ export function parkTiles(city: City, b: Block, x: number, z: number, r: number)
   return out
 }
 
-/** Árboles, bancos y pasto de un cuadro de plaza. `tufts`: solo las matas, que se ven de cerca. */
+/** Trees, benches and grass of a plaza cell. `tufts`: only the clumps, which are seen up close. */
 export function plantTile(city: City, { b, i, j }: Tile, furniture: FurniturePool, forest: TreePool, tufts: boolean): Planting {
   const p = new Planter(b, furniture.kind, forest, seeded(b.id * 6151 + i * 997 + j * 13 + (tufts ? 5 : 0)))
   const f = plazaFrame(b, outlineOf(city, b))
@@ -175,7 +175,7 @@ function plantRound(p: Planter, f: PlazaFrame) {
     else p.thing('banco', q.x, q.z, Math.atan2(c.x - q.x, c.z - q.z))
   }
 }
-/** Banco al borde del sendero, mirando hacia él; cada tanto una farola al lado. */
+/** Bench at the path edge, facing it; now and then a lamp beside it. */
 function benchBy(p: Planter, f: PlazaFrame, u: number, v: number, inside: (x: number, z: number, m: number) => boolean) {
   const e = 0.5
   const d = pathDistance(f, u, v)
@@ -193,7 +193,7 @@ function benchBy(p: Planter, f: PlazaFrame, u: number, v: number, inside: (x: nu
   if (p.rng() < 0.6 && inside(m.x, m.z, 1)) p.lamp('farola', m.x, m.z, 0)
 }
 
-/** Lados de la manzana a menos de `r`. */
+/** Block sides within `r`. */
 export function sidesNear(city: City, b: Block, x: number, z: number, r: number): number[] {
   const { sides } = outlineOf(city, b)
   return sides.map((_, i) => i).filter((i) => {
@@ -207,7 +207,7 @@ const infoOf = (city: City, b: Block, s: Side): SideInfo => {
   const edge = s.len > 12 ? edgeOfSide(city, b, s) : null
   return { edge, avenue: edge ? isAvenue(edge) : s.gap > 24, zone: barrioAt(b.cx + s.ax, b.cz + s.az) }
 }
-/** Cerco bajo en el borde de la plaza, abierto donde salen los senderos. */
+/** Low hedge at the plaza edge, open where the paths come out. */
 function plantHedge(p: Planter, city: City, b: Block, s: Side) {
   const f = plazaFrame(b, outlineOf(city, b))
   if (f.strip || Math.max(f.hx, f.hz) > 110) return
@@ -217,7 +217,7 @@ function plantHedge(p: Planter, city: City, b: Block, s: Side) {
     if (pathDistance(f, c.x, c.z) > 1.7) p.hedge(q.x, q.z, Math.atan2(s.nx, s.nz))
   }
 }
-/** Vereda de un lado y su esquina final. */
+/** Sidewalk on one side and its end corner. */
 export function plantBlockSide(city: City, b: Block, i: number, furniture: FurniturePool, forest: TreePool): Planting {
   const p = new Planter(b, furniture.kind, forest, seeded(b.id * 6151 + i * 53 + 29))
   const { sides } = outlineOf(city, b)
@@ -229,9 +229,9 @@ export function plantBlockSide(city: City, b: Block, i: number, furniture: Furni
   return p.out
 }
 
-/** Metros de la esquina al semáforo: al lado de la línea de detención. */
+/** Meters from the corner to the traffic light: next to the stop line. */
 const LIGHT_BACK = 5.1
-/** Uno por cada mano que llega a una esquina con semáforo, con el color que obedecen los autos. */
+/** One for each lane direction arriving at a corner with traffic lights, with the color the cars obey. */
 function lightsOf(city: City, e: Edge, { kind }: FurniturePool): Item[] {
   if (e.road < 5) return []
   const l = lanesOf(city, e)
@@ -243,7 +243,7 @@ function lightsOf(city: City, e: Edge, { kind }: FurniturePool): Item[] {
     return [{ kind: e.road < 7 ? kind.semaforoB : kind.semaforoA, x: q.x, y: WALK_Y, z: q.z, turn: Math.atan2(e.dz * dir, -e.dx * dir), sx: 1, sy: 1, tint: lightTint(lightOffset(city, node, e)) }]
   })
 }
-/** Postes de luz y semáforos de una calle. */
+/** Light poles and traffic lights of a street. */
 export function plantPoles(city: City, e: Edge, furniture: FurniturePool): Item[] {
   return [...lightsOf(city, e, furniture), ...polesOf(city, e).map((q): Item => ({ kind: furniture.kind.poste, x: q.x, y: WALK_Y, z: q.z, turn: Math.atan2(e.dx, e.dz), sx: 1, sy: 1, tint: 0.85 + hash(q.t) * 0.3 }))]
 }

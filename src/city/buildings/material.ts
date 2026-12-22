@@ -14,7 +14,7 @@ const after = (src: string, chunk: string, code: string): string => {
   if (!src.includes(chunk)) throw new Error(`Falta ${chunk} en el shader`)
   return src.replace(chunk, `${chunk}\n${code}`)
 }
-/** Engancha la superficie calculada en cada etapa del material estándar, sin sacar ningún bloque de three. */
+/** Hooks the computed surface into each stage of the standard material, without removing any three block. */
 function hook(s: Shader, vertexPars: string, vertexMain: string, pars: string, main: string) {
   s.vertexShader = after(after(after(s.vertexShader, '#include <common>', vertexPars), '#include <begin_vertex>', vertexMain), '#include <beginnormal_vertex>', NORMAL_GUARD)
   let f = after(s.fragmentShader, '#include <common>', pars)
@@ -27,7 +27,7 @@ function hook(s: Shader, vertexPars: string, vertexMain: string, pars: string, m
   s.fragmentShader = after(f, '#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=sf.ao; reflectedLight.indirectSpecular*=mix(1.,sf.ao,.6);')
 }
 
-/** La malla lejana no trae normales y la sombra necesita alguna. */
+/** The far mesh carries no normals and the shadow needs some. */
 const NORMAL_GUARD = '#ifdef FLAT_SHADED\nobjectNormal=vec3(0.,1.,0.);\n#endif'
 const NEAR_VERTEX = `attribute vec2 aFuv; attribute vec4 aDim; attribute vec4 aSty; attribute vec4 aCol; attribute vec4 aTrim; attribute vec4 aExt;
 varying vec2 vFuv; varying vec4 vDim; varying vec4 vSty; varying vec4 vCol; varying vec4 vTrim; varying vec4 vExt; varying vec3 vWp; varying vec3 vWn;`
@@ -63,7 +63,7 @@ export const nearMaterial = (lod: Lod, ring: Ring): THREE.MeshStandardMaterial =
   `${NEAR_VARYINGS}\n${COMMON}\n${ROOM}\n${FACADE}`, NEAR_MAIN,
 ))
 
-// La normal sale de la posición relativa a la cámara: con metros de mundo, el redondeo la llena de ruido de cerca.
+// The normal comes from the camera-relative position: with world meters, rounding fills it with noise up close.
 const FAR_MAIN = /* glsl */ `
 lodCut(vWp);
 Surf sf=Surf(vec3(.5),.9,0.,vec3(0.,0.,1.),vec3(0.),1.,1.);
@@ -74,7 +74,7 @@ vec3 sfN=normalize(cross(dFdx(vRel),dFdy(vRel)));
   if(kind==${FAR_LEAF}){ sf.col=tint*(.6+.8*h12(floor(vWp.xz*.8)+floor(vWp.y))); sf.ao=.7; }
   else {
     float c=cos(vAng), k=sin(vAng); vec2 r=vec2(vWp.x*c+vWp.z*k,vWp.z*c-vWp.x*k);
-    bool up=sfN.y>.5; float along=abs(sfN.x*c+sfN.z*k), across=abs(sfN.z*c-sfN.x*k); // el frente o el costado, nunca un rumbo medido
+    bool up=sfN.y>.5; float along=abs(sfN.x*c+sfN.z*k), across=abs(sfN.z*c-sfN.x*k); // the front or the side, never a measured heading
     vec2 uv=up?r:vec2(across>along?r.x:r.y,vWp.y); vec3 gx=dFdx(vRel), gy=dFdy(vRel);
     gDx=vec2(length(gx.xz),gx.y); gDy=vec2(length(gy.xz),gy.y); if(up){ gDx=gx.xz; gDy=gy.xz; } gFw=max(length(gDx),length(gDy))*.8+1e-4;
     if(up&&kind==${FAR_YARD}){ sf.ao=.45; sf.col=yardColor(r,vec2(0.),vRoof.r/150.,seed,sf); }
@@ -92,9 +92,9 @@ export const farMaterial = (lod: Lod, ring: Ring): THREE.MeshStandardMaterial =>
   s, 'attribute vec4 aWall; attribute vec4 aRoof; varying vec4 vWall; varying vec4 vRoof; varying float vAng; varying vec3 vWp; varying vec3 vRel;',
   'vWall=aWall; vRoof=aRoof; vAng=aRoof.w*3.14159265/256.; vWp=(modelMatrix*vec4(transformed,1.)).xyz; vRel=mat3(modelMatrix)*transformed+(modelMatrix[3].xyz-cameraPosition);',
   `varying vec4 vWall; varying vec4 vRoof; varying float vAng; varying vec3 vWp; varying vec3 vRel;\n${COMMON}`, FAR_MAIN,
-), { flatShading: true }) // sin normales en la malla: salen de las derivadas
+), { flatShading: true }) // no normals in the mesh: they come from the derivatives
 
-/** Sombra que respeta el mismo recorte por anillo: si no, el nivel grueso oscurece al fino. */
+/** Shadow that respects the same ring clipping: otherwise the coarse level darkens the fine one. */
 export function ringDepth(lod: Lod, ring: Ring): THREE.MeshDepthMaterial {
   const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking })
   m.onBeforeCompile = (s) => {

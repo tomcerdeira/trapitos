@@ -3,14 +3,14 @@ import type { Box } from '../cars/types'
 import type { City } from '../city/city'
 import { overlaps, solids, thin, topOf } from './solid'
 
-/** Una toma: todo lo que hace falta para poner la cámara. */
+/** A shot: everything needed to place the camera. */
 export interface View { pos: THREE.Vector3; look: THREE.Vector3; fov: number; roll: number }
 export const newView = (): View => ({ pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 55, roll: 0 })
 
-/** Aire mínimo entre la cámara y una pared: más que el plano cercano. */
+/** Minimum clearance between the camera and a wall: more than the near plane. */
 export const AIR = 0.32
 
-/** Metros libres desde `a` hacia `b`, contra edificios y autos. */
+/** Free meters from `a` toward `b`, against buildings and cars. */
 export function freeArm(city: City, a: THREE.Vector3, b: THREE.Vector3, air = AIR): number {
   const l = a.distanceTo(b)
   if (l < 1e-3) return 0
@@ -27,7 +27,7 @@ export function freeArm(city: City, a: THREE.Vector3, b: THREE.Vector3, air = AI
   return l
 }
 
-/** true si desde `a` se ve `b`: ni paredes ni techos de autos en el medio. */
+/** true if `b` is visible from `a`: no walls or car roofs in between. */
 export function sees(city: City, a: THREE.Vector3, b: THREE.Vector3, skip: (q: Box) => boolean, margin = 0, extra: Box[] = []): boolean {
   const l = a.distanceTo(b)
   const blocks = city.blocksNear((a.x + b.x) / 2, (a.z + b.z) / 2, l / 2 + 1).filter((q) => q.kind !== 1)
@@ -41,7 +41,7 @@ export function sees(city: City, a: THREE.Vector3, b: THREE.Vector3, skip: (q: B
   return true
 }
 
-/** Resorte crítico sobre un vector: sin rebote y sin depender del cuadro. */
+/** Critically damped spring on a vector: no bounce and frame independent. */
 export class Glide {
   readonly x = new THREE.Vector3()
   private v = new THREE.Vector3()

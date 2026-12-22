@@ -9,26 +9,26 @@ import { HUNDIDO } from '../terrain/tapa'
 import { type Arbol, Kit } from './kit'
 import { material } from './materiales'
 
-/** Un lugar con versión barata siempre visible y versión detallada que se arma al acercarse. */
+/** A place with an always visible cheap version and a detailed version built on approach. */
 export interface Sitio {
   id: string
   x: number
   z: number
-  /** Giro alrededor de y: el frente del sitio mira a (sin, 0, cos). */
+  /** Rotation around y: the site front faces (sin, 0, cos). */
   giro: number
-  /** Metros desde el centro hasta el borde de lo construido. */
+  /** Meters from the center to the edge of the built area. */
   radio: number
-  /** Parte de la distancia normal a la que aparece el detalle, para los más pesados. */
+  /** Fraction of the normal distance at which detail appears, for the heaviest ones. */
   cercania?: number
   lejos(k: Kit): void
   cerca(k: Kit): Generator<void>
-  /** Objetos con movimiento o material propio, que viven con el detalle. */
+  /** Objects with their own motion or material, which live with the detail. */
   vivo?(grupo: THREE.Group): (f: Frame) => void
   luces?: Glow[]
-  /** Tiene partes bajo el nivel de la calle: barcos, pilas en el agua. */
+  /** Has parts below street level: boats, piles in the water. */
   hundido?: boolean
 }
-/** Sitio que además se queda con manzanas enteras. */
+/** Site that also takes whole blocks. */
 export interface Hito extends Sitio { manzanas: Block[] }
 const NADA: Glow[] = []
 export interface Sitios extends System { glows(): Glow[] }
@@ -37,12 +37,12 @@ const VER: Record<Frame['quality'], number> = { alta: 420, media: 280, baja: 180
 const ARMAR = 380
 const MS = 1.2
 const ARBOLES = 1200
-/** Altura media de los árboles de la calle sin escalar. */
+/** Average height of the unscaled street trees. */
 const ALTO_ARBOL = 11
 
 interface Detalle { sitio: Sitio; grupo: THREE.Group; obra: Generator<void> | null; mover: ((f: Frame) => void) | null; arboles: Arbol[]; plantados: Placed }
 
-/** Punto del sitio en coordenadas de mundo. */
+/** Site point in world coordinates. */
 export const alMundo = (s: { x: number; z: number; giro: number }, x: number, z: number) =>
   ({ x: s.x + Math.cos(s.giro) * x + Math.sin(s.giro) * z, z: s.z - Math.sin(s.giro) * x + Math.cos(s.giro) * z })
 
@@ -55,7 +55,7 @@ function* obra(s: Sitio, grupo: THREE.Group, arboles: Arbol[]): Generator<void> 
     release(o.geometry)
     o.matrixAutoUpdate = false
     if (s.hundido) o.renderOrder = HUNDIDO
-    // Con rango vacío la placa recibe los datos sin mostrar nada: la subida se reparte en varios cuadros.
+    // With an empty range the GPU receives the data without showing anything: the upload is spread over several frames.
     o.geometry.setDrawRange(0, 0)
     o.frustumCulled = false
     piezas.push(o)

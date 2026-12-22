@@ -23,7 +23,7 @@ const BISAGRA = 3.1
 const CERRADA = 0.12
 const ABIERTA = 0.66
 
-/** Punto del pétalo: u a lo ancho (-1..1), v de la base a la punta. */
+/** Petal point: u across (-1..1), v from base to tip. */
 function hoja(u: number, v: number): [number, number, number] {
   const ancho = 5.3 * Math.sin(Math.PI * Math.min(1, 0.13 + v * 0.87)) ** 0.72 * (1 - 0.25 * v) + 0.35
   const punta = v > 0.62 ? Math.sqrt(Math.max(0.004, 1 - ((v - 0.62) / 0.38) ** 2)) : 1
@@ -51,7 +51,7 @@ function petalo(k: Kit, nu: number, nv: number, fino: boolean) {
   if (!fino) return
   for (const s of [-0.55, 0.55]) linea((t) => [s, 0.04 + t * 0.86], 0.16)
   for (let j = 1; j < 9; j++) linea((t) => [(t * 2 - 1) * 0.94, j / 9.6], 0.12, 10)
-  // Juntas de las chapas, del lado de afuera
+  // Joints of the metal sheets, on the outer side
   for (const q of [-0.66, -0.33, 0, 0.33, 0.66]) linea((t) => [q, 0.03 + t * 0.9], 0.04, 18, 0.1, JUNTA)
   for (let j = 1; j < 12; j++) linea((t) => [(t * 2 - 1) * 0.97, j / 12.4], 0.04, 12, 0.1, JUNTA)
 }

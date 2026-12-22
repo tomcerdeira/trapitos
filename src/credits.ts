@@ -1,4 +1,4 @@
-// Atribuciones que piden las licencias de lo que trae public/a.
+// Attributions required by the licenses of what public/a contains.
 export interface Credit { name: string; author: string; license: string; url: string; note?: string }
 
 export const CREDITS: Credit[] = [

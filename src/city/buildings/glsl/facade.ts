@@ -1,13 +1,13 @@
 import { LAYER, STYLE_GLSL } from '../styles'
 
-/** Frentes: grilla de vanos, huecos con profundidad, vidrio, persianas y suciedad. */
+/** Fronts: grid of openings, recesses with depth, glass, shutters and dirt. */
 export const FACADE = /* glsl */ `
 ${STYLE_GLSL}
 struct Op { float hw; float y0; float h; float D; float rise; int kind; float cols; };
 const int WINDOW=1; const int SHOP=2; const int DOOR=3; const int GARAGE=4; const int GLASS=5; const int LOBBY=6;
 float opSd(vec2 p, Op o){ float x=abs(p.x); return min(o.hw-x,min(p.y-o.y0,o.y0+o.h-o.rise*(x*x)/(o.hw*o.hw)-p.y)); }
 
-/** Muro: textura escaneada, pintura, chorreaduras, hollín y salitre. */
+/** Wall: scanned texture, paint, drips, soot and efflorescence. */
 vec3 wallPaint(int layer, vec3 tint, vec2 uv, float H, float seed, float dirt, inout Surf s){
   float k=TILE[layer]; vec4 t=tx(float(layer),uv+seed*.37,k);
   vec3 c=tint; s.rough=.55+.45*t.g; s.n=vec3((t.ba*2.-1.)*(layer==${LAYER.panel}?.6:layer==${LAYER.plaster}?.45:1.1),1.);
@@ -24,7 +24,7 @@ vec3 wallPaint(int layer, vec3 tint, vec2 uv, float H, float seed, float dirt, i
   return c;
 }
 
-/** Medianera: ladrillo a la vista entre losas y columnas, o revoque con parches. */
+/** Party wall: exposed brick between slabs and columns, or patched render. */
 vec3 partyWall(vec3 c, vec2 uv, float W, float H, float gH, float fH, float seed, inout Surf s){
   float k=h11(seed*2.7+1.); float macro=tx(0.,uv+seed,.07).r;
   if(k<.36&&H>5.){
@@ -37,7 +37,7 @@ vec3 partyWall(vec3 c, vec2 uv, float W, float H, float gH, float fH, float seed
   return c*(.8+.4*macro);
 }
 
-/** Qué hueco le toca a este vano. */
+/** Which opening goes in this bay. */
 Op pickOp(int st, int fc, bool ground, float b, float bw, float gH, float fH, vec4 ext, int flags){
   vec4 A=WIN_A[st], B=WIN_B[st]; Op o=Op(min(A.x,bw*.5-.22),A.z,min(A.y,fH-A.z-.25),A.w,B.y,WINDOW,B.z);
   if(fc==2){ o=Op(min(.62,bw*.5-.3),1.05,1.2,.16,0.,WINDOW,2.); if(st==5) o=Op(bw*.5-.04,.3,fH-1.,.05,0.,GLASS,1.); return o; }
@@ -53,18 +53,18 @@ Op pickOp(int st, int fc, bool ground, float b, float bw, float gH, float fH, ve
 
 vec3 blindColor(float seed){ float h=h11(seed*3.3); return h<.4?vec3(.4,.36,.29):h<.6?vec3(.2,.12,.07):h<.8?vec3(.46,.45,.42):vec3(.1,.17,.13); }
 
-/** Vidrio visto de lejos: tono medio, el mismo hacia el que tiende el detalle. */
+/** Glass seen from afar: mid tone, the same one the detail tends to. */
 void paneFar(inout Surf s, Op o, vec2 p, vec3 h, float shut, vec3 blind, float lit, vec3 lamp, float k){
   vec3 c=o.kind==DOOR?vec3(.1,.065,.045):o.kind==GARAGE?vec3(.24,.24,.23):mix(vec3(.028,.034,.038),blind*.8,shut*(1.-.5*k));
   s.col=c; s.rough=mix(.16,.8,shut); s.n=vec3(0.,0.,1.); s.sun=.45;
   if(o.kind==DOOR||o.kind==GARAGE) return;
-  // cortina a un lado, luz desde el techo y muebles a contraluz; se apaga al bajar del píxel sin cambiar el promedio
+  // curtain to one side, light from the ceiling and backlit furniture; fades out below a pixel without changing the average
   float y=clamp((p.y-o.y0)/o.h,0.,1.), x=p.x/o.hw*(h.y<.5?1.:-1.); float cloth=smoothstep(h.z*1.8-1.1,h.z*1.8-.95,x)*step(h.x,.7);
   float shape=mix(1.35*(.35+.9*y*y),.75,cloth)*(1.-.7*step(y,.12+.4*h12(floor(vec2(p.x*2.4,h.y*90.))))*(1.-cloth))*(o.cols>1.?smoothstep(.02,.06,abs(abs(x)-.0)):1.);
   s.emi=lamp*lit*(1.-shut)*(o.kind==SHOP?.85:mix(shape,.72,k));
 }
 
-/** Plano del fondo del hueco: puerta, cortina metálica, persiana o vidrio con su interior. */
+/** Back plane of the recess: door, metal roll-up shutter, window shutter or glass with its interior. */
 void pane(inout Surf s, Op o, vec2 q, float sd, vec3 d, vec3 S, vec3 h, float shut, vec3 blind, float lit, vec3 lamp, vec3 trim, Box shopBox, float bw, float fH, int st, bool closed, float seed){
   vec2 ps=q+S.xy/max(S.z,.04)*o.D; s.sun=smoothstep(-.035,.035,opSd(ps,o));
   s.ao=.55+.45*smoothstep(0.,.3,sd); s.n=vec3(0.,0.,1.);
@@ -85,7 +85,7 @@ void pane(inout Surf s, Op o, vec2 q, float sd, vec3 d, vec3 S, vec3 h, float sh
   float frame=min(sd,mull); if(o.kind==WINDOW&&o.h>2.) frame=min(frame,abs(q.y-(o.y0+o.h*.76)));
   float fwid=o.kind==SHOP||o.kind==LOBBY?.035:o.kind==GLASS?.03:.05;
   vec3 frameCol=o.kind==SHOP||o.kind==LOBBY||o.kind==GLASS?(h11(seed)<.5?vec3(.05):vec3(.35)):st==3||st==4?(h11(seed+3.)<.5?vec3(.5):vec3(.07)):st==0?trim:vec3(.62,.58,.5);
-  // persiana baja hasta su altura
+  // shutter lowered to its height
   float y1=o.y0+o.h; float low=mix(y1,o.y0,shut);
   float slat=aa(q.y-low);
   float f=fract(q.y/.052); float ks=1.-smoothstep(.2,.6,gFw/.052);
@@ -95,7 +95,7 @@ void pane(inout Surf s, Op o, vec2 q, float sd, vec3 d, vec3 S, vec3 h, float sh
   float day=1.-uNight; Box box=Box(-bw*.5+.05,bw*.5-.05,0.,fH-.2,3.6+h.x*1.5); if(shop) box=shopBox;
   vec3 inside=room(q,d,box,shop?hs:h,lit,shopKind,day,lamp);
   if(o.kind==SHOP){ vec2 g=vec2(q.x+h.x*3.,q.y-.9)/vec2(.62,.6); vec2 id=floor(g); vec2 f=abs(fract(g)-.5); float paper=step(h12(id+seed),.16)*step(f.x,.26)*step(f.y,.36)*step(abs(q.y-1.5),.62); vec3 ink=mix(vec3(.62,.6,.53),vec3(.62,.42,.07),step(.6,h12(id+seed+3.))); ink*=1.-.75*step(f.x,.19)*step(.45,fract(g.y*9.))*step(f.y,.24); inside=mix(inside,ink*(day*.3+lamp*lit*.35),paper); }
-  if(o.kind==WINDOW||o.kind==GLASS){ // cortinas
+  if(o.kind==WINDOW||o.kind==GLASS){ // curtains
     vec2 qc=q+d.xy/max(-d.z,.05)*.12; float open=h.y<.3?.0:h.y<.62?.45:.8; float ax=abs(qc.x)/o.hw;
     float cur=smoothstep(open-.02,open+.02,ax)*(h.z<.8?1.:0.); float fold=.72+.28*sin(qc.x*46.+h.x*9.+sin(qc.y*1.3)*.8);
     vec3 cloth=mix(vec3(.6,.56,.48),h*.6+.1,.25)*fold; inside=mix(inside,cloth*(day*.12+lamp*lit*.5),cur*(h.x<.25?.55:.94));
@@ -110,7 +110,7 @@ void pane(inout Surf s, Op o, vec2 q, float sd, vec3 d, vec3 S, vec3 h, float sh
 
 void paneNear(inout Surf s, Op o, vec2 p, vec3 d, vec3 S, vec3 h, float shut, vec3 blind, float lit, vec3 lamp, vec3 wall, vec3 trim, Box shopBox, float bw, float fH, int st, bool closed, float seed){
   vec2 q=p+d.xy*(o.D/max(-d.z,.03)); float sd=opSd(q,o);
-  Surf jamb=s; // jamba, dintel o umbral
+  Surf jamb=s; // jamb, lintel or threshold
   vec2 over=vec2(abs(q.x)-o.hw,max(q.y-(o.y0+o.h),o.y0-q.y)); bool side=over.x>over.y;
   float deep=side?(o.hw-abs(p.x))/max(abs(d.x),.01)*-d.z/o.D:.5;
   jamb.n=normalize(side?vec3(-sign(q.x),0.,.12):vec3(0.,q.y>o.y0+.5*o.h?-1.:1.,.12)); jamb.col=wall*.9; jamb.rough=.85; jamb.ao=mix(.8,.42,clamp(deep,0.,1.)); jamb.sun=1.;
@@ -143,17 +143,17 @@ void facade(inout Surf s, vec2 uv, vec4 dim, vec4 sty, vec4 col, vec4 trimF, vec
   if(o.kind==SHOP){ lamp=mix(COOL,WARM,step(.4,h11(seed+1.)))*lampLevel()*2.6; lit=closed?0.:uPower*smoothstep(.02,.1,uNight-.1*h11(seed)); }
   else if(o.kind==LOBBY||o.kind==DOOR){ lamp=vec3(1.,.8,.56)*lampLevel()*1.6; lit=uPower*uNight; }
   else { vec3 g=windowLight(vec2(b,fl),seed+W,(flags&8)!=0,px); lit=smoothstep(0.,.01,max(g.r,g.b)); lamp=g*(o.kind==GLASS?1.25:1.4); }
-  // moldura
+  // molding
   float sw=WIN_B[st].x; vec3 wallCol=s.col;
   if(sw>0.&&o.kind!=SHOP&&o.kind!=GARAGE&&fc==0){ float ring=aa(sd+sw)*(1.-aa(sd))*(1.-far); float lintel=(1.-smoothstep(sw+.08,sw+.1,abs(p.x)-o.hw))*aa(p.y-o.y0-o.h-sw)*aa(o.y0+o.h+sw+.13-p.y)*(1.-far)*step(.12,sw);
     ring=max(ring,lintel); s.col=mix(s.col,trim*(.75+.25*tx(0.,uv,.4).r*2.),ring); float e=smoothstep(.0,.03,-sd)*smoothstep(sw,sw-.03,-sd); s.n=mix(s.n,vec3(abs(p.x)>o.hw?sign(p.x)*(e<1.?.5:0.):0.,p.y>o.y0+o.h?.4*(1.-e):0.,1.),ring*.8); }
-  // postigos de chapa y madera
+  // sheet metal and wood shutters
   if(st==0&&fc==0&&o.kind==WINDOW&&(fl>=0.||mod(seed,2.)<.5)){ float x=abs(p.x)-o.hw-.06; float inY=min(p.y-o.y0,o.y0+o.h-p.y); float sh=aa(min(min(x,.5-x),inY))*(1.-far)*step(o.hw+.56,bw*.5); float f=fract(p.y/.09); s.col=mix(s.col,mix(trim,boatPaint(h11(seed*2.1+fl)),step(.35,h11(seed+2.)))*(.55+.45*f)*(1.-.5*aa(.02-min(min(x,.5-x),inY))),sh); }
-  // antepecho y su chorreadura
+  // sill and its drip stain
   if(o.kind==WINDOW&&fc!=1){ float under=aa(o.y0-p.y)*aa(o.hw+.12-abs(p.x)); float sill=under*aa(p.y-o.y0+.07); s.col=mix(s.col,trim*.8,sill*(1.-far)); float run=smoothstep(.25,.8,1.-tx(0.,vec2(uv.x*3.,uv.y*.2)+seed,.2).r)*exp(-(o.y0-p.y)*1.6); s.col*=1.-under*(1.-sill)*(1.-far)*(.3*exp(-(o.y0-p.y)*9.)+run*(.15+.5*dirt)); }
-  // banda del cartel
+  // sign band
   if(o.kind==SHOP){ float lintel=o.y0+o.h+.08; float band=aa(uv.y-lintel)*aa(lintel+.74-uv.y); vec3 sc=.04+.3*h32(vec2(seed,3.)); s.col=mix(s.col,sc,band); s.emi+=sc*band*lit*.7; }
-  // sombra de cornisa y entrepiso
+  // shadow of cornice and floor slab
   float slope=S.y/max(S.z,.05); float drop=CORNICE[st]*slope; float y=H-.35-uv.y;
   if(!ground&&y>0.) s.sun*=mix(1.,smoothstep(drop-.05,drop+.05,y),.9);
   if(cov<=0.) return;

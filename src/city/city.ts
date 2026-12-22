@@ -1,21 +1,21 @@
 import type { Vec2 } from '../core/types'
 import { insideKerb, narrowest } from './streets/kerb'
 
-// La ciudad real en metros. x = este, z = sur. Sin three.
+// The real city in meters. x = east, z = south. No three.
 
-export type BlockKind = 0 | 1 | 2 // 0 edificada, 1 plaza, 2 predio grande
+export type BlockKind = 0 | 1 | 2 // 0 built-up, 1 plaza, 2 large plot
 export interface Block {
   id: number
   kind: BlockKind
   cx: number
   cz: number
-  /** Radio que contiene la manzana desde su centro. */
+  /** Radius that contains the block from its center. */
   radius: number
-  /** Línea de frente: x, z relativos al centro. El exterior de cada lado i→i+1 es (dz, -dx). */
+  /** Front line: x, z relative to the center. The outside of each side i→i+1 is (dz, -dx). */
   pts: Float32Array
-  /** Vereda de los lados sin calle. */
+  /** Sidewalk of the sides without a street. */
   apron: number
-  /** Metros de vereda que hay en toda la vuelta: hasta ahí se camina seguro. */
+  /** Meters of sidewalk available all the way around: walking is safe up to there. */
   readonly walk: number
 }
 export interface RoadNode { id: number; x: number; z: number; edges: number[] }
@@ -23,18 +23,18 @@ export interface Edge {
   id: number
   a: number
   b: number
-  /** Metros de pared a pared. */
+  /** Meters from wall to wall. */
   width: number
-  /** Metros de cordón a cordón. */
+  /** Meters from curb to curb. */
   road: number
   street: number
   length: number
-  /** Dirección unitaria de a hacia b. */
+  /** Unit direction from a to b. */
   dx: number
   dz: number
-  /** Calle de una mano: se circula de a hacia b. */
+  /** One-way street: traffic goes from a to b. */
   oneWay: boolean
-  /** Metros que el eje de la calzada se corre a la derecha de la línea a→b, para quedar entre las dos paredes. */
+  /** Meters the road axis shifts to the right of line a→b, to sit between the two walls. */
   shift: number
 }
 
@@ -50,7 +50,7 @@ const WALK_LEAST = 1.5
 const ROAD_LEAST = 3
 const cellKey = (i: number, j: number) => i * 4096 + j + 8_388_608
 
-/** Vereda porteña: angosta en calles, ancha en avenidas. */
+/** Porteño sidewalk: narrow on streets, wide on avenues. */
 export const walkFor = (width: number): number => Math.min(6, Math.max(1.8, width * 0.2))
 
 export class City {
@@ -92,7 +92,7 @@ export class City {
     }
   }
 
-  /** Metros libres del eje a la pared más cercana de cada lado: izquierda, derecha. */
+  /** Free meters from the axis to the nearest wall on each side: left, right. */
   private walls(e: Edge): [number, number] {
     const p = this.nodes[e.a]
     const [mx, mz] = [p.x + (e.dx * e.length) / 2, p.z + (e.dz * e.length) / 2]
@@ -117,7 +117,7 @@ export class City {
     }
     return out
   }
-  /** La calzada tiene que entrar entre las paredes con vereda de los dos lados: primero se corre, y si no alcanza se angosta. */
+  /** The road must fit between the walls with sidewalk on both sides: first it shifts, and if that is not enough it narrows. */
   private fit(e: Edge) {
     const [left, right] = this.walls(e)
     const need = e.road / 2 + WALK_LEAST
@@ -140,7 +140,7 @@ export class City {
     return ids
   }
 
-  /** Manzanas que tocan el círculo, de la más cercana a la más lejana. */
+  /** Blocks touching the circle, from nearest to farthest. */
   blocksNear(x: number, z: number, r: number): Block[] {
     const d = (b: Block) => Math.hypot(b.cx - x, b.cz - z) - b.radius
     return [...this.gather(x, z, r, this.blockGrid)].map((id) => this.blocks[id]).filter((b) => d(b) < r).sort((p, q) => d(p) - d(q))
@@ -148,7 +148,7 @@ export class City {
   edgesNear(x: number, z: number, r: number): Edge[] {
     return [...this.gather(x, z, r, this.edgeGrid)].map((id) => this.edges[id]).filter((e) => this.onEdge(e, x, z).dist < r)
   }
-  /** Proyección sobre el eje: `t` en metros desde a, `side` positivo a la derecha de a→b. */
+  /** Projection onto the axis: `t` in meters from a, `side` positive to the right of a→b. */
   onEdge(e: Edge, x: number, z: number): { t: number; side: number; dist: number } {
     const p = this.nodes[e.a]
     const [px, pz] = [x - p.x + e.dz * e.shift, z - p.z - e.dx * e.shift]
@@ -156,7 +156,7 @@ export class City {
     const [ox, oz] = [px - e.dx * t, pz - e.dz * t]
     return { t, side: -ox * e.dz + oz * e.dx, dist: Math.hypot(ox, oz) }
   }
-  /** Punto a `t` metros de a y `side` metros a la derecha del sentido a→b. */
+  /** Point `t` meters from a and `side` meters to the right of direction a→b. */
   pointOn(e: Edge, t: number, side = 0): Vec2 {
     const p = this.nodes[e.a]
     const off = side + e.shift
@@ -168,7 +168,7 @@ export class City {
     for (const e of this.edgesNear(x, z, r)) { const q = this.onEdge(e, x, z).dist; if (q < d) { d = q; best = e } }
     return best
   }
-  /** Distancia con signo a la línea de frente (negativa adentro) y normal hacia afuera del lado más cercano. */
+  /** Signed distance to the front line (negative inside) and outward normal of the nearest side. */
   toBlock(b: Block, x: number, z: number): { dist: number; nx: number; nz: number } {
     const [px, pz] = [x - b.cx, z - b.cz]
     const p = b.pts
@@ -185,7 +185,7 @@ export class City {
     }
     return inside ? { dist: -best, nx: -nx, nz: -nz } : { dist: best, nx, nz }
   }
-  /** Saca un círculo de adentro de los edificios. Muta y devuelve `p`; `hit` dice si tocó pared. */
+  /** Pushes a circle out of the buildings. Mutates and returns `p`; `hit` says whether it touched a wall. */
   collide(p: Vec2, r: number): { hit: boolean; nx: number; nz: number } {
     let res = { hit: false, nx: 0, nz: 0 }
     for (const b of this.blocksNear(p.x, p.z, r + 1)) {
@@ -198,7 +198,7 @@ export class City {
     }
     return res
   }
-  /** Altura del piso: calzada 0, vereda y plaza 0.15. */
+  /** Ground height: road 0, sidewalk and plaza 0.15. */
   groundAt(x: number, z: number): number {
     for (const b of this.blocksNear(x, z, KERB_REACH)) if (insideKerb(this, b, x, z)) return 0.15
     return 0

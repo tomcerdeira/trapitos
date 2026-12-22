@@ -18,14 +18,14 @@ import { walkGeometry } from './streets/walkMesh'
 import { walkMaterial } from './streets/walkShader'
 
 const REACH: Record<Quality, number> = { alta: 400, media: 300, baja: 200, minima: 150 }
-/** Escala las distancias de detalle de árboles y muebles. */
+/** Scales the detail distances of trees and props. */
 const DETAIL: Record<Quality, number> = { alta: 1, media: 0.72, baja: 0.45, minima: 0.36 }
 const NEAR = 130
 const TUFTS = 34
 const BUDGET_MS = 1.2
 const RESCAN = 24
 const FLOOR = 1100
-/** Desde esta altura el detalle no se ve: no se siembra nada nuevo. */
+/** From this height up detail is not visible: nothing new is planted. */
 const HIGH = 700
 const GLOW_REACH = 190
 const TREES_MAX = 9000
@@ -46,7 +46,7 @@ class Streamer {
   private reach = 0
   private road = roadMaterial()
   private walk = walkMaterial()
-  /** Aparte del de los muebles: compartirlo entre malla suelta e instanciada obliga a three a rearmarlo en cada pase. */
+  /** Separate from the props' one: sharing it between a loose and an instanced mesh forces three to rebuild it on every pass. */
   private sheet = furnitureMaterial()
   private forest: TreePool = createTreePool(TREES_MAX)
   private furniture: FurniturePool = createFurniturePool(THINGS_MAX)
@@ -173,7 +173,7 @@ const interleave = <T,>(lists: T[][]): T[] => {
   return out
 }
 
-/** `skip`: manzanas que ya llena un lugar famoso; ahí solo van la vereda y el cordón. */
+/** `skip`: blocks already filled by a famous place; only sidewalk and curb go there. */
 export function createStreets(city: City, skip: ReadonlySet<number> = new Set()): Streets {
   const streetName = createNames(city)
   const s = new Streamer(city, streetName, skip)

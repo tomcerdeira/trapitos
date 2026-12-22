@@ -13,7 +13,7 @@ const CREMA = new THREE.Color('#ead9bd')
 const TRUFA = new THREE.Color('#120d0c')
 const PIEL = pintura('#ffffff', 0.92)
 
-/** Pelo repetido en espejo para no salirse de la celda. */
+/** Hair tiled mirrored so it does not leave the cell. */
 function uvPelo(g: THREE.BufferGeometry) {
   const p = g.getAttribute('position') as THREE.BufferAttribute
   const q = CELDAS.pelo
@@ -25,7 +25,7 @@ function uvPelo(g: THREE.BufferGeometry) {
   }
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2))
 }
-/** Manto de callejero: caramelo, lomo oscuro, pecho, patas, hocico y punta de cola claros. */
+/** Stray dog coat: caramel, dark back, light chest, paws, muzzle and tail tip. */
 function manto(x: number, y: number, z: number, ny: number, out: THREE.Color) {
   const ruido = Math.sin(x * 61 + z * 23) * Math.sin(y * 47 + z * 31) * 0.5 + Math.sin(z * 90 + x * 70) * 0.15
   const cabeza = z > 0.27 && y > 0.6
@@ -72,7 +72,7 @@ class Armador {
     const s = w.reduce((a, b) => a + b, 0)
     for (let i = 0; i < 4; i++) { this.huesos.push(orden[i] ? NOMBRES.indexOf(orden[i][0]) : 0); this.pesos.push((w[i] ?? 0) / s) }
   }
-  /** Pieza rígida pegada a un hueso. */
+  /** Rigid part attached to a bone. */
   suelto(h: Hueso, f: (k: Kit) => void) {
     const antes = this.k.vertices
     f(this.k)
@@ -100,7 +100,7 @@ function cara(a: Armador) {
   pieza('mandibula', lengua, pintura('#d4626b', 0.3), [0, 0.672, 0.437], -0.02)
   for (const s of [-1, 1]) pieza('mandibula', new THREE.ConeGeometry(0.0032, 0.013, 6), pintura('#f3ead6', 0.3), [s * 0.0125, 0.673, 0.458])
 }
-/** Collar con chapita y pañuelo rojo: tapa el empalme entre el cuello y la cabeza. */
+/** Collar with tag and red bandana: covers the seam between neck and head. */
 function collar(a: Armador) {
   a.suelto('cuello', (k) => {
     k.con(k.giro(0, 0.622, 0.291, 0, 0.62), () => {

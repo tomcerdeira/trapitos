@@ -18,14 +18,14 @@ const WOMEN: readonly FolkName[] = ['f01', 'f08', 'f12']
 export const isWoman = (n: FolkName): boolean => WOMEN.includes(n)
 export const anyone = (r: Rng): FolkName => pick(r, CIVILIANS)
 
-/** Ropa al azar; uno de cada cinco queda como vino. */
+/** Random clothes; one in five stays as it came. */
 export function outfit(name: FolkName, r: Rng): Dress {
   if (r() < 0.2) return { shirt: NO_DYE, pants: NO_DYE, hair: r() < 0.5 ? pick(r, HAIR) : NO_DYE }
   return { shirt: pick(r, isWoman(name) ? HERS : SHIRTS), pants: r() < 0.72 ? pick(r, PANTS) : NO_DYE, hair: r() < 0.7 ? pick(r, HAIR) : NO_DYE }
 }
 
 const PLAIN: Dress = { shirt: NO_DYE, pants: NO_DYE, hair: NO_DYE }
-/** Los personajes de la partida se reconocen de lejos y siempre igual. */
+/** Game characters are recognizable from afar and always the same. */
 export function casting(role: NpcRole, r: Rng): { model: FolkName; dress: Dress; tall: number; wide: number } {
   switch (role) {
     case 'chorro': return { model: 'chorro', dress: { ...PLAIN, shirt: dye('#2b2e36'), pants: dye('#1a1c21') }, tall: 0.98, wide: 1 }

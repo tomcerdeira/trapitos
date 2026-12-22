@@ -9,7 +9,7 @@ interface Terms { barrio: Barrio; combo: number; boost: (perfect: boolean) => nu
 
 const REACH = 13
 const FAR_ENOUGH = 0.72
-/** Distancia al cordón, en metros, que cuenta como clavado. */
+/** Distance to the curb, in meters, that counts as dead on. */
 export const perfectKerb = (trapo: number): number => 0.22 + trapo * 0.04
 
 export function gradeGuide(g: GuideState, { trapo, mate }: Save['self']): Grade {
@@ -22,10 +22,10 @@ const SHOUT: Record<Grade, string[]> = {
   clavado: ['¡Clavado!', '¡Una pinturita!', '¡Ni con la mano!'], bien: ['¡Ahí va bien!', '¡Entró!'], lejos: ['Quedó medio lejos', 'Y... entró'], choque: ['¡Crunch!', '¡Lo hiciste acordeón!'],
 }
 
-/** Un auto de punta a punta: silbido, señas, cobro. */
+/** One car from start to finish: whistle, signals, payment. */
 export class Job {
   phase: Phase = 'llega'
-  /** `side`: de qué lado del auto está el cordón. `view`: -1 si la cámara lo ve de frente. */
+  /** `side`: which side of the car the curb is on. `view`: -1 if the camera sees it from the front. */
   state: (GuideState & { side: 1 | -1; view: 1 | -1 }) | null = null
   private t = 0
   private lastCall = 0

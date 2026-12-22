@@ -3,16 +3,16 @@ import { type Surface, texture } from '../../assets'
 import { shareUniforms } from '../../core/uniforms'
 import { materialCampo } from '../terrain/campo'
 
-/** `liso` no lleva textura: color, rugosidad y metal van por vértice. */
+/** `liso` has no texture: color, roughness and metalness are per vertex. */
 export type Clave = Exclude<Surface, 'asphalt'> | 'asphalt' | 'liso' | 'calado' | 'campo'
 
-/** Metros que cubre una repetición de cada textura. */
+/** Meters covered by one repeat of each texture. */
 export const PASO: Record<Clave, number> = { asphalt: 5, cobble: 3.2, tiles: 2, plaster: 3.4, worn: 3.4, chapa: 1.7, brick: 2, concrete: 4, panel: 3.6, grass: 7, liso: 1, calado: 1, campo: 1 }
-/** Compensa texturas muy oscuras o amarillas. */
+/** Compensates for very dark or yellow textures. */
 const TINTE: Partial<Record<Clave, THREE.Color>> = { brick: new THREE.Color(3.4, 2.5, 2.2), grass: new THREE.Color(0.62, 1.05, 0.95), tiles: new THREE.Color(2.2, 2.2, 2.2), cobble: new THREE.Color(1.1, 1.1, 1.1) }
 export const BRILLO_MAX = 16
 
-/** Rugosidad y metal por vértice, más luz propia de noche. */
+/** Roughness and metalness per vertex, plus own light at night. */
 export function conBrillo<T extends THREE.MeshStandardMaterial>(m: T, clave: string, extra?: (s: Parameters<THREE.Material['onBeforeCompile']>[0]) => void): T {
   m.onBeforeCompile = (s) => {
     shareUniforms(s)
@@ -26,12 +26,12 @@ export function conBrillo<T extends THREE.MeshStandardMaterial>(m: T, clave: str
     extra?.(s)
   }
   m.customProgramCacheKey = () => `hito-${clave}`
-  // Gana contra el piso de la vereda, que está a la misma altura
+  // Wins against the sidewalk floor, which is at the same height
   Object.assign(m, { polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -8 })
   return m
 }
 
-/** Reja o malla de alambre: se ve calada sin gastar triángulos. */
+/** Railing or wire mesh: looks see-through without spending triangles. */
 function reja(): THREE.Texture {
   const c = document.createElement('canvas')
   c.width = c.height = 64

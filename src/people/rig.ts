@@ -1,11 +1,11 @@
 import * as THREE from 'three'
 
-// Todo el esqueleto se calcula en el espacio del personaje (origen entre los pies, frente +z).
-// Así la piel no pierde precisión aunque el personaje esté a kilómetros del origen.
+// The whole skeleton is computed in character space (origin between the feet, front +z).
+// This way the skin does not lose precision even if the character is kilometers from the origin.
 
 export type Side = 'L' | 'R'
 export const SIDES: readonly Side[] = ['L', 'R']
-/** Hacia afuera del cuerpo: la izquierda del personaje es +x. */
+/** Outward from the body: the character's left is +x. */
 export const outward = (s: Side): 1 | -1 => (s === 'L' ? 1 : -1)
 
 interface Limb { a: number; b: number; end: number; la: number; lb: number; axisA: THREE.Vector3; axisB: THREE.Vector3; hinge: THREE.Vector3; hingeB: THREE.Vector3 }
@@ -22,7 +22,7 @@ const qb = new THREE.Quaternion()
 const m1 = new THREE.Matrix4()
 const m2 = new THREE.Matrix4()
 
-/** Rotación que lleva el par local (eje, bisagra) al par pedido. */
+/** Rotation that takes the local pair (axis, hinge) to the requested pair. */
 function basis(axis: THREE.Vector3, hinge: THREE.Vector3, toAxis: THREE.Vector3, toHinge: THREE.Vector3, out: THREE.Quaternion) {
   m1.makeBasis(axis, hinge, v3.crossVectors(axis, hinge))
   m2.makeBasis(toAxis, toHinge, v3.crossVectors(toAxis, toHinge))
@@ -33,7 +33,7 @@ export class Rig {
   readonly bones: THREE.Object3D[] = []
   readonly pos: THREE.Vector3[] = []
   readonly rot: THREE.Quaternion[] = []
-  /** Rotación de cada hueso en reposo, para deshacer lo que ningún clip repone. */
+  /** Rest rotation of each bone, to undo what no clip restores. */
   readonly rest: THREE.Quaternion[] = []
   readonly restPos: THREE.Vector3[] = []
   private kept: THREE.Quaternion[] = []
@@ -73,7 +73,7 @@ export class Rig {
     return i
   }
 
-  /** Recalcula posiciones y rotaciones desde los huesos locales. */
+  /** Recomputes positions and rotations from the local bones. */
   fk(from = 0) {
     for (let i = from; i < this.bones.length; i++) {
       const p = this.parent[i]
@@ -83,18 +83,18 @@ export class Rig {
       this.rot[i].multiplyQuaternions(this.rot[p], o.quaternion)
     }
   }
-  /** El mixer no reescribe un canal que no cambió: hay que devolverle los huesos como los dejó. */
+  /** The mixer does not rewrite a channel that did not change: the bones must be returned as it left them. */
   save() { this.bones.forEach((b, i) => { this.kept[i].copy(b.quaternion); this.keptPos[i].copy(b.position) }) }
   restore() { this.bones.forEach((b, i) => { b.quaternion.copy(this.kept[i]); b.position.copy(this.keptPos[i]) }) }
   reset() { this.bones.forEach((b, i) => { b.quaternion.copy(this.rest[i]); b.position.copy(this.restPos[i]) }) }
 
-  /** Fija la rotación de un hueso en el espacio del personaje. */
+  /** Sets a bone's rotation in character space. */
   private setRot(i: number, q: THREE.Quaternion) {
     const p = this.parent[i]
     this.bones[i].quaternion.copy(p < 0 ? q : qb.copy(this.rot[p]).invert().multiply(q))
   }
   place(i: number, q: THREE.Quaternion) { this.setRot(i, q); this.fk(i) }
-  /** Gira un hueso alrededor de un eje del personaje, por encima de la animación. */
+  /** Rotates a bone around a character axis, on top of the animation. */
   turn(i: number, axis: THREE.Vector3, angle: number) {
     if (Math.abs(angle) < 1e-5) return
     qa.setFromAxisAngle(axis, angle).multiply(this.rot[i])
@@ -106,7 +106,7 @@ export class Rig {
     const [ia, ib, ic] = [this.id(`${s}_${a}`), this.id(`${s}_${b}`), this.id(`${s}_${c}`)]
     const axisA = this.bones[ib].position.clone().normalize()
     const axisB = this.bones[ic].position.clone().normalize()
-    // Bisagra en reposo: el codo cierra hacia adelante y la rodilla hacia atrás.
+    // Hinge at rest: the elbow closes forward and the knee backward.
     const d = v1.copy(this.pos[ic]).sub(this.pos[ia]).normalize()
     const h = new THREE.Vector3().crossVectors(d, v2.set(0, 0, bend)).normalize()
     const local = (i: number, axis: THREE.Vector3) => { const l = h.clone().applyQuaternion(this.rot[i].clone().invert()); return l.addScaledVector(axis, -l.dot(axis)).normalize() }
@@ -140,14 +140,14 @@ export class Rig {
     }))
   }
 
-  /** Cierra los dedos: 0 abiertos, 1 puño. Pulgar, índice, mayor, anular, meñique. `flat` los deja rectos. */
+  /** Closes the fingers: 0 open, 1 fist. Thumb, index, middle, ring, little. `flat` leaves them straight. */
   curl(s: Side, amounts: ArrayLike<number>, offset = 0, flat = 0) {
     this.fingers[s].forEach((chain, n) => {
       for (const f of chain) this.bones[f.bone].quaternion.copy(f.rest).multiply(qa.setFromAxisAngle(f.axis, amounts[offset + n] * THREE.MathUtils.lerp(f.k, f.straight, flat)))
     })
   }
 
-  /** Dos huesos hasta `target`; `pole` es hacia dónde sale el codo o la rodilla. */
+  /** Two bones to `target`; `pole` is the direction the elbow or knee points. */
   reach(l: Limb, target: THREE.Vector3, pole: THREE.Vector3) {
     const s = this.pos[l.a]
     dir.subVectors(target, s)
@@ -158,7 +158,7 @@ export class Rig {
     perp.normalize()
     const cos = THREE.MathUtils.clamp((l.la * l.la + d * d - l.lb * l.lb) / (2 * l.la * d), -1, 1)
     const sin = Math.sqrt(1 - cos * cos)
-    // La bisagra es normal al plano hombro, codo, mano.
+    // The hinge is normal to the shoulder, elbow, hand plane.
     hingeM.crossVectors(perp, dir).normalize()
     const upper = v1.copy(dir).multiplyScalar(cos).addScaledVector(perp, sin).normalize()
     const elbow = v2.copy(s).addScaledVector(upper, l.la)
@@ -169,7 +169,7 @@ export class Rig {
     this.fk(l.b)
   }
 
-  /** Centro del puño y, si se pide, la dirección por la que asoma lo que agarra (el meñique). */
+  /** Center of the fist and, if requested, the direction what it holds pokes out (the little finger side). */
   gripPoint(s: Side, out: THREE.Vector3, exit?: THREE.Vector3) {
     const hand = this.id(`${s}_Hand`)
     const [f1, f4] = [this.pos[this.id(`${s}_Finger1`)], this.pos[this.id(`${s}_Finger4`)]]
@@ -180,7 +180,7 @@ export class Rig {
 
   palmOf(s: Side) { return this.handAxis[s].palm.clone().applyQuaternion(this.rot[this.id(`${s}_Hand`)]) }
 
-  /** Orienta la mano y reparte la torsión con el antebrazo. */
+  /** Orients the hand and shares the twist with the forearm. */
   aimHand(s: Side, fingers: THREE.Vector3, palm: THREE.Vector3, weight: number) {
     const l = this.arm[s]
     const ax = this.handAxis[s]
@@ -198,7 +198,7 @@ export class Rig {
   }
 }
 
-/** Separa huesos y mallas: las mallas van a la escena y los huesos quedan sueltos en el origen. */
+/** Separates bones and meshes: meshes go into the scene and bones stay loose at the origin. */
 export function detach(body: THREE.Object3D): { meshes: THREE.SkinnedMesh[]; bones: THREE.Object3D } {
   const meshes: THREE.SkinnedMesh[] = []
   body.updateMatrixWorld(true)

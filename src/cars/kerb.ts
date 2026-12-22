@@ -13,14 +13,14 @@ const CELL = 24
 const hash = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0 }
 const cellOf = (x: number, z: number) => Math.floor(x / CELL) * 65536 + Math.floor(z / CELL)
 
-/** Cordón del lugar visto desde el auto estacionado. */
+/** Curb of the spot seen from the parked car. */
 export function kerbOf(slot: Slot, edge: Edge): KerbFrame {
   const kerb = slot.side < 0 && edge.oneWay ? -1 : 1
   const [fx, fz] = [Math.sin(slot.heading), Math.cos(slot.heading)]
   return { x: slot.x - fz * 1.25 * kerb, z: slot.z + fx * 1.25 * kerb, heading: slot.heading, kerb }
 }
 
-/** Autos estacionados: siempre los mismos en los mismos lugares, más lo que cambió la partida. */
+/** Parked cars: always the same ones in the same places, plus what the session changed. */
 export class Kerb {
   readonly parked = new Set<Auto>()
   private bySlot = new Map<string, Auto>()
@@ -46,7 +46,7 @@ export class Kerb {
     else this.grid.set(k, [a])
     this.changed = true
   }
-  /** Deja el lugar vacío para siempre. */
+  /** Leaves the spot empty forever. */
   remove(a: Auto, forget = false) {
     if (!this.parked.delete(a)) return
     this.kept.delete(a)
@@ -67,7 +67,7 @@ export class Kerb {
   }
   boxes(x: number, z: number, r: number): Box[] { return this.near(x, z, r).map((a) => a.box()) }
 
-  /** Carga y descarga cuadras de a poco. `all` la primera vez. */
+  /** Loads and unloads blocks gradually. `all` the first time. */
   stream(x: number, z: number, all: boolean) {
     if (Math.hypot(x - this.at.x, z - this.at.z) > 14) {
       this.at = { x, z }

@@ -22,7 +22,7 @@ export const JOG = 4.2
 export const SPRINT = 6.5
 const RADIUS = 0.34
 const SAFE = 0.7
-/** Velocidad con que sale despedido, y segundos sin control. */
+/** Speed it is thrown off with, and seconds without control. */
 const KNOCK = 3.6
 const STUN = 0.42
 const ACCEL = 17
@@ -137,7 +137,7 @@ class Trapito implements Player {
     this.swingCloth(dt, f.t)
   }
 
-  /** Velocidad pedida en mundo. */
+  /** Requested velocity in world space. */
   private wish(): Vec2 {
     if (this.blow) return { x: 0, z: 0 }
     if (this._mode === 'guiar') return this.toPost()
@@ -151,7 +151,7 @@ class Trapito implements Player {
     return { x: ((s * y - c * x) / m) * v, z: ((c * y + s * x) / m) * v }
   }
 
-  /** Guiando va solo a su lugar en la vereda y se corre si el auto se le viene encima. */
+  /** While guiding it goes on its own to its place on the sidewalk and moves aside if the car comes at it. */
   private toPost(): Vec2 {
     if (!duty.post) return { x: 0, z: 0 }
     const goal = { ...duty.post }
@@ -182,14 +182,14 @@ class Trapito implements Player {
       if (slide(this.city, this.pos, this.vel.x * dt, this.vel.z * dt, RADIUS, boxes)) this.vel = { x: (this.pos.x - ox) / dt, z: (this.pos.z - oz) / dt }
     } else {
       const boxes = solids.near(this.pos.x, this.pos.z, 6)
-      // Algo apareció encima: sale al lugar libre más cercano.
+      // Something appeared on top: moves out to the nearest free spot.
       if (boxes.some((b) => overlaps(b, this.pos.x, this.pos.z, -0.2))) this.settle()
       else if (boxes.length) slide(this.city, this.pos, 0, 0, RADIUS, boxes)
     }
     const turning = this.turn(dt, want)
     const accel = this.blow ? 0 : (this.speed - before) / dt
     const [s, c] = [Math.sin(this.heading), Math.cos(this.heading)]
-    // El golpe dobla el cuerpo para el lado que lo empujan.
+    // The hit bends the body toward the side it is pushed.
     const hit = this.blow ? 30 * (1 - this.blow.t / STUN) : 0
     const push = this.blow ?? { x: 0, z: 0 }
     this.lean.pitch = damp(this.lean.pitch, hit ? hit * (push.x * s + push.z * c) : clamp(accel * 0.85, -13, 11) + this.speed * 1.5, hit ? 26 : 9, dt)
@@ -234,7 +234,7 @@ class Trapito implements Player {
     this.holdHats()
   }
 
-  /** La cabeza va adelante del cuerpo; el pecho la sigue un poco. */
+  /** The head leads the body; the chest follows it a little. */
   private lookAround(dt: number, turning: number) {
     const p = this.target
     let yaw = p ? angleTo(this.heading, Math.atan2(p.x - this.pos.x, p.z - this.pos.z)) : angleTo(this.heading, this.yaw())
@@ -247,7 +247,7 @@ class Trapito implements Player {
     this.poses.bendHead(-this.lean.pitch * 0.6, deg * 0.72, this.lean.roll * 0.4)
   }
 
-  /** Cada pie busca su propio piso: el cordón se sube, no se atraviesa. */
+  /** Each foot finds its own ground: the curb is stepped up, not passed through. */
   private plant(dt: number) {
     const [s, c] = [Math.sin(this.heading), Math.cos(this.heading)]
     for (const side of SIDES) {

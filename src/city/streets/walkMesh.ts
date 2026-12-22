@@ -28,7 +28,7 @@ class Strip {
 }
 
 const UP = [0, 1, 0] as const
-/** `seed`: entero al azar más el giro de la baldosa en vueltas de 6.4 rad. */
+/** `seed`: random integer plus the tile's rotation in turns of 6.4 rad. */
 function emit(g: Strip, cols: Column[], side: Side, seed: number, ax: { x: number; z: number }) {
   const rows = 9
   const base = g.count
@@ -71,7 +71,7 @@ function fill(g: Strip, b: Block, o: Outline, ax: { x: number; z: number }) {
   }
 }
 
-/** `bare`: sin relleno, lo de adentro lo dibuja otro. */
+/** `bare`: no fill, someone else draws the inside. */
 export function walkGeometry(city: City, b: Block, bare = false): THREE.BufferGeometry {
   const o = outlineOf(city, b)
   const ax = mainAxis(o)

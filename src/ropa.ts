@@ -1,4 +1,4 @@
-// Ropa del trapito y qué pide cada barrio. Sin three ni DOM.
+// Trapito clothes and what each barrio requires. No three or DOM.
 import { type BarrioId, type Save, barrioById, plata } from './rules'
 
 export type Zona = 'torso' | 'piernas' | 'pies' | 'cabeza' | 'cara'
@@ -21,7 +21,7 @@ export const ROPA: readonly Prenda[] = [
 ]
 export const prenda = (id: RopaId): Prenda => ROPA.find((r) => r.id === id)!
 
-/** Lo que hay que tener para laburar en cada barrio. */
+/** What you need to have to work in each barrio. */
 export const VESTIR: Record<BarrioId, readonly RopaId[]> = {
   boca: [],
   mataderos: ['boina', 'jean'],
@@ -32,7 +32,7 @@ export const VESTIR: Record<BarrioId, readonly RopaId[]> = {
   madero: ['saco', 'pantalon', 'zapatos'],
   obelisco: ['luces', 'pantalon', 'zapatos'],
 }
-/** Cada prenda comprada sube las propinas. */
+/** Each garment bought raises tips. */
 export const PRENDA_BONUS = 0.03
 
 export const falta = (s: Save, id: BarrioId): RopaId[] => VESTIR[id].filter((r) => !s.ropa.includes(r))
@@ -40,9 +40,9 @@ export const falta = (s: Save, id: BarrioId): RopaId[] => VESTIR[id].filter((r) 
 export const juntar = (list: readonly string[]): string => list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} y ${list.at(-1)}`
 export const nombres = (ids: readonly RopaId[]): string => juntar(ids.map((r) => prenda(r).name.toLowerCase()))
 export const puedeIr = (s: Save, id: BarrioId): boolean => s.owned.includes(id) || (s.money >= barrioById(id).cost && !falta(s, id).length)
-/** Lo puesto más la ropa que pide el barrio, si la tiene. */
+/** What is worn plus the clothes the barrio requires, if owned. */
 export const vestirPara = (s: Save, id: BarrioId): Puesta => ({ ...s.puesta, ...Object.fromEntries(VESTIR[id].filter((r) => s.ropa.includes(r)).map((r) => [prenda(r).zona, r])) })
-/** Por qué no se puede ir todavía. null: se puede. */
+/** Why you cannot go yet. null: you can. */
 export function traba(s: Save, id: BarrioId): string | null {
   if (puedeIr(s, id)) return null
   const short = barrioById(id).cost - s.money

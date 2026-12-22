@@ -11,7 +11,7 @@ varying vec4 vSuelo, vBal; varying float vAlto; varying vec3 vNorte; flat varyin
 uniform sampler2D tConD, tConN, tPasD, tPasN;
 ${PLAZA_GLSL}
 
-/** Relieve de una baldosa de 20 cm. q en metros. tipo: 0 vainilla, 1 nueve panes, 2 loseta 40, 3 cemento, 4 panes chicos. */
+/** Relief of a 20 cm tile. q in meters. tipo: 0 vainilla, 1 nine-square, 2 loseta 40, 3 cement, 4 small squares. */
 float relieve(vec2 q, float tipo) {
   if (tipo > 2.5 && tipo < 3.5) { vec2 g = abs(fract(q / 1.2) - 0.5) * 1.2; return smoothstep(0.6, 0.588, max(g.x, g.y)); }
   float lado = tipo > 1.5 && tipo < 2.5 ? 0.4 : 0.2;

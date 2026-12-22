@@ -6,10 +6,10 @@ const RAMP_AT = 2.1
 const RAMP_HALF = 0.75
 const TAPER = 3
 
-/** Columna de la vereda: punto en la línea de frente, dirección hacia la calle y ancho. */
+/** Sidewalk column: point on the front line, direction toward the street and width. */
 export interface Column { x: number; z: number; nx: number; nz: number; walk: number; s: number; low: number }
 
-/** Cortes a lo largo del lado: rampa cerca de cada esquina. */
+/** Cuts along the side: ramp near each corner. */
 function cuts(s: Side): { s: number; low: number }[] {
   const out = [{ s: 0, low: 0 }]
   const ramp = (at: number) => {
@@ -27,7 +27,7 @@ function cuts(s: Side): { s: number; low: number }[] {
 function sideColumns(s: Side, prev: Side, next: Side): Column[] {
   const col = (at: number, low: number): Column => ({ x: s.ax + s.dx * at, z: s.az + s.dz * at, nx: s.nx, nz: s.nz, walk: s.walk, s: at, low })
   const out = cuts(s).map((c) => col(c.s, c.low))
-  // Los dos lados calculan la misma columna de empalme: así no queda escalón donde cambia el ancho.
+  // Both sides compute the same joint column: so there is no step where the width changes.
   const miter = (p: Side, q: Side, at: number): Column => {
     const k = Math.max(0.5, 1 + p.nx * q.nx + p.nz * q.nz)
     return { x: (p.ax + p.dx * p.len + q.ax) / 2, z: (p.az + p.dz * p.len + q.az) / 2, nx: (p.nx + q.nx) / k, nz: (p.nz + q.nz) / k, walk: (p.walk + q.walk) / 2, s: at, low: 0 }
@@ -38,7 +38,7 @@ function sideColumns(s: Side, prev: Side, next: Side): Column[] {
   return out
 }
 
-/** Esquina redondeada: gira la dirección alrededor del vértice. */
+/** Rounded corner: rotates the direction around the vertex. */
 function arc(s: Side, q: Side): Column[] {
   const a0 = Math.atan2(s.nz, s.nx)
   let da = Math.atan2(q.nz, q.nx) - a0
@@ -57,7 +57,7 @@ export const columnsOf = (o: Outline, i: number): Column[] => {
 }
 
 const cache = new WeakMap<Block, Vec2[]>()
-/** Línea del cordón, relativa al centro de la manzana. */
+/** Curb line, relative to the block center. */
 function kerbLine(city: City, b: Block): Vec2[] {
   const known = cache.get(b)
   if (known) return known
@@ -77,7 +77,7 @@ export function insideKerb(city: City, b: Block, x: number, z: number): boolean 
   return inside
 }
 
-/** Menos que esto no alcanza para caminar: no angosta al resto de la manzana. */
+/** Less than this is not enough to walk: it does not narrow the rest of the block. */
 const PASSABLE = 1.45
 const POCKET = 8
 const narrow = new WeakMap<Block, number>()

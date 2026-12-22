@@ -1,21 +1,21 @@
 import type { Driver } from '../rules'
 
-/** Cómo maneja cada conductor cuando lo guían. */
+/** How each driver drives when guided. */
 export interface Style {
-  /** Metros que se abre del cordón al final si nadie lo corrige. */
+  /** Meters it drifts from the curb at the end if nobody corrects it. */
   bias: number
-  /** Amplitud y cantidad de vaivenes en el camino. */
+  /** Amplitude and number of weaves along the path. */
   sway: number
   waves: number
-  /** Demora del volante en segundos. */
+  /** Steering delay in seconds. */
   lag: number
-  /** Cuánto se pasa al corregir. */
+  /** How much it overshoots when correcting. */
   over: number
-  /** Tironeo del pedal, 0 a 1. */
+  /** Pedal jerkiness, 0 to 1. */
   nerves: number
-  /** Segundos que tarda en soltar o pisar. */
+  /** Seconds it takes to release or press. */
   delay: number
-  /** Velocidad marcha atrás en m/s. */
+  /** Reverse speed in m/s. */
   speed: number
 }
 

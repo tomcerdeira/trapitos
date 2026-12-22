@@ -20,7 +20,7 @@ const COPAS = `
 
 const hechos = new Map<boolean, THREE.MeshStandardMaterial>()
 /** `arbolado` pinta copas y sombras, para plazas vistas de lejos.
- *  Pasto, balasto y pista. El metal de la pintura es la parte cubierta de yuyos. Color por vértice con manchas en tres escalas, sin repetición a la vista. */
+ * Grass, ballast and runway. The paint's metalness is the part covered by weeds. Vertex color with blotches at three scales, no visible repetition. */
 export function materialCampo(arbolado = false): THREE.MeshStandardMaterial {
   const antes = hechos.get(arbolado)
   if (antes) return antes
@@ -48,7 +48,7 @@ export function materialCampo(arbolado = false): THREE.MeshStandardMaterial {
   return m
 }
 
-/** Eje largo de un contorno: centro, dirección unitaria. */
+/** Long axis of an outline: center, unit direction. */
 export function ejeLargo(pts: readonly P2[]): { x: number; z: number; ux: number; uz: number } {
   let [a, x, z] = [0, 0, 0]
   let [xx, zz, xz] = [0, 0, 0]
@@ -60,7 +60,7 @@ export function ejeLargo(pts: readonly P2[]): { x: number; z: number; ux: number
   return { x, z, ux: Math.cos(t), uz: Math.sin(t) }
 }
 
-/** Tramos interiores de la recta que pasa por (x, z) con dirección (ux, uz), en metros sobre la recta. */
+/** Inner spans of the line through (x, z) with direction (ux, uz), in meters along the line. */
 export function cortes(pts: readonly P2[], x: number, z: number, ux: number, uz: number): P2[] {
   const t = pts.flatMap((a, i) => {
     const b = pts[(i + 1) % pts.length]

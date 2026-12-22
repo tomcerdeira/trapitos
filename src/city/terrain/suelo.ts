@@ -14,7 +14,7 @@ const forma = (xz: readonly number[], huecos: readonly (readonly (readonly [numb
 }
 const MUNDO = '#include <project_vertex>\nvSuelo = (modelMatrix * vec4(transformed, 1.0)).xz;'
 
-/** Asfalto de toda la ciudad, bajo la calle detallada. */
+/** Asphalt for the whole city, under the detailed street. */
 export function crearSueloCiudad(city: City): THREE.Mesh {
   const m = new THREE.MeshStandardMaterial({ map: texture('asphalt_d'), color: '#c9c8c6', roughness: 0.95, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 6 })
   m.onBeforeCompile = (s) => {
@@ -36,13 +36,13 @@ export function crearSueloCiudad(city: City): THREE.Mesh {
   return o
 }
 
-/** Barrios del conurbano: celdas de 2,4 km, cada una con su trama girada. */
+/** Suburb neighborhoods: 2.4 km cells, each with its rotated grid. */
 export const CELDA = 2400
 export const PASO_X = 112
 export const PASO_Z = 92
 export const CALLE = 13
 const GIROS = Uint8Array.from({ length: 64 * 64 }, ((rng) => () => rng() * 255)(seeded(1580)))
-/** Radianes de la trama en una celda. */
+/** Radians of the grid in a cell. */
 export const giroDe = (i: number, j: number): number => (GIROS[(j & 63) * 64 + (i & 63)] / 255) * 1.5 - 0.75
 let giros: THREE.DataTexture | null = null
 function texturaGiros() {
@@ -72,7 +72,7 @@ const CONURBANO = `#include <color_fragment>
   techo *= 0.75 + 0.5 * azar(lote.yx + id);
   vec3 pulmon = mix(vec3(0.075, 0.1, 0.035), vec3(0.17, 0.15, 0.11), azar(floor(l / 7.0) + id));
   float fondo = smoothstep(26.0, 30.0, min(borde.x, borde.y));
-  // A pie, los techos pintados en el piso se vuelven patio
+  // On foot, roofs painted on the floor turn into a courtyard
   vec3 manzana = mix(techo, pulmon, max(fondo, 1.0 - smoothstep(12.0, 70.0, cameraPosition.y)));
   float copa = smoothstep(0.62, 0.78, texture2D(manchas, vSuelo * 0.021).r + 0.12 * texture2D(manchas, vSuelo * 0.11).g);
   manzana = mix(manzana, vec3(0.036, 0.058, 0.018), copa * 0.85);
@@ -96,7 +96,7 @@ const CONURBANO = `#include <color_fragment>
   diffuseColor.rgb = mix(c, pampa, rural);
   luzCalle = calle * (1.0 - rural) * smoothstep(0.985, 1.0, max(cos(l.x * 0.21), 0.0) + 0.02) + 0.035 * (1.0 - rural) * smoothstep(2.0, 10.0, px);`
 
-/** Gran Buenos Aires hasta el horizonte: manzanas bajas, avenidas, verde y después campo. */
+/** Greater Buenos Aires up to the horizon: low blocks, avenues, greenery and then countryside. */
 export function crearConurbano(): THREE.Object3D {
   const m = new THREE.MeshStandardMaterial({ color: '#fff', roughness: 0.96, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 8 })
   m.onBeforeCompile = (s) => {
@@ -112,7 +112,7 @@ export function crearConurbano(): THREE.Object3D {
   m.customProgramCacheKey = () => 'suelo-conurbano'
   const root = new THREE.Group()
   root.name = 'conurbano'
-  // La orilla sur va más alta para ganarle al piso que sigue al jugador; la otra pasa por debajo de la ciudad
+  // The south shore sits higher to beat the floor that follows the player; the other passes under the city
   for (const [xz, y] of [[NORTE_OESTE, -0.12], [SUR, 0.09], [SUR_LEJOS, 0.09]] as const) {
     const o = new THREE.Mesh(forma(xz), m)
     o.position.y = y

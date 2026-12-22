@@ -7,7 +7,7 @@ import { angleTo } from './solid'
 const FADE_CLIP = 0.28
 const damp = (from: number, to: number, rate: number, dt: number) => from + (to - from) * (1 - Math.exp(-rate * dt))
 
-/** Un cuerpo de la multitud: posición, qué está haciendo y cómo está vestido. */
+/** A crowd body: position, what it is doing and how it is dressed. */
 export class Person {
   x = 0
   z = 0
@@ -25,7 +25,7 @@ export class Person {
   private shown: FolkClip | null = null
 
   set(clip: FolkClip) { this.clip = clip }
-  /** Vuelve a empezar un ciclo que corre una sola vez. */
+  /** Restarts a cycle that runs only once. */
   replay() { if (this.playing.track?.once) this.playing.at = 0 }
 
   animate(batch: Batch, dt: number) {
@@ -33,7 +33,7 @@ export class Person {
     if (this.shown !== this.clip || !p.track) {
       const next = batch.baked.tracks.get(this.clip)!
       if (p.track) { p.prev = p.track; p.prevAt = p.at; p.mix = 1 }
-      // De una marcha a otra se conserva el pie.
+      // From one gait to another the foot is preserved.
       if (next.once) p.at = 0
       else if (!p.track?.stride || !next.stride) p.at = Math.random()
       p.track = next

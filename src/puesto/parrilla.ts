@@ -4,13 +4,13 @@ import type { Rng } from '../rules'
 import type { Obra } from './obra'
 import { ACERO, CRUDO, HIERRO, MADERA, MADERA_OSCURA } from './paleta'
 
-/** Punto que da calor: de ahí salen el humo, las chispas y la luz. */
+/** Point that gives heat: smoke, sparks and light come from it. */
 export interface Fogon { x: number; y: number; z: number; ancho: number }
 const PALO = pintura('#7a5535', 0.85)
 const CENIZA = ['#77716a', '#4a4542', '#8d8880', '#2b2826'].map((c) => pintura(c, 1))
 const BRASA = ['#ff5a10', '#ff7a1c', '#e83a08', '#ffa132', '#b02404'].map((c) => pintura(c))
 
-/** Lecho de carbón: pedazos con ceniza y, entre medio, brasas que arden. */
+/** Charcoal bed: chunks with ash and, in between, glowing embers. */
 export function brasas(o: Obra, x: number, y: number, z: number, w: number, d: number, n: number, r: Rng) {
   o.arde(new THREE.PlaneGeometry(w * 0.94, d * 0.9).rotateX(-Math.PI / 2), pintura('#5e1503'), [x, y, z])
   for (let i = 0; i < n; i++) {
@@ -28,7 +28,7 @@ export function rejas(o: Obra, x: number, y: number, z: number, w: number, d: nu
 }
 
 const CARNE = ['#ffffff', '#e8c4b0', '#d9a78e', '#f6d8c2'].map((c) => pintura(c, 0.95))
-/** Chorizo curvo con las puntas atadas. */
+/** Curved chorizo with tied ends. */
 export function chorizo(o: Obra, x: number, y: number, z: number, giro: number, r: Rng, largo = 0.15) {
   const g = new THREE.CapsuleGeometry(0.0175, largo - 0.035, 3, 9, 5).rotateX(Math.PI / 2)
   const q = g.getAttribute('position') as THREE.BufferAttribute
@@ -41,7 +41,7 @@ export function chorizo(o: Obra, x: number, y: number, z: number, giro: number, 
 export function morcilla(o: Obra, x: number, y: number, z: number, giro: number) {
   o.pieza(new THREE.CapsuleGeometry(0.021, 0.1, 3, 10).rotateX(Math.PI / 2), 'chorizo', pintura('#4a2a26', 0.8), [x, y, z, giro])
 }
-/** Tira de asado o bondiola: bloque irregular dorado. */
+/** Asado strip or bondiola: irregular browned block. */
 export function bondiola(o: Obra, x: number, y: number, z: number, giro: number, r: Rng, s = 1) {
   const g = new THREE.SphereGeometry(0.075 * s, 16, 10).scale(1.7, 0.62, 1)
   const q = g.getAttribute('position') as THREE.BufferAttribute
@@ -53,7 +53,7 @@ export function pan(o: Obra, x: number, y: number, z: number, giro: number, incl
   const g = new THREE.SphereGeometry(0.04 * s, 12, 7).rotateZ(Math.PI / 2).scale(2.45, 0.86, 1.08)
   o.pieza(g, 'pan', CRUDO, [x, y, z, giro, 0, inclina])
 }
-/** Choripán armado: dos mitades y el chorizo asomando. */
+/** Assembled choripán: two halves and the chorizo sticking out. */
 export function choripan(o: Obra, x: number, y: number, z: number, giro: number, r: Rng) {
   o.en(x, y, z, giro, () => {
     for (const s of [-1, 1]) o.pieza(new THREE.SphereGeometry(0.036, 12, 8).rotateZ(Math.PI / 2).scale(2.3, 0.8, 0.62), 'pan', CRUDO, [0, 0.03, s * 0.021, 0, s * 0.35])
@@ -61,7 +61,7 @@ export function choripan(o: Obra, x: number, y: number, z: number, giro: number,
     for (let i = 0; i < 7; i++) o.bola(0.005, 'liso', pintura('#4f7a26', 0.4), [(i - 3) * 0.02, 0.069, (r() - 0.5) * 0.012], 0.6, 5)
   })
 }
-/** Pinza larga de parrillero. */
+/** Long grill tongs. */
 export function pinza(o: Obra, x: number, y: number, z: number, giro: number) {
   o.en(x, y, z, giro, () => { for (const s of [-1, 1]) o.curva([[0, 0, 0], [0.12, 0.004, s * 0.022], [0.28, 0.003, s * 0.016], [0.34, 0, s * 0.006]], 0.0045, ACERO, 'metal', 10, 5) })
 }
@@ -74,7 +74,7 @@ function tambor(o: Obra, r: Rng) {
       if (dentro) { const ix = g.index!; for (let i = 0; i < ix.count; i += 3) { const v = ix.getX(i); ix.setX(i, ix.getX(i + 1)); ix.setX(i + 1, v) } const n = g.getAttribute('normal'); for (let i = 0; i < n.count; i++) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i)) }
       return g
     }
-    // El medio cilindro nace con la boca hacia abajo
+    // The half cylinder is created with its opening facing down
     const boca = Math.PI
     o.pieza(media(R, false), 'hollin', CRUDO, [0, 0, 0, 0, boca]).pieza(media(R - 0.008, true), 'hollin', pintura('#5a514c'), [0, 0, 0, 0, boca])
     for (const s of [-1, 1]) o.pieza(new THREE.CircleGeometry(R, 28, Math.PI, Math.PI), 'hollin', CRUDO, [s * (L / 2), 0, 0, (s * Math.PI) / 2]).pieza(new THREE.CircleGeometry(R - 0.004, 28, Math.PI, Math.PI), 'hollin', pintura('#5a514c'), [s * (L / 2 - 0.006), 0, 0, (-s * Math.PI) / 2])
@@ -90,7 +90,7 @@ function tambor(o: Obra, r: Rng) {
   for (const s of [-1, 1]) { o.cano([s * 0.36, 0.72, 0.18], [s * 0.42, 0, 0.7], 0.015, HIERRO, 'metal'); o.cano([s * 0.36, 0.72, 0.66], [s * 0.42, 0, 0.14], 0.015, HIERRO, 'metal'); o.cano([s * 0.395, 0.28, 0.33], [s * 0.395, 0.28, 0.51], 0.009, HIERRO, 'metal') }
   o.cano([-0.395, 0.28, 0.42], [0.395, 0.28, 0.42], 0.009, HIERRO, 'metal')
 }
-/** Bolsa de carbón abierta. */
+/** Open charcoal bag. */
 export function bolsaCarbon(o: Obra, x: number, z: number, giro: number, r: Rng) {
   o.en(x, 0, z, giro, () => {
     const g = new THREE.CylinderGeometry(0.15, 0.17, 0.42, 20, 5, true)
@@ -111,7 +111,7 @@ export function tabla(o: Obra, x: number, y: number, z: number, giro: number, r:
 export function hacerParrillita(o: Obra, r: Rng): Fogon {
   tambor(o, r)
   bolsaCarbon(o, -0.76, 0.42, 0.3, r)
-  // Banquito con el pan y la tabla
+  // Stool with the bread and the board
   o.caja(0.44, 0.03, 0.34, 'madera', MADERA, [0.82, 0.52, 0.42], 0.006)
   for (const s of [-1, 1]) for (const t of [-1, 1]) o.cano([0.82 + s * 0.17, 0.51, 0.42 + t * 0.12], [0.82 + s * 0.2, 0, 0.42 + t * 0.15], 0.016, PALO, 'liso', 0.013)
   tabla(o, 0.82, 0.535, 0.42, 0.04, r)

@@ -6,7 +6,7 @@ const SIZES = [1024, 512, 512, 512, 256, 256, 256]
 const SPOTS = [[0, 0], [1024, 0], [1536, 0], [1024, 512], [1536, 512], [1792, 512], [1536, 768]]
 type Source = CanvasImageSource & { width: number; height: number }
 
-/** Pinta varias texturas en una sola lámina de 2:1 para que el auto salga en un dibujo. */
+/** Paints several textures into a single 2:1 sheet so the car renders in one draw call. */
 export class Atlas {
   private canvas = document.createElement('canvas')
   private g: CanvasRenderingContext2D
@@ -21,7 +21,7 @@ export class Atlas {
     this.g.fillStyle = '#fff'
     this.g.fillRect(0, 0, this.canvas.width, this.canvas.height)
   }
-  /** Hay que pedirlas de la más importante a la menos. */
+  /** They must be requested from most to least important. */
   cell(image: Source, rubber = false): Cell {
     const known = this.cells.get(image)
     if (known) return known
@@ -34,14 +34,14 @@ export class Atlas {
     this.cells.set(image, c)
     return c
   }
-  /** Apaga una textura de ruedas que viene pintada de amarillo. */
+  /** Turns off a wheel texture that comes painted yellow. */
   private wash(mode: GlobalCompositeOperation, color: string, x: number, y: number, size: number) {
     this.g.globalCompositeOperation = mode
     this.g.fillStyle = color
     this.g.fillRect(x * this.k, y * this.k, size * this.k, size * this.k)
     this.g.globalCompositeOperation = 'source-over'
   }
-  /** Color lineal en un punto, para hornear la versión lejana. */
+  /** Linear color at a point, to bake the far version. */
   sample = (u: number, v: number): [number, number, number] => {
     this.pixels ??= this.g.getImageData(0, 0, this.canvas.width, this.canvas.height)
     const { width, height, data } = this.pixels

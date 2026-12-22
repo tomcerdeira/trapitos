@@ -6,10 +6,10 @@ triangle.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1
 triangle.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([0, 0, 2, 0, 0, 2]), 2))
 const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)
 
-/** Todos los pases creados, para compilarlos antes de jugar. */
+/** All passes created, to compile them before playing. */
 export const passes: Pass<Record<string, THREE.IUniform>>[] = []
 
-/** Un shader sobre toda la pantalla. */
+/** A fullscreen shader. */
 export class Pass<T extends Record<string, THREE.IUniform>> {
   readonly material: THREE.ShaderMaterial
   readonly u: T
@@ -26,7 +26,7 @@ export class Pass<T extends Record<string, THREE.IUniform>> {
     r.render(this.mesh, camera)
   }
   dispose() { passes.splice(passes.indexOf(this), 1); this.material.dispose() }
-  /** Pide el programa sin esperarlo. El destino cuenta: el lienzo lleva otra conversión de color. */
+  /** Requests the program without waiting for it. The target matters: the canvas has a different color conversion. */
   compile(r: THREE.WebGLRenderer, target: THREE.WebGLRenderTarget | null) { r.setRenderTarget(target); r.compile(this.mesh, camera) }
 }
 

@@ -34,7 +34,7 @@ function* exterior(k: Kit): Generator<void> {
   }
 }
 
-/** Techo anular en voladizo con reticulado y anillo de luces. */
+/** Cantilevered ring roof with truss and ring of lights. */
 function* techo(k: Kit, fino: boolean): Generator<void> {
   const [d0, d1] = [16, AFUERA + 1.5]
   cinta(k, C, [d1, TECHO + 1.4], [d0, TECHO - 1.6], (i) => (fino && i % 4 === 0 ? BLANCO : MEMBRANA), true)

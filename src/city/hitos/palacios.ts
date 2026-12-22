@@ -8,7 +8,7 @@ import { BALDOSA, BRONCE, COBRE, GRANITO, HIERRO, MADERA, MARCO, PASTO, PIZARRA,
 import { farol } from './parque'
 import { type Hito, alMundo } from './sitios'
 
-/** Marco local de una manzana casi rectangular: x a lo largo del frente, +z hacia la calle del frente. */
+/** Local frame of a nearly rectangular block: x along the front, +z toward the front street. */
 export function manzanaRecta(city: City, lon: number, lat: number, haciaX: number, haciaZ: number) {
   const m = manzanaEn(city, lon, lat)
   const p = contorno(m)
@@ -28,7 +28,7 @@ const CREMA = pintura('#d9c6a0', 1)
 const CREMA_L = pintura('#e8dbbd', 0.85)
 export function teatroColon(city: City): Hito {
   const { m, o, borde, ancho: w, fondo: d } = manzanaRecta(city, -58.3831, -34.6011, 0.3, -1)
-  const [hw, hd] = [d / 2 - 1.2, w / 2 - 1.2] // el frente corto mira a Libertad
+  const [hw, hd] = [d / 2 - 1.2, w / 2 - 1.2] // the short front faces Libertad
   const h = 22
   const cuerpo = (k: Kit, clave: 'plaster' | 'liso') => {
     k.tramo(clave, -hw, hw, 0.1, h, -hd, hd, CREMA, 'XxZz').tramo('liso', -hw, hw, h, h + 0.05, -hd, hd, PIZARRA, 'Y')
@@ -143,7 +143,7 @@ export function congreso(city: City): Hito {
     },
   }
 }
-/** Carro de bronce con cuatro caballos, visto a treinta metros de altura. */
+/** Bronze chariot with four horses, seen from thirty meters up. */
 function cuadriga(k: Kit, x: number, y: number, z: number) {
   k.caja('liso', x, y + 0.4, z, 5.4, 0.8, 4.4, MARMOL_L)
   for (let i = 0; i < 4; i++) { const u = x - 1.8 + i * 1.2; k.tubo('liso', V(u, y + 2.2, z - 0.6), V(u, y + 2.5, z + 1.2), 0.34, BRONCE, 8, 0.3, true).tubo('liso', V(u, y + 2.6, z + 1.1), V(u, y + 3.5, z + 1.8), 0.24, BRONCE, 8, 0.13, true); for (const s of [-0.7, 1]) k.tubo('liso', V(u, y + 2.2, z + s), V(u, y + 0.8, z + s + 0.3), 0.11, BRONCE, 6, 0.07) }
@@ -186,7 +186,7 @@ export function casaRosada(city: City): Hito {
         })())
         yield
       }
-      // Arco central y balcón
+      // Central arch and balcony
       const z = hd + 1.4
       arqueria(k, 'plaster', 0, 0.1, z + 1.2, 1, 16, 22, 7.4, 1.2, ROSA_L, 13.6)
       k.quad('liso', [-3.7, 0.2, z + 0.06], [3.7, 0.2, z + 0.06], [3.7, 17.4, z + 0.06], [-3.7, 17.4, z + 0.06], pintura('#4c2f2c', 0.8, 0, '#ffb489', 0.5))

@@ -12,14 +12,14 @@ export interface Player extends System {
   heading: number
   readonly speed: number
   mode: PlayerMode
-  /** Un gesto. Los de guiar se mantienen mientras se los pide en cada cuadro; el resto corre una vez. */
+  /** A gesture. Guiding ones are held while requested every frame; the rest run once. */
   gesture(g: Gesture): void
-  /** Mira hacia un punto mientras no camina. */
+  /** Looks toward a point while not walking. */
   face(p: Vec2 | null): void
-  /** Le pegaron desde `from`: se dobla, retrocede y pierde el control un instante. */
+  /** Got hit from `from`: bends over, steps back and loses control for a moment. */
   hurt(from: Vec2): void
   teleport(x: number, z: number, heading: number): void
-  /** Trapo y zapatillas de 0 a 4 según las mejoras, y la ropa puesta. */
+  /** Trapo and sneakers from 0 to 4 according to upgrades, and the clothes worn. */
   setGear(trapo: number, zapatillas: number, puesta?: Puesta): void
   setObstacles(near: (x: number, z: number, r: number) => Box[]): void
 }
@@ -27,12 +27,12 @@ export interface Player extends System {
 export type NpcRole = 'peaton' | 'chorro' | 'rival' | 'policia' | 'conductor' | 'jefe'
 export interface Npc { readonly id: number; role: NpcRole; x: number; z: number; heading: number; readonly root: THREE.Object3D; mood: 'camina' | 'corre' | 'quieto' | 'trabaja' | 'golpe' | 'festeja' | 'habla' }
 export interface Crowd extends System {
-  /** Peatones que van solos por las veredas alrededor de `focus`. */
+  /** Pedestrians that walk on their own along the sidewalks around `focus`. */
   setDensity(n: number): void
   positions(): Vec2[]
-  /** Un personaje que controla la partida. */
+  /** A character controlled by the game. */
   spawn(role: NpcRole, x: number, z: number): Npc
-  /** Camina o corre esquivando paredes y autos. Devuelve true al llegar. */
+  /** Walks or runs avoiding walls and cars. Returns true on arrival. */
   goTo(npc: Npc, to: Vec2, speed: number): boolean
   remove(npc: Npc): void
   setObstacles(near: (x: number, z: number, r: number) => Box[]): void
@@ -40,21 +40,21 @@ export interface Crowd extends System {
 
 export interface CameraRig {
   update(f: Frame, look: { dx: number; dy: number; zoom: number }): void
-  /** Detrás del jugador, con resorte y choque contra paredes. */
+  /** Behind the player, with spring and wall collision. */
   follow(p: Player): void
-  /** Encuadre bajo y cinematográfico: se ven el auto, el lugar, el cordón y el jugador. */
+  /** Low, cinematic framing: the car, the spot, the curb and the player are visible. */
   guide(p: Player, car: Car, slot: Slot): void
   drive(car: Car): void
-  /** Órbita lenta sobre la ciudad. */
+  /** Slow orbit over the city. */
   sky(center: Vec2, altitude: number): void
-  /** Vuela desde donde está hasta detrás del jugador, sin corte. Con `via` pasa antes al lado de ese lugar, a `y` metros de altura. Resuelve al llegar. */
+  /** Flies from where it is to behind the player, without a cut. With `via` it first passes by that place, at `y` meters of height. Resolves on arrival. */
   dive(p: Player, seconds: number, via?: Vec2 & { y: number }): Promise<void>
-  /** Sube, cruza la ciudad y baja en otro punto. `mid` se llama en lo más alto. */
+  /** Rises, crosses the city and descends at another point. `mid` is called at the highest point. */
   travel(p: Player, to: Vec2 & { heading: number }, mid: () => void): Promise<void>
-  /** Rumbo de la cámara: el movimiento es relativo a esto. */
+  /** Camera heading: movement is relative to this. */
   readonly yaw: number
   shake(k: number): void
-  /** Golpe con dirección (de quien pega a quien recibe): la cámara cede hacia ese lado y vuelve. `k` de 0 a 1. */
+  /** Directional hit (from the hitter to the receiver): the camera gives way to that side and comes back. `k` from 0 to 1. */
   punch(dir: Vec2, k: number): void
   free(on: boolean): void
 }

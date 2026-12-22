@@ -14,7 +14,7 @@ const VIDRIERA = pintura('#5f7776', 0.12, 0.15, '#ffc27a', 0.55)
 const NERVIO = pintura('#31473f', 0.5, 0.4)
 const TECHO_LEJOS = pintura('#6b7f7d', 0.25, 0.2, '#ffc27a', 0.4)
 
-/** Nave de hierro y vidrio a dos aguas con lucernario corrido. */
+/** Iron and glass gabled hall with a continuous skylight. */
 function nave(k: Kit, x0: number, x1: number, z: number, ancho: number, y: number, alto: number, fino: boolean) {
   const h = ancho / 2
   for (const s of [-1, 1]) {
@@ -43,7 +43,7 @@ function galpon(k: Kit, fino: boolean) {
   }
 }
 
-/** Portada italiana del mercado, con tres arcos altos y reja. */
+/** Italian portal of the market, with three tall arches and an iron gate. */
 function portada(k: Kit, rng: Rng) {
   const [w, h] = [22, 12.5]
   const cs = arqueria(k, 'plaster', 0, 0.1, 0, 3, w / 3, h, 4.6, 0.9, MURO, 5.6)

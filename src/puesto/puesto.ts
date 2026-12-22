@@ -19,12 +19,12 @@ import { ARRIMO, type Sitio, alMundo, resolver } from './sitio'
 
 export interface Niveles { conos: 0 | 1 | 2 | 3; parlante: 0 | 1 | 2 | 3; chori: 0 | 1 | 2 | 3; perro: 0 | 1 }
 export interface Puesto extends System {
-  /** Se puede llamar siempre: si nada cambió no hace nada, y solo salta lo que subió de nivel en la misma cuadra. */
+  /** Can always be called: if nothing changed it does nothing, and only what leveled up on the same block pops. */
   set(edge: Edge, at: Vec2, levels: Niveles, slots: readonly Slot[]): void
   boxes(x: number, z: number, r: number): Box[]
   glows(): Glow[]
   readonly grill: Vec2 | null
-  /** Hace que el perro se pare y ladre. Sin perro no hace nada. */
+  /** Makes the dog stand and bark. Without a dog it does nothing. */
   bark(): void
   dogAt(): Vec2 | null
 }
@@ -36,7 +36,7 @@ const SALTO = 0.85
 const ARDOR = 5.5
 const AGUA = pintura('#2c4a55', 0.04)
 
-/** Medio largo y medio fondo de cada caja sólida, por nivel, en metros locales de la cosa: x, medio largo. */
+/** Half length and half depth of each solid box, per level, in the thing's local meters: x, half length. */
 const BULTOS: Record<Armado, readonly (readonly (readonly [number, number])[])[]> = {
   chori: [[], [[-0.22, 0.28], [0.3, 0.28], [0.85, 0.24]], [[-0.75, 0.4], [0, 0.4], [0.65, 0.4], [1.12, 0.28]], [[-0.85, 0.45], [0, 0.45], [0.85, 0.45], [1.6, 0.25]]],
   parlante: [[], [[0, 0.24]], [[-0.32, 0.27], [0.38, 0.36]], [[-0.63, 0.32], [0, 0.32], [0.63, 0.32]]],
@@ -48,16 +48,16 @@ interface Pieza { grupo: THREE.Group; pista: Pista | null; fogon: Fogon | null; 
 class PuestoImpl implements Puesto {
   readonly root = new THREE.Group()
   private lamina = crearLamina()
-  /** Brasas, chispas y lentes: brillan solos, con o sin corriente. */
+  /** Embers, sparks and lenses: they glow by themselves, with or without power. */
   private luz = new THREE.MeshBasicMaterial({ vertexColors: true })
   private brasa = new THREE.MeshBasicMaterial({ vertexColors: true })
   private haz = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
   private humo = new Humo(this.luz)
   private perro = new Perro(this.lamina)
-  /** Cartón, tacho de agua y perro. */
+  /** Cardboard, water bucket and dog. */
   private cucha = this.armarCucha()
   private piezas = new Map<Armado, Pieza>()
-  /** Lo que falta armar y si entra saltando: una cosa por cuadro para no trabar el juego. */
+  /** What is left to build and whether it pops in: one thing per frame so the game does not stutter. */
   private pendientes = new Map<Armado, boolean>()
   private sitio: Sitio | null = null
   private clave = ''
@@ -70,7 +70,7 @@ class PuestoImpl implements Puesto {
     this.perro.malla.visible = false
     this.root.add(this.humo.humo, this.humo.chispas, this.muestra(), this.cucha, this.perro.malla)
   }
-  /** Una pieza escondida por material y tipo de malla: la preparación compila todo antes de jugar. */
+  /** One hidden part per material and mesh type: the setup compiles everything before playing. */
   private muestra(): THREE.Group {
     const o = new Obra()
     o.caja(0.1, 0.1, 0.1, 'liso', { c: new THREE.Color(1, 1, 1), r: 1, m: 0, g: null }, [0, 0, 0]).arde(new THREE.PlaneGeometry(0.1, 0.1), { c: new THREE.Color(1, 1, 1), r: 1, m: 0, g: null })
@@ -102,7 +102,7 @@ class PuestoImpl implements Puesto {
     const x = this.sitio?.centro.perro
     return this.niveles.perro && this.sitio && typeof x === 'number' ? alMundo(this.sitio, x, CENTRO) : null
   }
-  /** El perro mira hacia el lado del jugador, a lo largo del cordón. */
+  /** The dog looks toward the player's side, along the curb. */
   private acomodarPerro(salta: boolean) {
     const p = this.dogAt()
     this.cucha.visible = this.perro.malla.visible = p !== null
@@ -151,7 +151,7 @@ class PuestoImpl implements Puesto {
   private poner(c: Armado, nivel: number, salta: boolean) {
     this.quitar(c)
     const s = this.sitio!
-    // Los conos van sueltos por el cordón: su origen es el del jugador
+    // The cones go loose along the curb: their origin is the player's
     const x = c === 'conos' ? 0 : s.centro[c]
     if (!nivel || x === null) return
     const o = new Obra()
@@ -206,7 +206,7 @@ class PuestoImpl implements Puesto {
     const s = this.sitio!
     this.humo.update(f, chori?.fogon ? { ...chori.fogon, ...alMundo(s, s.centro.chori! + chori.fogon.x, chori.fogon.z - ARRIMO), y: VEREDA + chori.fogon.y, u: s.giro } : null)
   }
-  /** Resorte corto: crece, se pasa un poco y se asienta. */
+  /** Short spring: grows, overshoots a bit and settles. */
   private saltar(p: Pieza, dt: number) {
     if (p.salto >= SALTO) return
     p.salto = Math.min(SALTO, p.salto + dt)

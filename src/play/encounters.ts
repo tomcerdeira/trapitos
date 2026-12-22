@@ -16,7 +16,7 @@ const ALL: Record<Exclude<Kind, 'barrio'>, Encounter> = {
   ufo: { title: 'Eso no es un auto', sub: 'Silbale igual', seconds: 90, car: 'ufo' },
 }
 
-/** Sorpresas del día. El plato volador cae siempre de noche. */
+/** Surprises of the day. The flying saucer always falls at night. */
 export class Encounters {
   private on = new Map<Kind, number>()
   private bag: Kind[] = []
@@ -28,7 +28,7 @@ export class Encounters {
   constructor(private w: World, private rng: Rng, level: number, firstDay: boolean, private local: Sorpresa) {
     this.next = firstDay ? 75 : 40
     this.bag = firstDay ? ['gol', 'lluvia', 'limo'] : (['lluvia', 'gol', 'apagon', 'dolar', 'filmando', 'limo', ...(level > 3 ? ['campeones'] : [])] as Kind[]).sort(() => rng() - 0.5)
-    this.bag.unshift('barrio') // lo propio del barrio va primero
+    this.bag.unshift('barrio') // the barrio's own comes first
   }
 
   update(dt: number, busy: boolean): void {
@@ -59,7 +59,7 @@ export class Encounters {
     const { car } = this.info(k)
     if (car && this.special === car) this.special = null
   }
-  /** Multiplicador de propina. `perfect` consume la filmación. */
+  /** Tip multiplier. `perfect` consumes the filming. */
   boost(perfect: boolean): number {
     let k = 1
     if (this.on.has('lluvia')) k *= 1.3

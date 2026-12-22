@@ -6,7 +6,7 @@ import { partyColor, bricks, roofFor, trimColor, wallColor } from './palette'
 import { FACE, FLAG, LAYER, ROOF, SPECS, STYLE, type StyleId } from './styles'
 import { type Zone, choose, zoneAt } from './zones'
 
-/** Un prisma: paredes de `base` a `top`, techo en `top` y pretil por encima. */
+/** A prism: walls from `base` to `top`, roof at `top` and parapet above. */
 export interface Volume {
   poly: Poly
   faces: number[]
@@ -27,19 +27,19 @@ export interface Volume {
   door: number
   garage: number
   dirt: number
-  /** Lado de frente principal. */
+  /** Main front side. */
   main: number
   street: boolean
-  /** Pretil de balaustres en vez de muro. */
+  /** Baluster parapet instead of a wall. */
   balusters: boolean
 }
 interface Yard { outline: Poly; angle: number; green: number; corners: Poly[]; rears: { poly: Poly; seed: number }[] }
-/** Lo que se ve de un lote desde muy lejos. */
+/** What is visible of a lot from very far away. */
 export interface Mass { poly: Poly; row: boolean; base: number; top: number; wall: number; roof: number; roofKind: number; style: StyleId; seed: number }
 export interface BlockPlan { id: number; cx: number; cz: number; zone: Zone; volumes: Volume[]; masses: Mass[]; yard: Yard; trees: [number, number, number][] }
 
 export type SourceBlock = Pick<Block, 'id' | 'kind' | 'cx' | 'cz' | 'pts' | 'radius'>
-/** Dice si un punto (metros de mundo) da a una avenida. */
+/** Says whether a point (world meters) faces an avenue. */
 export type IsAvenue = (x: number, z: number) => boolean
 
 export const heightOf = (style: StyleId, floors: number): number => SPECS[style].ground + SPECS[style].floor * floors
@@ -79,7 +79,7 @@ export const edge = (p: Poly, i: number): number => {
   return Math.hypot(bx - ax, bz - az)
 }
 
-/** Casa chorizo: cuerpo al frente y tira angosta al fondo, con patio al costado. */
+/** Casa chorizo: body at the front and narrow strip to the back, with a side patio. */
 function withPatio(v: Volume, rng: Rng): Volume[] {
   const [a, b, c, d] = [at(v.poly, 0), at(v.poly, 1), at(v.poly, 2), at(v.poly, 3)]
   const mix = (p: number[], q: number[], t: number) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]
@@ -98,7 +98,7 @@ function withPatio(v: Volume, rng: Rng): Volume[] {
 }
 const BACK_ZONE = { green: 0.6 } as Zone
 
-/** Torre exenta sobre basamento. */
+/** Freestanding tower on a podium. */
 function tower(v: Volume, lot: Lot, rng: Rng): Volume[] {
   const by = lot.faces.map((f) => (f === FACE.front ? 2.5 + rng() * 2 : f === FACE.party ? 2.2 + rng() * 1.8 : 3))
   const body = inset(v.poly, by)
@@ -110,7 +110,7 @@ function tower(v: Volume, lot: Lot, rng: Rng): Volume[] {
   ]
 }
 
-/** Últimos pisos retirados del frente, como pide el código de planeamiento. */
+/** Top floors set back from the front, as the planning code requires. */
 function setback(v: Volume, rng: Rng): Volume[] {
   const upper = inset(v.poly, v.faces.map((f) => (f === FACE.front ? 2.6 : f === FACE.back ? 1.5 : 0.01)))
   if (!upper || area(upper) < 50) return [v]
@@ -137,7 +137,7 @@ const lotFront = (lot: Lot): [number, number] => {
   return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
 }
 
-/** Rumbo del lado más largo: ordena patios y galpones. */
+/** Heading of the longest side: orients patios and sheds. */
 function mainAngle(p: Poly): number {
   let [best, ang] = [0, 0]
   for (let i = 0; i < p.length / 2; i++) {
@@ -148,7 +148,7 @@ function mainAngle(p: Poly): number {
   return ang
 }
 
-/** Esquinas que la ochava deja como vereda. */
+/** Corners that the chamfer leaves as sidewalk. */
 function cutCorners(outline: Poly, lots: Lot[]): Poly[] {
   return lots.filter((l) => l.corner && l.poly.length === 10 && l.faces[2] === FACE.front).flatMap((l) => {
     const [a, b] = [at(l.poly, 1), at(l.poly, 2)]
@@ -158,7 +158,7 @@ function cutCorners(outline: Poly, lots: Lot[]): Poly[] {
   })
 }
 
-/** Predio grande: muro perimetral, galpones y arboleda. */
+/** Large plot: perimeter wall, sheds and grove. */
 function planEstate(b: SourceBlock, zone: Zone, rng: Rng): BlockPlan {
   const outline = Array.from(b.pts)
   const angle = mainAngle(outline)
@@ -197,7 +197,7 @@ function massesOf(lot: Lot, volumes: Volume[]): Mass[] {
   return volumes.filter((v) => v.street || v.base > 0).map((v) => mass(v, v.base > 0 ? v.poly : lot.poly))
 }
 
-/** Todo lo que se construye en una manzana, siempre igual para el mismo id. */
+/** Everything built on a block, always the same for the same id. */
 export function planBlock(b: SourceBlock, avenue: IsAvenue): BlockPlan {
   const rng = seeded(b.id * 9973 + 71)
   const zone = zoneAt(b.cx, b.cz, rng)

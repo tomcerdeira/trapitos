@@ -35,7 +35,7 @@ export function trimColor(style: StyleId, wall: number, rng: Rng): number {
   return pick(rng, TRIMS)
 }
 
-/** Techo: tipo y color. Desde el aire esto es la ciudad. */
+/** Roof: type and color. From the air this is the city. */
 export function roofFor(style: StyleId, zone: Zone, floors: number, rng: Rng): { kind: number; color: number } {
   const r = rng()
   if (style === STYLE.chapa || style === STYLE.galpon) return { kind: ROOF.chapa, color: pick(rng, hex('8d9194 a3a6a6 7c7f82 8c5a44 6f4a3c b0b2b0 7d8f8a')) }

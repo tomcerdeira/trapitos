@@ -47,7 +47,7 @@ class Multitud implements Crowd {
     void this.load()
   }
 
-  /** Los modelos llegan de a uno y se hornean de a poco: nunca frenan un cuadro. */
+  /** Models arrive one at a time and are baked bit by bit: they never stall a frame. */
   private async load() {
     const all = new Map([...clips, ...(await extraClips())])
     this.jobs.push(this.prepareDogs())
@@ -68,7 +68,7 @@ class Multitud implements Crowd {
     while (this.jobs.length && performance.now() < end) if (this.jobs[0].next().done) this.jobs.shift()
   }
 
-  // ---------- Contrato ----------
+  // ---------- Contract ----------
 
   setDensity(n: number) { this.target = Math.max(0, Math.min(MAX, Math.round(n))) }
   positions(): Vec2[] { return this.people }
@@ -87,7 +87,7 @@ class Multitud implements Crowd {
   }
   setObstacles(near: NearBoxes) { this.near = near }
 
-  // ---------- Cuadro ----------
+  // ---------- Frame ----------
 
   update(f: Frame) {
     this.dt = Math.min(f.dt, 0.05)
@@ -106,7 +106,7 @@ class Multitud implements Crowd {
 
   private stepWalker(w: Walker, i: number, f: Frame, crowd: readonly Vec2[]) {
     const far = Math.hypot(w.x - f.focus.x, w.z - f.focus.z) > 45
-    // Lejos alcanza con pensar uno de cada tres cuadros.
+    // Far away it is enough to think one frame in three.
     if (far && (this.turn + i) % 3) { this.coast(w); return }
     w.walk(this.city, this.dt, this.near, crowd)
     if ((this.turn + i) % 5 === 0) w.floor = this.city.groundAt(w.x, w.z)
@@ -125,7 +125,7 @@ class Multitud implements Crowd {
     for (let n = 0; n < (empty ? 14 : 3) && this.walkers.length < want; n++) this.arrive(f, empty)
   }
 
-  /** Aparece donde no se lo ve: lejos o fuera de cuadro. */
+  /** Appears where nobody sees it: far away or off frame. */
   private arrive(f: Frame, anywhere: boolean) {
     const blocks = this.city.blocksNear(f.focus.x, f.focus.z, REACH - 8)
     if (!blocks.length) return
@@ -135,7 +135,7 @@ class Multitud implements Crowd {
     w.dressUp(this.serial++)
     w.place(b, side, Math.random())
     const d = Math.hypot(w.x - f.focus.x, w.z - f.focus.z)
-    // La mayoría va por la calle del jugador: a la vuelta de la esquina no los ve nadie.
+    // Most go along the player's street: around the corner nobody sees them.
     const street = this.city.nearestEdge(f.focus.x, f.focus.z)
     if (street && Math.random() < 0.8 && this.city.onEdge(street, w.x, w.z).dist > street.width / 2 + 1) return
     this.sphere.center.set(w.x, 1, w.z)
@@ -144,7 +144,7 @@ class Multitud implements Crowd {
     if (Math.random() < 0.24) this.linger(w, b, side)
   }
 
-  /** Uno mira el teléfono contra la pared, o dos se quedan charlando. */
+  /** One looks at their phone against the wall, or two stay chatting. */
   private linger(w: Walker, b: Parameters<typeof cornerOf>[0], side: number) {
     const [p, q] = [cornerOf(b, side, 0.6), cornerOf(b, side + 1, 0.6)]
     const l = Math.hypot(q.x - p.x, q.z - p.z)
@@ -165,7 +165,7 @@ class Multitud implements Crowd {
   private draw(f: Frame) {
     for (const m of [...this.batches.values(), ...(this.dogs ? [this.dogs] : [])]) for (const o of m.meshes) o.position.copy(this.origin)
     this.props.begin(this.origin)
-    // De cerca a lejos: así cada pase corta la lista donde deja de ver (look/trim).
+    // Near to far: so each pass cuts the list where it stops seeing (look/trim).
     const { x, z } = f.camera.position
     const near = (p: Person) => Math.hypot(p.x - x, p.z - z)
     for (const w of [...this.walkers].sort((a, b) => near(a) - near(b))) if (this.show(w, f) && w.dog) this.showDog(w, w.dog)
@@ -183,7 +183,7 @@ class Multitud implements Crowd {
     this.sphere.center.set(p.x, p.y + 1, p.z)
     p.fade = Math.min(1, p.fade + this.dt * 1.6)
     const fade = Math.min(p.fade, (REACH + 10 - d) / 14)
-    // Detrás de cámara y cerca se dibuja igual: su sombra puede entrar al cuadro.
+    // Behind the camera and close it is still drawn: its shadow may enter the frame.
     if (fade <= 0 || f.altitude > 140 || (d > 9 && !this.frustum.intersectsSphere(this.sphere))) return false
     const layer = d < SHARP[f.quality] ? batch.near : batch.far
     p.matrix(this.origin, this.m)

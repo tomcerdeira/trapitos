@@ -5,7 +5,7 @@ const KEYS: Record<string, Action> = {
   Escape: 'pausa', KeyP: 'foto', Digit1: 'precio1', Digit2: 'precio2', Digit3: 'precio3', Numpad1: 'precio1', Numpad2: 'precio2', Numpad3: 'precio3',
 }
 const MOVES: Record<string, [number, number]> = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] }
-/** Índices del mapeo estándar de gamepad. */
+/** Indices of the standard gamepad mapping. */
 const PAD: Record<number, Action> = { 0: 'ahi', 1: 'latigazo', 2: 'usar', 3: 'silbar', 4: 'precio1', 5: 'precio3', 6: 'precio2', 7: 'correr', 8: 'telefono', 9: 'pausa', 10: 'correr', 12: 'mapa', 13: 'foto' }
 
 const MOUSE = 0.0024
@@ -13,7 +13,7 @@ const DRAG = 0.0052
 const TOUCH = 0.0062
 const PAD_LOOK = 2.6
 const RING = 58
-/** Pasando este borde, el stick táctil hace correr. */
+/** Past this edge, the touch stick makes you run. */
 const SPRINT_AT = 1.45
 
 const typing = (e: Event) => e.target instanceof HTMLElement && (e.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))
@@ -51,7 +51,7 @@ class Controls implements Input {
     addEventListener('pointercancel', this.onUp)
     canvas.addEventListener('wheel', this.onWheel, { passive: false })
     canvas.addEventListener('contextmenu', (e) => e.preventDefault())
-    // iOS ignora touch-action para el pellizco y el rebote.
+    // iOS ignores touch-action for pinch and bounce.
     for (const n of ['touchstart', 'touchmove', 'gesturestart']) canvas.addEventListener(n, (e) => e.preventDefault(), { passive: false })
     addEventListener('blur', this.release)
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.release() })
@@ -144,14 +144,14 @@ class Controls implements Input {
     this.seen(e)
     if (e.pointerType === 'mouse') {
       this.mouse = e.pointerId
-      if (e.button === 0 && !document.pointerLockElement) void Promise.resolve(this.canvas.requestPointerLock?.()).catch(() => { /* sin permiso queda el arrastre */ })
+      if (e.button === 0 && !document.pointerLockElement) void Promise.resolve(this.canvas.requestPointerLock?.()).catch(() => { /* without permission drag remains */ })
       return
     }
     const f = { id: e.pointerId, x: e.clientX, y: e.clientY }
     if (e.clientX < innerWidth / 2 && !this.stick) { this.stick = { ...this.inside(f), nx: 0, ny: 0, over: false }; this.showStick() }
     else if (this.eyes.length < 2) this.eyes.push(f)
   }
-  /** El aro nunca queda tapado por el borde ni por la barra del teléfono. */
+  /** The ring is never covered by the edge or the phone's bar. */
   private inside(f: Finger): Finger { return { id: f.id, x: Math.max(RING + 14, f.x), y: Math.min(innerHeight - RING - 26, f.y) } }
 
   private onMove = (e: PointerEvent) => {
@@ -172,7 +172,7 @@ class Controls implements Input {
     const locked = document.pointerLockElement === this.canvas
     if (!locked && this.mouse !== e.pointerId) return
     const k = locked ? MOUSE : DRAG
-    // Chrome a veces entrega un salto enorme al tomar el puntero.
+    // Chrome sometimes delivers a huge jump when grabbing the pointer.
     if (Math.abs(e.movementX) > 400 || Math.abs(e.movementY) > 400) return
     this.look.dx += e.movementX * k
     this.look.dy += e.movementY * k
@@ -198,7 +198,7 @@ class Controls implements Input {
   }
   private onWheel = (e: WheelEvent) => { e.preventDefault(); if (this._enabled) this.look.zoom += Math.max(-1, Math.min(1, e.deltaY * 0.004)) }
 
-  /** Una lectura por cuadro: el estado del gamepad no avisa con eventos. */
+  /** One read per frame: gamepad state does not notify with events. */
   private pollPad() {
     if (this.padAt || !navigator.getGamepads) return
     const now = performance.now()

@@ -27,9 +27,9 @@ const RULES: Record<KitType, Rule> = {
   seat: { radius: 70, max: 90, shadow: true, paint: 'metal' },
   flowers: { radius: 90, max: 420, shadow: false, paint: 'metal' },
 }
-/** Distancia a la que se piden los datos de una manzana. */
+/** Distance at which a block's data is requested. */
 export const KIT_REACH = 420
-/** Metros en que una pieza pasa de invisible a entera, y lo que puede correrse el foco sin rearmar las listas. */
+/** Meters in which a piece goes from invisible to full, and how far the focus may move without rebuilding the lists. */
 const FADE = 14
 const SLACK = 12
 
@@ -37,7 +37,7 @@ type Shader = Parameters<THREE.Material['onBeforeCompile']>[0]
 const rects = (list: Rect[]) => `const vec4 RECTS[${list.length}]=vec4[${list.length}](${list.map((r) => `vec4(${r.map((v) => v.toFixed(5)).join(',')})`).join(',')});`
 
 type Fade = { value: THREE.Vector4 }
-/** Cada pieza aparece punteada según su distancia al foco (`xyz`) y el radio de su tipo (`w`). */
+/** Each piece appears dithered according to its distance to the focus (`xyz`) and the radius of its type (`w`). */
 function fadeIn(s: Shader, fade: Fade) {
   s.uniforms.uKit = fade
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec4 uKit; varying float vKit;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvec3 kitAt=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz-uKit.xyz; kitAt.y=max(-kitAt.y-12.,0.); vKit=clamp((uKit.w-length(kitAt))/${FADE}.,0.,1.);`)
@@ -56,7 +56,7 @@ const glow = (code: string): Compile => (s) => { s.fragmentShader = s.fragmentSh
 const railing: Compile = (s) => {
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aExtra;').replace('#include <uv_vertex>', '#include <uv_vertex>\nfloat metros=length(instanceMatrix[abs(normal.z)>.5?0:2].xyz); vMapUv=vec2(uv.x*metros,(uv.y+3.-aExtra)*.25);')
 }
-/** Un material por tipo, porque cada uno tiene su radio; el programa se comparte por pintura. */
+/** One material per type, since each has its own radius; the program is shared per paint. */
 function materialOf(paint: Rule['paint'], a: Atlas, fade: Fade): THREE.MeshStandardMaterial {
   const make = (p: THREE.MeshStandardMaterialParameters, compile: Compile) => patch(new THREE.MeshStandardMaterial(p), `kit-${paint}`, fade, compile)
   if (paint === 'metal') return make({ vertexColors: true, roughness: 0.62, metalness: 0.05, side: THREE.DoubleSide }, glow('totalEmissiveRadiance+=max(vColor.rgb-1.5,0.)*1.6*uNight*uPower; diffuseColor.rgb=min(diffuseColor.rgb,vec3(.9));'))
@@ -72,14 +72,14 @@ function shadowOf(paint: Rule['paint'], a: Atlas, fade: Fade): THREE.MeshDepthMa
 
 export interface KitBlock { x: number; z: number; radius: number; lists: Map<KitType, Float32Array> }
 
-/** Piezas chicas instanciadas cerca del jugador. Se rearman de a un tipo por cuadro. */
+/** Small instanced pieces near the player. Rebuilt one type per frame. */
 export class Kit {
   readonly root = new THREE.Group()
   private readonly meshes = new Map<KitType, THREE.InstancedMesh>()
   private readonly fades = new Map<KitType, Fade>()
-  /** Hasta dónde llegó la última lista de cada tipo. */
+  /** How far the last list of each type reached. */
   private readonly filled = new Map<KitType, number>()
-  /** La escala más grande de cada lista. */
+  /** The largest scale in each list. */
   private readonly sizes = new Map<KitType, number>()
   private pending: KitType[] = []
 
@@ -98,7 +98,7 @@ export class Kit {
       m.visible = false
       m.castShadow = rule.shadow
       m.receiveShadow = true
-      m.frustumCulled = false // las piezas rodean al jugador
+      m.frustumCulled = false // the pieces surround the player
       m.geometry.computeBoundingSphere()
       const ball = m.geometry.boundingSphere!
       trim(m, () => (ball.center.length() + ball.radius) * (this.sizes.get(type) ?? 1))
@@ -110,11 +110,11 @@ export class Kit {
   refill() { this.pending = [...KIT] }
   hide() { for (const m of this.meshes.values()) m.visible = false }
 
-  /** `x, z`: centro. `reach` achica los radios en calidades bajas; `ring`, hasta dónde se ve la fachada detallada. */
+  /** `x, z`: center. `reach` shrinks the radii on low quality; `ring`, how far the detailed facade is visible. */
   update(blocks: readonly KitBlock[], x: number, z: number, reach: number) {
     for (let i = 0; i < 2; i++) { const type = this.pending.shift(); if (type) this.fill(type, blocks, x, z, reach) }
   }
-  /** Va en cada cuadro: las piezas entran y salen de a poco mientras el foco se mueve. */
+  /** Runs every frame: pieces fade in and out gradually as the focus moves. */
   fade(x: number, y: number, z: number, ring: number, dt: number) {
     for (const [type, { value }] of this.fades) {
       const goal = Math.min(ring, (this.filled.get(type) ?? 0) - SLACK)
@@ -123,14 +123,14 @@ export class Kit {
       m.visible = m.count > 0 && value.w > Math.max(0, y - 12)
     }
   }
-  /** Radio en el que entran todas las piezas sin pasar el tope: si sobran, se achica parejo en vez de cortar al azar. */
+  /** Radius within which all pieces fit under the cap: if there are too many, shrink evenly instead of cutting at random. */
   private limit(type: KitType, blocks: readonly KitBlock[], x: number, z: number, radius: number): { far: number; starts: Uint32Array } {
     const rings = new Uint16Array(Math.ceil(radius) + 1)
     for (const b of blocks) {
       const l = b.lists.get(type)
       if (l) for (let i = 0; i < l.length; i += STRIDE) { const d = Math.hypot(l[i + 12] + b.x - x, l[i + 14] + b.z - z); if (d < radius) rings[Math.floor(d)]++ }
     }
-    // Dónde empieza cada anillo de un metro: la lista queda de cerca a lejos (look/trim).
+    // Where each one-meter ring starts: the list ends up ordered near to far (look/trim).
     const starts = new Uint32Array(rings.length)
     let sum = 0
     for (let i = 0; i < rings.length; i++) { starts[i] = sum; sum += rings[i]; if (sum > RULES[type].max) return { far: i, starts } }

@@ -2,10 +2,10 @@ import * as THREE from 'three'
 import { Pass } from './fullscreen'
 import { type Sky, SKY_LOOKUP } from './sky'
 
-// Entorno para reflejos y luz de ambiente. PMREMGenerator hace todo junto y con lado mínimo de 256: acá se reparte en pedazos por cuadro.
+// Environment for reflections and ambient light. PMREMGenerator does it all at once with a minimum side of 256: here it is split into pieces per frame.
 
 const SIZE = 128
-const LODS = 5 // de 128 a 8 de lado, la misma escalera que espera three
+const LODS = 5 // from 128 to 8 per side, the same ladder three expects
 const STEPS = 6 + 6 * LODS
 
 const FACE = /* glsl */ `
@@ -79,7 +79,7 @@ function filtered(): THREE.WebGLCubeRenderTarget {
 export class Environment {
   readonly u
   private source = new THREE.WebGLCubeRenderTarget(SIZE, { type: THREE.HalfFloatType, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, depthBuffer: false })
-  // Un solo destino: cambiar de textura obligaría a three a recalcular el programa de cada material.
+  // A single target: changing textures would force three to recompute every material's program.
   private map = filtered()
   private step = 0
   private sourcePass
@@ -106,7 +106,7 @@ export class Environment {
     }
     this.step = (s + 1) % STEPS
   }
-  /** Rehace unas caras por cuadro, en ronda. */
+  /** Rebuilds some faces per frame, round robin. */
   update(r: THREE.WebGLRenderer, faces: number) { for (let i = 0; i < faces; i++) this.advance(r) }
   snap(r: THREE.WebGLRenderer) { this.step = 0; this.update(r, STEPS) }
 }

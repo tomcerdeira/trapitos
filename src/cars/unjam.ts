@@ -1,18 +1,18 @@
 import type { Auto } from './auto'
 import type { Lane } from './lanes'
 
-/** Segundos quieto antes de abrirse paso: primero cede el que pasa, después el que llamaron. */
+/** Seconds still before pushing through: the passing car yields first, then the called one. */
 const PATIENCE = 2
 const CALLED = 3.4
 const ROLL = 2.5
-/** En una fila se mueve primero el de adelante; los demás esperan esto de más. */
+/** In a queue the front one moves first; the others wait this much longer. */
 const CHAIN = 5
 const QUEUE = 16
 
-/** Está parado por el jugador, no por el tránsito. */
+/** Stopped because of the player, not because of traffic. */
 export const waits = (o: Auto) => o.state === 'listo' || o.state === 'guiado' || o.state === 'manejado'
 
-/** Nadie queda trabado: el que lleva unos segundos quieto sin motivo se abre paso despacio. */
+/** Nobody stays stuck: one still for a few seconds for no reason pushes through slowly. */
 export class Unjam {
   constructor(private on: (l: Lane) => readonly Auto[]) {}
 
@@ -33,7 +33,7 @@ export class Unjam {
     return next && (next.lane === a.lane ? next.s - a.s : next.s) < QUEUE ? next : undefined
   }
   private queued(a: Auto): boolean { const o = this.ahead(a); return !!o && o.speed < 1.5 }
-  /** Semáforo, el jugador, o la fila de uno que espera por eso. */
+  /** Traffic light, the player, or the queue of one waiting for that. */
   private excused(a: Auto, stops: Auto[], depth = 0): boolean {
     if (a.red || waits(a)) return true
     const [fx, fz] = [Math.sin(a.heading), Math.cos(a.heading)]

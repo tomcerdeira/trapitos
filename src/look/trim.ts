@@ -1,12 +1,12 @@
 import * as THREE from 'three'
 
-// Las copias instanciadas no se recortan solas: sin esto cada mapa de sombra y cada reflejo dibuja las de todo el barrio.
+// Instanced copies are not culled on their own: without this each shadow map and each reflection draws those of the whole barrio.
 
 const box = new THREE.Frustum()
 const both = new THREE.Matrix4()
 const p = new Float32Array(24)
 
-/** Cuántas copias, contando desde la primera, alcanzan para cubrir lo que ve `camera`. La malla puede estar corrida, no girada. */
+/** How many copies, counting from the first, are enough to cover what `camera` sees. The mesh may be offset, not rotated. */
 function reach(mesh: THREE.InstancedMesh, camera: THREE.Camera, radius: number): number {
   box.setFromProjectionMatrix(both.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem)
   const at = mesh.matrixWorld.elements
@@ -19,7 +19,7 @@ function reach(mesh: THREE.InstancedMesh, camera: THREE.Camera, radius: number):
   }
   return 0
 }
-/** Cada pase dibuja solo hasta la última copia que ve. Rinde si van de cerca a lejos. `radius`: metros que cubre una copia desde su origen. */
+/** Each pass draws only up to the last copy it sees. Pays off if they go near to far. `radius`: meters a copy covers from its origin. */
 export function trim(mesh: THREE.InstancedMesh, radius: () => number): void {
   let full = 0
   const cut = (camera: THREE.Camera) => { full = mesh.count; mesh.count = reach(mesh, camera, radius()) }

@@ -21,7 +21,7 @@ const LUZ_PISTA = pintura('#fff6da', 0.4, 0, '#ffe9b8', 14)
 const LUZ_AZUL = pintura('#3a66ff', 0.4, 0, '#2f5cff', 12)
 const LUZ_VERDE = pintura('#3cff8a', 0.4, 0, '#28ff78', 12)
 
-/** Pista 13/31 real: rumbo 131°. En local, +z es el sentido 13 y -x el lado de la avenida Lugones. */
+/** Real runway 13/31: heading 131°. In local, +z is direction 13 and -x the Avenida Lugones side. */
 const CENTRO = toMeters(-58.4156, -34.5592)
 const GIRO = (51 * Math.PI) / 180
 const [Z0, Z1, PX] = [-1125, 1395, -30]
@@ -67,7 +67,7 @@ function luces(k: Kit) {
 
 function terminal(k: Kit) {
   k.tramo('liso', 232, 274, 0.1, 12, 200, 880, VIDRIO, 'XxZz').tramo('liso', 231.6, 274.4, 5.6, 6.6, 199.6, 880.4, PANEL, 'XxZz').tramo('liso', 231.6, 274.4, 0.1, 1.3, 199.6, 880.4, PANEL, 'XxZz')
-  // Techo en olas
+  // Wavy roof
   const n = 68
   const y = (i: number) => 12.4 + 1.7 * Math.abs(Math.sin((i / n) * Math.PI * 8.5))
   const z = (i: number) => 192 + (696 * i) / n
@@ -98,7 +98,7 @@ function hangares(k: Kit) {
   }
 }
 
-/** Aeroparque completo. El avión en vuelo repite despegue y aterrizaje, y se ve desde toda la costa. */
+/** Complete Aeroparque. The flying plane repeats takeoff and landing, and is visible from the whole coast. */
 export function crearAeroparque(city: City): { objetos: THREE.Object3D[]; detalle: THREE.Mesh[]; update(f: Frame): void } {
   const [piso, pista, k] = [new Kit(), new Kit(), new Kit()]
   piso.piso('liso', contorno(aeroparque(city)), 0.17, PASTO)

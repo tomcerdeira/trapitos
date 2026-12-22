@@ -15,7 +15,7 @@ const VIGA = 6.2
 const ANCHO = 8.4
 const PUNTAS = 56
 
-/** Cordón formado por cuatro ángulos y su celosía, como en el puente real. */
+/** Chord made of four angles and their lattice, as on the real bridge. */
 function cajon(k: Kit, a: Vector3, b: Vector3, w: number, p: Pintura, paso = 1.1) {
   const d = b.clone().sub(a)
   const L = d.length()
@@ -60,7 +60,7 @@ function* torre(k: Kit, x: number, fino: boolean): Generator<void> {
   }
 }
 
-/** Diagonal de dos planchuelas unidas por zigzag. */
+/** Diagonal of two flat bars joined by zigzag. */
 function viguita(k: Kit, a: Vector3, b: Vector3, w: number) {
   const d = b.clone().sub(a)
   const L = d.length()
@@ -72,7 +72,7 @@ function viguita(k: Kit, a: Vector3, b: Vector3, w: number) {
   for (let i = 0; i < n; i++) k.barra('liso', at((L * i) / n, i % 2 ? 1 : -1), at((L * (i + 1)) / n, i % 2 ? -1 : 1), 0.055, HIERRO, 0.03)
 }
 
-/** Chapa de nudo con remaches. */
+/** Gusset plate with rivets. */
 function roblones(k: Kit, c: Vector3, lado: number) {
   k.caja('liso', c.x, c.y, c.z + lado * 0.05, 1.05, 1.05, 0.05, HIERRO)
   for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) if (Math.abs(i) === 2 || Math.abs(j) === 2) k.caja('liso', c.x + i * 0.2, c.y + j * 0.2, c.z + lado * 0.09, 0.055, 0.055, 0.035, HIERRO)
@@ -105,7 +105,7 @@ function* tablero(k: Kit, fino: boolean): Generator<void> {
   for (const z of [-0.85, 0.85]) { k.barra('liso', V(-PUNTAS, y1 + 1.15, z), V(PUNTAS, y1 + 1.15, z), 0.06, HIERRO); for (let i = 0; i <= 56; i++) k.barra('liso', V(-PUNTAS + (PUNTAS * i) / 28, y1 + 0.1, z), V(-PUNTAS + (PUNTAS * i) / 28, y1 + 1.15, z), 0.05, HIERRO) }
 }
 
-/** Barquilla colgada de cables que cruza autos y gente. */
+/** Gondola hung from cables that carries cars and people across. */
 function barquilla(k: Kit, x: number, fino: boolean) {
   const rng = seeded(1914)
   k.caja('liso', x, TABLERO - 0.9, 0, 8.5, 0.6, 5.4, OXIDO)

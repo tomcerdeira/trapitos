@@ -1,7 +1,7 @@
 import { type Kit, type P2, type Pintura, pintura } from './kit'
 import { PASTO } from './paleta'
 
-/** Curva alrededor del campo: posición y normal hacia afuera. */
+/** Curve around the pitch: position and outward normal. */
 export interface Paso { x: number; z: number; nx: number; nz: number }
 export interface Bandeja { d0: number; y0: number; d1: number; y1: number; filas: number }
 
@@ -22,7 +22,7 @@ export function ovalo(hx: number, hz: number, exp: number, n: number): Paso[] {
   })
 }
 
-/** Herradura de tres lados con esquinas redondas: el lado recto queda en -z. */
+/** Three-sided horseshoe with round corners: the straight side is at -z. */
 export function herradura(hx: number, hz: number, r: number, tramo = 4): Paso[] {
   const out: Paso[] = []
   const recta = (a: P2, b: P2, nx: number, nz: number) => { const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / tramo)); for (let i = 0; i <= n; i++) out.push({ x: a[0] + ((b[0] - a[0]) * i) / n, z: a[1] + ((b[1] - a[1]) * i) / n, nx, nz }) }
@@ -37,7 +37,7 @@ export function herradura(hx: number, hz: number, r: number, tramo = 4): Paso[] 
 
 const at = (p: Paso, d: number, y: number): [number, number, number] => [p.x + p.nx * d, y, p.z + p.nz * d]
 
-/** Cinta entre dos líneas paralelas a la curva. `afuera` elige la cara visible. */
+/** Ribbon between two lines parallel to the curve. `afuera` picks the visible face. */
 export function cinta(k: Kit, c: readonly Paso[], a: P2, b: P2, p: Pintura | ((i: number) => Pintura), afuera = true, key: 'liso' | 'concrete' | 'panel' = 'liso'): void {
   for (let i = 0; i < c.length - 1; i++) {
     const w = typeof p === 'function' ? p(i) : p
@@ -47,7 +47,7 @@ export function cinta(k: Kit, c: readonly Paso[], a: P2, b: P2, p: Pintura | ((i
   }
 }
 
-/** Escalones de una tribuna: cada fila con su asiento y su contrahuella. */
+/** Steps of a stand: each row with its seat and riser. */
 export function* grada(k: Kit, c: readonly Paso[], b: Bandeja, asiento: (fila: number, tramo: number) => Pintura, cemento: Pintura): Generator<void> {
   const [dd, dy] = [(b.d1 - b.d0) / b.filas, (b.y1 - b.y0) / b.filas]
   for (let f = 0; f < b.filas; f++) {
@@ -59,7 +59,7 @@ export function* grada(k: Kit, c: readonly Paso[], b: Bandeja, asiento: (fila: n
   }
 }
 
-/** Bajo de la bandeja, frente y techo de circulación. */
+/** Underside of the tier, front and concourse roof. */
 export function losa(k: Kit, c: readonly Paso[], b: Bandeja, p: Pintura, frente: Pintura): void {
   cinta(k, c, [b.d0, b.y0 - 1.1], [b.d0, b.y0 + 0.9], frente, false)
   cinta(k, c, [b.d0, b.y0 - 1.1], [b.d1, b.y1 - 1.6], p, true, 'concrete')

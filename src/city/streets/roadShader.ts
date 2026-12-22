@@ -46,7 +46,7 @@ void adoquin(vec2 q, out vec3 c, out float rough, out vec3 n) {
   n = normalize(vec3(h.x * 1.25, t.z, h.y * 1.25));
 }
 
-/** Arreglos, tapas y zanjas del tramo. */
+/** Patches, covers and trenches of the segment. */
 void remiendos(float x, float t, inout vec3 c, inout float rough, inout float metal, inout vec3 n) {
   float s = vTramo.w; float ancho = vCalle.z + vCalle.w;
   vec2 der = vec2(-vDir.y, vDir.x);
@@ -89,7 +89,7 @@ void remiendos(float x, float t, inout vec3 c, inout float rough, inout float me
   }
 }
 
-/** Cuánta pintura blanca y amarilla hay en este punto, antes del desgaste. */
+/** How much white and yellow paint there is at this point, before wear. */
 vec2 pintura(float x, float t) {
   float blanca = 0.0, amarilla = 0.0;
   float paso = (vFin.w - vFin.z) / vFin.y;

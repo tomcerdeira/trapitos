@@ -4,7 +4,7 @@ import { type Kit, type P2, type Pintura, pintura } from './kit'
 import { VIDRIO } from './paleta'
 
 type Uso = 'casa' | 'oficina' | 'resto'
-/** Un ambiente ocupa una o varias ventanas vecinas con la misma lámpara. */
+/** One room takes one or more neighboring windows with the same lamp. */
 interface Ambiente { uso: Uso; color: string; fuerza: number }
 export type Cuarto = Ambiente | null
 
@@ -21,7 +21,7 @@ function ambiente(rng: Rng, uso: Uso): Ambiente {
   return { uso, color: uno(rng, CASA), fuerza: 0.3 + rng() ** 1.6 * 1.2 }
 }
 
-/** Qué ventanas están prendidas en un piso: entre un cuarto y un tercio, en grupos. */
+/** Which windows are lit on a floor: between a quarter and a third, in groups. */
 export function cuartos(rng: Rng, n: number, piso: number): Cuarto[] {
   const l: Cuarto[] = []
   const vida = piso ? 0.16 + rng() * 0.2 : 0.34
@@ -34,11 +34,11 @@ export function cuartos(rng: Rng, n: number, piso: number): Cuarto[] {
 }
 
 interface Hueco { x: number; y: number; w: number; h: number }
-/** Cada recorte va medio milímetro delante del anterior para que no parpadeen. */
+/** Each cutout goes half a millimeter in front of the previous one so they don't flicker. */
 let capa = 0
 const frente = () => 0.034 + 0.0005 * capa++
 
-/** Pared del fondo: más clara arriba y alrededor de la lámpara. */
+/** Back wall: lighter at the top and around the lamp. */
 function fondo(k: Kit, v: Hueco, a: Ambiente, foco: number) {
   const [o, nx, ny] = [k.malla('liso'), 4, 4]
   const base = o.nv
@@ -53,17 +53,17 @@ function fondo(k: Kit, v: Hueco, a: Ambiente, foco: number) {
     o.tri(q, q + nx + 2, q + nx + 1)
   }
 }
-/** Recorte plano delante del fondo, en fracciones del hueco y metros de alto. */
+/** Flat cutout in front of the back wall, in fractions of the opening and meters of height. */
 function plano(k: Kit, v: Hueco, x: number, y: number, w: number, h: number, p: Pintura, arriba = w) {
   const [y0, y1, borde] = [v.y + y, v.y + Math.min(v.h, y + h), v.w / 2]
   const X = (q: number) => v.x + Math.max(-borde, Math.min(borde, x * borde + q))
   const z = frente()
   k.quad('liso', [X(-w / 2), y0, z], [X(w / 2), y0, z], [X(arriba / 2), y1, z], [X(-arriba / 2), y1, z], p)
 }
-/** Contorno de una persona en metros: mitad derecha, de abajo hacia arriba. */
+/** Outline of a person in meters: right half, bottom to top. */
 const SENTADA: P2[] = [[0.17, 0], [0.2, 0.18], [0.21, 0.4], [0.15, 0.53], [0.06, 0.57], [0.055, 0.62], [0.095, 0.68], [0.11, 0.76], [0.09, 0.84], [0.045, 0.885], [0, 0.895]]
 const PARADA: P2[] = [[0.1, 0], [0.14, 0.75], [0.17, 0.95], [0.16, 1.1], [0.23, 1.3], [0.18, 1.42], [0.06, 1.47], [0.055, 1.52], [0.09, 1.58], [0.105, 1.65], [0.085, 1.73], [0.04, 1.77], [0, 1.78]]
-/** Silueta con un filo de luz de lámpara arriba. */
+/** Silhouette with a rim of lamp light on top. */
 function gente(k: Kit, v: Hueco, x: number, piso: number, perfil: P2[], a: Ambiente, mira = 0) {
   const o = k.malla('liso')
   const [cx, y0, base, alto] = [v.x + x * (v.w / 2), v.y + piso, o.nv, perfil[perfil.length - 1][1]]
@@ -104,7 +104,7 @@ function mesa(k: Kit, v: Hueco, rng: Rng, a: Ambiente, x: number) {
   plano(k, v, x, 0, 0.07, 0.5, SOMBRA)
   if (rng() < 0.6) { plano(k, v, x, 0.75, 0.075, 0.2, SOMBRA); plano(k, v, x, 0.95, 0.03, 0.1, SOMBRA) }
 }
-/** Pared del fondo del salón: estantes con botellas o cuadros colgados. */
+/** Back wall of the room: shelves with bottles or hung pictures. */
 function salon(k: Kit, v: Hueco, rng: Rng, a: Ambiente) {
   const tono = (c: string, q: number) => pintura(c, 0.6, 0, a.color, a.fuerza * q)
   plano(k, v, 0, 0, v.w, 1.02, tono('#2a1a10', 0.16)); plano(k, v, 0, 1.02, v.w, 0.05, tono('#3a2616', 0.5))
@@ -138,7 +138,7 @@ function casa(k: Kit, v: Hueco, rng: Rng, a: Ambiente, foco: number) {
   if (rng() < 0.65) cortina(k, v, rng, a)
 }
 
-/** Vidrio con su interior a contraluz; de día queda oscuro. */
+/** Glass with its interior backlit; by day it stays dark. */
 export function interior(k: Kit, v: Hueco, a: Cuarto, rng: Rng) {
   capa = 0
   if (!a) {
@@ -152,7 +152,7 @@ export function interior(k: Kit, v: Hueco, a: Cuarto, rng: Rng) {
   else if (a.uso === 'oficina') oficina(k, v, rng, a)
   else casa(k, v, rng, a, foco)
 }
-/** Centros de los restaurantes de la planta baja, en metros a lo largo de la cara. */
+/** Centers of the ground floor restaurants, in meters along the face. */
 export function restos(fila: readonly Cuarto[], ancho: number): number[] {
   const centros: number[] = []
   for (let i = 0; i < fila.length; i++) {
@@ -163,5 +163,5 @@ export function restos(fila: readonly Cuarto[], ancho: number): number[] {
   }
   return centros
 }
-/** La misma ventana vista de lejos: solo el promedio de su luz. */
+/** The same window seen from far away: only the average of its light. */
 export const destello = (a: Ambiente): Pintura => pintura('#33302e', 0.3, 0.2, a.color, a.fuerza * 0.5)

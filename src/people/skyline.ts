@@ -5,7 +5,7 @@ import { type BlockPlan, planBlock } from '../city/buildings/plan'
 const AVENUE = 23
 const plans = new Map<number, BlockPlan>()
 
-/** Altura del techo más alto a `margin` metros del punto. `open`: manzana de un lugar famoso, que no lleva edificios comunes. */
+/** Height of the tallest roof within `margin` meters of the point. `open`: block of a famous place, which has no ordinary buildings. */
 export function roofAt(city: City, x: number, z: number, margin: number, open: ReadonlySet<number>): number {
   let top = 0
   for (const b of city.blocksNear(x, z, margin)) {

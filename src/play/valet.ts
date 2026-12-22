@@ -10,7 +10,7 @@ const KERB_GAP = 0.25
 
 export interface ValetResult { car: Car; slot: Slot; grade: Grade; kerb: number; damage: number; late: boolean; joyride: number }
 
-/** "Estacionámelo vos": te dejan las llaves y manejás el auto. */
+/** "Estacionámelo vos": they leave you the keys and you drive the car. */
 export class Valet implements Trouble {
   over = false
   damage = 0

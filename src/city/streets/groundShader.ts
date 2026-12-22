@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { shareUniforms } from '../../core/uniforms'
 import { noiseTexture } from './noise'
 
-/** Todo lo del piso repite cada 512 m: evita restos de float32 lejos del origen. */
+/** Everything on the ground repeats every 512 m: avoids float32 artifacts far from the origin. */
 export const PERIOD = 512
 
 export const GROUND_PARS = /* glsl */ `
@@ -22,7 +22,7 @@ float franja(float x, float w) { float f = fwidth(x) + 1e-4; return 1.0 - smooth
 float relleno(float d) { float f = fwidth(d) + 1e-4; return 1.0 - smoothstep(-f, f, d); }
 
 float gAgua, gHumedo;
-/** Charcos: zonas bajas y contra el cordón. */
+/** Puddles: low spots and against the curb. */
 void mojar(inout vec3 color, inout float rough, inout vec3 n, float cordon, float hueco) {
   float bajo = texture2D(tRuido, vP / 32.0).g * 0.62 + texture2D(tRuido, vP / 8.0).g * 0.2 + 0.3 * smoothstep(1.1, 0.0, cordon) + hueco * 0.16;
   float corte = mix(1.15, 0.47, uWet);
@@ -37,7 +37,7 @@ void mojar(inout vec3 color, inout float rough, inout vec3 n, float cordon, floa
   n = normalize(mix(n, vec3(onda.x * 0.012, 1.0, onda.y * 0.012), gAgua));
 }`
 
-/** Anillos de gotas de look/patch, si está cargado. */
+/** Raindrop rings from look/patch, if loaded. */
 const DROPS = /* glsl */ `
 #ifdef LOOK_LIT
 if (gHumedo > 0.1 && dot(vViewPosition, vViewPosition) < 900.0) {
@@ -46,7 +46,7 @@ if (gHumedo > 0.1 && dot(vViewPosition, vViewPosition) < 900.0) {
 }
 #endif`
 
-/** Va antes de opaque_fragment: suma el reflejo plano donde hay agua. */
+/** Goes before opaque_fragment: adds the planar reflection where there is water. */
 const REFLECT = /* glsl */ `
 if (uReflectOn > 0.0 && uWet > 0.0) {
   vec3 nMundo = (vec4(normal, 0.0) * viewMatrix).xyz;
@@ -67,10 +67,10 @@ if (uReflectOn > 0.0 && uWet > 0.0) {
 
 export interface GroundParts { key: string; vertexPars: string; vertex: string; pars: string; color: string; textures: Record<string, THREE.Texture> }
 
-/** `color` escribe diffuseColor, y define gRough, gMetal y gN (normal de mundo). */
+/** `color` writes diffuseColor, and defines gRough, gMetal and gN (world normal). */
 export function groundMaterial(p: GroundParts, params: THREE.MeshStandardMaterialParameters = {}): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, ...params })
-  // El piso calcula sus propios charcos: el parche global de look no los repite.
+  // The floor computes its own puddles: the global look patch does not repeat them.
   m.defines = { ...m.defines, LOOK_SECO: '' }
   const own = Object.fromEntries(Object.entries({ tRuido: noiseTexture(), ...p.textures }).map(([k, value]) => [k, { value }]))
   m.onBeforeCompile = (shader) => {

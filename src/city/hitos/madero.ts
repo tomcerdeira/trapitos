@@ -18,7 +18,7 @@ const PIE = -9
 const TABLERO = 1.75
 const [LARGO_O, LARGO_E] = [-85, 85]
 
-/** Mástil en aguja: triangular, más grueso cerca del pie. */
+/** Needle mast: triangular, thicker near the foot. */
 function mastil(k: Kit, seg: number) {
   const eje = (t: number) => V(PIE + t * 37 + Math.sin(t * Math.PI) * -1.2, TABLERO + 0.3 + t * 39, -1.2)
   const ancho = (t: number) => 0.18 + 2.35 * (1 - t) ** 0.8 * (0.62 + 0.38 * Math.min(1, t * 7))
@@ -83,16 +83,16 @@ export function puenteDeLaMujer(city: City): Hito {
   }
 }
 
-// ---------- Docks de ladrillo ----------
+// ---------- Brick docks ----------
 const LADRILLO = pintura('#d8a590', 1)
 const BANDA = pintura('#cbb9a4', 0.9)
 const GRUA = pintura('#c98f26', 0.6, 0.3)
 const [LARGO_DOCK, FONDO_DOCK, PISO] = [104, 23, 4.3]
 
 const PASO_VANO = 5.2
-/** Giro, ancho y centro de cada cara de un depósito. */
+/** Rotation, width and center of each face of a warehouse. */
 const CARAS_DOCK = [[Math.PI / 2, LARGO_DOCK, FONDO_DOCK / 2, 0], [-Math.PI / 2, LARGO_DOCK, -FONDO_DOCK / 2, 0], [0, FONDO_DOCK, 0, LARGO_DOCK / 2], [Math.PI, FONDO_DOCK, 0, -LARGO_DOCK / 2]]
-/** Luces de una cara; la usan la versión de cerca y la de lejos para que coincidan. */
+/** Lights of one face; used by the near and far versions so they match. */
 const lucesDe = (semilla: number, cara: number, ancho: number): Cuarto[][] => {
   const rng = seeded(semilla * 4 + cara + 900)
   return [0, 1, 2, 3].map((p) => cuartos(rng, Math.round(ancho / PASO_VANO), p))
@@ -130,7 +130,7 @@ function lejanas(k: Kit, x: number, z: number, semilla: number) {
     k.tramo('liso', c - 1.45, c + 1.45, p * PISO + 0.55, p * PISO + 3.25, 0, 0.12, a ? destello(a) : APAGADA, 'Z')
   })))
 }
-/** Guinche de pórtico sobre rieles, como los que quedaron en los diques. */
+/** Gantry crane on rails, like the ones left at the docks. */
 function guinche(k: Kit, x: number, z: number, giro: number) {
   k.en(x, 0.15, z, giro, () => {
     for (const i of [-1, 1]) for (const j of [-1, 1]) k.barra('liso', V(i * 2.6, 0, j * 2.6), V(i * 1.5, 7, j * 1.5), 0.36, GRUA).caja('liso', i * 2.6, 0.3, j * 2.6, 0.5, 0.6, 1.3, HIERRO)

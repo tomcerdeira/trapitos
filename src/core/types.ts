@@ -2,26 +2,26 @@ import type * as THREE from 'three'
 
 export type Quality = 'alta' | 'media' | 'baja' | 'minima'
 
-/** Lo que recibe cada sistema en cada cuadro. */
+/** What each system receives every frame. */
 export interface Frame {
   dt: number
-  /** Segundos desde el arranque. */
+  /** Seconds since startup. */
   t: number
   camera: THREE.PerspectiveCamera
-  /** Punto de interés en metros de mundo: el jugador, o el suelo bajo la cámara en vuelo. */
+  /** Point of interest in world meters: the player, or the ground under the camera in flight. */
   focus: THREE.Vector3
-  /** Altura de la cámara sobre el suelo. */
+  /** Camera height above the ground. */
   altitude: number
   quality: Quality
 }
 
 export interface System {
-  /** Se agrega a la escena una sola vez. */
+  /** Added to the scene only once. */
   readonly root: THREE.Object3D
   update(f: Frame): void
 }
 
-/** Luz artificial para el mapa de luz: no crea luces de three. */
+/** Artificial light for the light map: creates no three lights. */
 export interface Glow { x: number; z: number; radius: number; color: THREE.ColorRepresentation; power: number }
 
 export interface Vec2 { x: number; z: number }

@@ -1,9 +1,9 @@
 import * as THREE from 'three'
 import type { Puesta } from '../ropa'
 
-// La ropa se pinta sobre la textura del cuerpo. Medido en el modelo, con v hacia abajo:
-// piernas a los costados arriba (cintura 0.06, rodilla 0.25, tobillo 0.40), mangas abajo (hombro 0.45, codo 0.62, muñeca 0.79),
-// espalda en el centro arriba y cabeza abajo, pecho en el centro abajo.
+// Clothes are painted onto the body texture. Measured on the model, with v downward:
+// legs on the sides at the top (waist 0.06, knee 0.25, ankle 0.40), sleeves below (shoulder 0.45, elbow 0.62, wrist 0.79),
+// back in the center at the top and upside down, chest in the center at the bottom.
 
 type RGB = readonly [number, number, number]
 type Picture = CanvasImageSource & { width: number; height: number }
@@ -58,7 +58,7 @@ const copy = (from: THREE.Texture, c: HTMLCanvasElement) => {
   return t
 }
 
-/** Dueño de la textura, el relieve y el grosor de brazos y piernas del jugador. */
+/** Owner of the player's texture, relief and arm and leg thickness. */
 export class Outfit {
   private base: ImageData
   private bump: ImageData
@@ -91,7 +91,7 @@ export class Outfit {
     mesh.geometry.setAttribute('position', this.shape)
   }
 
-  /** El tirador del cierre usa el mismo dibujo que el cuello y quedaba color piel: pasa a usar el de la panza. */
+  /** The zipper pull uses the same drawing as the neck and came out skin colored: it now uses the belly one. */
   private hideTag() {
     const uv = this.mesh.geometry.attributes.uv
     const z = (i: number) => this.rest[i * 3 + 2]
@@ -116,13 +116,13 @@ export class Outfit {
     this.slim(k)
   }
 
-  /** Tiñe cada zona y conserva las arrugas de la tela original. */
+  /** Tints each zone and keeps the creases of the original fabric. */
   private paint(k: Look) {
     const { width: W, height: H, data: src } = this.base
     const out = this.g.createImageData(W, H)
     const d = out.data
     const lum = (x: number, y: number) => { const i = (y * W + x) * 4; return (src[i] + src[i + 1] * 2 + src[i + 2]) / 4 }
-    /** Arrugas de una pierna, espejadas, para el pecho: ahí el original trae el chaleco. */
+    /** Creases from a leg, mirrored, for the chest: the original has the vest there. */
     const fold = (u: number, v: number) => lum(Math.floor((0.04 + 0.2 * mirror(u / 0.2)) * W), Math.floor((0.13 + 0.25 * mirror(v / 0.25)) * H)) / 74
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const i = (y * W + x) * 4
@@ -153,7 +153,7 @@ export class Outfit {
     this.g.putImageData(out, 0, 0)
   }
 
-  /** La piel y las prendas lisas no llevan el relieve de la campera. */
+  /** Skin and plain garments do not get the jacket relief. */
   private flatten(k: Look) {
     const { width: W, height: H, data: src } = this.bump
     const out = this.bumpG.createImageData(W, H)
@@ -169,7 +169,7 @@ export class Outfit {
     this.normal.needsUpdate = true
   }
 
-  /** Sin tela encima, brazos y pantorrillas son más finos que la ropa del modelo. */
+  /** Without fabric over them, arms and calves are thinner than the model's clothes. */
   private slim(k: Look) {
     const { uv, normal } = this.mesh.geometry.attributes
     const a = this.shape.array as Float32Array
@@ -186,7 +186,7 @@ export class Outfit {
   }
 }
 
-/** La cabeza del modelo trae gorra. Sin comprarla, la visera se esconde y la copa pasa a ser pelo corto. */
+/** The model's head comes with a cap. Without buying it, the visor is hidden and the crown becomes short hair. */
 export class Head {
   private g: CanvasRenderingContext2D
   private map: THREE.CanvasTexture
@@ -237,15 +237,15 @@ export class Head {
   }
 }
 
-// ---------- Detalles, en coordenadas 0 a 1 de la textura ----------
+// ---------- Details, in texture coordinates 0 to 1 ----------
 
 type Pen = CanvasRenderingContext2D
 const rect = (g: Pen, color: string, x: number, y: number, w: number, h: number) => { g.fillStyle = color; g.fillRect(x, y, w, h) }
 const poly = (g: Pen, color: string, ...p: number[]) => { g.fillStyle = color; g.beginPath(); for (let i = 0; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.fill() }
 const dot = (g: Pen, color: string, x: number, y: number, r: number, ry = r) => { g.fillStyle = color; g.beginPath(); g.ellipse(x, y, r, ry, 0, 0, Math.PI * 2); g.fill() }
-/** La espalda está cabeza abajo en la textura. */
+/** The back is upside down in the texture. */
 const back = (g: Pen, draw: () => void) => { g.save(); g.translate(0.512, 0.23); g.rotate(Math.PI); draw(); g.restore() }
-/** La tipografía no admite cuerpos menores a un píxel: se escribe en una escala mil veces mayor. */
+/** The font does not allow sizes below one pixel: it is written at a scale a thousand times larger. */
 const word = (g: Pen, color: string, t: string, x: number, y: number, size: number) => {
   g.save(); g.translate(x, y); g.scale(0.001, 0.001)
   g.fillStyle = color; g.font = `900 ${size * 1000}px "Archivo Variable", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 0, 0); g.restore()
@@ -257,7 +257,7 @@ const DETAIL: Record<string, ((g: Pen) => void) | undefined> = {
     rect(g, 'rgba(150,52,40,.42)', 0.28, 0.555, 0.46, 0.022)
     rect(g, 'rgba(150,52,40,.3)', 0.28, 0.583, 0.46, 0.008)
     back(g, () => { word(g, 'rgba(150,52,40,.55)', 'KIOSCO', 0, -0.04, 0.032); word(g, 'rgba(150,52,40,.45)', 'EL TÍO', 0, 0, 0.03) })
-    // Rota pero limpia de tanto lavarla: manchas suaves y agujeros con borde deshilachado.
+    // Torn but clean from so much washing: soft stains and holes with frayed edges.
     for (const [x, y, r] of [[0.4, 0.62, 0.05], [0.63, 0.5, 0.04], [0.55, 0.66, 0.05], [0.42, 0.2, 0.06], [0.6, 0.14, 0.05]]) {
       const s = g.createRadialGradient(x, y, 0, x, y, r)
       s.addColorStop(0, 'rgba(70,52,30,.34)'); s.addColorStop(1, 'rgba(70,52,30,0)')
@@ -287,7 +287,7 @@ const DETAIL: Record<string, ((g: Pen) => void) | undefined> = {
   },
   saco: (g) => suit(g, 'rgb(16,20,34)', '#f2f4f6', '#8c1c24'),
   luces(g) {
-    // Lentejuelas: cada una brilla distinto.
+    // Sequins: each one shines differently.
     for (let i = 0; i < 9000; i++) {
       const [x, y] = [(i * 0.61803) % 1, (i * 0.75487) % 0.83]
       if (['torso', 'manga'].includes(zoneOf(x, y))) dot(g, ['rgba(255,240,170,.9)', 'rgba(255,205,84,.8)', 'rgba(120,76,8,.6)'][i % 3], x, y, 0.0028)
@@ -314,14 +314,14 @@ function suit(g: Pen, lapel: string, shirt: string, tie: string) {
   for (const x of [0, 0.7]) rect(g, shirt, x, 0.79, 0.3, 0.012)
 }
 
-// ---------- Cabeza ----------
+// ---------- Head ----------
 
 const paint = (color: string, roughness: number, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness })
 const part = (g: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = true; return o }
-/** Casquete elipsoidal: ancho, alto y fondo. */
+/** Ellipsoidal cap: width, height and depth. */
 const shell = (w: number, h: number, d: number, down = Math.PI / 2) => new THREE.SphereGeometry(1, 28, 12, 0, Math.PI * 2, 0, down).scale(w, h, d)
 
-/** Origen en el hueso de la cabeza, frente +z, medidas en metros. */
+/** Origin at the head bone, front +z, measurements in meters. */
 export function makeHats(): Record<'boina' | 'anteojos' | 'pelo', THREE.Group> {
   const group = (...kids: THREE.Object3D[]) => { const g = new THREE.Group().add(...kids); g.visible = false; return g }
   const wool = paint('#0c0b0b', 1)
@@ -333,7 +333,7 @@ export function makeHats(): Record<'boina' | 'anteojos' | 'pelo', THREE.Group> {
   const anteojos = group(
     part(lens, black, 0.033, 0.079, 0.118), part(lens, black, -0.033, 0.079, 0.118), part(new THREE.BoxGeometry(0.03, 0.005, 0.005), black, 0, 0.087, 0.124),
     ...[1, -1].map((s) => part(new THREE.BoxGeometry(0.004, 0.006, 0.12).rotateY(s * 0.16), black, s * 0.071, 0.086, 0.062)))
-  // Debajo de la gorra el modelo está hueco: esto es el nacimiento del pelo.
+  // Under the cap the model is hollow: this is the hairline.
   const pelo = group(part(shell(0.078, 0.07, 0.081), paint('#120e0c', 1), 0.004, 0.13, 0.028))
   return { boina, anteojos, pelo }
 }

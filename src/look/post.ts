@@ -10,7 +10,7 @@ const tex = (): Tex => ({ value: null })
 const v2 = () => ({ value: new THREE.Vector2() })
 const num = (value = 0) => ({ value })
 
-// Muestras y formatos iguales en todos los niveles: cambiarlos obliga a la placa a rearmar cada material, segundos de pausa.
+// Same samples and formats on all levels: changing them forces the GPU to rebuild every material, seconds of pause.
 const SAMPLES = SMALL ? 2 : 4
 const SLICES: Record<Quality, number> = { alta: 3, media: 2, baja: 2, minima: 0 }
 const LEVELS: Record<Quality, number> = { alta: 6, media: 5, baja: 4, minima: 3 }
@@ -20,7 +20,7 @@ WHITE.needsUpdate = true
 
 export interface PostInput { camera: THREE.PerspectiveCamera; dt: number; quality: Quality; grade: Grade; focus: number | null; shadows: THREE.DirectionalLight[]; sunAir: number; lampAir: number; sharp: number; snap: boolean }
 
-/** Todo lo que pasa entre la escena en HDR y el lienzo. */
+/** Everything that happens between the HDR scene and the canvas. */
 export class Post {
   scene!: THREE.WebGLRenderTarget
   private depth!: THREE.WebGLRenderTarget
@@ -72,7 +72,7 @@ export class Post {
     this.bloom = Array.from({ length: LEVELS.alta }, (_, i) => target(w >> (i + 1), h >> (i + 1), compact))
   }
 
-  /** Compila todos los pases, también los de los niveles que no están en uso. */
+  /** Compiles all passes, including those of levels not in use. */
   request() { for (const p of passes) p.compile(this.r, p.material === this.p.final.material ? null : this.scene) }
 
   render(o: PostInput) {

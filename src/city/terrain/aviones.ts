@@ -9,7 +9,7 @@ const NEGRO = pintura('#14181b', 0.3)
 const VIDRIO = pintura('#1a2126', 0.1, 0.1, '#ffe9c4', 0.7)
 const BALIZA = pintura('#ff3b2a', 0.4, 0, '#ff2a18', 12)
 
-/** Perfil de ala o timón extruido en su espesor: puntos en planta [a lo ancho, a lo largo]. */
+/** Wing or rudder profile extruded by its thickness: points in plan [across, along]. */
 function plano(k: Kit, pts: readonly P2[], y0: number, diedro: number, e: number) {
   const arriba = pts.map(([x, z]): [number, number, number] => [x, y0 + Math.abs(x) * diedro + e / 2, z])
   const abajo = pts.map(([x, z]): [number, number, number] => [x, y0 + Math.abs(x) * diedro - e / 2, z])
@@ -17,7 +17,7 @@ function plano(k: Kit, pts: readonly P2[], y0: number, diedro: number, e: number
   pts.forEach((_, i) => { const j = (i + 1) % 4; k.quad('liso', abajo[i], abajo[j], arriba[j], arriba[i], GRIS) })
 }
 
-/** Avión de cabotaje de 36 m, trompa hacia +z, ruedas en y = 0. */
+/** 36 m domestic airliner, nose toward +z, wheels at y = 0. */
 export function avion(): THREE.BufferGeometry {
   const k = new Kit()
   const Y = 3.5
@@ -46,7 +46,7 @@ const RODAJE = 34
 const ACEL = 2.3
 const suave = (t: number) => { const q = Math.min(1, Math.max(0, t)); return q * q * (3 - 2 * q) }
 
-/** Despegue y aterrizaje en bucle. Devuelve metros sobre la pista desde la cabecera, altura y cabeceo, o null si no se ve. */
+/** Looping takeoff and landing. Returns meters along the runway from the threshold, height and pitch, or null if not visible. */
 export function vuelo(t: number, pista: number): { s: number; y: number; cabeceo: number } | null {
   const c = t % CICLO
   if (c < 80) {
@@ -56,7 +56,7 @@ export function vuelo(t: number, pista: number): { s: number; y: number; cabeceo
     return { s: 60 + s, y: a < 6 ? a * a * 0.9 : 32.4 + (a - 6) * 10.8, cabeceo: 0.2 * suave(a / 4) }
   }
   if (c < 88) return null
-  // Aterriza en el mismo sentido: baja 3 grados y frena sobre la pista
+  // Lands in the same direction: descends at 3 degrees and brakes on the runway
   const a = c - 88
   const toca = 40
   if (a < toca) return { s: 330 - (toca - a) * 70, y: Math.max(0, (toca - a) * 3.7 - 2 * suave((a - 34) / 6)), cabeceo: 0.05 + 0.04 * suave((a - 34) / 5) }

@@ -4,14 +4,14 @@ import { U } from '../core/uniforms'
 import { Pass, target } from './fullscreen'
 import { layerOf } from './lens'
 
-/** Capa para objetos que no hace falta ver en el agua. La cámara principal la ve; la del reflejo no. */
+/** Layer for objects that don't need to be seen in the water. The main camera sees it; the reflection one does not. */
 export const NO_REFLECT = 1
 
 const SCALE: Record<Quality, number> = { alta: 0.4, media: 0.36, baja: 0.3, minima: 0.3 }
 const REACH: Record<Quality, number> = { alta: 130, media: 100, baja: 70, minima: 70 }
 
-// La cámara espejada es una rotación, no una simetría: la imagen sale invertida en x y acá se endereza.
-// El asfalto alarga las luces en vertical, por eso el desenfoque es alto y angosto.
+// The mirrored camera is a rotation, not a reflection: the image comes out flipped in x and is corrected here.
+// Asphalt stretches lights vertically, so the blur is tall and narrow.
 const BLUR = /* glsl */ `
 varying vec2 vUv; uniform sampler2D uSrc; uniform vec2 uPx;
 void main() {
@@ -52,11 +52,11 @@ export class Reflection {
     c.matrixWorldInverse.copy(c.matrixWorld).invert()
     c.matrixWorldAutoUpdate = false
     Object.assign(c, { fov: main.fov, aspect: main.aspect, near: main.near, far: REACH[quality] + main.position.y, zoom: main.zoom })
-    // Sin plano oblicuo: arruina el descarte por distancia y triplica el costo. El piso mira hacia arriba y desde abajo no se dibuja.
+    // No oblique plane: it breaks distance culling and triples the cost. The floor faces up and is not drawn from below.
     c.updateProjectionMatrix()
     return c
   }
-  /** Dibuja solo las capas dadas: arma los estados de placa de este destino. */
+  /** Draws only the given layers: builds the GPU states for this target. */
   warm(r: THREE.WebGLRenderer, scene: THREE.Scene, main: THREE.PerspectiveCamera) {
     const { layers } = this.camera
     const old = layers.mask

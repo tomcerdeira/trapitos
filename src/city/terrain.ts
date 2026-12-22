@@ -12,7 +12,7 @@ import { crearTapas, hundir } from './terrain/tapa'
 import { crearConurbano, crearSueloCiudad } from './terrain/suelo'
 import { crearPlayas } from './terrain/vias'
 
-/** Rieles, trenes y aviones estacionados: más lejos no llegan a un píxel. */
+/** Rails, trains and parked planes: farther away they don't reach a pixel. */
 const VER_DETALLE = 2200
 function esferaDe(o: THREE.Mesh): THREE.Sphere {
   if (o instanceof THREE.InstancedMesh) { o.computeBoundingSphere(); return o.boundingSphere! }
@@ -20,7 +20,7 @@ function esferaDe(o: THREE.Mesh): THREE.Sphere {
   return o.geometry.boundingSphere!
 }
 
-/** El mundo alrededor de la ciudad: río, costa, asfalto base y conurbano hasta el horizonte. */
+/** The world around the city: river, coast, base asphalt and suburbs up to the horizon. */
 export function createTerrain(city: City): System {
   const root = new THREE.Group()
   root.name = 'terrain'

@@ -10,10 +10,10 @@ import { arboleda, banco, copasLejos, farol, sendero } from './parque'
 import { type Hito, alMundo } from './sitios'
 import { vecinos } from './vecinos'
 
-// ---------- Kavanagh: 120 m de hormigón escalonado ----------
+// ---------- Kavanagh: 120 m of stepped concrete ----------
 const GRIS = pintura('#c9c4b8', 1)
 const VENTANA_LEJOS = pintura('#575a5c', 0.35, 0.1, '#ffc78a', 0.28)
-/** Cuerpos [medio ancho x, medio fondo z, z centro, altura]. */
+/** Volumes [half width x, half depth z, center z, height]. */
 const CUERPOS: [number, number, number, number][] = [[21, 26, 4, 34], [17.5, 21, 3, 58], [14, 16.5, 1, 78], [10, 13, 0, 97], [7, 9.5, -1, 111], [4.2, 5.5, -1, 117], [1.6, 2, -1, 120]]
 export function kavanagh(city: City): Hito {
   const m = manzanaEn(city, -58.3745, -34.5955)
@@ -127,14 +127,14 @@ export function barolo(city: City): Hito {
       o.position.set(pie.x, 0.1, pie.z)
       o.rotation.y = giro
       const compartida = o.getObjectByProperty('isMesh', true) as THREE.Mesh | undefined
-      if (compartida) compartida.geometry = compartida.geometry.clone() // el detalle se libera al alejarse
+      if (compartida) compartida.geometry = compartida.geometry.clone() // the detail is freed when moving away
       g.add(o)
       return () => {}
     },
   }
 }
 
-// ---------- Cementerio de la Recoleta ----------
+// ---------- Recoleta Cemetery ----------
 const BOVEDAS = ['#d5cfc2', '#bdb7aa', '#a8a297', '#e0dbd0', '#8f8a80', '#c9bda6'].map((q) => pintura(q, 0.9))
 export function cementerio(city: City): Hito {
   const m = manzanaEn(city, -58.3925, -34.5864)

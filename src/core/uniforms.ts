@@ -1,25 +1,25 @@
 import * as THREE from 'three'
 
-/** Estado visual compartido. Un solo objeto por valor: lo escribe el entorno, lo leen todos los materiales. */
+/** Shared visual state. A single object per value: the environment writes it, all materials read it. */
 export const U = {
   uTime: { value: 0 },
-  /** 0 de día, 1 de noche cerrada. Prende ventanas, faroles y carteles. */
+  /** 0 day, 1 dead of night. Turns on windows, street lamps and signs. */
   uNight: { value: 0 },
-  /** 0 seco, 1 charcos. */
+  /** 0 dry, 1 puddles. */
   uWet: { value: 0 },
   uWind: { value: new THREE.Vector2(0.6, 0.2) },
-  /** 1 con luz, 0 en un apagón. */
+  /** 1 with power, 0 in a blackout. */
   uPower: { value: 1 },
-  /** Mapa de luz artificial visto desde arriba, centrado en el jugador. */
+  /** Artificial light map seen from above, centered on the player. */
   uLightMap: { value: null as THREE.Texture | null },
-  /** xy = esquina mínima en metros, z = 1/tamaño, w = intensidad. */
+  /** xy = minimum corner in meters, z = 1/size, w = intensity. */
   uLightRect: { value: new THREE.Vector4(0, 0, 1 / 256, 0) },
-  /** Reflejo plano del suelo mojado. */
+  /** Planar reflection of the wet ground. */
   uReflect: { value: null as THREE.Texture | null },
   uReflectOn: { value: 0 },
-  /** Cámara con que se dibujó el reflejo: deja usarlo también en el cuadro siguiente. */
+  /** Camera the reflection was drawn with: allows using it in the next frame too. */
   uReflectFrom: { value: new THREE.Matrix4() },
-  /** Lo que tapa al jugador se vuelve transparente: xyz = pecho del jugador en metros de mundo, w = 1 prendido. */
+  /** Whatever covers the player becomes transparent: xyz = player's chest in world meters, w = 1 on. */
   uReveal: { value: new THREE.Vector4(0, 0, 0, 0) },
   uSunDir: { value: new THREE.Vector3(0.4, 0.5, 0.3) },
   uSunColor: { value: new THREE.Color(1, 1, 1) },
@@ -28,6 +28,6 @@ export const U = {
 }
 
 type Shader = Parameters<THREE.Material['onBeforeCompile']>[0]
-/** Todo onBeforeCompile propio tiene que llamar a esto primero. Los materiales sin gancho propio ya lo heredan. */
+/** Every custom onBeforeCompile must call this first. Materials without their own hook already inherit it. */
 export function shareUniforms(shader: Shader): void { Object.assign(shader.uniforms, U) }
 THREE.Material.prototype.onBeforeCompile = function (shader) { shareUniforms(shader) }

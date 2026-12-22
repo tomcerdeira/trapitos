@@ -10,12 +10,12 @@ export interface SkyState {
   sun: THREE.Vector3
   moon: THREE.Vector3
   night: number
-  /** Cobertura de nubes, 0 a 1. */
+  /** Cloud coverage, 0 to 1. */
   cover: number
-  /** 0 nubes sueltas, 1 capa de tormenta. */
+  /** 0 scattered clouds, 1 storm layer. */
   storm: number
   turbidity: number
-  /** Kilómetros que corrió el viento. */
+  /** Kilometers the wind has traveled. */
   drift: THREE.Vector2
 }
 
@@ -29,12 +29,12 @@ void main() {
   vec3 dark = mix(vec3(0.007, 0.015, 0.036), vec3(0.036, 0.034, 0.044), low * 0.85);
   vec3 gas = skyRadiance(d, uSun, uTurb) * uSkyGain;
   gas.g = mix(gas.g, min(gas.g, (gas.r + gas.b) * 0.5), low * (1.0 - 0.75 * smoothstep(0.2, 0.6, uSun.y)));
-  // Una sola dispersión deja el horizonte de mediodía sucio; el aire real lo devuelve celeste pálido.
+  // Single scattering leaves the noon horizon dirty; real air gives it back pale blue.
   gas = mix(gas, dot(gas, vec3(0.2126, 0.7152, 0.0722)) * vec3(0.7, 1.1, 1.85), low * 0.8 * smoothstep(0.25, 0.65, uSun.y));
   gl_FragColor = vec4(gas + dark * uNightK, 1.0);
 }`
 
-/** Color del cielo sin sol ni estrellas: lo usan la cúpula y el mapa de entorno. */
+/** Sky color without sun or stars: used by the dome and the environment map. */
 export const SKY_LOOKUP = /* glsl */ `
 uniform sampler2D uLut, uCloudA, uCloudB; uniform float uCloudMix, uStorm, uFlash; uniform vec3 uFlashDir;
 ${SKY_MAP}
@@ -98,7 +98,7 @@ void main() {
 export class Sky {
   readonly dome: THREE.Mesh
   readonly clouds: Clouds
-  /** Uniforms que necesita SKY_LOOKUP. */
+  /** Uniforms needed by SKY_LOOKUP. */
   readonly shared
   readonly discColor = { value: new THREE.Color() }
   readonly bolt = { value: 0 }

@@ -9,7 +9,7 @@ import type { CameraRig, Crowd, Player } from '../people/types'
 import type { Barrio, Save } from '../rules'
 import type { Sound } from '../sound/sound'
 
-/** Todo lo que la partida puede tocar. */
+/** Everything the game session can touch. */
 export interface World {
   city: City
   camera: THREE.PerspectiveCamera
@@ -22,9 +22,9 @@ export interface World {
   hud: Hud
   sound: Sound
   streetName(e: Edge): string
-  /** Vuelve volando a la cuadra. */
+  /** Flies back to the block. */
   goHome(): void
-  /** Ladra el perro de la cuadra. */
+  /** The block's dog barks. */
   bark(): void
   readonly save: Save
   update(patch: Partial<Save>): void
@@ -33,7 +33,7 @@ export interface World {
 export interface Cuadra { barrio: Barrio; edge: Edge; slots: Slot[]; x: number; z: number }
 export interface Parked { car: Car; slot: Slot; paid: number; backIn: number; kerb: number; victim: boolean }
 
-/** Algo que pasa mientras se trabaja: un chorro, la grúa, la yuta, el jefe. */
+/** Something that happens while working: a thief, the tow truck, the yuta, the boss. */
 export interface Trouble {
   update(dt: number, whipped: boolean): void
   readonly over: boolean

@@ -10,7 +10,7 @@ const LOCAL = ['#33443a', '#5a2f2a', '#2b3440', '#3e3a36'].map((c) => pintura(c,
 
 export interface Vecinos { fondo: number; min: number; max: number; ancho?: number; saltar?: (lado: number, x: number) => boolean }
 
-/** Casas entre medianeras sobre el perímetro de una manzana: acompañan al hito en los lotes que no ocupa. */
+/** Party-wall houses on the perimeter of a block: they accompany the landmark on the lots it does not occupy. */
 export function* vecinos(k: Kit, pts: readonly P2[], rng: Rng, o: Vecinos): Generator<void> {
   for (const [i, l] of lados(pts).entries()) {
     const n = Math.max(1, Math.round(l.largo / (o.ancho ?? 11)))

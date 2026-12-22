@@ -9,10 +9,10 @@ import type { Sitio } from './sitio'
 const CONOS = [0, 1, 3, 4]
 const AL_CORDON = 0.24
 const CINTA_ANCHO = 0.07
-/** Metros de cinta que entran en la celda sin deformarla. */
+/** Meters of tape that fit in the cell without distorting it. */
 const CINTA_LARGO = 1.1
 
-/** Cinta de peligro entre dos puntos: cuelga y se retuerce. */
+/** Caution tape between two points: it sags and twists. */
 function cinta(o: Obra, a: P3, b: P3, cuelga: number) {
   const largo = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])
   const vueltas = Math.max(1, Math.round(largo / CINTA_LARGO))
@@ -35,7 +35,7 @@ function cinta(o: Obra, a: P3, b: P3, cuelga: number) {
 }
 
 const PINTADO = 1.6
-/** Cordón pintado: apoya 4 mm por encima del de verdad y sigue su perfil. */
+/** Painted curb: sits 4 mm above the real one and follows its profile. */
 function pintarCordon(o: Obra, [x0, x1]: readonly [number, number]) {
   const n = Math.max(1, Math.round((x1 - x0) / PINTADO))
   const perfil = [[0.172, 0.0035], [0.028, 0.0045], [-0.0045, -0.029], [-0.022, -0.146]] as const
@@ -54,7 +54,7 @@ function pintarCordon(o: Obra, [x0, x1]: readonly [number, number]) {
   }
 }
 
-/** Silla con el cartel. Origen en el centro de la cosa, contra el cordón. */
+/** Chair with the sign. Origin at the center of the thing, against the curb. */
 function reservado(o: Obra, x: number) {
   silla(o, x, 0.42, 0, BLANCO)
   o.en(x, 0.452, 0.42, 0, () => { o.caja(0.5, 0.375, 0.014, 'madera', MADERA, [0, 0.185, 0]).pieza(new THREE.PlaneGeometry(0.496, 0.371), 'reservado', CRUDO, [0, 0.185, 0.008]).pieza(new THREE.PlaneGeometry(0.496, 0.371), 'reservado', CRUDO, [0, 0.185, -0.008, Math.PI]) }, -0.24)

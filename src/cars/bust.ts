@@ -5,7 +5,7 @@ const SKIN = ['#c98f6b', '#a86f4c', '#e0b090', '#8a5a3c', '#d6a07c', '#b57f5c', 
 const HAIR = ['#17110d', '#3a2416', '#6b6b6b', '#241a14', '#8a6a3a', '#0f0f10', '#cfcac2']
 const m = (x: number, y: number, z: number, sx = 1, sy = 1, sz = 1, rx = 0) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, 0, 0)), new THREE.Vector3(sx, sy, sz))
 
-/** Persona sentada vista por la ventanilla. El origen es el centro de la cabeza, mirando a +z. */
+/** Seated person seen through the window. The origin is the center of the head, facing +z. */
 export function bust(shirt: string, i: number, kind: Kind = 0, paint = 0): Soup {
   const s = new Soup()
   const skin = { color: SKIN[i % SKIN.length], rough: 0.6, kind }
@@ -24,7 +24,7 @@ const limb = (s: Soup, a: THREE.Vector3, b: THREE.Vector3, r: number, color: str
   s.add(g, { color, rough: 0.85 }, new THREE.Matrix4().compose(a.clone().add(b).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()), new THREE.Vector3(1, 1, 1)))
 }
 const P = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
-/** Conductor con las manos en el volante. */
+/** Driver with hands on the wheel. */
 export function driverBust(i: number): Soup {
   const s = bust('#ffffff', i, 0, 1)
   for (const x of [-1, 1]) {

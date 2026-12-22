@@ -3,7 +3,7 @@ import type { City } from '../city/city'
 import type { Vec2 } from '../core/types'
 import { type NearBoxes, overlaps } from './solid'
 
-// Rodeo corto: búsqueda en una grilla fina alrededor del personaje, entre autos, muebles y paredes.
+// Short detour: search on a fine grid around the character, among cars, street furniture and walls.
 
 const CELL = 0.4
 const STEPS = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.415], [1, -1, 1.415], [-1, 1, 1.415], [-1, -1, 1.415]] as const
@@ -14,7 +14,7 @@ function openLine(a: Vec2, b: Vec2, r: number, boxes: readonly Box[]): boolean {
   return true
 }
 
-/** Puntos hasta `to`, o hasta lo más cerca que se pueda llegar dentro de `reach` metros. */
+/** Points up to `to`, or as close as it can get within `reach` meters. */
 export function detour(city: City, from: Vec2, to: Vec2, r: number, reach: number, near: NearBoxes): Vec2[] {
   const boxes = near(from.x, from.z, reach + 1)
   const blocks = city.blocksNear(from.x, from.z, reach + 1).filter((b) => b.kind !== 1)
@@ -32,13 +32,13 @@ export function detour(city: City, from: Vec2, to: Vec2, r: number, reach: numbe
   const state = new Int8Array(side * side)
   const at = (k: number): Vec2 => ({ x: from.x + ((k % side) - half) * CELL, z: from.z + (Math.floor(k / side) - half) * CELL })
   const guess = (k: number) => { const p = at(k); return Math.hypot(p.x - to.x, p.z - to.z) }
-  // 0 sin mirar, 1 libre, 2 tapada, 3 visitada.
+  // 0 unseen, 1 free, 2 blocked, 3 visited.
   for (const b of boxes) paint(b, r, (x, z) => { const [i, j] = [Math.round((x - from.x) / CELL) + half, Math.round((z - from.z) / CELL) + half]; return i < 0 || j < 0 || i >= side || j >= side ? -1 : j * side + i }, at, state)
   const free = (k: number) => {
     if (!state[k]) { const p = at(k); state[k] = walled(p.x, p.z) ? 2 : 1 }
     return state[k] === 1
   }
-  // Una meta tapada no se alcanza nunca: alcanza con llegar al borde.
+  // A blocked goal is never reached: reaching the edge is enough.
   const covered = walled(to.x, to.z) || boxes.some((b) => overlaps(b, to.x, to.z, r))
   const heap = new Heap()
   const start = half * side + half
@@ -73,7 +73,7 @@ export function detour(city: City, from: Vec2, to: Vec2, r: number, reach: numbe
   return tighten(from, list, (a, b) => rough(a, b) && clear(a, b))
 }
 
-/** Marca las celdas que tapa una caja. */
+/** Marks the cells a box covers. */
 function paint(b: Box, r: number, cell: (x: number, z: number) => number, at: (k: number) => Vec2, state: Int8Array) {
   const reach = Math.hypot(b.halfLen, b.halfWidth) + r * 1.5
   for (let x = b.x - reach; x <= b.x + reach; x += CELL) for (let z = b.z - reach; z <= b.z + reach; z += CELL) {
@@ -84,7 +84,7 @@ function paint(b: Box, r: number, cell: (x: number, z: number) => number, at: (k
   }
 }
 
-/** Saca los puntos que se pueden saltear en línea recta. */
+/** Removes the points that can be skipped in a straight line. */
 function tighten(from: Vec2, list: Vec2[], clear: (a: Vec2, b: Vec2) => boolean): Vec2[] {
   const out: Vec2[] = []
   let here = from
@@ -106,7 +106,7 @@ export class Heap {
     this.id[i] = id
     this.f[i] = f
   }
-  /** El de menor costo, o -1. */
+  /** The lowest cost one, or -1. */
   pop(): number {
     if (!this.id.length) return -1
     const top = this.id[0]

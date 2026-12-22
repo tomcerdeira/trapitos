@@ -22,7 +22,7 @@ const CALLS: readonly Llamado[] = [
   { who: 'Doña Marta', ask: 'Querido, hay un lechón en el asiento de atrás. Que llegue caliente.', bye: 'Quedate a comer. Bueno, llevate un sanguchito.' },
 ]
 
-/** Un cliente llama: buscar su auto, cruzar la ciudad contra reloj y entregarlo sano. */
+/** A customer calls: find their car, cross the city against the clock and deliver it unharmed. */
 export class Encargo implements Trouble {
   over = false
   damage = 0
@@ -38,7 +38,7 @@ export class Encargo implements Trouble {
     w.hud.say('Tu celu', `Llama ${this.call.who}.`, 5)
   }
 
-  /** Elige un auto estacionado cerca y un destino que valga el viaje. */
+  /** Picks a nearby parked car and a destination worth the trip. */
   static find(w: World, rng: Rng, barrio: Barrio, done: (paid: number, ok: boolean) => void): Encargo | null {
     const p = w.player.pos
     const cars = w.traffic.cars.filter((c) => c.state === 'estacionado' && !['taxi', 'bus', 'limo', 'ufo', 'flete'].includes(c.plan.spec.kind) && near(c, p) > FIND[0] && near(c, p) < FIND[1])
@@ -83,7 +83,7 @@ export class Encargo implements Trouble {
   private drive(dt: number) {
     const { w, car } = this
     this.damage += driveCar(w, car, dt)
-    // El recorrido se come a medida que avanza; si se desvía, se recalcula.
+    // The route is consumed as you advance; if you stray, it is recalculated.
     if (this.path.length > 2 && near(car, this.path[1]) < 16) this.path.splice(0, 1)
     this.path[0] = { x: car.x, z: car.z }
     if (this.path[1] && near(car, this.path[1]) > 230) this.path = route(w.city, car, this.to)
@@ -125,7 +125,7 @@ export class Encargo implements Trouble {
   }
 }
 
-/** Un cuadro de manejo del jugador. Devuelve el daño de este cuadro. */
+/** One frame of the player's driving. Returns this frame's damage. */
 export function driveCar(w: World, car: Car, dt: number): number {
   const { input, traffic, sound, player, rig } = w
   const { hit } = traffic.drive(car, { throttle: input.move.y, steer: input.move.x, brake: input.held('ahi') }, dt)

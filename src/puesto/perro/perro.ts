@@ -13,7 +13,7 @@ const LADRIDO = 0.42
 const LADRIDOS = 4
 const { clamp, damp } = THREE.MathUtils
 
-/** Firulais: duerme, se rasca, mira a quien pasa, mueve la cola y ladra cuando se lo piden. */
+/** Firulais: sleeps, scratches, watches passersby, wags the tail and barks when asked. */
 export class Perro {
   readonly malla: THREE.SkinnedMesh
   estado: Estado = 'echado'
@@ -48,7 +48,7 @@ export class Perro {
     const [dx, dz] = [quien.x - malla.position.x, quien.z - malla.position.z]
     const d = Math.hypot(dx, dz)
     this.decidir(d)
-    // Levantarse cuesta más que echarse a ladrar
+    // Getting up takes longer than starting to bark
     this.pose = acercar(this.pose, POSES[this.estado], 1 - Math.exp(-f.dt * (this.estado === 'ladra' ? 9 : 4.2)))
     posar(h, this.pose)
     this.mirar(f.dt, dx, dz, d)

@@ -6,7 +6,7 @@ const REACH = 3
 const WINDUP = 0.75
 const LINES = ['Esta cuadra tiene dueño, pichón.', '¿Quién te mandó? ¿Tu vieja?', 'Acá el trapo lo tengo yo.']
 
-/** Duelo de trapos con el jefe del barrio: esquivá o pegá justo cuando levanta el brazo. */
+/** Trapo duel with the barrio boss: dodge or hit right when he raises his arm. */
 export class Duel implements Trouble {
   over = false
   private boss: Npc

@@ -8,7 +8,7 @@ import type { VehicleKey, VehicleModel } from './vehicles'
 type Attrs = { tint: THREE.InstancedBufferAttribute; lamp: THREE.InstancedBufferAttribute; misc: THREE.InstancedBufferAttribute }
 const instanced = (n: number, size: number) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * size), size); a.setUsage(THREE.DynamicDrawUsage); return a }
 
-/** Una tanda de copias: matriz más estado de pintura y luces. */
+/** One batch of copies: matrix plus paint and light state. */
 class Batch {
   readonly mesh: THREE.InstancedMesh
   readonly attrs: Attrs | null
@@ -58,7 +58,7 @@ const size = new THREE.Vector3()
 const base = new THREE.Matrix4()
 const part = new THREE.Matrix4()
 
-/** Dibuja todos los vehículos: copias completas cerca, versión liviana lejos. */
+/** Draws all vehicles: full copies near, light version far. */
 export class Fleet {
   readonly root = new THREE.Group()
   private banks = new Map<VehicleKey, Bank>()

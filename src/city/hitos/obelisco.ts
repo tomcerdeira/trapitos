@@ -17,7 +17,7 @@ const PUNTA = 67.5
 const medio = (y: number) => BASE + ((HOMBRO - BASE) * (y - 1.2)) / (ALTO - 1.2)
 const LETRAS = 27
 
-/** Tronco de pirámide por hiladas, para que el baño de luz tenga degradé. */
+/** Truncated pyramid in courses, so the floodlight has a gradient. */
 function fuste(k: Kit) {
   const pasos = 24
   for (let i = 0; i < pasos; i++) {
@@ -43,7 +43,7 @@ function basamento(k: Kit) {
     k.caja('liso', 0, 2.35, medio(2.3) + 0.02, 1.15, 2.3, 0.14, HUECO).caja('liso', 0, 3.6, medio(3.6) + 0.1, 1.7, 0.2, 0.3, CAL)
     for (const x of [-0.7, 0.7]) k.caja('liso', x, 2.35, medio(2.3) + 0.08, 0.22, 2.4, 0.24, CAL)
   })
-  // Inscripciones: renglones grabados en las cuatro caras
+  // Inscriptions: lines of text engraved on the four faces
   for (let q = 0; q < 4; q++) k.en(0, 0, 0, (q * Math.PI) / 2, () => {
     for (let i = 0; i < 7; i++) { const y = 9.6 - i * 0.62; k.caja('liso', 0, y, medio(y) + 0.012, 3.6 - (i % 3) * 0.7, 0.2, 0.03, JUNTA, 'Z') }
   })
@@ -57,7 +57,7 @@ function verja(k: Kit, r: number, q: number) {
   })
 }
 
-/** Letra de cerco vivo: miles de hojitas sobre un volumen macizo. */
+/** Living hedge letter: thousands of small leaves over a solid volume. */
 function* cerco(k: Kit, formas: THREE.Shape[], x: number, z: number, verde: Pintura[]): Generator<void> {
   const rng = seeded(1936)
   let hojas = 0

@@ -1,9 +1,9 @@
 import * as THREE from 'three'
 
-// Dos costos distintos frenan el primer cuadro de cada material: compilar el programa, que el navegador hace en paralelo,
-// y armar el estado de dibujo de la placa, que depende del destino y solo se crea dibujando de verdad.
+// Two different costs delay each material's first frame: compiling the program, which the browser does in parallel,
+// and building the GPU draw state, which depends on the target and is only created by actually drawing.
 
-/** Capa que solo existe durante la preparación. */
+/** Layer that exists only during preparation. */
 const LAYER = 30
 const BATCH = 5
 
@@ -12,17 +12,17 @@ const isDrawn = (o: THREE.Object3D): o is Drawn => ['isMesh', 'isPoints', 'isLin
 const list = <T>(m: T | T[]): T[] => (Array.isArray(m) ? m : [m])
 const has = (o: object, k: string) => k in o
 
-/** Con material de sombra propio puede empezar a proyectarla más tarde: se prepara igual. */
+/** With its own shadow material it may start casting later: it is prepared anyway. */
 const casts = (o: Drawn) => o.castShadow || !!o.customDepthMaterial
 
-/** Los atributos forman parte del estado de dibujo: el mismo material con otra geometría es otro caso. */
+/** Attributes are part of the draw state: the same material with another geometry is another case. */
 function keyOf(o: Drawn): string {
   const shape = Object.entries(o.geometry?.attributes ?? {}).map(([n, a]) => `${n}${a.itemSize}${a.normalized ? 'n' : ''}${'array' in a ? a.array.constructor.name : ''}`).sort().join()
   const kind = ['isBatchedMesh', 'isInstancedMesh', 'isSkinnedMesh', 'isPoints', 'isLine'].filter((k) => has(o, k)).join()
   const tint = has(o, 'instanceColor') ? !!(o as unknown as THREE.InstancedMesh).instanceColor : false
   return [list(o.material).map((m) => m.uuid).join(), kind, tint, casts(o), o.customDepthMaterial?.uuid, shape, !!o.geometry?.index].join('|')
 }
-/** Un objeto por cada combinación distinta de material y geometría. */
+/** One object for each distinct combination of material and geometry. */
 export function samples(scene: THREE.Scene): Drawn[] {
   const found = new Map<string, Drawn>()
   const size = (o: Drawn) => (has(o, 'isInstancedMesh') ? (o as unknown as THREE.InstancedMesh).count : 1)
@@ -35,7 +35,7 @@ export function samples(scene: THREE.Scene): Drawn[] {
   return [...found.values()]
 }
 
-/** El mismo material de profundidad que three va a armar para la sombra de este objeto. */
+/** The same depth material three will build for this object's shadow. */
 function depthOf(o: Drawn, m: THREE.Material): THREE.Material {
   const cut = m as THREE.MeshStandardMaterial
   const d = o.customDepthMaterial ?? new THREE.MeshDepthMaterial()
@@ -49,12 +49,12 @@ function depthOf(o: Drawn, m: THREE.Material): THREE.Material {
 export const breathe = () => new Promise<void>((done) => setTimeout(done))
 
 export class Preparer {
-  /** Quedan vivos: si se liberan, three borra el programa que comparten con los de verdad. */
+  /** Kept alive: if disposed, three deletes the program they share with the real ones. */
   private kept: THREE.Material[] = []
 
   constructor(private r: THREE.WebGLRenderer) {}
 
-  /** Pide todos los programas sin esperar a ninguno. `into` es el destino final: el espacio de color es parte del programa. */
+  /** Requests all programs without waiting for any. `into` is the final target: color space is part of the program. */
   async request(scene: THREE.Scene, camera: THREE.Camera, objects: readonly Drawn[], lights: readonly THREE.DirectionalLight[], into: THREE.WebGLRenderTarget) {
     const depthScene = new THREE.Scene()
     depthScene.add(...lights.map(() => { const l = new THREE.DirectionalLight(); l.castShadow = true; return l }))
@@ -69,7 +69,7 @@ export class Preparer {
       if (i % 3 === 2) await breathe()
     }
   }
-  /** compile() recorre hijos: el doble tiene el mismo tipo y geometría que el objeto, sin su familia. */
+  /** compile() traverses children: the double has the same type and geometry as the object, without its family. */
   private one(o: Drawn, material: THREE.Material[], camera: THREE.Camera, scene: THREE.Scene) {
     const twin = Object.create(o, { material: { value: material }, children: { value: [] } }) as THREE.Object3D
     this.r.compile(twin, camera, scene)
@@ -83,7 +83,7 @@ export class Preparer {
       await new Promise((done) => setTimeout(done, 30))
     }
   }
-  /** La placa trabaja en otro proceso: espera a que termine lo pedido sin trabar la página. */
+  /** The GPU works in another process: waits for the requested work to finish without freezing the page. */
   async settled() {
     const gl = this.r.getContext() as WebGL2RenderingContext
     const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
@@ -95,7 +95,7 @@ export class Preparer {
     }
     gl.deleteSync(fence)
   }
-  /** Dibuja cada caso una vez, de a pocos, en todos los destinos. */
+  /** Draws each case once, a few at a time, on all targets. */
   async warm(objects: readonly Drawn[], cameras: readonly THREE.Camera[], always: readonly THREE.Object3D[], draw: () => void, onProgress: (f: number) => void) {
     const masks = cameras.map((c) => c.layers.mask)
     for (let i = 0; i < objects.length; i += BATCH) {
@@ -108,7 +108,7 @@ export class Preparer {
   }
 }
 
-/** Lo hace visible para la capa de preparación aunque esté lejos, vacío o escondido. Devuelve cómo dejarlo igual que antes. */
+/** Makes it visible to the preparation layer even if far, empty or hidden. Returns how to restore it. */
 function expose(o: THREE.Object3D): () => void {
   const undo: (() => void)[] = []
   const set = (target: object, key: string, value: unknown) => {

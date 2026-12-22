@@ -3,34 +3,34 @@ import type { Glow, System, Vec2 } from '../core/types'
 import type { Slot } from '../city/slots'
 
 export type CarState = 'transito' | 'busca' | 'llega' | 'listo' | 'guiado' | 'estacionado' | 'sale' | 'manejado'
-/** 'busca' da vueltas; 'llega' va al lugar; 'listo' espera al lado del lugar de adelante; 'guiado' obedece al trapo. */
+/** 'busca' circles around; 'llega' goes to the spot; 'listo' waits beside the spot ahead; 'guiado' obeys the trapo. */
 export interface Car {
   readonly id: number
   readonly plan: CarPlan
   x: number
   z: number
   heading: number
-  /** m/s, negativo marcha atrás. */
+  /** m/s, negative is reverse. */
   speed: number
   state: CarState
   slot: Slot | null
 }
-/** Señas del trapo, de -1 a 1. `back` 1 = "dale" (marcha atrás). `turn` 1 = la cola del auto va a la derecha del auto. */
+/** Trapo signals, from -1 to 1. `back` 1 = "dale" (reverse). `turn` 1 = the car's tail goes to the car's right. */
 export interface TrapoCommand { back: number; turn: number }
 export interface GuideState {
-  /** 0 al arrancar, 1 cuando está todo adentro del lugar. */
+  /** 0 at the start, 1 when fully inside the spot. */
   progress: number
-  /** Metros del lado del auto al cordón. */
+  /** Meters from the side of the car to the curb. */
   kerb: number
-  /** Metros libres hasta el auto u obstáculo de atrás y de adelante. */
+  /** Free meters to the car or obstacle behind and ahead. */
   rear: number
   front: number
-  /** Grados respecto del cordón. */
+  /** Degrees relative to the curb. */
   angle: number
   bumps: number
-  /** true en el cuadro en que tocó algo. */
+  /** true on the frame in which it touched something. */
   bumped: boolean
-  /** Cuánto se está yendo el conductor de la línea ideal, -1 a 1: la corrección pedida es la opuesta. */
+  /** How far the driver is drifting from the ideal line, -1 to 1: the requested correction is the opposite. */
   drift: number
 }
 export interface DriveInput { throttle: number; steer: number; brake: boolean }
@@ -40,32 +40,32 @@ export interface Traffic extends System {
   readonly cars: readonly Car[]
   carAt(slotId: string): Car | null
   isFree(slot: Slot): boolean
-  /** Cajas sólidas cercanas, para personas y choques. */
+  /** Nearby solid boxes, for people and collisions. */
   boxesNear(x: number, z: number, r: number): Box[]
-  /** Gente que hay que esquivar en este cuadro. */
+  /** People to avoid this frame. */
   setPedestrians(list: readonly Vec2[]): void
-  /** Garantiza `n` autos buscando lugar cerca del punto. */
+  /** Guarantees `n` cars looking for a spot near the point. */
   setDemand(x: number, z: number, n: number): void
-  /** Libera lugares alrededor para que haya juego. */
+  /** Frees spots around so there is gameplay. */
   keepFree(slots: readonly Slot[]): void
   spawnSeeker(plan: CarPlan, slot: Slot): Car
-  /** El auto responde al silbido: va al lugar y queda 'listo'. */
+  /** The car answers the whistle: goes to the spot and stays 'listo'. */
   call(car: Car, slot: Slot): void
   startGuide(car: Car): void
   guide(car: Car, cmd: TrapoCommand, dt: number): GuideState
-  /** Lo deja estacionado donde quedó. */
+  /** Leaves it parked where it ended up. */
   park(car: Car): void
-  /** El dueño vuelve y se va. */
+  /** The owner comes back and leaves. */
   leave(car: Car): void
-  /** Se va sin estacionar. */
+  /** Leaves without parking. */
   dismiss(car: Car): void
   drive(car: Car, input: DriveInput, dt: number): { hit: number }
   headlights(car: Car): void
   honk(car: Car): void
-  /** Lo deja sin una mota de polvo. */
+  /** Leaves it without a speck of dust. */
   wash(car: Car): void
-  /** Faros y luces de este cuadro para el mapa de luz. */
+  /** Headlights and lights of this frame for the light map. */
   glows(): Glow[]
-  /** Vehículo especial guionado: patrullero, grúa, bondi. */
+  /** Scripted special vehicle: police car, tow truck, bus. */
   hail(kind: 'patrulla' | 'grua' | 'bondi', to: Vec2): Car
 }

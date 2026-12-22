@@ -1,16 +1,16 @@
-// Cómo habla y qué pasa en cada barrio. Sin three ni DOM.
+// How people talk and what happens in each barrio. No three or DOM.
 import type { BarrioId, CarKind, Card } from './rules'
 import type { CosaId } from './ventas'
 
 export interface Llamado { who: string; ask: string; bye: string }
 export interface Sorpresa { title: string; sub: string; seconds: number; boost: number; car?: CarKind }
 export interface Sabor {
-  /** Lo que dicen los conductores al llegar, además de lo propio de cada uno. */
+  /** What drivers say on arrival, besides their own lines. */
   llegan: readonly string[]
   gracias: readonly string[]
-  /** Gente que pasa y dice algo: quién y qué. */
+  /** People who pass by and say something: who and what. */
   vereda: readonly (readonly [string, string])[]
-  /** Lo que más se vende acá. */
+  /** What sells the most here. */
   quieren: readonly CosaId[]
   sorpresa: Sorpresa
   historia: Card

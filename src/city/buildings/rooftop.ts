@@ -17,7 +17,7 @@ const spot = (poly: Poly, rng: Rng): [number, number] | null => {
   return null
 }
 
-/** Casilla de ascensor con el tanque encima. */
+/** Elevator penthouse with the water tank on top. */
 function liftHouse(m: Mesher, v: Volume, poly: Poly, n: [number, number], rng: Rng) {
   const p = spot(poly, rng)
   if (!p) return
@@ -47,7 +47,7 @@ function chimneys(m: Mesher, v: Volume, poly: Poly, n: [number, number], rng: Rn
     m.box(p[0], p[1], n[0], n[1], 0.56, 0.56, v.top + h + 0.12, v.top + h + 0.2)
   }
 }
-/** Cuartito de la terraza, con su techito de chapa. */
+/** Small rooftop room, with its little sheet metal roof. */
 function shack(m: Mesher, v: Volume, poly: Poly, n: [number, number], rng: Rng) {
   const p = spot(poly, rng)
   if (!p) return
@@ -75,14 +75,14 @@ export function rooftop(m: Mesher, v: Volume) {
 
 const SEG = 9
 const RINGS = 5
-/** Bola abollada: x, y, z de cada vértice y sus triángulos. */
+/** Dented ball: x, y, z of each vertex and its triangles. */
 const BALL = Array.from({ length: (SEG + 1) * (RINGS + 1) }, (_, i): [number, number, number] => {
   const [a, b] = [((i % (SEG + 1)) / SEG) * Math.PI * 2, (Math.floor(i / (SEG + 1)) / RINGS) * Math.PI]
   const k = 1 + 0.13 * Math.sin(a * 3 + b * 4) + 0.09 * Math.cos(a * 5 - b * 3)
   return [Math.sin(a) * Math.sin(b) * k, Math.cos(b) * k, Math.cos(a) * Math.sin(b) * k]
 })
 const BALL_TRIS = Array.from({ length: SEG * RINGS }, (_, i) => { const a = Math.floor(i / SEG) * (SEG + 1) + (i % SEG); const b = a + SEG + 1; return [a, b, b + 1, a, b + 1, a + 1] }).flat()
-/** Copas de los árboles del pulmón: grupos de bolas que el shader deshilacha. */
+/** Crowns of the block heart trees: clusters of balls that the shader frays. */
 export function crowns(m: Mesher, p: BlockPlan, rich: boolean) {
   const rng = seeded(p.id + 5)
   for (const [x, z, r] of p.trees) {

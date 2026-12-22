@@ -17,7 +17,7 @@ const C = herradura(57, 39, 17)
 const BORDE = 17.8
 const PALCOS = 30
 
-/** Muro exterior con costillas, banda dorada y ventanas de circulación. */
+/** Outer wall with ribs, golden band and concourse windows. */
 function* muro(k: Kit): Generator<void> {
   cinta(k, C, [BORDE, 0.1], [BORDE, 13], AZUL_MURO, true, 'concrete')
   cinta(k, C, [BORDE, 13], [BORDE, 17.6], ORO, true, 'concrete')
@@ -37,7 +37,7 @@ function* muro(k: Kit): Generator<void> {
   }
 }
 
-/** Lado recto: torre de palcos vidriados. */
+/** Straight side: tower of glazed boxes. */
 function* palcos(k: Kit, fino: boolean): Generator<void> {
   const [z0, z1] = [-56, -43]
   k.tramo(fino ? 'concrete' : 'liso', -74, 74, 0.1, PALCOS, z0, z1, AZUL_MURO).tramo('liso', -75, 75, 13, 17.4, z0 - 0.15, z1 + 0.02, ORO)

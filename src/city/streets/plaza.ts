@@ -4,7 +4,7 @@ import { sampleNoise } from './noise'
 import type { Outline } from './outline'
 import { mainAxis } from './outline'
 
-/** Ejes de una plaza: `u` a lo largo del lado mayor, medias medidas hx, hz y centro propio. */
+/** Plaza axes: `u` along the longer side, half sizes hx, hz and own center. */
 export interface PlazaFrame { ax: Vec2; cx: number; cz: number; hx: number; hz: number; strip: boolean }
 const LARGE = 95
 const STRIP = 19
@@ -28,7 +28,7 @@ export const toPlaza = (f: PlazaFrame, x: number, z: number): Vec2 => {
 export const fromPlaza = (f: PlazaFrame, u: number, v: number): Vec2 => ({ x: f.cx + u * f.ax.x - v * f.ax.z, z: f.cz + u * f.ax.z + v * f.ax.x })
 
 const big = (f: PlazaFrame) => Math.max(f.hx, f.hz) > LARGE
-/** Metros hasta el borde del sendero más cercano; negativo adentro. Tiene que coincidir con PLAZA_GLSL. */
+/** Meters to the edge of the nearest path; negative inside. Must match PLAZA_GLSL. */
 export function pathDistance(f: PlazaFrame, u: number, v: number): number {
   const [x, y] = [Math.abs(u), Math.abs(v)]
   if (f.strip) return x - 1.6

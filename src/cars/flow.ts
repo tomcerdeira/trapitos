@@ -6,7 +6,7 @@ import { nearBox, overlap } from './obb'
 import type { Box } from './types'
 import { Unjam, waits } from './unjam'
 
-// Circulación: cada auto sigue su tramo con el modelo IDM y pide permiso para entrar a la esquina.
+// Traffic: each car follows its segment with the IDM model and asks permission to enter the corner.
 
 const ACC = 2
 const BRAKE = 2.4
@@ -14,13 +14,13 @@ const HARD = 7.5
 const GAP = 1.7
 const ZEBRA = 4.8
 const HEADWAY = 1.15
-/** Hasta cuántos metros vuelve marcha atrás el que se pasó del lugar. */
+/** Up to how many meters the one that overshot the spot reverses. */
 export const REWIND = 30
-/** Al que llamaron le ponen ganas: acelera, frena y dobla más fuerte. */
+/** The one that was called tries harder: accelerates, brakes and turns more sharply. */
 const RUSH = { acc: 7, brake: 6.5, headway: 0.6, top: 13 }
 const CALM = { acc: ACC, brake: BRAKE, headway: HEADWAY }
 const called = (a: Auto) => a.state === 'llega' && a.rushing
-/** La curva pasa pegada a esta caja. */
+/** The curve passes right against this box. */
 const passes = (t: Turn, p: Box) => t.pts.some((q) => nearBox(p, q.x, q.z, 1.7))
 export const roomAt = (p: { x: number; z: number; heading: number }): Box => ({ x: p.x, z: p.z, heading: p.heading, halfLen: 3, halfWidth: 1 })
 const front = (a: Auto) => a.dims.len / 2
@@ -31,12 +31,12 @@ export class Flow {
   private loose: Auto[] = []
   private movers: readonly Auto[] = []
   people: readonly Vec2[] = []
-  /** La cuadra del jugador: el tránsito de paso no la llena. */
+  /** The player's block: passing traffic does not fill it. */
   home = -1
-  /** Los que tapan el camino de uno que llamaron, y los carriles que hay que vaciar. */
+  /** Those blocking the path of one that was called, and the lanes to clear. */
   private pushed = new Set<Auto>()
   private flush = new Set<Lane>()
-  /** Los que están por estacionar o estacionando: atrás se les deja lugar para la maniobra. */
+  /** Those about to park or parking: room is left behind them for the maneuver. */
   private busy: Auto[] = []
   onImpatient: (a: Auto) => void = () => {}
 
@@ -46,7 +46,7 @@ export class Flow {
 
   watch(dt: number) { this.jam.watch(this.movers, dt) }
 
-  /** Ordena quién está en cada carril y cada esquina. */
+  /** Sorts who is on each lane and each corner. */
   sort(movers: readonly Auto[]) {
     this.onLane.clear()
     this.atNode.clear()
@@ -82,45 +82,45 @@ export class Flow {
       if (lane.len - s < 48 || (o.speed < 1 && o.s - front(o) < s + 16)) this.flush.add(lane)
     }
   }
-  /** Reserva la curva. */
+  /** Reserves the curve. */
   claim(a: Auto, turn: Turn) { this.put(this.atNode, turn.node, { auto: a, turn }) }
-  /** ¿Se puede entrar a la curva ya? */
+  /** Can the curve be entered yet? */
   open(turn: Turn, len: number): boolean {
     if ((this.atNode.get(turn.node) ?? []).some((h) => this.roads.clash(turn, h.turn) || h.turn.to === turn.to)) return false
     const last = this.onLane.get(turn.to)?.[0]
     return !last || last.s - front(last) > len + 3
   }
-  /** Los que tienen tomada la esquina para una curva que se cruza con esta. */
+  /** Those holding the corner for a curve that crosses this one. */
   holders(turn: Turn): Auto[] { return (this.atNode.get(turn.node) ?? []).filter((h) => this.roads.clash(turn, h.turn) || h.turn.to === turn.to).map((h) => h.auto) }
-  /** Metros que le lleva al final del carril el último que salió por la esquina. */
+  /** Meters the last one out through the corner is from the end of the lane. */
   ahead(lane: Lane): number { return Math.min(Infinity, ...(this.atNode.get(lane.way.to) ?? []).filter((h) => h.auto.turn?.from === lane).map((h) => h.auto.s - front(h.auto))) }
   on(lane: Lane): readonly Auto[] { return this.onLane.get(lane) ?? [] }
   crowded(edge: number, n: number): boolean {
     if (edge !== this.home) return false
     return this.movers.filter((o) => (o.lane?.way.edge.id === edge || o.turn?.to.way.edge.id === edge || o.next?.to.way.edge.id === edge)).length >= n
   }
-  /** Hay uno maniobrando que tapa el carril. */
+  /** One is maneuvering and blocking the lane. */
   blocked(lane: Lane): boolean {
     return this.loose.some((o) => { const q = this.roads.city.onEdge(lane.way.edge, o.x, o.z); return q.dist < lane.way.edge.road / 2 + 1 && q.t > 0 && q.t < lane.way.edge.length })
   }
-  /** Alguien que dobla va a pasar por acá. */
+  /** Someone turning is going to pass through here. */
   sweeps(p: Box, self: Auto): boolean { return this.movers.some((o) => { const t = o.turn ?? o.next; return o !== self && !!t && Math.hypot(o.x - p.x, o.z - p.z) < 26 && passes(t, p) }) }
-  /** No hay nadie cruzando la esquina. */
+  /** Nobody is crossing the corner. */
   idle(node: number): boolean { return !this.atNode.get(node)?.length }
-  /** El que viene es largo y necesita justo este lugar. */
+  /** The one coming is long and needs exactly this spot. */
   private asks(o: Auto, a: Auto): boolean { return !o.move && o.dims.len > 5 && Math.hypot(o.slot!.x - a.x, o.slot!.z - a.z) < 12 }
   wanted(a: Auto): boolean { return this.movers.some((o) => called(o) && o.slot && this.asks(o, a)) }
-  /** Viene uno llamado por este carril y no es para este lugar. */
+  /** A called car is coming down this lane and it is not for this spot. */
   expecting(a: Auto, lane: Lane): boolean {
     return this.movers.some((o) => o.state === 'llega' && (o.rushing || o.lane === lane) && o.dest?.lane === lane && !(o.slot && this.asks(o, a)))
   }
 
-  /** Metros libres en un carril alrededor de `s`. */
+  /** Free meters on a lane around `s`. */
   isClear(lane: Lane, s: number, behind: number, ahead: number, self?: Auto): boolean {
     return (this.onLane.get(lane) ?? []).every((o) => o === self || o.s + front(o) < s - behind - o.speed * (called(o) ? 2.4 : 1.3) || o.s - front(o) > s + ahead + (o.speed < -0.3 ? REWIND : 0))
   }
 
-  /** Hay alguien maniobrando al lado, o doblando por acá: no es momento de salir. */
+  /** Someone is maneuvering alongside, or turning through here: not the time to pull out. */
   guidedNear(a: Auto): boolean { return this.sweeps(a.box(), a) || this.loose.some((o) => o !== a && o.state !== 'manejado' && !(o.state === 'llega' && !o.move) && Math.hypot(o.x - a.x, o.z - a.z) < 13 + front(o)) }
 
   step(a: Auto, t: number, dt: number) {
@@ -146,9 +146,9 @@ export class Flow {
     this.advance(a)
     if (a.track) this.pose(a)
   }
-  /** Se abre paso: a paso de hombre, sin esperar más que al jugador. */
+  /** Pushes through: at walking pace, waiting only for the player. */
   private push(a: Auto): number { return Math.min((1.9 - a.speed) * 3, this.obstacles(a), ...this.leaders(a).map(([gap, v]) => this.idm(a, gap, v))) }
-  /** Quedó trabado saliendo: vuelve al cordón y deja pasar. */
+  /** Got stuck pulling out: goes back to the curb and lets others pass. */
   private retreat(a: Auto, dt: number) {
     if (a.regret && this.movers.some((o) => o !== a && !o.hold && Math.hypot(o.x - a.x, o.z - a.z) < 12 && (o.x - a.x) * Math.sin(a.heading) + (o.z - a.z) * Math.cos(a.heading) < 0 && overlap(a.box(0.15), o.box()))) { a.regret = false; a.stuck = a.speed = 0; return }
     a.regret = a.s > 0
@@ -171,7 +171,7 @@ export class Flow {
     const want = GAP + Math.max(0, v * headway * (0.3 + 0.7 * Math.min(1, lead / 3)) + (v * (v - lead)) / (2 * Math.sqrt(acc * brake)))
     return acc * (1 - (want / Math.max(0.15, gap)) ** 2)
   }
-  /** Detenerse justo en un punto, sin la distancia que se le deja a otro auto. */
+  /** Stop exactly at a point, without the gap left to another car. */
   private stopAt(gap: number): [number, number] { return [gap + GAP - 0.35, 0] }
 
   private cruise(a: Auto): number {
@@ -194,12 +194,12 @@ export class Flow {
     const k = a.speed / Math.max(0.3, top)
     return k > 1 ? Math.max(-brake * 1.4, (top - a.speed) * 2.5) : acc * (1 - k ** 4)
   }
-  /** Tuvo que entrar de lejos: en la recta le pisa. */
+  /** It had to enter from far away: it speeds up on the straight. */
   private far(a: Auto) { const g = a.goal; return !!g && !!a.lane && (a.lane === g.lane ? g.s - a.s > 35 : a.lane.len - a.s + g.s > 60) }
   private crossed(t: Turn) { return this.roads.city.nodes[t.node].edges.length > 2 }
 
   private inFront(a: Auto, lane: Lane) { return this.onLane.get(lane)?.find((o) => o !== a && (o.s > a.s || (o.s === a.s && o.id > a.id))) }
-  /** Pares [metros libres, velocidad] de lo que hay adelante sobre el propio camino. */
+  /** [free meters, speed] pairs of what is ahead on its own path. */
   private leaders(a: Auto): [number, number][] {
     const out: [number, number][] = [[60, 60]]
     const nose = a.s + front(a)
@@ -218,18 +218,18 @@ export class Flow {
     } else if (a.turn && (!a.nudge || a.still < 8)) this.through(a, a.turn, -a.s, out)
     return out
   }
-  /** Frena en la línea, antes de la senda peatonal; si ya la pisó, sigue hasta la esquina. */
+  /** Brakes at the line, before the crosswalk; if already over it, continues to the corner. */
   private zebra(a: Auto, lane: Lane): number {
     return lane.way.cutOut < 3 || lane.len < 30 || called(a) || lane.len - a.s - front(a) < ZEBRA - 1.5 ? 0 : ZEBRA
   }
-  /** Metros hasta donde hay que esperar a uno que estaciona en esta cuadra. */
+  /** Meters to where it must wait for one parking on this block. */
   private gate(a: Auto, lane: Lane, o: Auto): number {
     const { way } = lane
     if (o.slot!.edge !== way.edge.id) return -Infinity
     const side = this.roads.city.onEdge(way.edge, o.slot!.x, o.slot!.z).side * way.dir
     return Math.abs(side - way.lanes[lane.index]) < 6.2 ? (o.lane && o.s > o.dest!.s + 1 ? o.dest!.s - 3.5 : this.roads.along(way, o.slot!) - 2.2) - o.dims.len / 2 - a.s - front(a) : -Infinity
   }
-  /** `base`: metros desde el centro del auto hasta el principio de la curva. */
+  /** `base`: meters from the car center to the start of the curve. */
   private through(a: Auto, turn: Turn, base: number, out: [number, number][]) {
     for (const { auto: o, turn: other } of this.atNode.get(turn.node) ?? []) {
       if (o === a || o.turn !== other || other.from !== turn.from || o.s + base <= 0) continue
@@ -241,13 +241,13 @@ export class Flow {
     if (last && last !== a) out.push([base + turn.len + last.s - front(last) - front(a), last.speed])
   }
 
-  /** Autos sueltos y gente sobre el camino que viene. */
+  /** Loose cars and people on the upcoming path. */
   private obstacles(a: Auto): number {
     const reach = 3 + a.speed * 1.4 + (a.speed * a.speed) / 5
     const far = reach + 8
     const [fx, fz] = [Math.sin(a.heading), Math.cos(a.heading)]
     const ahead = (p: Vec2, back: number) => { const [dx, dz] = [p.x - a.x, p.z - a.z]; return dx * dx + dz * dz < far * far && dx * fx + dz * fz > -back }
-    // Fuera del carril no hay fila que respetar: mira a todos.
+    // Outside the lane there is no queue to respect: looks at everyone.
     const pool = a.nudge ? this.movers.filter(waits) : a.move ? this.movers : a.lane ? [...this.loose, ...this.beside(a.lane)] : this.loose
     const cars = pool.filter((o) => o !== a && ahead(o, 1) && !(o.state === 'sale' && o.aside && o.s < 0.3)).map((o) => ({ box: o.box(), pad: o.state === 'listo' ? 0.12 : a.stuck > 2 || o.stuck > 2 ? 0.05 : 0.3 }))
     if (!a.move) for (const o of pool) if (o !== a && o.state === 'sale' && o.move && !o.hold && o.s > 1.2 && ahead(o, 1)) {
@@ -261,17 +261,17 @@ export class Flow {
     for (let d = front(a) + 0.2; d < front(a) + reach; d += 0.7) {
       const p = this.at(a, d)
       const blocked = cars.some(({ box, pad }) => nearBox(box, p.x, p.z, wide + pad)) || folk.some((q) => (q.x - p.x) ** 2 + (q.z - p.z) ** 2 < (wide + shy) ** 2)
-      // El que ya está parado se arrima de a poco: si no, dos se esperan para siempre.
+      // The one already stopped creeps closer: otherwise two wait for each other forever.
       if (blocked) return this.idm(a, d - front(a) - 0.1 + (d < front(a) + 0.5 ? 0 : a.move ? 1.4 : Math.min(1.4, a.stuck * 0.4)), 0)
     }
     return Infinity
   }
 
-  /** Los que ya doblan desde los otros carriles de la misma mano. */
+  /** Those already turning from the other lanes in the same direction. */
   private beside(lane: Lane): Auto[] {
     return (this.atNode.get(lane.way.to) ?? []).filter(({ auto, turn }) => auto.turn === turn && turn.from !== lane && turn.from.way === lane.way).map((h) => h.auto)
   }
-  /** Pide paso en la esquina cuando está por llegar. */
+  /** Asks for right of way at the corner when about to arrive. */
   private ask(a: Auto, lane: Lane, t: number) {
     a.wish ??= this.choose(a, lane)
     const gap = lane.len - a.s - front(a)
@@ -302,18 +302,18 @@ export class Flow {
     if (a.dims.len > 6 && a.stuck < 4 && this.flanked(a, turn.from)) return false
     return !taken && this.fits(a, turn) && !this.cuts(a, turn)
   }
-  /** Un colectivo que dobla barre el carril de al lado: espera a que no haya nadie pegado. */
+  /** A turning bus sweeps the next lane: waits until nobody is right beside it. */
   private flanked(a: Auto, lane: Lane): boolean {
     return lane.way.lanes.some((_, i) => i !== lane.index && this.on(this.roads.lane(lane.way, i)).some((o) => Math.abs(o.s - a.s) < front(a) + 6))
   }
-  /** ¿Al que está cruzando todavía le falta pasar por esta curva? */
+  /** Does the one crossing still have to pass through this curve? */
   private crossing(o: Auto, his: Turn, mine: Turn): boolean {
     if (o.turn !== his && o.clearing !== his) return true
     const tail = (o.turn === his ? 0 : his.len) + o.s - front(o) - 1
     for (let s = Math.max(0, tail); s <= his.len; s += 1) { const p = his.at(s); if (mine.pts.some((q) => Math.hypot(p.x - q.x, p.z - q.z) < 2.6)) return true }
     return false
   }
-  /** En una esquina torcida, la curva puede pasar por la trompa del que espera al lado. */
+  /** On a skewed corner, the curve may run through the nose of the one waiting alongside. */
   private cuts(a: Auto, turn: Turn): boolean {
     const { way } = turn.from
     return way.lanes.some((_, i) => {
@@ -322,7 +322,7 @@ export class Flow {
       return !!o && !o.next && l.len - o.s < 14 && turn.pts.some((p) => nearBox(o.box(0.2), p.x, p.z, a.dims.width / 2))
     })
   }
-  /** ¿Entra del otro lado sin quedar cruzado en la esquina? */
+  /** Does it fit on the other side without being left across the corner? */
   private fits(a: Auto, turn: Turn): boolean {
     let need = a.dims.len + 1.6
     for (const h of this.atNode.get(turn.node) ?? []) {
@@ -332,7 +332,7 @@ export class Flow {
     if (last && last.s - front(last) < need) return false
     return !this.loose.some((o) => { const q = turn.at(turn.len); return Math.hypot(o.x - q.x, o.z - q.z) < 5 })
   }
-  /** Sin semáforo pasa primero el que viene por la calle más ancha. */
+  /** Without traffic lights, the one coming from the wider street goes first. */
   private yields(a: Auto, lane: Lane): boolean {
     if (hasLights(this.roads.city, lane.way.to) || a.stuck > 5) return false
     for (const [l, list] of this.onLane) {
@@ -342,7 +342,7 @@ export class Flow {
     }
     return false
   }
-  /** Hay uno que llamaron, la fila que lo tapa o uno que ya esperó demasiado, esperando para cruzarse con esta curva. */
+  /** A called car, the queue blocking it or one that has waited too long is waiting to cross this curve. */
   private urgent(lane: Lane, turn: Turn): boolean {
     for (const [l, list] of this.onLane) {
       const o = list[list.length - 1]
@@ -350,7 +350,7 @@ export class Flow {
     }
     return false
   }
-  /** Al que espera hace rato en la esquina se le da paso, si tiene lugar para salir. */
+  /** The one waiting a long time at the corner gets right of way, if it has room to exit. */
   private courtesy(a: Auto, lane: Lane, turn: Turn, t: number): boolean {
     if (this.urgent(lane, turn)) return true
     for (const [l, list] of this.onLane) {
@@ -402,7 +402,7 @@ export class Flow {
   }
   private enter(a: Auto, left: Track) { a.past = [left, ...a.past].slice(0, 3) }
 
-  /** Punto del camino a `d` metros del centro del auto. */
+  /** Path point `d` meters from the car center. */
   private at(a: Auto, d: number): Pt {
     let s = a.s + d
     let track = a.track!
@@ -412,7 +412,7 @@ export class Flow {
     for (const n of ahead) { if (s <= track.len) break; s -= track.len; track = n }
     return track.at(s)
   }
-  /** El eje de adelante y el de atrás van por el camino: la cola corta las curvas como en la calle. */
+  /** The front and rear axles follow the path: the tail cuts curves as on the street. */
   pose(a: Auto) {
     const { axle, wheelbase } = a.dims
     const [f, r] = [this.at(a, wheelbase - axle), this.at(a, -axle)]
@@ -420,7 +420,7 @@ export class Flow {
     a.x = r.x + Math.sin(a.heading) * axle
     a.z = r.z + Math.cos(a.heading) * axle
   }
-  /** Se pasó del lugar por poco: vuelve marcha atrás, como cualquiera, cuando no viene nadie. */
+  /** It overshot the spot slightly: reverses, like anyone, when nobody is coming. */
   private missed(a: Auto): boolean {
     const g = a.goal
     return !!g && !a.next && a.lane === g.lane && a.s >= g.s + 3 && a.s <= g.s + REWIND && a.state === 'llega' && !a.hail

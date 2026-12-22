@@ -4,7 +4,7 @@ import type { Atlas } from './atlas'
 import { bust, limb } from './bust'
 import { KIND, Soup } from './soup'
 
-// Agregados que distinguen a un taxi, un patrullero, la limusina y el micro.
+// Add-ons that set apart a taxi, a police car, the limousine and the coach.
 
 const at = (x: number, y: number, z: number, rx = 0, ry = 0) => new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, 0)).setPosition(x, y, z)
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
@@ -37,7 +37,7 @@ export function lightBar(s: Soup) {
   s.add(new RoundedBoxGeometry(0.18, 0.1, 0.2, 2, 0.03), { color: '#c9ccd0', rough: 0.3, metal: 0.6 }, at(0, 1.445, 0.04))
 }
 
-/** Quince años: globos y moño en el techo. */
+/** Quinceañera: balloons and a bow on the roof. */
 export function balloons(s: Soup) {
   const tones = ['#f4a9c4', '#ffffff', '#e8759f', '#f7c9d9']
   for (let i = 0; i < 17; i++) {
@@ -50,7 +50,7 @@ export function balloons(s: Soup) {
   s.add(new THREE.SphereGeometry(0.075, 12, 8), { color: '#cf4f80', rough: 0.35 }, at(0, 0.99, 3.48))
 }
 
-/** Los campeones van en el techo, con la bandera colgada de los costados. */
+/** The champions ride on the roof, with the flag hanging from the sides. */
 export function champions(s: Soup, atlas: Atlas) {
   const cell = atlas.cell(board(1024, 138, (g) => {
     for (const [i, c] of ['#74acdf', '#ffffff', '#74acdf'].entries()) { g.fillStyle = c; g.fillRect(0, i * 46, 1024, 46) }

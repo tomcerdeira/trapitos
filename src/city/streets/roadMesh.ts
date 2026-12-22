@@ -4,10 +4,10 @@ import { hash } from './noise'
 import { type Lanes, lanesOf, nodeCobble } from './lanes'
 import { barrioAt, isAvenue, isOldTown } from './zone'
 
-/** Banderas de aFin.x: tiene que coincidir con roadShader. */
+/** aFin.x flags: must match roadShader. */
 const FLAG = { lane: 1, cobble: 2, twoWay: 4, zebraA: 8, zebraB: 16, rails: 32, avenue: 64 } as const
 const OVER = 0.35
-/** Sin cordón de ese lado: se aleja para que no pinte mugre ni ciclovía. */
+/** No curb on that side: moved away so it paints no grime or bike lane. */
 const OPEN = 40
 
 class Sheet {
@@ -55,7 +55,7 @@ export function edgeGeometry(city: City, e: Edge): Placed {
   return { geometry: s.geometry(), x, z }
 }
 
-/** Bocacalle de adoquín. En asfalto alcanza con el piso general. */
+/** Cobblestone intersection. On asphalt the general floor is enough. */
 export function nodeGeometry(city: City, n: RoadNode): Placed | null {
   if (!nodeCobble(city, n)) return null
   const e = city.edges[n.edges[0]]
@@ -77,7 +77,7 @@ export function nodeGeometry(city: City, n: RoadNode): Placed | null {
   return { geometry: s.geometry(), x, z }
 }
 
-/** Piso general que sigue al jugador. */
+/** General floor that follows the player. */
 export function floorGeometry(size: number): THREE.BufferGeometry {
   const s = new Sheet([0, 0, 0, 0], [0, 0, 0, 0], [1, 0])
   const n = 6

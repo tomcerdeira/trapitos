@@ -6,7 +6,7 @@ import { contorno } from './lugares'
 
 const PASTO = pintura('#7d8f4a', 1)
 
-/** Plazas y parques vistos desde lejos. De cerca los tapa el piso de la calle, que está más arriba. */
+/** Plazas and parks seen from far away. Up close the street floor, which is higher, covers them. */
 export function crearParques(city: City): THREE.Mesh {
   const k = new Kit()
   for (const b of city.blocks) if (b.kind === 1) k.piso('liso', contorno(b), 0.12, PASTO)

@@ -2,24 +2,24 @@ import type { City, Edge } from '../city/city'
 import type { Vec2 } from '../core/types'
 import { wrap } from './obb'
 
-// Carriles y curvas sobre la red de calles. Sin three.
+// Lanes and curves over the street network. No three.
 
 export interface Pt { x: number; z: number; heading: number }
-/** Tramo que se recorre: recta de carril, curva de esquina o maniobra. */
+/** Segment being traveled: lane straight, corner curve or maneuver. */
 export interface Track { len: number; at(s: number): Pt }
-/** Un sentido de una calle. */
+/** One direction of a street. */
 export interface Way {
   id: number
   edge: Edge
-  /** 1 = de a hacia b. */
+  /** 1 = from a to b. */
   dir: 1 | -1
   from: number
   to: number
   heading: number
-  /** Metros desde los nodos hasta la línea de detención. */
+  /** Meters from the nodes to the stop line. */
   cutIn: number
   cutOut: number
-  /** Metros a la derecha del eje, del carril derecho al izquierdo. */
+  /** Meters to the right of the axis, from the right lane to the left. */
   lanes: number[]
   laneWidth: number
   vmax: number
@@ -49,7 +49,7 @@ export function straight(p: Pt, len: number): Track {
   const [fx, fz] = [Math.sin(p.heading), Math.cos(p.heading)]
   return { len, at: (s) => ({ x: p.x + fx * s, z: p.z + fz * s, heading: p.heading }) }
 }
-/** Curva suave entre dos posiciones con rumbo. `pull` alarga las manijas. */
+/** Smooth curve between two positions with heading. `pull` lengthens the handles. */
 export function bend(a: Pt, b: Pt, pull = 0.42, n = 14): Track & { pts: Pt[] } {
   const h = Math.hypot(b.x - a.x, b.z - a.z) * pull
   const [p1, p2] = [{ x: a.x + Math.sin(a.heading) * h, z: a.z + Math.cos(a.heading) * h }, { x: b.x - Math.sin(b.heading) * h, z: b.z - Math.cos(b.heading) * h }]
@@ -64,12 +64,12 @@ export function bend(a: Pt, b: Pt, pull = 0.42, n = 14): Track & { pts: Pt[] } {
 }
 
 export type Light = 'verde' | 'amarillo' | 'rojo'
-/** Segundos: verde, amarillo y todo en rojo. Los semáforos dibujados usan los mismos. */
+/** Seconds: green, yellow and all red. The drawn traffic lights use the same ones. */
 export const [GREEN, YELLOW, CLEAR] = [16, 3, 2]
 export const HALF = GREEN + YELLOW + CLEAR
 const lit = new WeakMap<City, Map<number, boolean>>()
 
-/** Hay semáforo donde una avenida cruza otra calle. */
+/** There is a traffic light where an avenue crosses another street. */
 export function hasLights(city: City, node: number): boolean {
   if (!lit.has(city)) lit.set(city, new Map())
   const known = lit.get(city)!
@@ -80,12 +80,12 @@ export function hasLights(city: City, node: number): boolean {
   }
   return known.get(node)!
 }
-/** Color del semáforo para quien llega al nodo por esa calle. `t` = Frame.t. */
+/** Light color for whoever reaches the node via that street. `t` = Frame.t. */
 export function lightPhase(city: City, node: number, edge: Edge, t: number): Light {
   const c = (((t + lightOffset(city, node, edge)) % (HALF * 2)) + HALF * 2) % (HALF * 2)
   return c < GREEN ? 'verde' : c < GREEN + YELLOW ? 'amarillo' : 'rojo'
 }
-/** Segundos que va adelantado el ciclo de ese semáforo. */
+/** Seconds that light's cycle runs ahead. */
 export function lightOffset(city: City, node: number, edge: Edge): number {
   const es = city.nodes[node].edges.map((id) => city.edges[id])
   const main = es.reduce((a, b) => (b.width > a.width ? b : a))
@@ -103,7 +103,7 @@ export class Roads {
 
   constructor(readonly city: City) { this.dead = this.prune() }
 
-  /** Sentidos que no llevan a ningún lado: nadie entra ahí. */
+  /** Directions that lead nowhere: nobody enters there. */
   private prune(): Uint8Array {
     const { edges, nodes } = this.city
     const dead = new Uint8Array(edges.length * 2)
@@ -119,7 +119,7 @@ export class Roads {
     }
     return dead
   }
-  /** Se puede andar aunque después no haya por dónde seguir. */
+  /** Drivable even if there is no way to continue afterwards. */
   legal(e: Edge, dir: 1 | -1): boolean { return e.road >= 5 && e.length >= 22 && !(dir < 0 && e.oneWay) }
   alive(e: Edge, dir: 1 | -1): boolean { return !this.dead[e.id * 2 + (dir > 0 ? 0 : 1)] }
 
@@ -160,7 +160,7 @@ export class Roads {
     const l = this.laneCache.get(w.id)!
     return l[Math.min(index, l.length - 1)]
   }
-  /** Metros sobre el carril para un punto de la calle. */
+  /** Meters along the lane for a point on the street. */
   along(w: Way, p: Vec2): number {
     const t = this.city.onEdge(w.edge, p.x, p.z).t
     return (w.dir > 0 ? t : w.edge.length - t) - w.cutIn
@@ -178,17 +178,17 @@ export class Roads {
     this.exitCache.set(w, out)
     return out
   }
-  /** Negativo: dobla a la izquierda. */
+  /** Negative: turns left. */
   static angle(a: Way, b: Way): number { return -wrap(b.heading - a.heading) }
 
-  /** Salidas permitidas desde un carril: el derecho dobla a la derecha, el izquierdo a la izquierda. */
+  /** Allowed exits from a lane: the right one turns right, the left one turns left. */
   options(l: Lane, ways = this.exits(l.way)): Lane[] {
     const last = l.way.lanes.length - 1
     const all = ways.map((w) => ({ w, a: Roads.angle(l.way, w) }))
     const ok = all.filter(({ a }) => (a > 0.6 ? l.index === 0 : a < -0.6 ? l.index === last : true) && Math.abs(a) < 2.5)
     return (ok.length ? ok : all).map(({ w, a }) => this.lane(w, a > 0.6 ? 0 : a < -0.6 ? w.lanes.length - 1 : Math.min(l.index, w.lanes.length - 1)))
   }
-  /** Carriles desde los que se puede entrar a este. */
+  /** Lanes from which this one can be entered. */
   entries(to: Lane): Lane[] {
     const all = this.city.nodes[to.way.from].edges.flatMap((id) => {
       const e = this.city.edges[id]
@@ -211,7 +211,7 @@ export class Roads {
     this.turnCache.set(key, turn)
     return turn
   }
-  /** ¿Dos curvas de la misma esquina se cruzan? */
+  /** Do two curves at the same corner cross? */
   clash(a: Turn, b: Turn): boolean {
     if (a.from === b.from) return false
     const key = a.key < b.key ? `${a.key}|${b.key}` : `${b.key}|${a.key}`

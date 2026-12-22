@@ -4,14 +4,14 @@ import { type BlockPlan, type Volume, baysOf, edge, heightOf } from './plan'
 import { FACE, LAYER, ROOF, SPECS, STYLE } from './styles'
 
 type V3 = readonly [number, number, number]
-/** Un lado de un volumen, con `u` hacia la derecha de quien lo mira desde afuera. */
+/** One side of a volume, with `u` toward the right of someone looking at it from outside. */
 export interface Wall { i: number; face: number; len: number; bx: number; bz: number; tx: number; tz: number; nx: number; nz: number; bays: number; miterL: number; miterR: number }
 export const on = (w: Wall, u: number, y: number, out = 0): V3 => [w.bx + w.tx * u + w.nx * out, y, w.bz + w.tz * u + w.nz * out]
 
 export function wallsOf(v: Volume): Wall[] {
   const n = v.faces.length
   const dir = (i: number) => { const [ax, az, bx, bz] = [...at(v.poly, i), ...at(v.poly, i + 1)]; const l = Math.hypot(bx - ax, bz - az) || 1; return [(bx - ax) / l, (bz - az) / l] }
-  /** Inglete con el lado vecino, si también es frente. */
+  /** Miter with the neighboring side, if it is also a front. */
   const miter = (i: number, j: number) => {
     if (v.faces[i] !== FACE.front || v.faces[(j + n) % n] !== FACE.front) return NaN
     const [p, q] = [dir(Math.min(i, j)), dir(Math.max(i, j))]
@@ -32,7 +32,7 @@ export const lookOf = (v: Volume, face: number, w: number, bays: number): Look =
     w, h: heightOf(v.style, v.floors), ground: s.ground, floor: s.floor,
   }
 }
-/** Material liso con el color de las molduras. */
+/** Flat material with the color of the moldings. */
 export const plain = (v: Volume, color: number, layer: number = LAYER.plaster, face: number = FACE.trim): Look => ({ ...lookOf(v, face, 0, 0), color, layer, flags: 0 })
 
 function wallLook(v: Volume, w: Wall): Look {
@@ -46,7 +46,7 @@ function wallQuad(m: Mesher, w: Wall, y0: number, y1: number) {
   m.quad(on(w, 0, y0), on(w, w.len, y0), on(w, w.len, y1), on(w, 0, y1), [w.nx, 0, w.nz], [0, y0, w.len, y0, w.len, y1, 0, y1])
 }
 
-/** Coordenadas de techo: u a lo largo del frente, v hacia el fondo. */
+/** Roof coordinates: u along the front, v toward the back. */
 function roofFrame(v: Pick<Volume, 'poly'>) {
   const [ax, az, bx, bz] = [...at(v.poly, 0), ...at(v.poly, 1)]
   const l = Math.hypot(bx - ax, bz - az) || 1
@@ -68,7 +68,7 @@ function cap(m: Mesher, poly: number[], y: number, uv: (x: number, z: number) =>
 const reversed = (t: number[]) => Array.from({ length: t.length / 3 }, (_, i) => [t[i * 3], t[i * 3 + 2], t[i * 3 + 1]])
 
 const RIDGE = 0.24
-/** Techo a dos aguas sobre un cuadrilátero. Las tejas caen a la calle; la chapa, a los costados. */
+/** Gable roof over a quad. Roof tiles drain to the street; sheet metal, to the sides. */
 function gable(m: Mesher, v: Volume) {
   const [a, b, c, d] = [0, 1, 2, 3].map((i) => at(v.poly, i))
   const mid = (p: number[], q: number[]) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]
@@ -104,7 +104,7 @@ function gable(m: Mesher, v: Volume) {
 }
 
 export const MANSARD = 2.7
-/** Mansarda de pizarra: faldón inclinado y techo plano arriba. */
+/** Slate mansard: sloped skirt and flat roof on top. */
 function mansard(m: Mesher, v: Volume) {
   const top = inset(v.poly, v.faces.map((f) => (f === FACE.party ? 0.02 : 1.05)))
   if (!top) return
@@ -121,7 +121,7 @@ function mansard(m: Mesher, v: Volume) {
 }
 
 const LIP = 0.16
-/** Paredes y techo. Con `rich`, el pretil tiene espesor y la azotea queda hundida. */
+/** Walls and roof. With `rich`, the parapet has thickness and the rooftop is sunken. */
 export function shell(m: Mesher, v: Volume, rich: boolean) {
   const walls = wallsOf(v)
   const y1 = v.top + v.parapet
@@ -146,7 +146,7 @@ export function shell(m: Mesher, v: Volume, rich: boolean) {
 }
 
 const YARD_Y = 0.13
-/** Piso del pulmón. Con `rich`, cada fondo tiene su patio y sus medianeras bajas. */
+/** Block heart floor. With `rich`, each backyard has its patio and low party walls. */
 export function yard(m: Mesher, p: BlockPlan, rich: boolean) {
   const { outline, angle, green, corners, rears } = p.yard
   const base: Look = { style: 0, layer: LAYER.concrete, seed: p.id % 251, face: FACE.yard, color: 0x8d877c, bays: 0, trim: 0, flags: 0, door: 255, garage: 255, dirt: Math.min(255, green * 150), floors: 0, w: 0, h: 0, ground: 0, floor: 0 }

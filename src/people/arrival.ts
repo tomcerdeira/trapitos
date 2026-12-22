@@ -6,19 +6,19 @@ import { roofAt } from './skyline'
 import { angleTo, nearest, solids, topOf } from './solid'
 import type { View } from './view'
 
-// Llegada con pasada: baja del cielo, rodea un lugar famoso, entra a la calle por una esquina y termina en el hombro.
+// Arrival with a flyby: comes down from the sky, circles a famous place, enters the street at a corner and ends at the shoulder.
 
 export type Via = Vec2 & { y: number }
 interface Plan { points: THREE.Vector3[]; cost: number }
 
 const SAMPLES = 420
-/** Momentos del vuelo, de 0 a 1, en que empieza y termina la pasada. */
+/** Moments of the flight, 0 to 1, when the flyby starts and ends. */
 const PASS = [0.3, 0.56]
-/** Metros que se recorren al lado del lugar. */
+/** Meters covered alongside the place. */
 const RUN = 62
-/** Pasadas que se prueban por cada entrada a la calle. */
+/** Flybys tried for each entry to the street. */
 const EACH = 12
-/** Alto de un colectivo o un camión. */
+/** Height of a bus or a truck. */
 const BUS = 3.3
 const clamp = THREE.MathUtils.clamp
 const ease = (a: number, b: number, x: number) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k * k * (k * (k * 6 - 15) + 10) }
@@ -67,9 +67,9 @@ export class Arrival implements Ride {
     out.roll = this.roll * (1 - ease(0.8, 1, t))
   }
 
-  /** Primero el lugar, en un tercio del cuadro; después la calle; al final, la toma del jugador. */
+  /** First the place, in a third of the frame; then the street; at the end, the player's shot. */
   private gaze(t: number, out: View): [number, number] {
-    // De lejos y al irse el lugar barre el cuadro demasiado rápido: solo se lo sigue durante la pasada.
+    // From far away and when leaving, the place sweeps the frame too fast: it is only tracked during the flyby.
     const held = hold(t, PASS[0] - 0.03, PASS[1] - 0.05)
     const spot = this.at(held, v3(0, 0, 0))
     const [dx, dz] = [this.via.x - spot.x, this.via.z - spot.z]
@@ -81,7 +81,7 @@ export class Arrival implements Ride {
     const last = dirOf(this.end)
     const street = [this.yawEnd, THREE.MathUtils.lerp(-Math.atan2(Math.max(0, out.pos.y - 3), 46), Math.asin(last.y), ease(0.78, 1, t))]
     const [a, b] = [ease(0.02, PASS[0] - 0.02, t), ease(PASS[1] - 0.08, 0.9, t)]
-    // Los giros se suman: así no pega un latigazo al cambiar de blanco.
+    // Turns are accumulated: so there is no whip when the target changes.
     this.first = near(angleTo(this.yaw, seen[0]), this.first)
     const y = this.yaw + this.first * a
     this.turn = near(angleTo(y, street[0]), this.turn)
@@ -92,7 +92,7 @@ export class Arrival implements Ride {
   private turn = NaN
   private lift = 0
 
-  /** Metros que hay que subir para no meterse en el auto, camión o colectivo que venga por el camino. */
+  /** Meters to rise to avoid getting into the car, truck or bus coming along the path. */
   private above(t: number): number {
     let up = 0
     for (let k = 0; k < 8; k++) {
@@ -114,9 +114,9 @@ export class Arrival implements Ride {
   }
 }
 
-/** t entre a y b, con los codos redondeados. */
+/** t between a and b, with rounded elbows. */
 const hold = (t: number, a: number, b: number) => { const soft = (x: number) => 0.02 * Math.log(1 + Math.exp(x / 0.02)); return a + soft(t - a) - soft(t - b) }
-/** Mismo giro que antes aunque cruce la media vuelta. */
+/** Same turn as before even if it crosses the half turn. */
 const near = (turn: number, last: number) => (Number.isNaN(last) ? turn : turn + Math.round((last - turn) / (Math.PI * 2)) * Math.PI * 2)
 
 function sample(path: THREE.Vector3[], n: number): THREE.Vector3[] {
@@ -125,7 +125,7 @@ function sample(path: THREE.Vector3[], n: number): THREE.Vector3[] {
   return Array.from({ length: n + 1 }, (_, i) => curve.getPointAt(1 - (1 - i / n) ** 2.4))
 }
 
-/** Pendientes de Fritsch-Carlson: pasa por las marcas sin volver nunca para atrás. */
+/** Fritsch-Carlson slopes: passes through the keys without ever going backward. */
 function monotone(m: [number, number][]): number[] {
   const d = m.slice(1).map((q, i) => (q[1] - m[i][1]) / (q[0] - m[i][0]))
   return m.map((_, i) => (i === 0 || i === m.length - 1 ? 0 : (2 * d[i - 1] * d[i]) / (d[i - 1] + d[i] || 1)))
@@ -139,7 +139,7 @@ function hermite(m: [number, number][], s: number[], t: number): number {
   return m[i][1] * (2 * u3 - 3 * u2 + 1) + s[i] * h * (u3 - 2 * u2 + u) + m[i + 1][1] * (3 * u2 - 2 * u3) + s[i + 1] * h * (u3 - u2)
 }
 
-/** Busca una pasada y una entrada a la calle que no toquen techos y que giren poco. null si no hay. */
+/** Searches for a flyby and a street entry that don't touch roofs and turn little. null if none. */
 export function arrive(city: City, start: View, end: View, yawEnd: number, via: Via): THREE.Vector3[] | null {
   const e = city.nearestEdge(end.pos.x, end.pos.z)
   if (!e) return null
@@ -147,7 +147,7 @@ export function arrive(city: City, start: View, end: View, yawEnd: number, via: 
   const first = dirOf(start)
   const yawStart = Math.atan2(first.x, first.z)
   const plans: Plan[] = []
-  // `more`: entrar una o dos esquinas antes, para cuando al lado hay torres.
+  // `more`: enter one or two corners earlier, for when there are towers nearby.
   for (const s of [1, -1]) for (const bend of [0, 0.7, -0.7, 1.35, -1.35]) for (const more of [0, 50, 100, 150, 200]) {
     const street = lane(city, end, e.dx * s, e.dz * s, q.side * s, (s > 0 ? q.t : e.length - q.t) + more, bend, via.y)
     if (more && airAt(city, street[2].x, street[2].z) < 3) continue
@@ -166,7 +166,7 @@ export function arrive(city: City, start: View, end: View, yawEnd: number, via: 
   return best
 }
 
-/** De los techos a la esquina, y de ahí bajito por el eje hasta el jugador: por debajo de las copas. */
+/** From the rooftops to the corner, and from there low along the axis to the player: under the canopies. */
 function lane(city: City, end: View, dx: number, dz: number, side: number, back: number, bend: number, roof: number): THREE.Vector3[] {
   const axis = { x: end.pos.x + dz * side, z: end.pos.z - dx * side }
   const at = (d: number, y: number) => v3(axis.x - dx * d, y, axis.z - dz * d)
@@ -191,12 +191,12 @@ function pass(start: THREE.Vector3, street: THREE.Vector3[], yawStart: number, y
     cost += Math.max(0, u.angleTo(w) - 0.25) * 1.3
   }
   cost += Math.abs(angleTo(Math.atan2(via.x - q.x, via.z - q.z), yawEnd)) * 1.5
-  // La primera mirada, desde el cielo, también tiene que girar poco.
+  // The first look, from the sky, must also turn little.
   cost += Math.abs(angleTo(yawStart, Math.atan2(via.x - p.x, via.z - p.z))) * 0.9
   return { points, cost }
 }
 
-/** Puntos de la curva demasiado cerca de un techo o de una pared. */
+/** Curve points too close to a roof or a wall. */
 function clash(city: City, path: THREE.Vector3[], open: ReadonlySet<number>, most: number): number {
   let bad = 0
   for (const p of sample(path, 170)) {

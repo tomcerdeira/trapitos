@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import type { Carne } from './huesos'
 
-/** Distancia con signo a una cápsula de radio variable, aplastada en x. */
+/** Signed distance to a variable-radius capsule, squashed in x. */
 export function hasta(c: Carne, x: number, y: number, z: number): number {
   const k = c.ancho ?? 1
   const ax = c.a[0], ay = c.a[1], az = c.a[2]
@@ -11,12 +11,12 @@ export function hasta(c: Carne, x: number, y: number, z: number): number {
   const t = Math.min(1, Math.max(0, (px * ex + py * ey + pz * ez) / (ex * ex + ey * ey + ez * ez)))
   return (Math.hypot(px - ex * t, py - ey * t, pz - ez * t) - c.ra - (c.rb - c.ra) * t) * Math.min(1, k)
 }
-/** Unión blanda: las partes se funden como piel. */
+/** Smooth union: the parts blend like skin. */
 function campo(l: readonly Carne[], x: number, y: number, z: number, blando: number): number {
   let d = 1
   for (const c of l) {
     const q = hasta(c, x, y, z)
-    // Lo fino se funde menos, si no los dedos se hacen una bola
+    // Thin parts blend less, otherwise the fingers turn into a ball
     const k = Math.min(blando, Math.max(c.ra, c.rb) * 0.75)
     const h = Math.max(0, k - Math.abs(d - q)) / k
     d = Math.min(d, q) - h * h * k * 0.25
@@ -24,14 +24,14 @@ function campo(l: readonly Carne[], x: number, y: number, z: number, blando: num
   return d
 }
 
-/** Superficie de los volúmenes por redes de superficie: una sola piel cerrada, sin costuras. */
+/** Surface of the volumes via surface nets: a single closed skin, no seams. */
 export function piel(l: readonly Carne[], paso: number, blando: number): THREE.BufferGeometry {
   const [min, max] = [[9, 9, 9], [-9, -9, -9]]
   for (const c of l) for (const [p, r] of [[c.a, c.ra], [c.b, c.rb]] as const) for (let i = 0; i < 3; i++) { min[i] = Math.min(min[i], p[i] - r - paso * 3); max[i] = Math.max(max[i], p[i] + r + paso * 3) }
   const n = min.map((m, i) => Math.ceil((max[i] - m) / paso) + 1)
   const at = (i: number, j: number, k: number) => i + n[0] * (j + n[1] * k)
   const v = new Float32Array(n[0] * n[1] * n[2]).fill(1)
-  // De a cubos de 4: donde el centro está lejos de la piel no hace falta mirar más
+  // In cubes of 4: where the center is far from the skin there is no need to look further
   const B = 4
   for (let k = 0; k < n[2]; k += B) for (let j = 0; j < n[1]; j += B) for (let i = 0; i < n[0]; i += B) {
     const m = campo(l, min[0] + (i + B / 2) * paso, min[1] + (j + B / 2) * paso, min[2] + (k + B / 2) * paso, blando)

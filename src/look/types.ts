@@ -3,13 +3,13 @@ import type { Frame, Glow, Quality } from '../core/types'
 
 export type Weather = 'claro' | 'nublado' | 'lluvia'
 export interface Env {
-  /** 0 a 24. */
+  /** 0 to 24. */
   hours: number
   weather: Weather
-  /** 0 a 1, sigue al clima con demora. */
+  /** 0 to 1, follows the weather with a delay. */
   readonly wet: number
   readonly night: number
-  /** Relámpago. */
+  /** Lightning. */
   flash(): void
   setPower(on: boolean): void
 }
@@ -18,11 +18,11 @@ export interface Look {
   readonly env: Env
   quality: Quality
   setGlows(list: readonly Glow[]): void
-  /** Actualiza cielo, sol, sombras, lluvia y dibuja el cuadro con todos los pases. */
+  /** Updates sky, sun, shadows, rain and draws the frame with all passes. */
   render(f: Frame): void
   resize(w: number, h: number): void
-  /** Foto del cuadro actual, sin interfaz. */
+  /** Photo of the current frame, without UI. */
   capture(): Promise<Blob>
-  /** Desenfoque de fondo para foto y menús. null = apagado. */
+  /** Background blur for photo and menus. null = off. */
   setFocus(meters: number | null): void
 }

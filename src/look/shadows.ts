@@ -3,8 +3,8 @@ import type { Frame, Quality } from '../core/types'
 import { type Lens, gather, layerOf } from './lens'
 import { shadowTexel } from './patch'
 
-// Tres cascadas, una luz direccional por cascada. Solo la primera ilumina (patch.ts); las otras aportan su mapa.
-// Cada mapa se rehace a su propio ritmo y guarda la matriz con que se dibujó.
+// Three cascades, one directional light per cascade. Only the first one lights (patch.ts); the others contribute their map.
+// Each map is rebuilt at its own rate and keeps the matrix it was drawn with.
 
 const CASCADES = [
   { base: 11, climb: 0.8, every: 1, turn: 0 },
@@ -23,7 +23,7 @@ const UP = new THREE.Vector3(0, 1, 0)
 export class Shadows {
   readonly root = new THREE.Group()
   readonly lights: THREE.DirectionalLight[]
-  /** Dirección hacia la luz activa, sol o luna. */
+  /** Direction toward the active light, sun or moon. */
   readonly direction = new THREE.Vector3(0.3, 0.8, 0.2)
   private frame = 0
   private quality: Quality | null = null
@@ -49,7 +49,7 @@ export class Shadows {
     this.lights.forEach((l, i) => { l.shadow.mapSize.setScalar(SIZES[q][i]); shadowTexel.value.setComponent(i, 1 / SIZES[q][i]) })
     this.frame = 0
   }
-  /** Va antes del dibujo principal: marca qué mapas se rehacen y los ubica. */
+  /** Called before the main draw: marks which maps are rebuilt and places them. */
   update(f: Frame, quality: Quality) {
     this.resize(quality)
     const first = this.frame < 2
@@ -62,7 +62,7 @@ export class Shadows {
     })
     this.frame++
   }
-  /** Pide los tres mapas ya, sin esperar su turno. */
+  /** Requests all three maps now, without waiting for their turn. */
   all() { for (const l of this.lights) l.shadow.needsUpdate = true }
   private place(f: Frame, i: number, reach: number) {
     const light = this.lights[i]
@@ -75,7 +75,7 @@ export class Shadows {
     p.x = Math.round(p.x / texel) * texel
     p.y = Math.round(p.y / texel) * texel
     p.applyMatrix4(basis)
-    // Con el sol bajo, una torre lejana tapa: la cámara de sombra se aleja lo que pide un edificio de 130 m.
+    // With a low sun, a distant tower blocks: the shadow camera backs off as far as a 130 m building requires.
     const up = r * 1.3 + Math.min(1800, 130 / Math.max(0.06, this.direction.y))
     light.target.position.copy(p)
     light.position.copy(p).addScaledVector(this.direction, up)

@@ -26,7 +26,7 @@ function bike(g: G) {
 }
 
 let tex: THREE.CanvasTexture | null = null
-/** Pictogramas de calzada: derecho, izquierda, derecha, bici. */
+/** Road pictograms: straight, left, right, bike. */
 export function paintTexture(): THREE.Texture {
   if (tex) return tex
   const c = document.createElement('canvas')

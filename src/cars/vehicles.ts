@@ -8,7 +8,7 @@ import { KIND, type Look, Soup } from './soup'
 export type VehicleKey = Exclude<ModelName, 'bus'> | 'taxi' | 'patrulla' | 'colectivo' | 'moto' | 'bici'
 type P3 = [number, number, number]
 export interface WheelSpot { x: number; y: number; z: number; r: number; steer: boolean }
-/** Todo lo que hace falta para dibujar y mover un tipo de vehículo. Frente a +z, apoyado en y = 0. */
+/** Everything needed to draw and move a vehicle type. Front toward +z, resting on y = 0. */
 export interface VehicleModel {
   key: VehicleKey
   dims: Dims
@@ -21,14 +21,14 @@ export interface VehicleModel {
   glassAlpha: number
   wheel: THREE.BufferGeometry | null
   wheels: WheelSpot[]
-  /** Versiones livianas: a media distancia y de fondo. */
+  /** Light versions: mid-distance and background. */
   mid: THREE.BufferGeometry
   far: THREE.BufferGeometry
   heads: P3[]
   tails: P3[]
-  /** Chapa patente: paragolpes de adelante y de atrás. */
+  /** License plate: front and rear bumper. */
   plates: P3[]
-  /** Cabeza del conductor. */
+  /** Driver's head. */
   seat: P3 | null
 }
 
@@ -46,7 +46,7 @@ const LOOKS: [RegExp, Look][] = [
 const lookOf = (name: string): Look => LOOKS.find(([re]) => re.test(name))?.[1] ?? { rough: 0.55 }
 const TURN = new THREE.Matrix4().makeRotationY(Math.PI / 2)
 
-/** Las ruedas delatan cuántos grados quedó girado el modelo original. */
+/** The wheels give away how many degrees the original model was rotated. */
 function skewOf(scene: THREE.Object3D): number {
   const at = (i: number) => scene.getObjectByName(`wheel${i}`)?.position
   const pairs = [[1, 0], [3, 2]].flatMap(([l, r]) => { const [a, b] = [at(l), at(r)]; return a && b ? [Math.atan2(a.x - b.x, a.z - b.z)] : [] })
@@ -95,7 +95,7 @@ export function buildVehicle(key: VehicleKey, r: Recipe): VehicleModel {
   return finish(key, { body: r.cell ? body.coarse(r.cell, true) : body, glass, atlas, height, len: r.len, wheels, wheel, livery: r.livery ?? '', tint: r.tint ?? '#0a0d0e', alpha: r.alpha ?? 0.72, shell: r.shell })
 }
 
-/** Modelos con las ventanillas pegadas a los plásticos: los triángulos grandes y altos son vidrio. */
+/** Models with windows glued to the plastics: large, high triangles are glass. */
 function splitPanes(o: THREE.Mesh, m: THREE.Matrix4, body: Soup, glass: Soup) {
   const g = o.geometry.toNonIndexed()
   const [p, n] = [g.attributes.position, g.attributes.normal]
@@ -115,7 +115,7 @@ function splitPanes(o: THREE.Mesh, m: THREE.Matrix4, body: Soup, glass: Soup) {
     ;(k ? glass : body).add(q, k ? {} : { color: '#0b0b0c', rough: 0.7 }, m)
   }
 }
-/** Tapizado, tablero y volante para los modelos que vienen huecos. */
+/** Upholstery, dashboard and steering wheel for models that come hollow. */
 export function upholstery(s: Soup, len: number, width: number, rows: number[]) {
   const seat = { color: '#25272b', rough: 0.9 }
   const put = (g: THREE.BufferGeometry, x: number, y: number, z: number, rx = 0, look: Look = seat) => s.add(g, look, new THREE.Matrix4().makeRotationX(rx).setPosition(x, y, z))
@@ -147,7 +147,7 @@ export function bounds(s: Soup): THREE.Box3 {
   s.each((x, y, z) => { b.expandByPoint(p.set(x, y, z)) })
   return b
 }
-/** Ancho sin espejos: a la altura de las puertas. */
+/** Width without mirrors: at door height. */
 function girth(s: Soup, height: number): number {
   let w = 0
   s.each((x, y) => { if (y > height * 0.25 && y < height * 0.46) w = Math.max(w, Math.abs(x)) })
@@ -178,7 +178,7 @@ export function finish(key: VehicleKey, p: Parts): VehicleModel {
   }
 }
 
-/** Centro de cada faro según los vértices marcados como óptica. */
+/** Center of each headlight from the vertices marked as optics. */
 function lamps(s: Soup, len: number, width: number, height: number): { heads: P3[]; tails: P3[] } {
   const find = (dir: 1 | -1, side: 1 | -1): P3 => {
     const [sum, reach] = [[0, 0, 0], [0]]
@@ -192,7 +192,7 @@ function lamps(s: Soup, len: number, width: number, height: number): { heads: P3
   }
   return { heads: [find(1, 1), find(1, -1)], tails: [find(-1, 1), find(-1, -1)] }
 }
-/** Punta del paragolpes en el eje del auto. */
+/** Bumper tip on the car axis. */
 function tip(s: Soup, dir: 1 | -1, len: number): P3 {
   let z = len * 0.4
   s.each((x, y, d) => { if (Math.abs(x) < 0.3 && y > 0.3 && y < 0.62) z = Math.max(z, d * dir) })
