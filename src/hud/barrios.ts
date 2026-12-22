@@ -2,7 +2,7 @@ import './barrios.css'
 import { BARRIOS, type BarrioId, type Save, barrioById, plata } from '../rules'
 import { VESTIR, falta, nombres, puedeIr, traba } from '../ropa'
 import { NEW_HERE } from './news'
-import { clamp, h } from './dom'
+import { clamp, h, text } from './dom'
 import type { Hud } from './types'
 
 type Actions = NonNullable<Parameters<Hud['cityMap']>[1]>
@@ -85,7 +85,7 @@ export function createBarrioMap(): BarrioMap {
       const fresh = el.hidden
       actions = a
       if (fresh) selected = save.owned.at(-1) ?? 'boca'
-      cash.textContent = plata(save.money)
+      text(cash, plata(save.money))
       el.hidden = false
       labels.replaceChildren()
       tags = BARRIOS.map((b, i) => {

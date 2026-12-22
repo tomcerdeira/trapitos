@@ -4,6 +4,7 @@ import './base.css'
 import './front.css'
 import { type Save, dailyNumber, rankOf } from '../rules'
 import { h, show, sized, text } from './dom'
+import { LANG, switchLang } from './idioma'
 import { LOGO, paintLogo } from './logo'
 import type { Hud } from './types'
 
@@ -107,6 +108,7 @@ function titleMenu(save: Save, reto: number | null, a: Parameters<Hud['title']>[
       h('button.btn.diario', { type: 'button', onclick: a.daily }, `Desafío del día ${dailyNumber(new Date())}`)),
     h('div.pie', {},
       h('button', { type: 'button', onclick: a.credits }, 'Créditos'), mute,
+      h('button', { type: 'button', onclick: switchLang }, LANG === 'es' ? 'English' : 'Español'),
       save.total > 0 && h('span', {}, `${rankOf(save.total)}, día ${save.day}`)),
   ]
   return reto ? [h('p.reto', {}, 'Te desafiaron: dejá un auto a menos de ', h('b', {}, `${reto} cm`)), ...out] : out

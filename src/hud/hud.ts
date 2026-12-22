@@ -64,7 +64,7 @@ export function createHud(root: HTMLElement, city: City, front: Front = createFr
       play.set(s)
       price?.poll()
       tray?.poll()
-      const low = price || tray ? 'precio' : s.guide ? 'guia' : ''
+      const low = price ? 'precio' : tray ? 'oferta' : s.guide ? 'guia' : ''
       if (el.dataset.abajo !== low) el.dataset.abajo = low
     },
     minimap(c, yaw, blips, route) { if (!play.el.classList.contains('fuera')) play.minimap(c, yaw, blips, route) },

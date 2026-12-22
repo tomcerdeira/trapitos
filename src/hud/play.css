@@ -67,7 +67,7 @@
 .acciones-pc div.uno { font-size: 20px; font-weight: 750; }
 .acciones-pc div.uno .tecla { min-width: 36px; height: 36px; font-size: 15px; background: var(--oro); box-shadow: 0 2px 0 #a87511, 0 3px 8px rgba(0, 0, 0, 0.4); }
 .dedos, .extras { display: none; }
-.hud[data-abajo='precio'] :is(.dedos, .acciones-pc) { visibility: hidden; }
+.hud:is([data-abajo='precio'], [data-abajo='oferta']) :is(.dedos, .acciones-pc) { visibility: hidden; }
 
 .marcas { inset: 0; }
 .marca3d { position: absolute; left: 0; top: 0; display: grid; justify-items: center; text-align: center; text-shadow: var(--sombra); will-change: transform; }

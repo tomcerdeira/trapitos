@@ -6,7 +6,13 @@ A 3D browser game set in Buenos Aires. You play a *trapito*, one of the people w
 
 Whistle at a car, wave it back towards the kerb, shout "¡ahí!" at the right moment and choose how much to charge. The closer the car ends up to the kerb, the better the tip. With the money you buy upgrades and take over new neighbourhoods, from La Boca to the Obelisco.
 
-The voices, the lines and the street slang are in Argentine Spanish, on purpose.
+You start with a shirt, a pair of worn alpargatas and a torn rag. From there:
+
+- **Clothes.** You buy them on the phone and see them on your character. Each neighbourhood has a dress rule, so money alone does not open it.
+- **Things to sell.** Clean a windscreen, or offer lollipops, gummies, coffee or flowers. Each driver gives a hint about what they want.
+- **Neighbourhoods.** Each one has its own music, street noise, events and talk.
+
+The menus are in English or Spanish. The game follows your browser and you can switch on the title screen. The voices and what people say in the street are in Argentine Spanish, on purpose.
 
 ## Run it
 

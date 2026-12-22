@@ -2,7 +2,7 @@ import './play.css'
 import type { City } from '../city/city'
 import type { Input } from '../core/inputTypes'
 import { plata } from '../rules'
-import { calm, h, replay, show, text } from './dom'
+import { calm, h, label, replay, show, text } from './dom'
 import { createGuide } from './guide'
 import { createMarkers } from './markers'
 import { createMinimap } from './minimap'
@@ -99,7 +99,7 @@ export function createPlay(city: City): Play {
       money(s)
       if (s.heat !== last.heat) {
         show(heat, s.heat > 0)
-        heat.setAttribute('aria-label', `La policía te busca, nivel ${s.heat} de 3`)
+        label(heat, `La policía te busca, nivel ${s.heat} de 3`)
         lamps.forEach((l, i) => l.classList.toggle('on', i < s.heat))
       }
       if (s.objective !== last.objective) {

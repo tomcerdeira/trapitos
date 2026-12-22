@@ -1,4 +1,5 @@
 import { plata } from '../rules'
+import { t } from './idioma'
 import { INK, ball, curl, flower, leaf, smooth } from './filete'
 import { LOGO, paintLogo } from './logo'
 
@@ -89,17 +90,18 @@ export async function drawCard(photo: Blob | HTMLCanvasElement | null, d: CardDa
   g.shadowColor = 'rgba(8,6,14,.7)'; g.shadowBlur = 16; g.shadowOffsetY = 3
   g.fillStyle = '#fff'
   const lift = d.cms ? 78 : 0
-  fit(g, d.headline, 640, 34, 700, 'normal')
-  g.fillText(d.headline, x, H - 304 - lift)
-  fit(g, d.big, 640, 212, 900, 'extra-condensed')
+  const [headline, big, sub, foot] = [d.headline, d.big, d.sub, d.foot].map(t)
+  fit(g, headline, 640, 34, 700, 'normal')
+  g.fillText(headline, x, H - 304 - lift)
+  fit(g, big, 640, 212, 900, 'extra-condensed')
   g.fillStyle = '#ffd25a'
-  g.fillText(d.big, x - 5, H - 134 - lift)
+  g.fillText(big, x - 5, H - 134 - lift)
   g.fillStyle = '#fff'
   if (d.cms) squares(g, d.cms, x, H - 186)
-  fit(g, d.sub, 640, 26, 650, 'normal')
-  g.fillText(d.sub, x, H - 88)
-  fit(g, d.foot, 640, 20, 550, 'normal')
-  g.fillText(d.foot, x, H - 58)
+  fit(g, sub, 640, 26, 650, 'normal')
+  g.fillText(sub, x, H - 88)
+  fit(g, foot, 640, 20, 550, 'normal')
+  g.fillText(foot, x, H - 58)
   return cv
 }
 
@@ -113,7 +115,7 @@ export async function shareNative(cv: HTMLCanvasElement, text: string, url: stri
   const file = new File([blob], 'trapitos.png', { type: 'image/png' })
   if (navigator.canShare?.({ files: [file] })) {
     try {
-      await navigator.share({ files: [file], text: `${text}\n${url}` })
+      await navigator.share({ files: [file], text: `${t(text)}\n${url}` })
       return 'shared'
     } catch (e) {
       if ((e as Error).name === 'AbortError') return 'cancelled'
@@ -128,4 +130,4 @@ export async function shareNative(cv: HTMLCanvasElement, text: string, url: stri
   return 'saved'
 }
 
-export const tweetUrl = (text: string, url: string) => `https://x.com/intent/post?${new URLSearchParams({ text, url })}`
+export const tweetUrl = (text: string, url: string) => `https://x.com/intent/post?${new URLSearchParams({ text: t(text), url })}`

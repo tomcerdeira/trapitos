@@ -1,3 +1,5 @@
+import { t } from './idioma'
+
 type Child = Node | string | null | false
 type Props = Record<string, string | number | boolean | ((e: never) => void)>
 
@@ -9,14 +11,16 @@ export function h<K extends keyof HTMLElementTagNameMap>(spec: K | `${K}.${strin
   for (const [k, v] of Object.entries(props)) {
     if (typeof v === 'function') el.addEventListener(k.slice(2), v as unknown as EventListener)
     else if (typeof v === 'boolean') el.toggleAttribute(k, v)
-    else el.setAttribute(k, String(v))
+    else el.setAttribute(k, k === 'aria-label' ? t(String(v)) : String(v))
   }
-  el.append(...kids.filter((k): k is Node | string => k !== null && k !== false))
+  el.append(...kids.filter((k): k is Node | string => k !== null && k !== false).map((k) => (typeof k === 'string' ? t(k) : k)))
   return el
 }
 
 export const show = (el: HTMLElement, on: boolean) => { if (el.hidden === on) el.hidden = !on }
-export const text = (el: HTMLElement, v: string) => { if (el.textContent !== v) el.textContent = v }
+export const text = (el: HTMLElement, v: string) => { const s = t(v); if (el.textContent !== s) el.textContent = s }
+/** `aria-label` puesto después de crear el elemento. */
+export const label = (el: HTMLElement, v: string) => el.setAttribute('aria-label', t(v))
 export const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v))
 export const mix = (a: number, b: number, t: number) => a + (b - a) * t
 export const calm = matchMedia('(prefers-reduced-motion: reduce)')
