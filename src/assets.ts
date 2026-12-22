@@ -1,5 +1,6 @@
 import * as THREE from 'three'
-import { SMALL, halve, halveMaps } from './core/device'
+import { City } from './city/city'
+import { fromFiles } from './files'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 
@@ -12,7 +13,6 @@ export type ModelName = (typeof MODELS)[number] | 'barolo'
 const SURFACES = ['asphalt', 'cobble', 'tiles', 'plaster', 'worn', 'chapa', 'brick', 'concrete', 'panel', 'grass'] as const
 export type Surface = (typeof SURFACES)[number]
 
-const url = (file: string) => `${import.meta.env.BASE_URL}a/${file}`
 const models = new Map<ModelName, THREE.Group>()
 const textures = new Map<string, THREE.Texture>()
 export const clips = new Map<string, THREE.AnimationClip>()
@@ -35,18 +35,16 @@ function centerWheels(scene: THREE.Group) {
 }
 
 async function loadModel(name: ModelName) {
-  const g = await gltf.loadAsync(url(`${name}.glb`))
+  const g = await fromFiles(`${name}.glb`, (url) => gltf.loadAsync(url))
   g.scene.traverse((o) => { if (o instanceof THREE.Mesh) { o.castShadow = true; o.receiveShadow = true } })
   // Cars shrink on their own when building their sheet.
-  if (SMALL && name === 'trapito') await halveMaps(g.scene)
   centerWheels(g.scene)
   models.set(name, g.scene)
   for (const c of g.animations) clips.set(c.name, c)
 }
 
 async function loadTexture(key: string, color: boolean) {
-  const t = await images.loadAsync(url(`${key}.webp`))
-  if (SMALL) halve(t)
+  const t = await fromFiles(`${key}.webp`, (url) => images.loadAsync(url))
   if (color) t.colorSpace = THREE.SRGBColorSpace
   t.wrapS = t.wrapT = THREE.RepeatWrapping
   t.anisotropy = 8
@@ -79,4 +77,13 @@ export function texture(key: string): THREE.Texture {
   const t = textures.get(key)
   if (!t) throw new Error(`Falta la textura ${key}`)
   return t
+}
+
+async function bytes(url: string): Promise<ArrayBuffer> {
+  const r = await fetch(url)
+  if (!r.ok) throw new Error(`No se pudo bajar la ciudad (${r.status})`)
+  return r.arrayBuffer()
+}
+export async function loadCity(): Promise<City> {
+  return new City(new Int16Array(await fromFiles('city.bin', bytes)))
 }

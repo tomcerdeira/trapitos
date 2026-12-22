@@ -204,9 +204,3 @@ export class City {
     return 0
   }
 }
-
-export async function loadCity(base = import.meta.env.BASE_URL): Promise<City> {
-  const r = await fetch(`${base}a/city.bin`)
-  if (!r.ok) throw new Error(`No se pudo bajar la ciudad (${r.status})`)
-  return new City(new Int16Array(await r.arrayBuffer()))
-}
