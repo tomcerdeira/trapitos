@@ -1,0 +1,206 @@
+import * as THREE from 'three'
+import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js'
+import { clips, model } from '../assets'
+import type { City } from '../city/city'
+import type { Frame, Quality, Vec2 } from '../core/types'
+import { Actor } from './actor'
+import { bakeDog, bakePerson } from './bake'
+import { Batch, type Dress, NO_DYE, type Playing } from './batch'
+import { FOLK, type FolkName, extraClips, folkModel } from './clips'
+import { cornerOf, corners } from './nav'
+import type { Person } from './person'
+import { CrowdProps } from './props'
+import { type NearBoxes, clearSpot, solids } from './solid'
+import type { Crowd, Npc, NpcRole } from './types'
+import { Walker } from './walkers'
+
+const MAX = 45
+const REACH = 70
+const ROOM = 26
+const SLICE_MS = 2.2
+const SHARE: Record<Quality, number> = { alta: 1, media: 0.62, baja: 0.36, minima: 0.26 }
+const SHARP: Record<Quality, number> = { alta: 11, media: 7, baja: 4, minima: 3 }
+const BARE: Dress = { shirt: NO_DYE, pants: NO_DYE, hair: NO_DYE }
+
+class Multitud implements Crowd {
+  readonly root = new THREE.Group()
+  private walkers: Walker[] = []
+  private actors: Actor[] = []
+  private batches = new Map<FolkName, Batch>()
+  private dogs: Batch | null = null
+  private dogPlay: Playing = { track: null!, at: 0, prev: null, prevAt: 0, mix: 0 }
+  private props = new CrowdProps()
+  private jobs: Generator<void, void>[] = []
+  private target = 34
+  private near: NearBoxes = (x, z, r) => solids.near(x, z, r)
+  private dt = 1 / 60
+  private turn = 0
+  private serial = 1
+  private origin = new THREE.Vector3()
+  private frustum = new THREE.Frustum()
+  private sphere = new THREE.Sphere(new THREE.Vector3(), 1.3)
+  private m = new THREE.Matrix4()
+  private people: Vec2[] = []
+
+  constructor(private city: City) {
+    this.root.add(...this.props.meshes)
+    void this.load()
+  }
+
+  /** Los modelos llegan de a uno y se hornean de a poco: nunca frenan un cuadro. */
+  private async load() {
+    const all = new Map([...clips, ...(await extraClips())])
+    this.jobs.push(this.prepareDogs())
+    for (const name of FOLK) this.jobs.push(this.prepare(name, await folkModel(name), all))
+  }
+  private *prepare(name: FolkName, scene: THREE.Group, all: ReadonlyMap<string, THREE.AnimationClip>): Generator<void, void> {
+    const b = new Batch(yield* bakePerson(scene, all), ROOM)
+    this.batches.set(name, b)
+    this.root.add(...b.meshes)
+  }
+  private *prepareDogs(): Generator<void, void> {
+    this.dogs = new Batch(bakeDog(cloneSkinned(model('perro')) as THREE.Group), 10)
+    this.root.add(...this.dogs.meshes)
+    yield
+  }
+  private work() {
+    const end = performance.now() + SLICE_MS
+    while (this.jobs.length && performance.now() < end) if (this.jobs[0].next().done) this.jobs.shift()
+  }
+
+  // ---------- Contrato ----------
+
+  setDensity(n: number) { this.target = Math.max(0, Math.min(MAX, Math.round(n))) }
+  positions(): Vec2[] { return this.people }
+  spawn(role: NpcRole, x: number, z: number): Npc {
+    const p = clearSpot(this.city, { x, z }, 0.35)
+    const a = new Actor(role, p.x, p.z)
+    a.floor = a.y = this.city.groundAt(p.x, p.z)
+    this.actors.push(a)
+    this.root.add(a.root)
+    return a
+  }
+  goTo(npc: Npc, to: Vec2, speed: number): boolean { return npc instanceof Actor && npc.goTo(this.city, to, speed, this.dt, this.near) }
+  remove(npc: Npc) {
+    this.actors = this.actors.filter((a) => a !== npc)
+    npc.root.removeFromParent()
+  }
+  setObstacles(near: NearBoxes) { this.near = near }
+
+  // ---------- Cuadro ----------
+
+  update(f: Frame) {
+    this.dt = Math.min(f.dt, 0.05)
+    this.work()
+    this.origin.set(Math.round(f.focus.x / 64) * 64, 0, Math.round(f.focus.z / 64) * 64)
+    f.camera.updateMatrixWorld()
+    this.frustum.setFromProjectionMatrix(this.m.multiplyMatrices(f.camera.projectionMatrix, f.camera.matrixWorldInverse))
+    if (f.altitude < 260) this.populate(f)
+    this.turn++
+    this.people = [...this.walkers, ...this.actors]
+    const crowd = [...this.people, { x: f.focus.x, z: f.focus.z }]
+    this.walkers.forEach((w, i) => this.stepWalker(w, i, f, crowd))
+    this.actors.forEach((a, i) => { a.tick(this.dt); if ((this.turn + i) % 3 === 0) a.floor = this.city.groundAt(a.x, a.z) })
+    this.draw(f)
+  }
+
+  private stepWalker(w: Walker, i: number, f: Frame, crowd: readonly Vec2[]) {
+    const far = Math.hypot(w.x - f.focus.x, w.z - f.focus.z) > 45
+    // Lejos alcanza con pensar uno de cada tres cuadros.
+    if (far && (this.turn + i) % 3) { this.coast(w); return }
+    w.walk(this.city, this.dt, this.near, crowd)
+    if ((this.turn + i) % 5 === 0) w.floor = this.city.groundAt(w.x, w.z)
+  }
+  private coast(w: Walker) {
+    if (w.habit !== 'pasea') return
+    w.x += Math.sin(w.heading) * w.speed * this.dt
+    w.z += Math.cos(w.heading) * w.speed * this.dt
+  }
+
+  private populate(f: Frame) {
+    const want = Math.round(this.target * SHARE[f.quality])
+    this.walkers = this.walkers.filter((w) => Math.hypot(w.x - f.focus.x, w.z - f.focus.z) < REACH + 12)
+    if (this.walkers.length > want) this.walkers.length = want
+    const empty = this.walkers.length < want * 0.4
+    for (let n = 0; n < (empty ? 14 : 3) && this.walkers.length < want; n++) this.arrive(f, empty)
+  }
+
+  /** Aparece donde no se lo ve: lejos o fuera de cuadro. */
+  private arrive(f: Frame, anywhere: boolean) {
+    const blocks = this.city.blocksNear(f.focus.x, f.focus.z, REACH - 8)
+    if (!blocks.length) return
+    const b = blocks[Math.floor(Math.random() * blocks.length)]
+    const side = Math.floor(Math.random() * corners(b))
+    const w = new Walker()
+    w.dressUp(this.serial++)
+    w.place(b, side, Math.random())
+    const d = Math.hypot(w.x - f.focus.x, w.z - f.focus.z)
+    // La mayoría va por la calle del jugador: a la vuelta de la esquina no los ve nadie.
+    const street = this.city.nearestEdge(f.focus.x, f.focus.z)
+    if (street && Math.random() < 0.8 && this.city.onEdge(street, w.x, w.z).dist > street.width / 2 + 1) return
+    this.sphere.center.set(w.x, 1, w.z)
+    if (d > REACH || d < 4 || (!anywhere && d < 62 && this.frustum.intersectsSphere(this.sphere))) return
+    this.walkers.push(w)
+    if (Math.random() < 0.24) this.linger(w, b, side)
+  }
+
+  /** Uno mira el teléfono contra la pared, o dos se quedan charlando. */
+  private linger(w: Walker, b: Parameters<typeof cornerOf>[0], side: number) {
+    const [p, q] = [cornerOf(b, side, 0.6), cornerOf(b, side + 1, 0.6)]
+    const l = Math.hypot(q.x - p.x, q.z - p.z)
+    if (l < 12) return
+    const k = 0.2 + Math.random() * 0.6
+    const at = { x: p.x + (q.x - p.x) * k, z: p.z + (q.z - p.z) * k }
+    const out = Math.atan2(q.z - p.z, -(q.x - p.x))
+    if (Math.random() < 0.45) { w.stand(at, out, 'mira', 'celular'); return }
+    const [ux, uz] = [(q.x - p.x) / l, (q.z - p.z) / l]
+    const h = Math.atan2(ux, uz)
+    w.stand(at, h, 'charla', 'habla')
+    const other = new Walker()
+    other.dressUp(this.serial++)
+    other.stand({ x: at.x + ux * 0.95, z: at.z + uz * 0.95 }, h + Math.PI, 'charla', 'escucha')
+    this.walkers.push(other)
+  }
+
+  private draw(f: Frame) {
+    for (const m of [...this.batches.values(), ...(this.dogs ? [this.dogs] : [])]) for (const o of m.meshes) o.position.copy(this.origin)
+    this.props.begin(this.origin)
+    // De cerca a lejos: así cada pase corta la lista donde deja de ver (look/trim).
+    const { x, z } = f.camera.position
+    const near = (p: Person) => Math.hypot(p.x - x, p.z - z)
+    for (const w of [...this.walkers].sort((a, b) => near(a) - near(b))) if (this.show(w, f) && w.dog) this.showDog(w, w.dog)
+    for (const a of this.actors) this.show(a, f)
+    for (const b of this.batches.values()) b.flush()
+    this.dogs?.flush()
+    this.props.flush()
+  }
+
+  private show(p: Person, f: Frame): boolean {
+    const batch = this.batches.get(p.model)
+    if (!batch) return false
+    p.animate(batch, this.dt)
+    const d = Math.hypot(p.x - f.camera.position.x, p.z - f.camera.position.z)
+    this.sphere.center.set(p.x, p.y + 1, p.z)
+    p.fade = Math.min(1, p.fade + this.dt * 1.6)
+    const fade = Math.min(p.fade, (REACH + 10 - d) / 14)
+    // Detrás de cámara y cerca se dibuja igual: su sombra puede entrar al cuadro.
+    if (fade <= 0 || f.altitude > 140 || (d > 9 && !this.frustum.intersectsSphere(this.sphere))) return false
+    const layer = d < SHARP[f.quality] ? batch.near : batch.far
+    p.matrix(this.origin, this.m)
+    layer.add(this.m, p.playing, p.dress, fade)
+    if (p.clip === 'celular' || p.clip === 'celularCamina') this.props.phone(this.m, p.playing)
+    return true
+  }
+
+  private showDog(w: Walker, d: NonNullable<Walker['dog']>) {
+    if (!this.dogs) return
+    this.props.leash(this.m, w.playing, d, w.y, this.origin)
+    this.dogPlay.track = this.dogs.baked.tracks.get('trota')!
+    this.dogPlay.at = d.at
+    const [s, c] = [Math.sin(d.heading), Math.cos(d.heading)]
+    this.m.set(c, 0, s, d.x - this.origin.x, 0, 1, 0, w.y, -s, 0, c, d.z - this.origin.z, 0, 0, 0, 1)
+    this.dogs.near.add(this.m, this.dogPlay, BARE, Math.min(1, w.fade))
+  }
+}
+
+export function createCrowd(city: City): Crowd { return new Multitud(city) }

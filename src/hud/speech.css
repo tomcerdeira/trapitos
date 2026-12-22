@@ -1,0 +1,76 @@
+.apoyo {
+  position: absolute; left: 50%; bottom: calc(var(--aba) + 26px); transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 10px; transition: opacity 0.35s, visibility 0.35s;
+}
+.apoyo.fuera { opacity: 0; visibility: hidden; }
+.subtitulo { max-width: min(620px, 52vw); padding: 9px 18px 11px; border-radius: 6px; background: rgba(12, 13, 22, 0.66); text-align: center; animation: habla 0.28s cubic-bezier(0.2, 0.9, 0.3, 1); }
+@keyframes habla { from { opacity: 0; transform: translateY(10px); } }
+.subtitulo header { display: flex; align-items: center; justify-content: center; gap: 9px; color: var(--oro); font-size: 14px; font-weight: 700; }
+.subtitulo p { font-size: 21px; font-weight: 600; line-height: 1.28; text-wrap: balance; }
+/* Onda de audio: el guiño a los mensajes de voz. */
+.onda { display: flex; align-items: center; gap: 2px; height: 14px; }
+.onda i { width: 2px; height: 100%; border-radius: 1px; background: currentColor; transform: scaleY(0.25); animation: onda 0.9s ease-in-out infinite alternate; }
+.onda i:nth-child(2) { animation-delay: -0.5s; } .onda i:nth-child(3) { animation-delay: -0.2s; } .onda i:nth-child(4) { animation-delay: -0.75s; }
+.onda i:nth-child(5) { animation-delay: -0.35s; } .onda i:nth-child(6) { animation-delay: -0.6s; } .onda i:nth-child(7) { animation-delay: -0.1s; }
+@keyframes onda { to { transform: scaleY(1); } }
+.hud[data-abajo='guia'] .apoyo { bottom: calc(var(--aba) + 200px); }
+.hud[data-abajo='precio'] .apoyo { bottom: calc(var(--aba) + 212px); }
+
+.grito { position: absolute; left: 0; right: 0; top: 17%; text-align: center; pointer-events: none; color: var(--tono); animation: grito 0.7s linear both; }
+.grito b { display: block; font-size: clamp(64px, 11vw, 148px); font-weight: 900; line-height: 0.86; letter-spacing: -0.02em; text-shadow: 0 2px 0 rgba(14, 13, 22, 0.75), 0 0 34px rgba(8, 9, 18, 0.6), 0 0 6px rgba(8, 9, 18, 0.5); animation: estira 0.7s cubic-bezier(0.12, 0.9, 0.2, 1) both; }
+.grito span { display: block; margin-top: 12px; font-size: 22px; font-weight: 700; color: #fff; text-shadow: var(--sombra); }
+.grito canvas { display: block; width: min(420px, 70vw); aspect-ratio: 4 / 1; margin: -6px auto -10px; }
+.grito.bien { --tono: #ffe08a; } .grito.mal { --tono: #ff8475; } .grito.plata-t { --tono: #a5f3c3; } .grito.neutro { --tono: #fff; }
+@keyframes grito { 0% { opacity: 0; } 9% { opacity: 1; } 78% { opacity: 1; } 100% { opacity: 0; transform: translateY(-14px); } }
+@keyframes estira { 0% { font-stretch: 125%; transform: scale(1.12); } 45%, 100% { font-stretch: 62%; transform: none; } }
+
+.precio { --paso: 146px; position: absolute; left: 50%; bottom: 0; width: 560px; height: 232px; transform: translateX(-50%); }
+.precio::before { content: ''; position: absolute; inset: -90px -160px 0; background: radial-gradient(closest-side at 50% 100%, rgba(8, 9, 18, 0.7), transparent); }
+.hud .precio .papel { position: absolute; left: 50%; bottom: -26px; width: 158px; height: 224px; margin-left: -79px; transform-origin: 50% 100%; transform: translate(var(--corre), var(--baja)) rotate(var(--giro)); transition: transform 0.22s cubic-bezier(0.2, 0.9, 0.3, 1); animation: reparte 0.4s cubic-bezier(0.2, 1.1, 0.4, 1) backwards; filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.45)); }
+.precio .papel:hover, .precio .papel:focus-visible { transform: translate(var(--corre), var(--baja)) rotate(var(--giro)) translateY(-18px); z-index: 2; }
+@keyframes reparte { from { transform: translateY(260px); } }
+.precio .papel:nth-child(2) { animation-delay: 0.05s; } .precio .papel:nth-child(3) { animation-delay: 0.1s; }
+.precio .corte { position: absolute; inset: 0; border-radius: 4px; overflow: hidden; color: var(--letra); text-align: left; }
+.precio .corte > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.precio .fuego { position: absolute; left: -10px; top: -24px; width: calc(100% + 20px); height: calc(100% + 34px); pointer-events: none; }
+.precio .cara { position: absolute; left: 14px; right: 12px; bottom: 54px; }
+.precio .cara b { display: block; font-size: 42px; }
+.precio .cara b.larga { font-size: 28px; white-space: nowrap; }
+.precio .cara span { display: block; margin-top: 6px; font-size: 15px; font-weight: 750; line-height: 1.15; }
+.precio .cara .tecla { margin: 0 0 10px; background: var(--letra); color: #fffaf0; box-shadow: none; }
+.precio.elegido .papel { transform: translate(var(--corre), 280px) rotate(var(--giro)); transition: transform 0.32s ease-in; }
+.precio.elegido .papel.va { transform: translate(var(--corre), -90px) scale(1.06); opacity: 0; transition: transform 0.4s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.2s 0.2s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hud .grito, .hud .grito b { animation: none !important; font-stretch: 62%; }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  .subtitulo { width: max-content; max-width: calc(100vw - 32px); }
+  .apoyo { width: 100%; bottom: calc(var(--aba) + 206px); }
+  .subtitulo p { font-size: 18px; }
+  .hud[data-abajo='guia'] .apoyo { bottom: calc(var(--aba) + 170px); }
+  .hud[data-abajo='precio'] .apoyo { bottom: calc(var(--aba) + 170px); }
+  .precio { --paso: 114px; width: 100%; height: 190px; }
+  .hud .precio .papel { width: 122px; height: 186px; margin-left: -61px; bottom: -14px; }
+  .precio .cara { left: 11px; right: 8px; bottom: 36px; }
+  .precio .cara b { font-size: 33px; }
+  .precio .cara b.larga { font-size: 25px; }
+  .grito { top: 33%; }
+  .precio .cara span { font-size: 13px; }
+}
+@media (max-height: 460px) {
+  .subtitulo p { font-size: 17px; }
+  .apoyo { bottom: calc(var(--aba) + 4px); }
+  .subtitulo { max-width: 40vw; }
+  .hud[data-abajo='guia'] .apoyo { bottom: calc(var(--aba) + 4px); }
+  .hud[data-abajo='precio'] .apoyo { bottom: 172px; }
+  .precio { --paso: 128px; height: 160px; }
+  .hud .precio .papel { height: 184px; bottom: -28px; width: 140px; margin-left: -70px; }
+  .precio .cara { bottom: 50px; }
+  .precio .cara b { font-size: 36px; }
+  .precio .cara b.larga { font-size: 25px; }
+}
+/* En pantallas medianas el subtítulo sube para no pisar la chapa de la calle. */
+@media (min-width: 701px) and (max-width: 1500px) and (min-height: 461px) {
+  .apoyo { bottom: calc(var(--aba) + 132px); }
+}

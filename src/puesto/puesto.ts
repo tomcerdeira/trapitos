@@ -1,0 +1,219 @@
+import * as THREE from 'three'
+import type { Box } from '../cars/types'
+import type { City, Edge } from '../city/city'
+import type { Slot } from '../city/slots'
+import type { Frame, Glow, System, Vec2 } from '../core/types'
+import { U } from '../core/uniforms'
+import { pintura } from '../city/hitos/kit'
+import { hacerChori } from './chori'
+import { hacerConos } from './conos'
+import { Humo } from './humo'
+import { crearLamina } from './lamina'
+import { Obra } from './obra'
+import { ACERO, CRUDO } from './paleta'
+import { hacerParlante } from './parlante'
+import type { Fogon } from './parrilla'
+import { Perro } from './perro/perro'
+import { Pista } from './pista'
+import { ARRIMO, type Sitio, alMundo, resolver } from './sitio'
+
+export interface Niveles { conos: 0 | 1 | 2 | 3; parlante: 0 | 1 | 2 | 3; chori: 0 | 1 | 2 | 3; perro: 0 | 1 }
+export interface Puesto extends System {
+  /** Se puede llamar siempre: si nada cambió no hace nada, y solo salta lo que subió de nivel en la misma cuadra. */
+  set(edge: Edge, at: Vec2, levels: Niveles, slots: readonly Slot[]): void
+  boxes(x: number, z: number, r: number): Box[]
+  glows(): Glow[]
+  readonly grill: Vec2 | null
+  /** Hace que el perro se pare y ladre. Sin perro no hace nada. */
+  bark(): void
+  dogAt(): Vec2 | null
+}
+type Armado = 'conos' | 'parlante' | 'chori'
+const ARMADOS: readonly Armado[] = ['conos', 'parlante', 'chori']
+const VEREDA = 0.15
+const CENTRO = 0.42 - ARRIMO
+const SALTO = 0.85
+const ARDOR = 5.5
+const AGUA = pintura('#2c4a55', 0.04)
+
+/** Medio largo y medio fondo de cada caja sólida, por nivel, en metros locales de la cosa: x, medio largo. */
+const BULTOS: Record<Armado, readonly (readonly (readonly [number, number])[])[]> = {
+  chori: [[], [[-0.22, 0.28], [0.3, 0.28], [0.85, 0.24]], [[-0.75, 0.4], [0, 0.4], [0.65, 0.4], [1.12, 0.28]], [[-0.85, 0.45], [0, 0.45], [0.85, 0.45], [1.6, 0.25]]],
+  parlante: [[], [[0, 0.24]], [[-0.32, 0.27], [0.38, 0.36]], [[-0.63, 0.32], [0, 0.32], [0.63, 0.32]]],
+  conos: [[], [], [[0.6, 0.24]], [[-1.28, 0.2], [-0.6, 0.28], [-0.02, 0.28], [0.6, 0.24], [1.25, 0.29]]],
+}
+
+interface Pieza { grupo: THREE.Group; pista: Pista | null; fogon: Fogon | null; salto: number }
+
+class PuestoImpl implements Puesto {
+  readonly root = new THREE.Group()
+  private lamina = crearLamina()
+  /** Brasas, chispas y lentes: brillan solos, con o sin corriente. */
+  private luz = new THREE.MeshBasicMaterial({ vertexColors: true })
+  private brasa = new THREE.MeshBasicMaterial({ vertexColors: true })
+  private haz = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
+  private humo = new Humo(this.luz)
+  private perro = new Perro(this.lamina)
+  /** Cartón, tacho de agua y perro. */
+  private cucha = this.armarCucha()
+  private piezas = new Map<Armado, Pieza>()
+  /** Lo que falta armar y si entra saltando: una cosa por cuadro para no trabar el juego. */
+  private pendientes = new Map<Armado, boolean>()
+  private sitio: Sitio | null = null
+  private clave = ''
+  private niveles: Niveles = { conos: 0, parlante: 0, chori: 0, perro: 0 }
+  private cajas: Box[] = []
+  private t = 0
+
+  constructor(private city: City) {
+    this.luz.color.setScalar(ARDOR)
+    this.perro.malla.visible = false
+    this.root.add(this.humo.humo, this.humo.chispas, this.muestra(), this.cucha, this.perro.malla)
+  }
+  /** Una pieza escondida por material y tipo de malla: la preparación compila todo antes de jugar. */
+  private muestra(): THREE.Group {
+    const o = new Obra()
+    o.caja(0.1, 0.1, 0.1, 'liso', { c: new THREE.Color(1, 1, 1), r: 1, m: 0, g: null }, [0, 0, 0]).arde(new THREE.PlaneGeometry(0.1, 0.1), { c: new THREE.Color(1, 1, 1), r: 1, m: 0, g: null })
+    const g = this.mallas(o)
+    g.add(new THREE.Mesh(o.fuego.geometria('liso'), this.luz), new THREE.Mesh(o.fuego.geometria('liso'), this.haz))
+    g.visible = false
+    return g
+  }
+  private mallas(o: Obra): THREE.Group {
+    const g = new THREE.Group()
+    const solido = new THREE.Mesh(o.solido.geometria('liso'), this.lamina)
+    solido.castShadow = solido.receiveShadow = true
+    g.add(solido)
+    if (o.fuego.vertices) g.add(new THREE.Mesh(o.fuego.geometria('liso'), this.brasa))
+    return g
+  }
+
+  private armarCucha(): THREE.Group {
+    const o = new Obra()
+    o.caja(1.02, 0.008, 0.6, 'carton', CRUDO, [0, 0.004, 0.42, 0.04]).caja(0.5, 0.006, 0.5, 'carton', CRUDO, [-0.2, 0.011, 0.42, -0.2])
+    o.torno([[0, 0.012], [0.075, 0.01], [0.095, 0.0], [0.082, 0.05], [0.077, 0.05], [0.07, 0.022], [0, 0.02]], 24, 'metal', ACERO, [0.6, 0, 0.62]).torno([[0.074, 0.038], [0, 0.0381]], 20, 'liso', AGUA, [0.6, 0, 0.62])
+    const g = this.mallas(o)
+    g.visible = false
+    return g
+  }
+
+  bark() { if (this.dogAt()) this.perro.ladrar() }
+  dogAt(): Vec2 | null {
+    const x = this.sitio?.centro.perro
+    return this.niveles.perro && this.sitio && typeof x === 'number' ? alMundo(this.sitio, x, CENTRO) : null
+  }
+  /** El perro mira hacia el lado del jugador, a lo largo del cordón. */
+  private acomodarPerro(salta: boolean) {
+    const p = this.dogAt()
+    this.cucha.visible = this.perro.malla.visible = p !== null
+    if (!p) return
+    const s = this.sitio!
+    const haciaMas = s.centro.perro! < 0
+    this.perro.malla.position.set(p.x, VEREDA + 0.012, p.z)
+    this.perro.malla.rotation.y = s.giro + (haciaMas ? 1 : -1) * Math.PI / 2
+    this.cucha.position.set(p.x, VEREDA, p.z).sub(new THREE.Vector3(Math.sin(s.giro), 0, Math.cos(s.giro)).multiplyScalar(0.42))
+    this.cucha.rotation.y = s.giro
+    if (salta) { this.humo.golpe(p.x, VEREDA, p.z, 0.5); this.perro.ladrar() }
+  }
+
+  get grill(): Vec2 | null {
+    const c = this.sitio?.centro.chori
+    return this.niveles.chori && this.sitio && typeof c === 'number' ? alMundo(this.sitio, c, CENTRO) : null
+  }
+
+  set(edge: Edge, at: Vec2, levels: Niveles, slots: readonly Slot[]) {
+    const clave = `${edge.id}:${at.x.toFixed(1)}:${at.z.toFixed(1)}`
+    const mudanza = clave !== this.clave
+    if (mudanza) { this.sitio = resolver(this.city, edge, at, slots); this.clave = clave }
+    const antes = this.niveles
+    this.niveles = { ...levels }
+    for (const c of ARMADOS) {
+      if (mudanza) this.quitar(c)
+      if (mudanza || antes[c] !== levels[c]) this.pendientes.set(c, !mudanza && levels[c] > antes[c])
+    }
+    if (mudanza || antes.perro !== levels.perro) this.acomodarPerro(!mudanza && levels.perro > antes.perro)
+    this.cajas = this.medir()
+  }
+  private quitar(c: Armado) {
+    const p = this.piezas.get(c)
+    if (!p) return
+    p.grupo.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose() })
+    this.root.remove(p.grupo)
+    this.piezas.delete(c)
+  }
+  private armarPendiente() {
+    for (const [c, salta] of this.pendientes) {
+      this.pendientes.delete(c)
+      this.poner(c, this.niveles[c], salta)
+      return
+    }
+  }
+  private poner(c: Armado, nivel: number, salta: boolean) {
+    this.quitar(c)
+    const s = this.sitio!
+    // Los conos van sueltos por el cordón: su origen es el del jugador
+    const x = c === 'conos' ? 0 : s.centro[c]
+    if (!nivel || x === null) return
+    const o = new Obra()
+    const fogon = c === 'chori' ? hacerChori(o, nivel) : null
+    const sonido = c === 'parlante' ? hacerParlante(o, nivel) : null
+    if (c === 'conos') hacerConos(o, nivel, s)
+    const grupo = this.mallas(o)
+    const pista = sonido && new Pista(sonido, this.lamina, this.luz, this.haz)
+    if (pista) grupo.add(pista.grupo)
+    const p = alMundo(s, x, c === 'conos' ? 0 : -ARRIMO)
+    grupo.position.set(p.x, VEREDA, p.z)
+    grupo.rotation.y = s.giro
+    this.root.add(grupo)
+    this.piezas.set(c, { grupo, pista, fogon, salto: salta ? 0 : SALTO })
+    if (salta) for (const cx of c === 'conos' ? s.conos.slice(0, 4) : [-0.6, 0.6]) { const q = alMundo(s, x + cx, 0.4); this.humo.golpe(q.x, VEREDA, q.z, 0.5) }
+  }
+
+  private medir(): Box[] {
+    const s = this.sitio!
+    const caja = (x: number, z: number, medio: number, fondo: number): Box => ({ ...alMundo(s, x, z), heading: s.giro, halfWidth: medio, halfLen: fondo })
+    const bultos = ARMADOS.flatMap((c) => { const x = s.centro[c]; return x === null ? [] : BULTOS[c][this.niveles[c]].map(([dx, m]) => caja(x + dx, CENTRO, m, 0.3)) })
+    return [...bultos, ...s.conos.slice(0, [0, 1, 3, 4][this.niveles.conos]).map((x) => caja(x, 0.24, 0.13, 0.13))]
+  }
+  boxes(x: number, z: number, r: number): Box[] { return this.cajas.filter((b) => Math.hypot(b.x - x, b.z - z) < r + Math.max(b.halfLen, b.halfWidth)) }
+
+  glows(): Glow[] {
+    const s = this.sitio
+    const chori = this.piezas.get('chori')
+    const out: Glow[] = []
+    if (s && chori?.fogon) {
+      const { fogon } = chori
+      const x = s.centro.chori!
+      const tiembla = 0.85 + 0.1 * Math.sin(this.t * 9.1) + 0.05 * Math.sin(this.t * 23.7)
+      out.push({ ...alMundo(s, x + fogon.x, 0.75), radius: 4.2, color: '#ff7a2e', power: 0.8 * tiembla })
+      if (U.uPower.value > 0.5) for (const [dx, r, p] of [[], [], [[0, 5.5, 0.7]], [[-0.8, 7, 0.75], [0.8, 7, 0.75]]][this.niveles.chori]) out.push({ ...alMundo(s, x + dx, 0.9), radius: r, color: '#ffc37a', power: p })
+    }
+    const parlante = this.piezas.get('parlante')
+    if (s && parlante?.pista) out.push(...parlante.pista.glows(this.t, (x, z) => alMundo(s, s.centro.parlante! + x, z)))
+    return out
+  }
+
+  update(f: Frame) {
+    this.t = f.t
+    this.armarPendiente()
+    this.brasa.color.setScalar(ARDOR * (0.86 + 0.09 * Math.sin(f.t * 7.3) + 0.05 * Math.sin(f.t * 19.1)))
+    const lejos = !this.sitio || Math.hypot(f.focus.x - this.sitio.origen.x, f.focus.z - this.sitio.origen.z) > 160 || f.altitude > 160
+    this.root.visible = !lejos
+    if (lejos) return
+    for (const p of this.piezas.values()) { this.saltar(p, f.dt); p.pista?.update(f.t) }
+    if (this.niveles.perro) this.perro.update(f, f.focus)
+    const chori = this.piezas.get('chori')
+    const s = this.sitio!
+    this.humo.update(f, chori?.fogon ? { ...chori.fogon, ...alMundo(s, s.centro.chori! + chori.fogon.x, chori.fogon.z - ARRIMO), y: VEREDA + chori.fogon.y, u: s.giro } : null)
+  }
+  /** Resorte corto: crece, se pasa un poco y se asienta. */
+  private saltar(p: Pieza, dt: number) {
+    if (p.salto >= SALTO) return
+    p.salto = Math.min(SALTO, p.salto + dt)
+    const t = p.salto
+    const k = t >= SALTO ? 1 : Math.max(0.02, 1 - Math.exp(-7.5 * t) * Math.cos(13 * t))
+    p.grupo.scale.set(1 + (1 - k) * 0.35 * Math.sign(k - 0.5), k, 1 + (1 - k) * 0.35 * Math.sign(k - 0.5))
+  }
+}
+
+export const createPuesto = (city: City): Puesto => new PuestoImpl(city)

@@ -1,0 +1,113 @@
+import type { City } from '../city/city'
+import type { Input } from '../core/inputTypes'
+import { createBarrioMap } from './barrios'
+import { device, h } from './dom'
+import { type Front, createFront } from './front'
+import { createLesson } from './lesson'
+import { createPause, creditsFrom } from './pause'
+import { createPhone } from './phone'
+import { createPhoto } from './photo'
+import { createPlay } from './play'
+import { askPrice } from './price'
+import { showChoice, showDaily, showDayEnd } from './results'
+import { createSheets } from './sheet'
+import { createSpeech } from './speech'
+import type { Hud } from './types'
+
+/** `front` permite mostrar la carga antes de tener la ciudad: createFront(root) y después se pasa acá. */
+export function createHud(root: HTMLElement, city: City, front: Front = createFront(root)): Hud {
+  const el = h('div.hud')
+  const over = h('div.hud')
+  over.style.zIndex = '30'
+  root.append(el, over)
+
+  /** Subtítulos y pistas apilados: nunca se pisan. */
+  const stack = h('div.apoyo')
+  const play = createPlay(city)
+  const map = createBarrioMap()
+  const speech = createSpeech(el, stack)
+  const photo = createPhoto(el)
+  const sheets = createSheets(over, () => mode())
+  const lesson = createLesson(play.el, stack, play.glow)
+  const pause = createPause(sheets)
+  el.prepend(play.el, map.el, stack)
+  let input: Input | null = null
+  let price: ReturnType<typeof askPrice> | null = null
+  let cancelChoice: (() => void) | null = null
+  let shooting = false
+  let started = false
+  let allowed = true
+
+  const touch = (on: boolean) => {
+    if (on === device.touch && el.classList.contains('tactil') === on) return
+    device.touch = on
+    for (const host of [el, over]) host.classList.toggle('tactil', on)
+  }
+  touch(device.touch)
+
+  const mode = () => {
+    const hidden = !allowed || !started || front.shown || !map.el.hidden || shooting || sheets.open
+    play.el.classList.toggle('fuera', hidden)
+    stack.classList.toggle('fuera', hidden)
+  }
+
+  return {
+    get open() { return sheets.open },
+    mount(i) { input = i; touch(i.touch); play.bind(i) },
+    set(s) {
+      started = true
+      if (input) touch(input.touch)
+      el.classList.toggle('chico', device.compact)
+      mode()
+      play.set(s)
+      price?.poll()
+      const low = price ? 'precio' : s.guide ? 'guia' : ''
+      if (el.dataset.abajo !== low) el.dataset.abajo = low
+    },
+    minimap(c, yaw, blips, route) { if (!play.el.classList.contains('fuera')) play.minimap(c, yaw, blips, route) },
+    markers: play.markers,
+    visible(on) { allowed = on; mode() },
+    pause: pause.set,
+    lesson,
+    loading: front.loading,
+    loadFailed: front.loadFailed,
+    title(on, save, reto, a) { front.title(on, save, reto, a); mode() },
+    cityMap(save, a) {
+      if (a) map.open(save, a)
+      else map.el.hidden = true
+      speech.hush()
+      mode()
+    },
+    placeBarrios: map.place,
+    async askPrice(q) {
+      price?.finish('voluntad')
+      const mine = price = askPrice(el, q, input)
+      el.dataset.abajo = 'precio'
+      speech.say(q.plan.driver.name, q.plan.line, q.seconds)
+      const picked = await mine.done
+      if (price === mine) { price = null; el.dataset.abajo = ''; speech.hush() }
+      return picked
+    },
+    say: speech.say,
+    shout: speech.shout,
+    choice(title, text, options) {
+      cancelChoice?.()
+      return new Promise<number>((ok) => {
+        const pick = (i: number) => { cancelChoice = null; sheets.close(); ok(i) }
+        cancelChoice = () => pick(options.length - 1)
+        showChoice(sheets, title, text, options, pick)
+      })
+    },
+    phone: createPhone(sheets),
+    dayEnd: showDayEnd(sheets),
+    daily: showDaily(sheets),
+    credits: creditsFrom(sheets, pause),
+    photo(on, a) { shooting = on; photo.set(on, a); if (on) speech.hush(); mode() },
+    close() {
+      cancelChoice?.()
+      price?.finish('voluntad')
+      pause.drop()
+      sheets.close()
+    },
+  }
+}

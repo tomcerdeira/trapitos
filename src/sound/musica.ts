@@ -1,0 +1,147 @@
+import type { Instrumento, Nota, Tema } from './armonia'
+import type { Banco } from './banco'
+import { azar, type Rng } from './dsp'
+import { ganancia, type Mezcla } from './mezcla'
+import { TEMAS } from './temas'
+
+export type Animo = 'titulo' | 'calle' | 'noche' | 'tension' | 'silencio'
+type Pista = 'centro' | 'bajo' | 'izq' | 'der' | 'canto' | 'aire'
+/** Paneo y envío a la sala de cada pista. */
+const PISTAS: Record<Pista, readonly [number, number]> = { centro: [0, 0.06], bajo: [0, 0.02], izq: [-0.38, 0.14], der: [0.4, 0.14], canto: [0.06, 0.24], aire: [0, 0.4] }
+interface Timbre { pista: Pista; gan: number; /** Atraso medio en ms: la güira empuja, el bajo se recuesta. */ ms: number; suelta?: number }
+const TIMBRES: Record<Instrumento, Timbre> = {
+  keytar: { pista: 'canto', gan: 0.33, ms: 3, suelta: 0.05 }, acordeon: { pista: 'der', gan: 0.27, ms: 6, suelta: 0.045 }, bandoneon: { pista: 'canto', gan: 0.29, ms: 9, suelta: 0.07 },
+  cuerdas: { pista: 'aire', gan: 0.2, ms: 0, suelta: 0.28 }, piano: { pista: 'izq', gan: 0.6, ms: 4, suelta: 0.12 }, organo: { pista: 'izq', gan: 0.19, ms: 2, suelta: 0.02 },
+  bajo: { pista: 'bajo', gan: 0.3, ms: 7, suelta: 0.04 }, contrabajo: { pista: 'bajo', gan: 0.42, ms: 6, suelta: 0.07 }, sub: { pista: 'bajo', gan: 0.4, ms: 0 },
+  guiraLarga: { pista: 'der', gan: 1.05, ms: -5 }, guiraCorta: { pista: 'der', gan: 0.9, ms: -4 }, conga: { pista: 'izq', gan: 0.72, ms: 2 }, tumba: { pista: 'izq', gan: 0.72, ms: 3 }, congaDedo: { pista: 'izq', gan: 0.55, ms: 1 }, congaSlap: { pista: 'izq', gan: 0.75, ms: 1 },
+  campana: { pista: 'der', gan: 0.2, ms: 0 }, octapad0: { pista: 'izq', gan: 0.34, ms: 0 }, octapad1: { pista: 'centro', gan: 0.36, ms: 0 }, octapad2: { pista: 'der', gan: 0.38, ms: 0 }, timbal0: { pista: 'izq', gan: 0.6, ms: 0 }, timbal1: { pista: 'der', gan: 0.6, ms: 0 },
+  bombo: { pista: 'centro', gan: 0.42, ms: 0 }, escobilla0: { pista: 'der', gan: 0.75, ms: -2 }, escobilla1: { pista: 'izq', gan: 0.5, ms: 0 }, aro: { pista: 'centro', gan: 0.7, ms: 2 }, tic: { pista: 'der', gan: 0.6, ms: 0 },
+  palmas: { pista: 'aire', gan: 1, ms: 4 }, eh: { pista: 'aire', gan: 0.55, ms: 0 }, subida: { pista: 'aire', gan: 0.4, ms: 0 }, platillo: { pista: 'aire', gan: 0.7, ms: 0 },
+}
+/** Muestra o grupo de muestras de los instrumentos sin altura. */
+const FIJOS: Partial<Record<Instrumento, string>> = { conga: 'conga0', tumba: 'conga1', guiraLarga: 'guiraLarga*', guiraCorta: 'guiraCorta*', congaDedo: 'congaDedo*', palmas: 'palmas*' }
+const NIVEL: Record<Exclude<Animo, 'silencio'>, number> = { titulo: 1.12, calle: 1, noche: 1, tension: 1.25 }
+/** Segundos de música ya agendados: aguanta un cuadro muy trabado. */
+const ANTICIPO = 0.7
+const VOCES_MAX = 60
+
+interface Bandeja { salida: GainNode; pistas: Record<Pista, GainNode>; tema: Tema | null; animo: Animo; r: Rng; compas: number; inicio: number; notas: Nota[]; cursor: number; hasta: number; fuentes: Set<AudioBufferSourceNode> }
+
+export class Musica {
+  private readonly bandejas: Bandeja[]
+  private activa = 0
+  private pedido: Animo = 'silencio'
+  private arranques = 0
+  private tension = 0
+  constructor(private readonly m: Mezcla, private readonly b: Banco) { this.bandejas = [0, 1].map(() => this.bandeja()) }
+
+  poner(a: Animo) { this.pedido = a }
+
+  update(tension: number) {
+    this.tension = tension
+    const t = this.m.ctx.currentTime, y = this.bandejas[this.activa]
+    if (!y.tema) { if (this.pedido !== 'silencio' && this.b.get('bajo/28') && this.b.get('tic') && this.b.get('eh')) this.arrancar(y, this.pedido, t + 0.12, 0.012) } else if (this.pedido !== y.animo && y.hasta === Infinity) this.cambiar(y, t)
+    for (const x of this.bandejas) this.avanzar(x, t)
+  }
+
+  private bandeja(): Bandeja {
+    const { ctx } = this.m, salida = ganancia(ctx, 0, this.m.bus.musica), envio = ganancia(ctx, 0, this.m.sala)
+    const pistas = Object.fromEntries((Object.entries(PISTAS) as [Pista, readonly [number, number]][]).map(([k, [p, e]]) => {
+      const pan = ctx.createStereoPanner(), g = ganancia(ctx, 1, pan), seco = ganancia(ctx, e)
+      pan.pan.value = p
+      pan.connect(salida)
+      g.connect(seco).connect(envio)
+      return [k, g]
+    })) as Record<Pista, GainNode>
+    // El envío sigue el volumen de la bandeja: al salir, el eco sale con ella.
+    const b: Bandeja = { salida, pistas, tema: null, animo: 'silencio', r: azar(1), compas: 0, inicio: 0, notas: [], cursor: 0, hasta: Infinity, fuentes: new Set() }
+    this.envios.set(b, envio)
+    return b
+  }
+  private readonly envios = new Map<Bandeja, GainNode>()
+
+  private volumen(b: Bandeja, v: number, t: number, seg: number) {
+    for (const g of [b.salida.gain, this.envios.get(b)!.gain]) { g.cancelScheduledValues(t); g.setTargetAtTime(v, t, seg / 3) }
+  }
+  private arrancar(b: Bandeja, animo: Animo, t: number, entra: number) {
+    if (animo === 'silencio') return
+    for (const f of b.fuentes) f.stop(t)
+    Object.assign(b, { tema: TEMAS[animo](), animo, r: azar(2000 + this.arranques++ * 17), compas: 0, inicio: t, notas: [], cursor: 0, hasta: Infinity })
+    this.volumen(b, NIVEL[animo], t, entra)
+    this.cargar(b)
+  }
+  /** El cambio cae en la próxima barra de compás: lo viejo se va en un compás y lo nuevo entra entero. */
+  private cambiar(y: Bandeja, t: number) {
+    const dura = this.barra(y)
+    let borde = y.inicio
+    while (borde < t + 0.06) borde += dura
+    if (borde > t + ANTICIPO) return
+    y.hasta = borde + dura
+    this.volumen(y, 0, borde, dura * 0.8)
+    this.activa = 1 - this.activa
+    this.arrancar(this.bandejas[this.activa], this.pedido, borde, 0.012)
+  }
+  private readonly barra = (b: Bandeja) => 240 / b.tema!.bpm
+
+  private cargar(b: Bandeja) {
+    const notas = b.tema!.compas(b.compas, b.r)
+    if (this.tension > 0.12 && b.animo !== 'tension') for (let j = 0; j < 8; j++) {
+      if (j % 2 === 0) notas.push({ i: 'sub', t: j / 2, m: b.animo === 'noche' ? 26 : 33, v: this.tension * (j % 4 ? 0.7 : 1) })
+      notas.push({ i: 'tic', t: j / 2, v: this.tension * (j % 2 ? 0.35 : 0.6) })
+    }
+    b.notas = notas.sort((x, y) => x.t - y.t)
+    b.cursor = 0
+  }
+  private avanzar(b: Bandeja, t: number) {
+    if (!b.tema) return
+    if (t > b.hasta) { b.tema = null; b.animo = 'silencio'; return }
+    const negra = 60 / b.tema.bpm
+    for (;;) {
+      if (b.cursor >= b.notas.length) {
+        if (b.inicio + negra * 4 > t + ANTICIPO) return
+        b.inicio += negra * 4
+        b.compas++
+        this.cargar(b)
+        continue
+      }
+      const n = b.notas[b.cursor], cuando = b.inicio + (n.t + ((n.t * 4) % 2 === 1 ? b.tema.swing : 0)) * negra
+      if (cuando > t + ANTICIPO) return
+      b.cursor++
+      // Si el cuadro se trabó, lo que ya pasó se pierde: mejor un hueco que todo junto.
+      if (cuando > t - 0.02 && cuando < b.hasta) this.tocar(b, n, cuando, negra)
+    }
+  }
+  private muestra(n: Nota, r: Rng): { id: string; tono: number } | null {
+    if (n.m === undefined) {
+      const f = FIJOS[n.i] ?? n.i
+      if (!f.endsWith('*')) return { id: f, tono: 1 + (r() - 0.5) * 0.02 }
+      const v = this.b.variantes(f.slice(0, -1))
+      return v.length ? { id: v[Math.floor(r() * v.length)], tono: 1 + (r() - 0.5) * 0.04 } : null
+    }
+    let mejor = '', d = 99
+    for (const id of this.b.variantes(`${n.i}/`)) { const x = n.m - Number(id.slice(n.i.length + 1)); if (Math.abs(x) < Math.abs(d)) { d = x; mejor = id } }
+    return mejor ? { id: mejor, tono: 2 ** (d / 12) } : null
+  }
+  private tocar(b: Bandeja, n: Nota, cuando: number, negra: number) {
+    const { ctx } = this.m, k = TIMBRES[n.i], q = this.muestra(n, b.r), mu = q && this.b.get(q.id)
+    if (!q || !mu || b.fuentes.size > VOCES_MAX) return
+    const t = Math.max(ctx.currentTime, cuando + (k.ms + (b.r() + b.r() - 1) * 7) / 1000), f = ctx.createBufferSource(), g = ctx.createGain()
+    const v = k.gan * n.v ** 1.3 * (1 + (b.r() - 0.5) * 0.16)
+    f.buffer = mu.buffer
+    f.playbackRate.value = q.tono
+    if (n.desde !== undefined && n.m !== undefined) { f.playbackRate.setValueAtTime(q.tono * 2 ** ((n.desde - n.m) / 12), t); f.playbackRate.exponentialRampToValueAtTime(q.tono, t + 0.075) }
+    if (mu.lazo) { f.loop = true; [f.loopStart, f.loopEnd] = mu.lazo }
+    f.start(t)
+    g.gain.setValueAtTime(0, t)
+    g.gain.linearRampToValueAtTime(v, t + 0.0025)
+    if (n.d !== undefined && k.suelta) {
+      const fin = t + Math.max(0.04, n.d * negra - 0.012)
+      if (mu.lazo && n.d > 1.4) g.gain.linearRampToValueAtTime(v * 1.22, t + (fin - t) * 0.6)
+      g.gain.setTargetAtTime(0, fin, k.suelta)
+      f.stop(fin + k.suelta * 7)
+    }
+    f.connect(g).connect(b.pistas[k.pista])
+    b.fuentes.add(f)
+    f.onended = () => { f.disconnect(); g.disconnect(); b.fuentes.delete(f) }
+  }
+}

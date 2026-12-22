@@ -1,0 +1,145 @@
+import type { Car } from '../cars/types'
+import { pathLength, route } from '../city/route'
+import type { Vec2 } from '../core/types'
+import type { Blip, HudState } from '../hud/types'
+import { type Barrio, type Rng, pick, plata } from '../rules'
+import { type Trouble, type World, near } from './world'
+
+const RING_SECONDS = 14
+const FIND_SECONDS = 60
+const FIND: [number, number] = [25, 95]
+const TRIP: [number, number] = [420, 800]
+const PACE = 9.5
+const SPARE = 16
+const ARRIVE = 9
+const PAY = 11_000
+
+const CALLS = [
+  { who: 'La Turca', ask: 'Nene, dejé el auto por ahí y ya estoy en el restaurante. Traémelo entero.', bye: 'Sos un ángel. No le cuentes a mi marido.' },
+  { who: 'El doctor Paz', ask: 'Trapito, tengo audiencia en diez minutos. Necesito mi auto en la otra punta.', bye: 'Caso ganado. Mandame la factura. Mentira, no.' },
+  { who: 'Un DJ', ask: 'Amigo, los parlantes están en el baúl y la fiesta arrancó. Volá.', bye: 'Te anoto en la lista. Más uno.' },
+  { who: 'Doña Marta', ask: 'Querido, hay un lechón en el asiento de atrás. Que llegue caliente.', bye: 'Quedate a comer. Bueno, llevate un sanguchito.' },
+]
+
+/** Un cliente llama: buscar su auto, cruzar la ciudad contra reloj y entregarlo sano. */
+export class Encargo implements Trouble {
+  over = false
+  damage = 0
+  private phase: 'suena' | 'buscar' | 'manejar' = 'suena'
+  private left = RING_SECONDS
+  private total = RING_SECONDS
+  private path: Vec2[] = []
+  private readonly call: (typeof CALLS)[number]
+
+  constructor(private w: World, rng: Rng, private readonly barrio: Barrio, private readonly car: Car, private readonly to: Vec2, private done: (paid: number, ok: boolean) => void) {
+    this.call = pick(rng, CALLS)
+    w.sound.play('telefono')
+    w.hud.say('Tu celu', `Llama ${this.call.who}.`, 5)
+  }
+
+  /** Elige un auto estacionado cerca y un destino que valga el viaje. */
+  static find(w: World, rng: Rng, barrio: Barrio, done: (paid: number, ok: boolean) => void): Encargo | null {
+    const p = w.player.pos
+    const cars = w.traffic.cars.filter((c) => c.state === 'estacionado' && !['taxi', 'bus', 'limo', 'ufo', 'flete'].includes(c.plan.spec.kind) && near(c, p) > FIND[0] && near(c, p) < FIND[1])
+    const ends = w.city.edgesNear(p.x, p.z, TRIP[1]).filter((e) => e.road > 6 && e.length > 60)
+    if (!cars.length) return null
+    const car = pick(rng, cars)
+    for (let i = 0; i < 6 && ends.length; i++) {
+      const e = pick(rng, ends)
+      const to = w.city.pointOn(e, e.length / 2, 0)
+      const far = near(to, car)
+      if (far > TRIP[0] && far < TRIP[1] && route(w.city, car, to).length > 3) return new Encargo(w, rng, barrio, car, to, done)
+    }
+    return null
+  }
+
+  get driving(): boolean { return this.phase === 'manejar' }
+  get route(): readonly Vec2[] | undefined { return this.driving ? this.path : undefined }
+
+  update(dt: number): void {
+    const { input, player, hud } = this.w
+    this.left -= dt
+    if (this.phase === 'suena') {
+      if (input.pressed('usar')) { this.start('buscar', FIND_SECONDS); hud.say(this.call.who, this.call.ask, 5); this.w.traffic.headlights(this.car) }
+      else if (this.left < 0) this.close()
+    } else if (this.phase === 'buscar') {
+      if (near(player.pos, this.car) < 3.4 && input.pressed('usar')) this.ride()
+      else if (this.left < 0) this.finish(false)
+    } else this.drive(dt)
+  }
+
+  private start(phase: Encargo['phase'], seconds: number) { this.phase = phase; this.left = this.total = seconds }
+  private ride() {
+    const { w, car } = this
+    this.path = route(w.city, car, this.to)
+    this.start('manejar', pathLength(this.path) / PACE + SPARE)
+    w.player.mode = 'manejar'
+    w.player.root.visible = false
+    w.rig.drive(car)
+    w.sound.play('puerta', car)
+    w.hud.shout('Pisalo', 'neutro', `Tenés ${Math.round(this.left)} segundos`)
+  }
+  private drive(dt: number) {
+    const { w, car } = this
+    this.damage += driveCar(w, car, dt)
+    // El recorrido se come a medida que avanza; si se desvía, se recalcula.
+    if (this.path.length > 2 && near(car, this.path[1]) < 16) this.path.splice(0, 1)
+    this.path[0] = { x: car.x, z: car.z }
+    if (this.path[1] && near(car, this.path[1]) > 230) this.path = route(w.city, car, this.to)
+    if (near(car, this.to) < ARRIVE && Math.abs(car.speed) < 2.5) this.finish(true)
+    else if (this.left < 0 || this.damage > 3) this.finish(false)
+  }
+
+  private finish(ok: boolean) {
+    const { w } = this
+    const drove = this.driving
+    const paid = ok ? Math.round((PAY * this.barrio.mult * Math.max(0.25, 1 - this.damage * 0.3) * (1 + Math.min(0.5, this.left / this.total))) / 100) * 100 : 0
+    const broken = this.damage > 3
+    this.close()
+    if (drove) w.traffic.leave(this.car)
+    w.hud.shout(ok ? `+${plata(paid)}` : broken ? '¿Eso era un auto?' : 'Llegaste tarde', ok ? 'plata' : 'mal', ok ? (this.damage < 0.1 ? 'Ni un rayón' : 'Te descontó los rayones') : undefined)
+    if (ok) w.hud.say(this.call.who, this.call.bye, 4)
+    w.sound.play(ok ? 'clavado' : 'mal')
+    this.done(paid, ok)
+    if (drove) w.goHome()
+  }
+  close(): void {
+    if (this.over) return
+    this.over = true
+    if (this.driving) stepOut(this.w, this.car)
+  }
+
+  get trip() { return this.driving ? { left: Math.max(0, this.left), total: this.total, meters: Math.round(pathLength(this.path)), damage: Math.min(1, this.damage / 3) } : null }
+  get blips(): Blip[] { return this.phase === 'suena' ? [] : [{ ...(this.driving ? { x: this.to.x, z: this.to.z } : { x: this.car.x, z: this.car.z }), kind: 'mision' }] }
+  get objective() {
+    if (this.phase === 'suena') return `Llama ${this.call.who}`
+    if (this.phase === 'buscar') return `Buscá el auto de ${this.call.who}: ${Math.ceil(Math.max(0, this.left))} s`
+    const e = this.w.city.nearestEdge(this.to.x, this.to.z)
+    return e ? `Llevalo a ${this.w.streetName(e)}` : 'Seguí el recorrido'
+  }
+  get prompts(): HudState['prompts'] {
+    if (this.phase === 'suena') return [{ action: 'usar', label: 'Atender' }]
+    if (this.phase === 'buscar') return near(this.w.player.pos, this.car) < 3.4 ? [{ action: 'usar', label: 'Subir' }] : []
+    return [{ action: 'ahi', label: 'Freno de mano' }]
+  }
+}
+
+/** Un cuadro de manejo del jugador. Devuelve el daño de este cuadro. */
+export function driveCar(w: World, car: Car, dt: number): number {
+  const { input, traffic, sound, player, rig } = w
+  const { hit } = traffic.drive(car, { throttle: input.move.y, steer: input.move.x, brake: input.held('ahi') }, dt)
+  player.pos.set(car.x, 0, car.z)
+  sound.engine({ rpm: 900 + Math.abs(car.speed) * 190, load: Math.abs(input.move.y) })
+  if (hit <= 1) return 0
+  rig.shake(Math.min(1, hit / 8))
+  return Math.min(1, hit / 12)
+}
+
+export function stepOut(w: World, car: Car): void {
+  w.traffic.park(car)
+  w.sound.engine(null)
+  w.player.root.visible = true
+  w.player.teleport(car.x + Math.cos(car.heading) * 1.7, car.z - Math.sin(car.heading) * 1.7, car.heading)
+  w.player.mode = 'libre'
+  w.rig.follow(w.player)
+}

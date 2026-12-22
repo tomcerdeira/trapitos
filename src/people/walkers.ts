@@ -1,0 +1,130 @@
+import type { Vec2 } from '../core/types'
+import type { Block, City } from '../city/city'
+import { cornerOf, corners, crossing } from './nav'
+import { Person } from './person'
+import { type NearBoxes, around, pushBoxes } from './solid'
+import { anyone, isWoman, outfit } from './wardrobe'
+
+type Habit = 'pasea' | 'mira' | 'charla'
+
+/** Peatón con rutina: da vueltas a las manzanas, cruza en las esquinas, a veces se queda. */
+export class Walker extends Person {
+  habit: Habit = 'pasea'
+  dog: { x: number; z: number; heading: number; at: number } | null = null
+  private block: Block | null = null
+  private corner = 0
+  private way: 1 | -1 = 1
+  private off = 1
+  private to: Vec2 = { x: 0, z: 0 }
+  private pace = 1.3
+  private seed = 0
+  private bump = 0
+
+  private rnd = () => { this.seed = (this.seed * 16807 + 11) % 2147483647; return this.seed / 2147483647 }
+
+  dressUp(seed: number) {
+    this.seed = (seed * 7919 + 101) % 2147483647
+    for (let i = 0; i < 3; i++) this.rnd()
+    const r = this.rnd
+    this.model = anyone(r)
+    this.dress = outfit(this.model, r)
+    this.tall = 0.93 + r() * 0.12
+    this.wide = 0.96 + r() * 0.12
+    this.pace = 1.05 + r() * 0.55
+    const k = r()
+    this.dog = null
+    this.habit = 'pasea'
+    if (k < 0.12) { this.set('perro'); this.dog = { x: 0, z: 0, heading: 0, at: r() }; this.pace = Math.min(this.pace, 1.25) }
+    else if (k < 0.3) { this.set('celularCamina'); this.pace = Math.min(this.pace, 1.15) }
+    else if (k < 0.45 && !isWoman(this.model)) this.set('canchero')
+    else this.set('camina')
+  }
+
+  /** Lo pone sobre la vereda, a `at` (0 a 1) del lado `side`. */
+  place(b: Block, side: number, at: number) {
+    this.block = b
+    this.way = this.rnd() < 0.5 ? 1 : -1
+    this.off = Math.min(b.walk - 0.75, 0.7 + this.rnd() * Math.max(0.1, b.walk - 1.5))
+    const [p, q] = [cornerOf(b, side, this.off), cornerOf(b, side + 1, this.off)]
+    this.x = p.x + (q.x - p.x) * at
+    this.z = p.z + (q.z - p.z) * at
+    this.corner = this.way > 0 ? side + 1 : side
+    this.to = cornerOf(b, this.corner, this.off)
+    this.heading = Math.atan2(this.to.x - this.x, this.to.z - this.z)
+    this.floor = this.y = 0.15
+    if (this.dog) Object.assign(this.dog, { x: this.x + Math.sin(this.heading) * 1.2, z: this.z + Math.cos(this.heading) * 1.2, heading: this.heading })
+  }
+  /** Se queda parado en `p`, mirando a `heading`. */
+  stand(p: Vec2, heading: number, habit: Habit, clip: 'celular' | 'habla' | 'escucha') {
+    this.x = p.x
+    this.z = p.z
+    this.heading = heading
+    this.habit = habit
+    this.dog = null
+    this.set(clip)
+    this.speed = 0
+  }
+
+  private next(city: City) {
+    const b = this.block!
+    const cross = this.rnd() < 0.42 ? crossing(city, this, b, this.off, this.rnd()) : null
+    if (cross) {
+      this.block = cross.block
+      this.corner = cross.corner
+      this.way = this.rnd() < 0.5 ? 1 : -1
+      this.off = Math.min(this.off, cross.block.walk - 0.7)
+      this.to = cornerOf(cross.block, cross.corner, this.off)
+      return
+    }
+    this.corner = (this.corner + this.way + corners(b)) % corners(b)
+    this.to = cornerOf(b, this.corner, this.off)
+  }
+
+  walk(city: City, dt: number, near: NearBoxes, crowd: readonly Vec2[]) {
+    if (this.habit !== 'pasea') return
+    if (Math.hypot(this.to.x - this.x, this.to.z - this.z) < 0.7) this.next(city)
+    let goal = Math.atan2(this.to.x - this.x, this.to.z - this.z)
+    const boxes = this.floor < 0.1 ? near(this.x, this.z, 5) : []
+    if (boxes.length) goal = around(this.x, this.z, goal, 0.35, 3, boxes)
+    const dodge = this.dodge(crowd)
+    this.bump += (dodge.slow - this.bump) * (1 - Math.exp(-dt * 6))
+    this.turnTo(goal + dodge.turn, 5.5, dt)
+    // En la calle se apura.
+    this.speed = this.pace * (this.floor < 0.1 ? 1.25 : 1) * (1 - this.bump * 0.75)
+    this.x += Math.sin(this.heading) * this.speed * dt
+    this.z += Math.cos(this.heading) * this.speed * dt
+    if (boxes.length) pushBoxes(this, 0.3, boxes)
+    if (dodge.turn || boxes.length) city.collide(this, 0.3)
+    this.pullDog(dt)
+  }
+
+  /** Se corre a la derecha del que viene de frente y frena si lo tiene encima. */
+  private dodge(crowd: readonly Vec2[]) {
+    const [fx, fz] = [Math.sin(this.heading), Math.cos(this.heading)]
+    let [turn, slow] = [0, 0]
+    for (const q of crowd) {
+      const [dx, dz] = [q.x - this.x, q.z - this.z]
+      if (q === this || Math.abs(dx) > 2.4 || Math.abs(dz) > 2.4) continue
+      const ahead = dx * fx + dz * fz
+      const left = dx * fz - dz * fx
+      if (ahead < 0.05 || ahead > 2.4 || Math.abs(left) > 0.75) continue
+      turn += (left > 0 ? -1 : 1) * 0.55 * (1 - ahead / 2.4)
+      if (ahead < 0.8) slow = 1
+    }
+    return { turn: Math.max(-0.9, Math.min(0.9, turn)), slow }
+  }
+
+  private pullDog(dt: number) {
+    const d = this.dog
+    if (!d) return
+    const sway = Math.sin(this.x * 0.7 + this.z * 0.6) * 0.55
+    const [gx, gz] = [this.x + Math.sin(this.heading + 0.35 + sway * 0.4) * 1.35, this.z + Math.cos(this.heading + 0.35 + sway * 0.4) * 1.35]
+    const k = 1 - Math.exp(-dt * 4)
+    const [ox, oz] = [d.x, d.z]
+    d.x += (gx - d.x) * k
+    d.z += (gz - d.z) * k
+    const moved = Math.hypot(d.x - ox, d.z - oz)
+    if (moved > 1e-4) { const h = Math.atan2(d.x - ox, d.z - oz); d.heading += Math.atan2(Math.sin(h - d.heading), Math.cos(h - d.heading)) * (1 - Math.exp(-dt * 7)) }
+    d.at = (d.at + moved / 0.62) % 1
+  }
+}

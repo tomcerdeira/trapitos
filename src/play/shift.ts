@@ -1,0 +1,251 @@
+import type { Car } from '../cars/types'
+import type { Slot } from '../city/slots'
+import type { Frame } from '../core/types'
+import type { Blip, HudState, LessonId } from '../hud/types'
+import { CARDS, type Card, GOALS, NO_SPOT, type Goal, type Rng, type Stats, choriIncome, crashCost, emptyStats, goalBonus, pick, planCar, plata, priceFor, seeded, shuffled } from '../rules'
+import { Duel } from './duel'
+import { Encargo } from './encargo'
+import { Encounters, thanks, wantsValet } from './encounters'
+import { Heat } from './heat'
+import { Job, type JobResult, perfectKerb } from './job'
+import { Threats } from './threats'
+import { Valet, type ValetResult } from './valet'
+import { type Cuadra, type Parked, type Trouble, type World, near } from './world'
+
+const CALL_RANGE = 26
+const DAY_START = 16.5
+const DAY_HOURS = 7.5
+const DAY_SECONDS = 420
+const FREE_SLOTS = 5
+const WHIP_PAUSE = 0.55
+const VALET_PAY = 2.6
+const CALL_EVERY = 55
+const STORY_PAY = 1500
+
+/** Un día en la cuadra: demanda, trabajos, problemas, sorpresas y reloj. */
+export class Shift {
+  readonly stats: Stats = emptyStats()
+  combo = 0
+  job: Job | null = null
+  valet: Valet | null = null
+  duel: Duel | null = null
+  encargo: Encargo | null = null
+  private ring = 70
+  private stories: Card[]
+  private telling = false
+  readonly heat: Heat
+  readonly encounters: Encounters
+  private parked: Parked[] = []
+  private threats: Threats
+  private goal: Goal | null
+  private rng: Rng
+  private t = 0
+  private ended = false
+  private gone = false
+  private whip = 0
+
+  constructor(private w: World, readonly home: Cuadra, private level: number, private over: () => void) {
+    this.rng = seeded(w.save.day * 977 + home.edge.id)
+    this.threats = new Threats(w, this.rng, (d) => this.earn(d), () => this.spot.perro > 0)
+    this.heat = new Heat(w, (part) => { const cut = Math.round((Math.max(0, this.stats.earned) * part) / 100) * 100; this.earn(-cut); return cut })
+    this.encounters = new Encounters(w, this.rng, level, w.save.day === 1)
+    this.goal = w.save.day === 1 ? GOALS[0] : pick(this.rng, GOALS)
+    w.look.env.hours = DAY_START
+    this.stories = shuffled(this.rng, CARDS)
+    this.openSlots()
+  }
+
+  /** El jefe del barrio defiende la cuadra antes de que puedas laburar. */
+  challenge(done: (won: boolean) => void): void {
+    const p = this.w.city.pointOn(this.home.edge, this.home.edge.length * 0.5 + 16, 0)
+    this.duel = new Duel(this.w, p, this.level, (won) => { this.duel = null; done(won) })
+  }
+
+  private free() { return this.home.slots.filter((s) => this.w.traffic.isFree(s)) }
+  private openSlots() {
+    const mid = [...this.home.slots].sort((p, q) => near(p, this.home) - near(q, this.home))
+    this.w.traffic.keepFree(mid.filter((_, i) => i < 3 || i % 3 === 0).slice(0, FREE_SLOTS + this.spot.conos))
+  }
+  private get spot() { return { ...NO_SPOT, ...this.w.save.spots[this.home.barrio.id] } }
+  private boost(perfect: boolean) { return (1 + this.spot.parlante * 0.15) * this.encounters.boost(perfect) }
+
+  private earn(delta: number) {
+    if (!delta) return
+    this.stats.earned += delta
+    this.w.update({ money: Math.max(0, this.w.save.money + delta), total: this.w.save.total + Math.max(0, delta) })
+  }
+
+  /** El lugar libre más cercano al jugador. */
+  private candidate(): Slot | null {
+    const p = this.w.player.pos
+    const s = this.free().sort((a, b) => near(a, p) - near(b, p))[0]
+    return s && near(s, p) < CALL_RANGE ? s : null
+  }
+  private get busy() { return !!this.job || !!this.valet || !!this.duel || !!this.encargo?.driving }
+
+  private whistle(slot: Slot) {
+    const { w } = this
+    w.player.gesture('silbar')
+    w.sound.play('silbido', { x: w.player.pos.x, z: w.player.pos.z })
+    const special = this.encounters.takeSpecial()
+    const seek = special ? undefined : w.traffic.cars.filter((c) => c.state === 'busca').sort((a, b) => near(a, slot) - near(b, slot))[0]
+    const car = seek && near(seek, slot) < 90 ? seek : w.traffic.spawnSeeker(planCar(this.rng, Math.min(3, this.level), special ?? undefined), slot)
+    const valet = this.stats.parked > 1 && wantsValet(this.rng, car.plan.spec.kind)
+    this.job = new Job(w, car, slot, {
+      barrio: this.home.barrio, combo: this.combo, boost: (p) => this.boost(p), rng: this.rng,
+      keys: valet ? (c, s) => this.takeKeys(c, s) : undefined,
+    }, (r) => this.settle(r))
+  }
+
+  private takeKeys(car: Car, slot: Slot) {
+    this.job = null
+    this.valet = new Valet(this.w, car, slot, (r) => this.returnKeys(r), (k) => this.heat.add(k))
+  }
+  private returnKeys(r: ValetResult) {
+    this.valet = null
+    const { barrio } = this.home
+    const spec = r.car.plan.spec
+    const pay = r.grade === 'choque' ? -crashCost(barrio, spec) : priceFor(barrio, spec, 'voluntad') * VALET_PAY * (r.grade === 'clavado' ? 1.4 : 1) * this.boost(r.grade === 'clavado') * Math.max(0.2, 1 - r.damage * 0.5)
+    const paid = Math.round(pay / 100) * 100
+    this.w.hud.shout(r.late ? '¡Volvió el dueño!' : r.grade === 'choque' ? '¿Qué le hiciste?' : `+${plata(paid)}`, paid > 0 ? 'plata' : 'mal', r.damage > 0.2 ? 'Te descontó los rayones' : undefined)
+    this.w.hud.say(r.car.plan.driver.name, paid > 0 ? r.car.plan.driver.gracias : r.car.plan.driver.chau, 3)
+    this.w.sound.play(paid > 0 ? 'billete' : 'mal')
+    if (r.late) this.heat.add(0.6)
+    this.record({ car: r.car, slot: r.slot, plan: r.car.plan, grade: r.grade, kerb: r.kerb, price: 'voluntad', paid }, !r.late)
+    if (r.late) this.w.traffic.leave(r.car) // si no, queda cortando la calle
+  }
+
+  private settle(r: JobResult | null) {
+    this.job = null
+    if (!r) return
+    if (r.price === 'picante') this.heat.add(r.paid > 0 ? 0.3 : 0.55)
+    if (r.grade === 'choque') this.heat.add(0.4)
+    this.record(r)
+  }
+
+  private record(r: JobResult, stays = true) {
+    const cm = Math.max(1, Math.round(r.kerb * 100))
+    const s = this.stats
+    s.parked++
+    if (r.grade === 'clavado') { s.perfect++; this.combo++ } else this.combo = 0
+    if (r.grade === 'choque') s.crashes++
+    else s.best = Math.min(s.best, cm)
+    s.maxCombo = Math.max(s.maxCombo, this.combo)
+    if (r.price === 'picante' && r.paid > 0) s.picantes++
+    this.earn(r.paid + choriIncome(this.home.barrio, this.spot.chori))
+    if (stays) this.parked.push({ car: r.car, slot: r.slot, paid: Math.max(0, r.paid), backIn: 60 + this.rng() * 60, kerb: r.kerb, victim: false })
+    if (!this.goal?.done(s)) return
+    const bonus = goalBonus(this.home.barrio)
+    this.goal = null
+    this.earn(bonus)
+    this.w.hud.shout('¡Objetivo cumplido!', 'bien', `+${plata(bonus)}`)
+  }
+
+  private async story(c: Card | undefined) {
+    if (!c) return
+    const { w, home } = this
+    const i = await w.hud.choice(c.title, c.text, c.options.map((o) => o.label))
+    if (this.gone) return
+    const { text, money } = c.options[i].roll(this.rng)
+    const paid = Math.round((money * STORY_PAY * home.barrio.mult) / 100) * 100
+    this.earn(paid)
+    w.hud.shout(paid ? `${paid > 0 ? '+' : '-'}${plata(Math.abs(paid))}` : 'Nada', paid > 0 ? 'plata' : paid < 0 ? 'mal' : 'neutro', text)
+    if (paid) w.sound.play(paid > 0 ? 'billete' : 'mal')
+  }
+  private errand(dt: number) {
+    if (this.encargo) { this.encargo.update(dt); if (this.encargo?.over) this.encargo = null; return }
+    if (this.busy || this.heat.stars || this.threats.current || this.stats.parked < 2 || (this.ring -= dt) > 0) return
+    this.ring = CALL_EVERY
+    this.telling = !this.telling
+    if (this.telling) { void this.story(this.stories.pop()); return }
+    this.encargo = Encargo.find(this.w, this.rng, this.home.barrio, (paid) => this.earn(paid))
+  }
+  private owners(dt: number) {
+    for (const p of this.parked) {
+      if (p.victim || (p.backIn -= dt) > 0) continue
+      const extra = Math.round((p.paid * 0.35) / 100) * 100
+      if (extra) { this.earn(extra); this.w.hud.say(p.car.plan.driver.name, thanks(this.rng), 2.5); this.w.sound.play('moneda', p.car) }
+      this.w.traffic.leave(p.car)
+    }
+    this.parked = this.parked.filter((p) => p.backIn > 0 || p.victim)
+  }
+
+  private swing(dt: number): boolean {
+    const { w } = this
+    this.whip = Math.max(0, this.whip - dt)
+    if (this.whip || w.player.mode !== 'libre' || !w.input.pressed('latigazo')) return false
+    this.whip = WHIP_PAUSE
+    w.player.gesture('latigazo')
+    w.sound.play('latigo', { x: w.player.pos.x, z: w.player.pos.z })
+    return true
+  }
+
+  update(f: Frame): void {
+    const { w } = this
+    const whipped = this.swing(f.dt)
+    if (this.duel) { this.duel.update(f.dt, whipped); return }
+    this.t += f.dt
+    w.look.env.hours = (DAY_START + (this.t / DAY_SECONDS) * DAY_HOURS) % 24
+    w.traffic.setDemand(this.home.x, this.home.z, this.free().length ? 2 : 0)
+    this.job?.update(f.dt)
+    this.valet?.update(f.dt)
+    const slot = this.busy ? null : this.candidate()
+    if (slot && w.input.pressed('silbar')) this.whistle(slot)
+    this.errand(f.dt)
+    this.owners(f.dt)
+    const handsFull = this.job?.phase === 'guiar' || this.job?.phase === 'cobrar' || !!this.valet || !!this.encargo
+    this.encounters.update(f.dt, handsFull)
+    this.threats.update(f.dt, this.parked, 2500 * this.home.barrio.mult, handsFull || this.heat.stars > 0, whipped)
+    this.heat.update(f.dt)
+    if (!this.ended && this.t > DAY_SECONDS && !this.busy && !this.heat.stars) { this.ended = true; this.over() }
+  }
+
+  private get trouble(): Trouble | null { return this.duel ?? this.valet ?? (this.heat.stars ? this.heat : null) ?? this.threats.current ?? this.encargo }
+
+  /** Qué enseñar el primer día. */
+  get lesson(): LessonId | null {
+    if (this.w.save.day > 1 || this.stats.parked > 1 || this.valet || this.trouble) return null
+    if (!this.job) return this.candidate() ? 'silbar' : 'mover'
+    if (this.job.phase === 'guiar') return (this.job.state?.progress ?? 0) > 0.8 ? 'frenar' : 'guiar'
+    return this.job.phase === 'cobrar' ? 'precio' : null
+  }
+
+  get tension(): number { return this.duel || this.heat.stars || this.threats.current ? 1 : this.encargo?.driving ? 0.7 : 0 }
+
+  get route() { return this.encargo?.route }
+  get blips(): Blip[] {
+    const list: Blip[] = [...(this.trouble?.blips ?? [])]
+    if (this.duel || this.valet || this.encargo?.driving || this.job?.phase === 'guiar' || this.job?.phase === 'cobrar') return list
+    if (this.job) return [...list, { x: this.job.slot.x, z: this.job.slot.z, kind: 'lugar' }, { x: this.job.car.x, z: this.job.car.z, kind: 'cliente' }]
+    const p = this.w.player.pos
+    for (const s of this.free().sort((a, b) => near(a, p) - near(b, p)).slice(0, 2)) list.push({ x: s.x, z: s.z, kind: 'lugar' })
+    for (const c of this.w.traffic.cars) if (c.state === 'busca' && near(c, p) < 120) list.push({ x: c.x, z: c.z, kind: 'busca' })
+    return list
+  }
+
+  private objective(slot: Slot | null) {
+    if (this.trouble?.objective) return this.trouble.objective
+    if (this.job?.phase === 'llega') return 'Ahí viene. Parate cerca del lugar'
+    if (this.job?.phase === 'espera') return 'Acercate al lugar para guiarlo'
+    if (this.job) return null
+    if (this.stats.parked < 2) return slot ? 'Silbale a un auto' : 'Andá hasta un lugar libre'
+    return this.goal ? `${this.goal.text}: ${plata(goalBonus(this.home.barrio))}` : null
+  }
+
+  private prompts(slot: Slot | null): HudState['prompts'] {
+    if (this.job?.phase === 'guiar') return (this.job.state?.progress ?? 0) > 0.72 ? [{ action: 'ahi', label: '¡Ahí!' }] : []
+    return [...(slot ? [{ action: 'silbar' as const, label: 'Silbar' }] : []), ...(this.trouble?.prompts ?? [])]
+  }
+
+  hud(): HudState {
+    const { w } = this
+    const slot = this.busy ? null : this.candidate()
+    const e = w.city.nearestEdge(w.player.pos.x, w.player.pos.z)
+    const g = this.job?.phase === 'guiar' ? this.job.state : null
+    return {
+      money: w.save.money, today: this.stats.earned, hours: w.look.env.hours, heat: this.heat.stars, street: e ? w.streetName(e) : '', barrio: this.home.barrio.name, combo: this.combo, trip: this.encargo?.trip,
+      prompts: this.prompts(slot), objective: this.objective(slot), guide: g ? { ...g, perfect: perfectKerb(w.save.self.trapo) } : null,
+    }
+  }
+  quit(): void { this.gone = true; this.job?.cancel(); this.valet?.close(); this.duel?.close(); this.encargo?.close(); this.threats.clear(); this.heat.close(); this.encounters.clear() }
+}

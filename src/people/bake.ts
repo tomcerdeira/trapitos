@@ -1,0 +1,165 @@
+import * as THREE from 'three'
+import { FOLK_POSES } from './gestures'
+import { fitClip, measureGait } from './motion'
+import { CH, PoseRig, writePose } from './pose'
+import { Rig, detach } from './rig'
+
+// La multitud no anima esqueletos: cada personaje hornea sus ciclos en una textura (3 texeles por hueso, un cuadro por fila)
+// y la GPU mezcla. 45 personas cuestan lo mismo que una.
+
+export type FolkClip = 'camina' | 'canchero' | 'corre' | 'quieto' | 'celular' | 'celularCamina' | 'habla' | 'escucha' | 'perro' | 'trabaja' | 'golpe' | 'festeja'
+export interface Track { row: number; frames: number; seconds: number; /** Metros por ciclo, 0 si no camina. */ stride: number; once: boolean; /** Mano por cuadro, en el espacio del personaje. */ hands: THREE.Matrix4[] }
+export interface Baked { texture: THREE.DataTexture; tracks: Map<string, Track>; near: THREE.BufferGeometry; far: THREE.BufferGeometry; source: THREE.MeshStandardMaterial }
+
+type PoseName = keyof typeof FOLK_POSES
+interface Recipe { clip: string; frames: number; seconds?: number; pose?: PoseName; /** Congela el clip base en su primer cuadro. */ still?: boolean; gait?: boolean; once?: boolean; hand?: 'L' | 'R' }
+const RECIPES: Record<FolkClip, Recipe> = {
+  camina: { clip: 'walk', frames: 24, gait: true }, canchero: { clip: 'canchero', frames: 24, gait: true }, corre: { clip: 'run', frames: 20, gait: true },
+  quieto: { clip: 'idle', frames: 84 }, celular: { clip: 'idle', frames: 44, seconds: 5.5, pose: 'celular', still: true, hand: 'R' },
+  celularCamina: { clip: 'walk', frames: 24, pose: 'celular', gait: true, hand: 'R' }, habla: { clip: 'idle', frames: 48, seconds: 4.2, pose: 'habla', still: true }, escucha: { clip: 'idle', frames: 40, seconds: 5, pose: 'escucha', still: true },
+  perro: { clip: 'walk', frames: 24, pose: 'perro', gait: true, hand: 'L' }, trabaja: { clip: 'idle', frames: 44, seconds: 2.6, pose: 'trabaja', still: true }, golpe: { clip: 'idle', frames: 40, seconds: 1.7, pose: 'golpe', still: true, once: true },
+  festeja: { clip: 'festejo', frames: 72 },
+}
+
+/** Pasa la geometría al espacio de la primera: cada nivel de detalle viene cuantizado con su propia escala. */
+function aligned(m: THREE.SkinnedMesh, ref: THREE.SkinnedMesh): THREE.BufferGeometry {
+  if (m === ref) return m.geometry
+  const d = ref.skeleton.boneInverses[0].clone().invert().multiply(m.skeleton.boneInverses[0])
+  const g = m.geometry
+  const p = g.attributes.position
+  const out = new Float32Array(p.count * 3)
+  const v = new THREE.Vector3()
+  for (let i = 0; i < p.count; i++) v.fromBufferAttribute(p, i).applyMatrix4(d).toArray(out, i * 3)
+  g.setAttribute('position', new THREE.BufferAttribute(out, 3))
+  return g
+}
+
+class Sheet {
+  readonly texture: THREE.DataTexture
+  private data: Float32Array
+  private width: number
+  private m = new THREE.Matrix4()
+  constructor(private skeleton: THREE.Skeleton, rows: number) {
+    this.width = skeleton.bones.length * 3
+    this.data = new Float32Array(this.width * rows * 4)
+    this.texture = new THREE.DataTexture(this.data, this.width, rows, THREE.RGBAFormat, THREE.FloatType)
+  }
+  write(row: number) {
+    this.skeleton.bones.forEach((b, i) => {
+      const e = this.m.multiplyMatrices(b.matrixWorld, this.skeleton.boneInverses[i]).elements
+      const o = (row * this.width + i * 3) * 4
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) this.data[o + r * 4 + c] = e[c * 4 + r]
+    })
+  }
+}
+
+/** Hornea un personaje. Es un generador: el que llama decide cuántos cuadros hace por vez. */
+export function* bakePerson(scene: THREE.Group, clips: ReadonlyMap<string, THREE.AnimationClip>): Generator<void, Baked> {
+  const { meshes, bones } = detach(scene)
+  const near = meshes.find((m) => m.name.startsWith('cerca') || m.parent?.name === 'cerca') ?? meshes[0]
+  const far = meshes.find((m) => m !== near) ?? near
+  const rig = new Rig(bones)
+  const poses = new PoseRig(rig)
+  const names = Object.keys(RECIPES) as FolkClip[]
+  const sheet = new Sheet(near.skeleton, names.reduce((a, n) => a + RECIPES[n].frames, 0))
+  const tracks = new Map<string, Track>()
+  const flat = Math.min(rig.pos[rig.id('L_Foot')].y, rig.pos[rig.id('R_Foot')].y)
+  const mixer = new THREE.AnimationMixer(bones)
+  const p = new Float32Array(CH.size)
+  let row = 0
+  for (const name of names) {
+    const r = RECIPES[name]
+    const clip = fitClip(rig, clips.get(r.clip)!)
+    const stride = r.gait ? measureGait(rig, clip).stride : 0
+    yield
+    rig.reset()
+    const action = mixer.clipAction(clip).reset().play()
+    const track: Track = { row, frames: r.frames, seconds: r.seconds ?? clip.duration, stride, once: !!r.once, hands: [] }
+    let sink: number | null = null
+    rig.save()
+    for (let i = 0; i < r.frames; i++, row++) {
+      const k = i / (r.once ? r.frames - 1 : r.frames)
+      rig.restore()
+      action.time = r.still ? 0 : k * clip.duration
+      mixer.update(0)
+      rig.save()
+      rig.fk()
+      sink ??= r.gait || r.clip === 'festejo' ? lowestFoot(rig, mixer, action, clip, flat) : flat - Math.min(rig.pos[rig.id('L_Foot')].y, rig.pos[rig.id('R_Foot')].y)
+      writePose(r.pose ? FOLK_POSES[r.pose](k) : {}, p)
+      if (r.gait) p.fill(0, CH.hip, CH.L)
+      p[CH.hip + 1] += sink
+      poses.captureFeet()
+      poses.body(p)
+      poses.legs(p, { L: sink, R: sink })
+      poses.arms(p)
+      bones.updateMatrixWorld(true)
+      sheet.write(row)
+      if (r.hand) track.hands.push(handMatrix(rig, r.hand))
+      if (i % 3 === 2) yield
+    }
+    action.stop()
+    tracks.set(name, track)
+  }
+  sheet.texture.needsUpdate = true
+  return { texture: sheet.texture, tracks, near: near.geometry, far: aligned(far, near), source: near.material as THREE.MeshStandardMaterial }
+}
+
+/** Corrimiento para que el pie más bajo del ciclo apoye justo en el piso. */
+function lowestFoot(rig: Rig, mixer: THREE.AnimationMixer, action: THREE.AnimationAction, clip: THREE.AnimationClip, flat: number): number {
+  let low = Infinity
+  for (let i = 0; i < 16; i++) {
+    action.time = (i / 16) * clip.duration
+    mixer.update(0)
+    rig.fk()
+    low = Math.min(low, rig.pos[rig.id('L_Foot')].y, rig.pos[rig.id('R_Foot')].y)
+  }
+  action.time = 0
+  mixer.update(0)
+  rig.save()
+  rig.fk()
+  return flat - low
+}
+
+function handMatrix(rig: Rig, s: 'L' | 'R') {
+  const at = new THREE.Vector3()
+  const down = new THREE.Vector3()
+  rig.gripPoint(s, at, down)
+  const palm = rig.palmOf(s)
+  const across = new THREE.Vector3().crossVectors(palm, down).normalize()
+  return new THREE.Matrix4().makeBasis(down, across, palm).setPosition(at)
+}
+
+const LEGS = [['L_Thigh', 0], ['R_Thigh', 0.5], ['L_UpperArm', 0.25], ['R_UpperArm', 0.75]] as const
+const Z = new THREE.Vector3(0, 0, 1)
+const Y = new THREE.Vector3(0, 1, 0)
+const DOG = { trota: { frames: 20, seconds: 0.62, stride: 0.62 }, quieto: { frames: 16, seconds: 1.1, stride: 0 } }
+
+export function bakeDog(scene: THREE.Group): Baked {
+  const { meshes, bones } = detach(scene)
+  const mesh = meshes[0]
+  const get = (n: string) => bones.getObjectByName(`beagle_${n}`)!
+  const joints = [...LEGS.map(([n, at]) => ({ o: get(n), at, k: 0.42, lag: 0 })), ...([['L_Calf', 0], ['R_Calf', 0.5], ['L_Forearm', 0.25], ['R_Forearm', 0.75]] as const).map(([n, at]) => ({ o: get(n), at, k: 0.3, lag: 0.22 }))].map((j) => ({ ...j, rest: j.o.quaternion.clone() }))
+  const tail = get('Tail')
+  const tailRest = tail.quaternion.clone()
+  const head = get('Neck')
+  const headRest = head.quaternion.clone()
+  const q = new THREE.Quaternion()
+  const sheet = new Sheet(mesh.skeleton, DOG.trota.frames + DOG.quieto.frames)
+  const tracks = new Map<string, Track>()
+  let row = 0
+  for (const [name, d] of Object.entries(DOG)) {
+    tracks.set(name, { row, frames: d.frames, seconds: d.seconds, stride: d.stride, once: false, hands: [] })
+    for (let i = 0; i < d.frames; i++, row++) {
+      const w = (i / d.frames) * Math.PI * 2
+      const go = d.stride ? 1 : 0
+      for (const j of joints) j.o.quaternion.copy(j.rest).multiply(q.setFromAxisAngle(Z, Math.sin(w + (j.at + j.lag) * Math.PI * 2) * j.k * go))
+      tail.quaternion.copy(tailRest).multiply(q.setFromAxisAngle(Y, Math.sin(w * 2) * 0.5))
+      head.quaternion.copy(headRest).multiply(q.setFromAxisAngle(Z, Math.sin(w * (go ? 2 : 1)) * 0.06))
+      bones.position.y = go * Math.abs(Math.sin(w)) * 0.012
+      bones.updateMatrixWorld(true)
+      sheet.write(row)
+    }
+  }
+  sheet.texture.needsUpdate = true
+  return { texture: sheet.texture, tracks, near: mesh.geometry, far: mesh.geometry, source: mesh.material as THREE.MeshStandardMaterial }
+}

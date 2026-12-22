@@ -1,0 +1,145 @@
+.juego { position: absolute; inset: 0; transition: opacity 0.35s, visibility 0.35s; }
+.juego.fuera { opacity: 0; visibility: hidden; }
+.juego.fuera button { pointer-events: none; }
+/* Sombra muy suave en las esquinas: el texto va sin cajas. */
+.juego::before {
+  content: ''; position: absolute; inset: 0;
+  background:
+    radial-gradient(62% 40% at 100% 0%, rgba(8, 9, 18, 0.5), rgba(8, 9, 18, 0.2) 45%, rgba(8, 9, 18, 0.05) 75%, transparent),
+    radial-gradient(56% 34% at 0% 0%, rgba(8, 9, 18, 0.42), rgba(8, 9, 18, 0.17) 45%, rgba(8, 9, 18, 0.04) 75%, transparent),
+    radial-gradient(60% 46% at 0% 100%, rgba(8, 9, 18, 0.5), rgba(8, 9, 18, 0.2) 45%, rgba(8, 9, 18, 0.05) 75%, transparent),
+    radial-gradient(44% 38% at 100% 100%, rgba(8, 9, 18, 0.42), rgba(8, 9, 18, 0.17) 45%, rgba(8, 9, 18, 0.04) 75%, transparent);
+}
+.juego > * { position: absolute; }
+
+.plata { top: var(--arr); right: var(--der); text-align: right; text-shadow: var(--sombra); }
+.plata .total { display: block; font-size: 52px; }
+.plata .hoy { display: block; margin-top: 4px; font-size: 15px; font-weight: 650; }
+.plata .hoy.sube { animation: sube 0.5s; }
+@keyframes sube { 30% { color: var(--oro); transform: translateY(-2px); } }
+.plata .racha { display: block; margin-top: 10px; font-size: 26px; color: var(--oro); }
+.plata .racha.late { animation: late 0.35s; }
+@keyframes late { 40% { transform: scale(1.18); } }
+.balizas { display: flex; justify-content: flex-end; align-items: flex-end; gap: 6px; margin-top: 14px; }
+.balizas span { margin-right: 4px; font-size: 14px; font-weight: 700; line-height: 1; }
+.balizas i { width: 22px; height: 15px; border-radius: 9px 9px 2px 2px; background: rgba(14, 16, 28, 0.66); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.42); }
+.balizas i.on { background: #2f7bff; box-shadow: inset 0 3px 3px rgba(255, 255, 255, 0.65), 0 0 16px 3px rgba(47, 123, 255, 0.8); animation: baliza 0.7s steps(1) infinite; }
+.balizas i.on:nth-of-type(2) { animation-delay: -0.35s; }
+@keyframes baliza { 50% { background: #ff3b30; box-shadow: inset 0 3px 3px rgba(255, 255, 255, 0.6), 0 0 16px 3px rgba(255, 59, 48, 0.8); } }
+
+.objetivo { top: var(--arr); left: var(--izq); max-width: min(340px, 44vw); padding-left: 20px; font-size: 17px; font-weight: 650; line-height: 1.3; text-shadow: var(--sombra); }
+.objetivo::before { content: ''; position: absolute; left: 1px; top: 6px; width: 9px; height: 9px; background: var(--oro); transform: rotate(45deg); box-shadow: 0 0 0 1.5px rgba(14, 16, 25, 0.8); }
+.objetivo.nuevo { animation: entra 0.5s cubic-bezier(0.2, 0.9, 0.3, 1); }
+@keyframes entra { from { opacity: 0; transform: translateX(-18px); } }
+
+.viaje { top: var(--arr); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 16px; padding: 9px 16px 10px; border-radius: 6px; background: var(--velo); }
+.viaje b { display: block; min-width: 88px; font-size: 48px; text-align: center; }
+.viaje span { display: block; min-width: 96px; font-size: 20px; font-weight: 750; line-height: 1.15; }
+.viaje .estado-auto { font-size: 13px; font-weight: 650; }
+.viaje u { display: block; height: 4px; margin-top: 6px; border-radius: 2px; background: rgba(255, 255, 255, 0.24); overflow: hidden; }
+.viaje u i { display: block; height: 100%; background: #5fe0ff; transform-origin: 0 50%; }
+.viaje div:last-child u i { background: var(--verde); }
+.viaje.roto div:last-child u i { background: #ff8475; }
+.viaje.apuro b { color: #ff8475; animation: apuro 1s ease-in-out infinite; }
+.viaje.apuro div:first-child u i { background: #ff8475; }
+@keyframes apuro { 12% { transform: scale(1.12); } 40% { transform: none; } }
+
+.mini { left: calc(var(--izq) - 8px); bottom: calc(var(--aba) - 8px); width: 204px; height: 204px; }
+.hud .mini { border-radius: 50%; }
+.mini canvas { display: block; width: 100%; height: 100%; }
+.lugar { left: calc(var(--izq) + 208px); bottom: var(--aba); max-width: 270px; }
+.lugar time { display: block; margin: 0 0 6px 12px; font-size: 26px; text-shadow: var(--sombra); }
+.placa { display: block; padding: 8px 14px 9px 12px; border-radius: 5px; text-shadow: var(--sombra); transition: background 0.7s, box-shadow 0.7s; }
+.placa b { display: block; font-size: 24px; }
+.placa span { display: block; margin-top: 3px; font-size: 13px; font-weight: 600; }
+.placa.chapa { background: var(--esmalte); box-shadow: inset 0 0 0 3px var(--esmalte), inset 0 0 0 4.5px #f3f6fb, inset 0 14px 18px rgba(255, 255, 255, 0.14), 0 6px 18px rgba(0, 0, 0, 0.42); text-shadow: none; transition-duration: 0.12s; animation: chapa 0.45s cubic-bezier(0.2, 1.3, 0.4, 1); }
+@keyframes chapa { from { transform: perspective(500px) rotateX(-70deg); opacity: 0; } }
+
+.acciones-pc { right: var(--der); bottom: var(--aba); display: grid; justify-items: end; gap: 10px; }
+.acciones-pc div { display: flex; align-items: center; gap: 11px; font-size: 16px; font-weight: 650; text-shadow: var(--sombra); }
+.acciones-pc div.uno { font-size: 20px; font-weight: 750; }
+.acciones-pc div.uno .tecla { min-width: 36px; height: 36px; font-size: 15px; background: var(--oro); box-shadow: 0 2px 0 #a87511, 0 3px 8px rgba(0, 0, 0, 0.4); }
+.dedos, .extras { display: none; }
+.hud[data-abajo='precio'] :is(.dedos, .acciones-pc) { visibility: hidden; }
+
+.marcas { inset: 0; }
+.marca3d { position: absolute; left: 0; top: 0; display: grid; justify-items: center; text-align: center; text-shadow: var(--sombra); will-change: transform; }
+.marca3d > i { position: relative; display: block; }
+.marca3d u { display: none; position: absolute; left: 50%; top: 14px; width: 0; height: 0; margin: -7px 0 0 -6px; border: 7px solid transparent; border-left: 11px solid var(--color); border-right: 0; filter: drop-shadow(0 0 2px #0e1019) drop-shadow(0 0 1px #0e1019); }
+.marca3d.borde u { display: block; }
+.marca3d svg { display: block; width: 26px; height: 32px; overflow: visible; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5)); }
+.marca3d b { max-width: 160px; margin-bottom: 4px; font-size: 14px; font-weight: 700; line-height: 1.15; }
+.marca3d span:not(:empty) { margin-top: 3px; padding: 1px 7px; border-radius: 9px; background: var(--velo); font-size: 13px; font-weight: 650; text-shadow: none; }
+
+.guia { left: 50%; bottom: calc(var(--aba) - 6px); width: 300px; height: 190px; transform: translateX(-50%); }
+.guia::before { content: ''; position: absolute; inset: -60px -120px -90px; background: radial-gradient(closest-side, rgba(8, 9, 18, 0.62), rgba(8, 9, 18, 0.4) 40%, rgba(8, 9, 18, 0.1) 76%, transparent); }
+.guia canvas { position: absolute; left: 0; top: 0; width: 150px; height: 190px; -webkit-mask: linear-gradient(transparent, #000 16%, #000 86%, transparent); mask: linear-gradient(transparent, #000 16%, #000 86%, transparent); }
+.guia .lectura { position: absolute; left: 168px; bottom: 30px; text-shadow: var(--sombra); }
+.guia .cm { display: block; font-size: 76px; line-height: 0.8; }
+.guia .cm small { margin-left: 5px; font-size: 24px; }
+.guia .dice { display: block; margin-top: 10px; font-size: 15px; font-weight: 700; white-space: nowrap; }
+.guia.justo .cm, .guia.justo .dice { color: var(--verde); }
+.guia.golpe .cm, .guia.golpe .dice { color: #ff8f80; }
+.guia.golpe { animation: golpe 0.3s; }
+@keyframes golpe { 20% { margin-left: -9px; } 55% { margin-left: 8px; } }
+
+.hud:is(.tactil, .chico) .mini { left: calc(var(--izq) - 12px); top: calc(var(--arr) - 10px); bottom: auto; width: 136px; height: 136px; }
+.hud:is(.tactil, .chico) .objetivo { left: calc(var(--izq) + 130px); max-width: calc(100vw - 330px); top: calc(var(--arr) + 6px); }
+.hud:is(.tactil, .chico) .lugar { left: var(--izq); top: calc(var(--arr) + 126px); bottom: auto; }
+.hud:is(.tactil, .chico) .lugar time { display: none; }
+.hud:is(.tactil, .chico) .placa { padding-left: 4px; }
+.hud:is(.tactil, .chico) .placa.chapa { padding-left: 12px; }
+.hud:is(.tactil, .chico) .placa b { font-size: 20px; }
+.hud.tactil .acciones-pc { display: none; }
+.hud.tactil .dedos { display: block; right: var(--der); bottom: var(--aba); width: 210px; height: 200px; }
+.dedos button { position: absolute; display: grid; place-items: center; width: 74px; height: 74px; border-radius: 50%; background: rgba(12, 13, 22, 0.58); box-shadow: inset 0 0 0 1.5px rgba(255, 246, 224, 0.62); font-size: 15px; font-weight: 750; line-height: 1.05; text-align: center; touch-action: none; }
+.dedos button:active { background: rgba(255, 246, 224, 0.92); color: var(--tinta); }
+.dedos button[data-p='0'] { right: 0; bottom: 0; width: 104px; height: 104px; background: var(--rojo); box-shadow: inset 0 0 0 4px var(--rojo), inset 0 0 0 5.5px rgba(255, 244, 220, 0.8), 0 6px 18px rgba(0, 0, 0, 0.35); font-size: 27px; font-stretch: 62%; font-weight: 900; }
+.dedos button[data-p='1'] { right: 116px; bottom: 0; }
+.dedos button[data-p='2'] { right: 92px; bottom: 86px; }
+.dedos button[data-p='3'] { right: 6px; bottom: 118px; }
+.hud.tactil .extras { display: flex; right: var(--der); top: calc(var(--arr) + 72px); }
+.hud .extras { gap: 6px; }
+.hud .extras button { min-width: 48px; min-height: 44px; padding: 0 10px; border-radius: 22px; background: var(--velo); font-size: 14px; font-weight: 700; }
+.hud:is(.tactil, .chico) .plata { display: grid; justify-items: end; }
+.hud:is(.tactil, .chico) .plata .total { font-size: 42px; }
+.hud:is(.tactil, .chico) .plata .racha, .hud:is(.tactil, .chico) .balizas { margin-top: 0; }
+.hud:is(.tactil, .chico) .plata .racha { position: absolute; top: 122px; white-space: nowrap; }
+.hud.chico .viaje { left: auto; right: var(--der); top: calc(var(--arr) + 122px); transform: none; gap: 12px; padding: 5px 11px 7px; }
+.hud.chico .viaje b { min-width: 58px; font-size: 32px; }
+.hud.chico .viaje span { min-width: 78px; font-size: 16px; }
+.hud.chico .viaje .estado-auto { font-size: 12px; }
+.hud.chico .viaje u { margin-top: 3px; }
+.hud.chico .juego:has(.viaje:not([hidden])) .racha { visibility: hidden; }
+.hud.tactil .balizas { position: absolute; top: 158px; white-space: nowrap; }
+.hud.tactil.chico .juego:has(.viaje:not([hidden])) .balizas { top: 184px; }
+
+/* Teléfono, guiando: el medidor toma el lugar del mapita, lejos de los pulgares. */
+.hud.chico .guia { left: calc(var(--izq) - 6px); top: calc(var(--arr) - 6px); bottom: auto; width: 270px; height: 146px; transform: none; }
+.hud.chico .guia::before { inset: -50px -30px -30px -60px; }
+.hud.chico .guia canvas { width: 115px; height: 146px; }
+.hud.chico .guia .lectura { left: 124px; bottom: 8px; }
+.hud.chico .guia .cm { font-size: 52px; }
+.hud.chico .guia .dice { margin-top: 8px; font-size: 14px; }
+.hud.chico[data-abajo='guia'] :is(.mini, .lugar, .hoy, .racha, .balizas, .prescinde) { visibility: hidden; }
+.hud.chico[data-abajo='precio'] :is(.mini, .lugar, .extras) { visibility: hidden; }
+@media (max-width: 700px) and (orientation: portrait) {
+  .hud:is(.tactil, .chico) .objetivo { max-width: none; right: var(--der); left: var(--izq); top: calc(var(--arr) + 196px); font-size: 15px; }
+  .hud.chico .juego:has(.viaje:not([hidden])) .objetivo { right: 196px; }
+}
+@media (max-height: 460px) {
+  .hud.chico .guia .lectura { bottom: 26px; }
+  .hud.tactil .dedos { transform: scale(0.92); transform-origin: 100% 100%; }
+}
+@media (min-width: 1700px) and (min-height: 900px) {
+  .plata, .objetivo, .viaje, .mini, .lugar, .acciones-pc, .guia, .apoyo > *, .suelta-aparte, .precio, .front .zona, .pie-mapa, .foto .mandos, .arriba, .etiqueta > *, .hoja { zoom: 1.3; }
+  .hud .hoja { max-height: calc((100dvh - 48px) / 1.3); }
+  .hud .celu { height: min(780px, calc((100dvh - 48px) / 1.3)); }
+}
+/* ventana angosta de escritorio: el medidor pisa la chapa de la calle y los billetes pisan el mapa */
+@media (max-width: 1150px) {
+  .hud:not(.chico)[data-abajo='guia'] .lugar { visibility: hidden; }
+}
+@media (max-width: 960px) {
+  .hud:not(.chico)[data-abajo='precio'] :is(.mini, .lugar) { visibility: hidden; }
+}

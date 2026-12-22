@@ -1,0 +1,233 @@
+import * as THREE from 'three'
+
+// Trapo: verlet a paso fijo en metros de mundo, así la inercia del que corre lo hace flamear solo.
+
+const W = 9
+const H = 14
+const N = W * H
+const STEP = 1 / 120
+const LEVELS = [
+  { base: '#e8641b', stripe: '#ffd9b0', shine: 0 },
+  { base: '#f2c21a', stripe: '#1d3f91', shine: 0 },
+  { base: '#74b4e0', stripe: '#ffffff', shine: 0 },
+  { base: '#f4f1e8', stripe: '#c9281f', shine: 0 },
+  { base: '#e2a81c', stripe: '#fff2b8', shine: 0.35 },
+] as const
+
+/** Franela con dobladillo, trama y rayas en las puntas. */
+function weave(level: number): THREE.CanvasTexture {
+  const { base, stripe } = LEVELS[level]
+  const c = document.createElement('canvas')
+  c.width = 256
+  c.height = 384
+  const g = c.getContext('2d')!
+  g.fillStyle = base
+  g.fillRect(0, 0, 256, 384)
+  g.fillStyle = stripe
+  for (const [y, h] of [[26, 22], [56, 7], [299, 7], [314, 34]]) g.fillRect(0, y, 256, h)
+  for (let y = 0; y < 384; y += 3) { g.fillStyle = `rgba(0,0,0,${0.05 + 0.05 * ((y / 3) % 2)})`; g.fillRect(0, y, 256, 1) }
+  for (let x = 0; x < 256; x += 3) { g.fillStyle = 'rgba(255,255,255,.055)'; g.fillRect(x, 0, 1, 384) }
+  for (let i = 0; i < 26; i++) { // manchas de uso
+    const [x, y, r] = [(i * 97) % 256, (i * 151) % 384, 8 + ((i * 37) % 26)]
+    const s = g.createRadialGradient(x, y, 0, x, y, r)
+    s.addColorStop(0, `rgba(40,26,14,${level === 4 ? 0.03 : 0.1})`)
+    s.addColorStop(1, 'rgba(40,26,14,0)')
+    g.fillStyle = s
+    g.fillRect(0, 0, 256, 384)
+  }
+  g.strokeStyle = 'rgba(0,0,0,.28)'
+  g.lineWidth = 3
+  g.strokeRect(7, 7, 242, 370)
+  const t = new THREE.CanvasTexture(c)
+  t.colorSpace = THREE.SRGBColorSpace
+  t.anisotropy = 8
+  return t
+}
+
+/** Volúmenes del cuerpo que el trapo no atraviesa. */
+export interface Capsule { a: THREE.Vector3; b: THREE.Vector3; r: number }
+
+const TRAIL = 30
+
+export class Cloth {
+  readonly group = new THREE.Group()
+  readonly mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial>
+  private trail: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>
+  private p = new Float64Array(N * 3)
+  private o = new Float64Array(N * 3)
+  private links: { a: number; b: number; lx: number; ly: number; soft: number }[] = []
+  private left = 0
+  private fresh = true
+  private size: [number, number] = [0.44, 0.74]
+  private textures = new Map<number, THREE.CanvasTexture>()
+  private history: number[] = []
+  private hand = new THREE.Vector3()
+  /** Velocidad de la punta en m/s. */
+  tipSpeed = 0
+
+  constructor() {
+    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, W - 1, H - 1), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.92 }))
+    this.mesh.castShadow = this.mesh.receiveShadow = true
+    this.mesh.frustumCulled = false
+    this.trail = new THREE.Mesh(this.ribbon(), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.NormalBlending }))
+    this.trail.frustumCulled = false
+    this.trail.visible = false
+    this.group.add(this.mesh, this.trail)
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x
+      const link = (dx: number, dy: number, soft: number) => { if (x + dx < W && x + dx >= 0 && y + dy < H) this.links.push({ a: i, b: i + dy * W + dx, lx: Math.abs(dx), ly: dy, soft }) }
+      link(1, 0, 1)
+      link(0, 1, 1)
+      link(1, 1, 0.45)
+      link(-1, 1, 0.45)
+      link(2, 0, 0.16)
+      link(0, 2, 0.16)
+    }
+    this.setLevel(0)
+  }
+
+  private ribbon() {
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(TRAIL * 6), 3))
+    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(TRAIL * 8), 4))
+    g.setIndex(Array.from({ length: TRAIL - 1 }, (_, i) => [i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2]).flat())
+    return g
+  }
+
+  setLevel(level: number) {
+    const k = Math.min(4, Math.max(0, Math.round(level)))
+    if (!this.textures.has(k)) this.textures.set(k, weave(k))
+    const m = this.mesh.material
+    m.map = this.textures.get(k)!
+    m.metalness = LEVELS[k].shine
+    m.roughness = LEVELS[k].shine ? 0.42 : 0.92
+    m.needsUpdate = true
+    this.trail.material.color.set(LEVELS[k].base)
+    this.size = [0.44 + k * 0.025, 0.74 + k * 0.05]
+  }
+  reset() { this.fresh = true }
+
+  /** `hand` y `down` en mundo; `down`: hacia dónde sale la tela del puño. */
+  update(dt: number, t: number, hand: THREE.Vector3, down: THREE.Vector3, whip: number, body: readonly Capsule[], floor: number, wind: THREE.Vector2) {
+    if (this.fresh || hand.distanceToSquared(this.hand) > 9) this.hang(hand)
+    const from = this.hand.clone()
+    this.left = Math.min(0.05, this.left + dt)
+    const steps = Math.floor(this.left / STEP)
+    const tip = (N - 1 - (W >> 1)) * 3
+    const before = [this.p[tip], this.p[tip + 1], this.p[tip + 2]]
+    for (let s = 1; s <= steps; s++) { this.tick(this.hand.lerpVectors(from, hand, s / steps), down, t + s * STEP, whip, body, floor, wind); this.remember() }
+    this.left -= steps * STEP
+    if (steps) this.tipSpeed = Math.hypot(this.p[tip] - before[0], this.p[tip + 1] - before[1], this.p[tip + 2] - before[2]) / (steps * STEP)
+  }
+
+  private hang(hand: THREE.Vector3) {
+    for (let i = 0; i < N; i++) {
+      this.p[i * 3] = hand.x + ((i % W) / (W - 1) - 0.5) * 0.1
+      this.p[i * 3 + 1] = hand.y - Math.floor(i / W) * (this.size[1] / (H - 1))
+      this.p[i * 3 + 2] = hand.z + Math.sin(i * 1.7) * 0.01
+    }
+    this.o.set(this.p)
+    this.hand.copy(hand)
+    this.history.length = 0
+    this.fresh = false
+  }
+
+  private tick(hand: THREE.Vector3, down: THREE.Vector3, t: number, whip: number, body: readonly Capsule[], floor: number, wind: THREE.Vector2) {
+    const { p, o } = this
+    const drag = 0.988
+    for (let i = 0; i < N; i++) {
+      const k = i * 3
+      const gust = 1 + 0.8 * Math.sin(t * 2.7 + p[k] * 3 + i * 0.05)
+      const flap = Math.sin(t * 9 + (i % W) * 0.9 + Math.floor(i / W) * 0.6) * 0.7
+      const acc = [wind.x * 1.6 * gust + flap * wind.y, -9.8 + flap * 0.4, wind.y * 1.6 * gust + flap * wind.x]
+      for (let a = 0; a < 3; a++) {
+        const v = Math.max(-0.17, Math.min(0.17, p[k + a] - o[k + a])) * drag
+        o[k + a] = p[k + a]
+        p[k + a] += v + acc[a] * STEP * STEP
+      }
+    }
+    // En el latigazo se enrosca: angosto y un poco más largo.
+    const rx = (this.size[0] / (W - 1)) * (1 - whip * 0.62)
+    const ry = (this.size[1] / (H - 1)) * (1 + whip * 0.36)
+    for (let it = 0; it < 7; it++) {
+      for (const l of this.links) this.solve(l.a * 3, l.b * 3, Math.hypot(l.lx * rx, l.ly * ry), l.soft)
+      this.pin(hand, down)
+    }
+    this.avoid(body, floor)
+  }
+
+  private solve(a: number, b: number, rest: number, soft: number) {
+    const { p } = this
+    const [dx, dy, dz] = [p[b] - p[a], p[b + 1] - p[a + 1], p[b + 2] - p[a + 2]]
+    const d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6
+    const k = ((d - rest) / d) * 0.5 * soft
+    p[a] += dx * k; p[a + 1] += dy * k; p[a + 2] += dz * k
+    p[b] -= dx * k; p[b + 1] -= dy * k; p[b + 2] -= dz * k
+  }
+
+  /** El puño frunce el borde de arriba. */
+  private pin(hand: THREE.Vector3, down: THREE.Vector3) {
+    for (let y = 0; y < 2; y++) for (let x = 0; x < W; x++) {
+      const k = (y * W + x) * 3
+      const fold = (x % 2 ? 1 : -1) * 0.011
+      const s = (x / (W - 1) - 0.5) * 0.05
+      this.p[k] = hand.x + s + down.x * y * 0.05
+      this.p[k + 1] = hand.y + down.y * y * 0.05
+      this.p[k + 2] = hand.z + fold + down.z * y * 0.05
+    }
+  }
+
+  private avoid(body: readonly Capsule[], floor: number) {
+    const { p, o } = this
+    for (let i = W * 2; i < N; i++) {
+      const k = i * 3
+      for (const c of body) {
+        const [ax, ay, az] = [c.b.x - c.a.x, c.b.y - c.a.y, c.b.z - c.a.z]
+        const u = Math.min(1, Math.max(0, ((p[k] - c.a.x) * ax + (p[k + 1] - c.a.y) * ay + (p[k + 2] - c.a.z) * az) / (ax * ax + ay * ay + az * az || 1)))
+        const [dx, dy, dz] = [p[k] - c.a.x - ax * u, p[k + 1] - c.a.y - ay * u, p[k + 2] - c.a.z - az * u]
+        const d = Math.sqrt(dx * dx + dy * dy + dz * dz)
+        if (d >= c.r || d < 1e-6) continue
+        const f = (c.r - d) / d
+        p[k] += dx * f; p[k + 1] += dy * f; p[k + 2] += dz * f
+      }
+      if (p[k + 1] < floor + 0.015) { p[k + 1] = floor + 0.015; o[k] = p[k]; o[k + 2] = p[k + 2] }
+    }
+  }
+
+  /** Copia la tela a la malla, relativa al origen del personaje. */
+  draw(origin: THREE.Vector3, strength: number) {
+    this.group.position.copy(origin)
+    const a = this.mesh.geometry.attributes.position as THREE.BufferAttribute
+    for (let i = 0; i < N; i++) a.setXYZ(i, this.p[i * 3] - origin.x, this.p[i * 3 + 1] - origin.y, this.p[i * 3 + 2] - origin.z)
+    a.needsUpdate = true
+    this.mesh.geometry.computeVertexNormals()
+    this.drawTrail(origin, strength)
+  }
+
+  /** Guarda el filo de la tela en cada paso: la estela queda curva aunque el cuadro sea largo. */
+  private remember() {
+    const mid = (Math.floor(H * 0.72) * W + (W >> 1)) * 3
+    const tip = (N - 1 - (W >> 1)) * 3
+    this.history.unshift(this.p[mid], this.p[mid + 1], this.p[mid + 2], this.p[tip], this.p[tip + 1], this.p[tip + 2])
+    if (this.history.length > TRAIL * 6) this.history.length = TRAIL * 6
+  }
+
+  private drawTrail(origin: THREE.Vector3, strength: number) {
+    const power = THREE.MathUtils.clamp((this.tipSpeed - 5) / 9, 0, 1) * strength
+    this.trail.visible = strength > 0.02
+    if (!this.trail.visible) return
+    const pos = this.trail.geometry.attributes.position as THREE.BufferAttribute
+    const col = this.trail.geometry.attributes.color as THREE.BufferAttribute
+    const last = this.history.length / 6 - 1
+    for (let i = 0; i < TRAIL; i++) {
+      const k = Math.min(i, last) * 6
+      const fade = (1 - i / (TRAIL - 1)) ** 2 * (0.2 + 0.8 * power)
+      for (let e = 0; e < 2; e++) {
+        const q = k + e * 3
+        pos.setXYZ(i * 2 + e, this.history[q] - origin.x, this.history[q + 1] - origin.y, this.history[q + 2] - origin.z)
+        col.setXYZW(i * 2 + e, 1, 1, 1, fade * (e ? 0.7 : 0) * strength)
+      }
+    }
+    pos.needsUpdate = col.needsUpdate = true
+  }
+}

@@ -1,0 +1,101 @@
+import type { Banco } from './banco'
+
+export type Bus = 'musica' | 'voces' | 'efectos' | 'motores' | 'ambiente' | 'ui'
+const NIVEL: Record<Bus, number> = { musica: 0.95, voces: 1.6, efectos: 1.5, motores: 0.95, ambiente: 1.2, ui: 1.25 }
+export type Espacio = 'calle' | 'abierto' | 'sala'
+const ESPACIOS: readonly Espacio[] = ['calle', 'abierto', 'sala']
+
+/** Mueve un parámetro sin saltos. Un valor igual al anterior no agrega eventos. */
+export class Perilla {
+  private ultimo = NaN
+  constructor(private readonly p: AudioParam, private readonly tau = 0.06) {}
+  a(v: number, t: number, tau = this.tau) {
+    if (Math.abs(v - this.ultimo) <= Math.abs(v) * 0.004 + 1e-5) return
+    this.ultimo = v
+    this.p.setTargetAtTime(v, t, tau)
+  }
+  /** Sin deslizamiento: solo para algo que todavía no suena. */
+  ya(v: number, t: number) { this.ultimo = v; this.p.setValueAtTime(v, t) }
+}
+export function ganancia(ctx: BaseAudioContext, v: number, a?: AudioNode): GainNode {
+  const g = ctx.createGain()
+  g.gain.value = v
+  if (a) g.connect(a)
+  return g
+}
+
+/** El compresor de la norma sube el nivel solo: (1 / curva(0 dB)) ^ 0,6. Acá se deshace. */
+function compresor(ctx: BaseAudioContext, umbral: number, razon: number, ataque: number, suelta: number, a: AudioNode) {
+  const c = ctx.createDynamicsCompressor(), regalo = -0.6 * umbral * (1 - 1 / razon)
+  c.threshold.value = umbral
+  c.knee.value = 0
+  c.ratio.value = razon
+  c.attack.value = ataque
+  c.release.value = suelta
+  c.connect(ganancia(ctx, 10 ** (-regalo / 20), a))
+  return c
+}
+/** Techo: lineal hasta 0,7 y después se dobla hacia 0,96. */
+function techo(ctx: BaseAudioContext, a: AudioNode) {
+  const w = ctx.createWaveShaper(), n = 4097, curva = new Float32Array(n)
+  for (let i = 0; i < n; i++) { const x = (i / (n - 1)) * 2 - 1, m = Math.abs(x) * 2; curva[i] = Math.sign(x) * (m < 0.7 ? m : 0.7 + 0.26 * Math.tanh((m - 0.7) / 0.26)) }
+  w.curve = curva
+  w.connect(a)
+  return ganancia(ctx, 0.5, w)
+}
+
+export interface Mezcla {
+  readonly ctx: BaseAudioContext
+  readonly bus: Record<Bus, GainNode>
+  /** Entrada común del eco de lugar (calle, abierto o interior). */
+  readonly eco: GainNode
+  /** Eco de sala propio de la música. */
+  readonly sala: GainNode
+  silenciar(m: boolean): void
+  /** Baja la música, y un poco el ambiente y los motores, mientras alguien grita. */
+  agachar(segundos: number, db: number, cuando: number): void
+  lugar(pesos: Record<Espacio, number>): void
+  /** Una vez por cuadro: suelta los agaches que esperaban su hora (el trueno llega después del relámpago). */
+  pulso(): void
+}
+
+export function crearMezcla(ctx: BaseAudioContext, banco: Banco): Mezcla {
+  const llave = ganancia(ctx, 1, ctx.destination)
+  const suma = compresor(ctx, -15, 2.5, 0.012, 0.22, compresor(ctx, -5, 20, 0.002, 0.09, techo(ctx, llave)))
+  const agacheMusica = ganancia(ctx, 1, suma), agacheAmbiente = ganancia(ctx, 1, suma), agacheMotores = ganancia(ctx, 1, suma)
+  const bus = Object.fromEntries((Object.keys(NIVEL) as Bus[]).map((k) => [k, ganancia(ctx, NIVEL[k], k === 'musica' ? agacheMusica : k === 'ambiente' ? agacheAmbiente : k === 'motores' ? agacheMotores : suma)])) as Record<Bus, GainNode>
+  const eco = ganancia(ctx, 1), sala = ganancia(ctx, 1)
+  const vueltas = ESPACIOS.map((k) => ({ k, conv: ctx.createConvolver(), g: ganancia(ctx, k === 'calle' ? 1 : 0, suma) }))
+  const salaMusica = ctx.createConvolver()
+  for (const v of vueltas) v.conv.connect(v.g)
+  salaMusica.connect(ganancia(ctx, 0.8, bus.musica))
+  const perillas = vueltas.map((v) => new Perilla(v.g.gain, 0.5))
+  // Cada eco se carga al llegar del taller, durante la pantalla de carga: preparar uno traba varios milisegundos.
+  for (const { id, conv, de } of [...vueltas.map((v) => ({ id: `ir/${v.k}`, conv: v.conv, de: eco })), { id: 'ir/sala', conv: salaMusica, de: sala }]) banco.alLlegar(id, (m) => { conv.buffer = m.buffer; de.connect(conv) })
+  let hasta = 0, hondo = 0, futuros: { segundos: number; db: number; cuando: number }[] = []
+  const agachar = (segundos: number, db: number, cuando: number) => {
+    const ahora = ctx.currentTime
+    if (cuando > ahora + 0.05) { futuros.push({ segundos, db, cuando }); return }
+    if (ahora > hasta) hondo = 0
+    if (ahora + segundos <= hasta && db <= hondo) return
+    hasta = Math.max(hasta, ahora + segundos)
+    hondo = Math.max(hondo, db)
+    for (const [g, k] of [[agacheMusica.gain, 1], [agacheAmbiente.gain, 0.4], [agacheMotores.gain, 0.5]] as const) {
+      g.cancelScheduledValues(ahora)
+      g.setTargetAtTime(10 ** (-hondo * k / 20), ahora, 0.035)
+      g.setTargetAtTime(1, hasta, 0.28)
+    }
+  }
+  return {
+    ctx, bus, eco, sala,
+    silenciar: (m) => llave.gain.setTargetAtTime(m ? 0 : 1, ctx.currentTime, 0.025),
+    agachar,
+    lugar: (pesos) => perillas.forEach((p, i) => p.a(pesos[ESPACIOS[i]], ctx.currentTime)),
+    pulso() {
+      if (!futuros.length) return
+      const llegan = futuros.filter((f) => f.cuando <= ctx.currentTime + 0.05)
+      futuros = futuros.filter((f) => !llegan.includes(f))
+      for (const f of llegan) agachar(f.segundos, f.db, ctx.currentTime)
+    },
+  }
+}

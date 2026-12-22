@@ -1,0 +1,54 @@
+import './lesson.css'
+import type { Action } from '../core/inputTypes'
+import { device, h } from './dom'
+import type { LessonId } from './types'
+
+type Place = 'centro' | 'junto-boton' | 'junto-guia' | 'junto-palanca'
+interface Hint { text: string; draw: () => HTMLElement; place: Place }
+
+const key = (label: string, cls = '', delay = 0) => {
+  const k = h('kbd.tecla', {}, label)
+  if (cls) k.classList.add(cls)
+  if (delay) k.style.setProperty('--d', `${delay}s`)
+  return k
+}
+const row = (...k: HTMLElement[]) => h('div.dibujo.fila', {}, ...k)
+const stick = (cls: string) => { const a = h('div.dibujo.aro', {}, h('i')); a.classList.add(cls); return a }
+const tap = () => h('div.dibujo.toque')
+
+const PC: Record<LessonId, Hint> = {
+  mover: { text: 'Caminá. Con Shift corrés.', place: 'centro', draw: () => h('div.dibujo.cruz', {}, key('W', 'baja'), key('A', 'baja', 0.4), key('S', 'baja', 0.8), key('D', 'baja', 1.2)) },
+  silbar: { text: 'Silbale a un auto que busca lugar.', place: 'junto-boton', draw: () => row(key('Q', 'baja')) },
+  guiar: { text: 'Mantené S: dale, dale. Con A y D le quebrás.', place: 'junto-guia', draw: () => row(key('A', 'baja', 1.9), key('S', 'larga'), key('D', 'baja', 2.3)) },
+  frenar: { text: 'Soltá y frena. Si quedó bien, ¡ahí!', place: 'junto-guia', draw: () => row(key('Espacio', 'baja')) },
+  precio: { text: 'Elegí antes de que se quemen. Lo picante no siempre lo pagan.', place: 'centro', draw: () => row(key('1', 'baja'), key('2', 'baja', 0.3), key('3', 'baja', 0.6)) },
+}
+const TOUCH: Record<LessonId, Hint> = {
+  mover: { text: 'Apoyá el pulgar a la izquierda y caminá. A fondo corrés.', place: 'junto-palanca', draw: () => stick('gira') },
+  silbar: { text: 'Silbale a un auto que busca lugar.', place: 'junto-boton', draw: tap },
+  guiar: { text: 'Pulgar para abajo: dale, dale. A los costados le quebrás.', place: 'centro', draw: () => stick('dale') },
+  frenar: { text: 'Soltá y frena. Si quedó bien, tocá ¡Ahí!', place: 'centro', draw: () => stick('suelta') },
+  precio: { text: 'Tocá un billete antes de que se queme. Lo picante no siempre lo pagan.', place: 'centro', draw: tap },
+}
+const BUTTON: Partial<Record<LessonId, Action>> = { silbar: 'silbar', frenar: 'ahi' }
+
+/** Una pista por vez. En vertical van apiladas con los subtítulos; en el resto, al lado de lo que enseñan. */
+export function createLesson(host: HTMLElement, stack: HTMLElement, glow: (a: Action | null) => void) {
+  let node: HTMLElement | null = null
+  let shown = ''
+  return (id: LessonId | null): void => {
+    const tall = innerHeight > innerWidth && device.compact
+    const now = id ? `${id}|${device.touch}|${tall}` : ''
+    if (now === shown) return
+    shown = now
+    node?.remove()
+    node = null
+    glow(id ? BUTTON[id] ?? null : null)
+    if (!id) return
+    const hint = (device.touch ? TOUCH : PC)[id]
+    node = h('div.leccion', { role: 'status' }, hint.draw(), h('p', {}, hint.text))
+    if (hint.place === 'centro' || tall) { stack.prepend(node); return }
+    node.classList.add('suelta-aparte', hint.place)
+    host.append(node)
+  }
+}

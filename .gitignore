@@ -1,0 +1,9 @@
+node_modules/
+dist/
+assets-raw/
+capturas/
+lab/
+.respaldo/
+.claude/
+.DS_Store
+.env*

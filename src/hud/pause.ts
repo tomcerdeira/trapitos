@@ -1,0 +1,57 @@
+import { device, h, text } from './dom'
+import { showCredits } from './results'
+import type { Sheets } from './sheet'
+import type { Controls, PauseActions } from './types'
+
+const KEYS: [string[], string][] = [
+  [['W', 'A', 'S', 'D'], 'Caminar'], [['Shift'], 'Correr'], [['Q'], 'Silbar'], [['E'], 'Usar'], [['F'], 'Trapazo'],
+  [['M'], 'Mapa'], [['Tab'], 'Celu'], [['P'], 'Foto'],
+]
+const GUIDE_KEYS: [string[], string][] = [[['S'], 'Dale, dale'], [['W'], 'Para adelante'], [['A', 'D'], 'Quebrá'], [['Espacio'], '¡Ahí!']]
+const TOUCHES: [string, string][] = [
+  ['Pulgar izquierdo', 'Caminar. A fondo, correr'], ['Arrastrar a la derecha', 'Mirar'], ['Pellizcar', 'Acercar'], ['Tocar el mapita', 'Mapa'],
+]
+const GUIDE_TOUCHES: [string, string][] = [['Pulgar abajo', 'Dale, dale'], ['A los costados', 'Quebrá'], ['Soltar', 'Frenar']]
+
+const line = (left: HTMLElement | string, right: string) => h('div', {}, h('dt', {}, left), h('dd', {}, right))
+const keyLine = ([keys, what]: [string[], string]) => line(h('span.teclas', {}, ...keys.map((k) => h('kbd.tecla', {}, k))), what)
+
+export interface Pause { set(a: PauseActions | null, controls?: Controls): void; readonly on: boolean; back(): void; drop(): void }
+
+export function createPause(sheets: Sheets): Pause {
+  let current: { a: PauseActions; controls: Controls } | null = null
+  let muted = false
+
+  const render = () => {
+    if (!current) return
+    const { a, controls } = current
+    const keys = controls === 'teclado'
+    const label = () => `Sonido: ${muted ? 'no' : 'sí'}`
+    const sound = h('button.btn', { type: 'button', onclick: () => { muted = a.mute(); text(sound, label()) } }, label())
+    const resume = () => { drop(); a.resume() }
+    sheets.show({ kind: 'pausa', label: 'Pausa', onEsc: resume }, h('section.hoja.pausa', {},
+      h('h2.fina', {}, 'Pausa'),
+      h('div.controles', {},
+        h('dl', {}, ...(keys ? KEYS.map(keyLine) : TOUCHES.map(([l, r]) => line(l, r)))),
+        h('dl', {}, h('p.titulito', {}, 'Con un auto entrando'), ...(keys ? GUIDE_KEYS.map(keyLine) : GUIDE_TOUCHES.map(([l, r]) => line(l, r))))),
+      h('div.cola', {}, h('button.btn.lleno', { type: 'button', onclick: resume }, 'Seguir'), sound,
+        h('button.btn', { type: 'button', onclick: a.credits }, 'Créditos'),
+        h('button.btn', { type: 'button', onclick: () => { drop(); a.title() } }, 'Volver al inicio'))))
+  }
+  const drop = () => { if (!current) return; current = null; sheets.close() }
+
+  return {
+    get on() { return current !== null },
+    back: render,
+    drop,
+    set(a, controls = device.touch ? 'tactil' : 'teclado') {
+      if (!a) return drop()
+      current = { a, controls }
+      muted = a.muted ?? muted
+      render()
+    },
+  }
+}
+
+/** Los créditos abiertos desde la pausa vuelven a la pausa. */
+export const creditsFrom = (sheets: Sheets, pause: Pause) => () => showCredits(sheets, () => { if (pause.on) pause.back(); else sheets.close() })

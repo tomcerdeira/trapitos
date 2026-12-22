@@ -1,0 +1,49 @@
+import type { Frame } from '../core/types'
+import type { Blip, HudState } from '../hud/types'
+import { DAILY_CARS, type Rng, planCar, seeded } from '../rules'
+import { Job, perfectKerb } from './job'
+import type { Cuadra, World } from './world'
+
+/** Desafío del día: los mismos 8 autos y lugares para todo el mundo. */
+export class Daily {
+  readonly cms: (number | null)[] = []
+  private job: Job | null = null
+  private rng: Rng
+  private wait = 0.5
+
+  constructor(private w: World, readonly n: number, readonly home: Cuadra, private over: () => void) {
+    this.rng = seeded(n * 1337)
+    w.look.env.hours = 18.2
+    w.look.env.weather = n % 3 === 0 ? 'lluvia' : 'claro'
+    w.traffic.setDemand(home.x, home.z, 0)
+    w.traffic.keepFree(this.route())
+  }
+  private route() { const s = this.home.slots; return Array.from({ length: DAILY_CARS }, (_, i) => s[(i * 2 + 1) % s.length]) }
+
+  update(f: Frame): void {
+    this.job?.update(f.dt)
+    if (this.job || this.cms.length >= DAILY_CARS || (this.wait -= f.dt) > 0) return
+    const i = this.cms.length
+    const slot = this.route()[i]
+    const old = this.w.traffic.carAt(slot.id)
+    if (old) this.w.traffic.leave(old)
+    const car = this.w.traffic.spawnSeeker(planCar(this.rng, 2), slot)
+    this.job = new Job(this.w, car, slot, { barrio: this.home.barrio, combo: 0, boost: () => 1, rng: this.rng, free: true }, (r) => {
+      this.job = null
+      this.wait = 0.4
+      this.cms.push(r && r.grade !== 'choque' ? Math.max(1, Math.round(r.kerb * 100)) : null)
+      if (this.cms.length >= DAILY_CARS) this.over()
+    })
+  }
+  get blips(): Blip[] { return this.job && this.job.phase !== 'guiar' && this.job.phase !== 'cobrar' ? [{ x: this.job.slot.x, z: this.job.slot.z, kind: 'lugar' }, { x: this.job.car.x, z: this.job.car.z, kind: 'cliente' }] : [] }
+  hud(): HudState {
+    const g = this.job?.phase === 'guiar' ? this.job.state : null
+    return {
+      money: this.w.save.money, today: 0, hours: this.w.look.env.hours, heat: 0, street: this.w.streetName(this.home.edge), barrio: `Desafío ${this.n}`, combo: 0,
+      prompts: g && g.progress > 0.72 ? [{ action: 'ahi', label: '¡Ahí!' }] : [],
+      objective: this.job?.phase === 'guiar' ? null : `Auto ${Math.min(DAILY_CARS, this.cms.length + 1)} de ${DAILY_CARS}. Andá al lugar marcado`,
+      guide: g ? { ...g, perfect: perfectKerb(this.w.save.self.trapo) } : null,
+    }
+  }
+  quit(): void { this.job?.cancel() }
+}

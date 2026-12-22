@@ -1,0 +1,63 @@
+# Trapitos
+
+A 3D browser game set in Buenos Aires. You play a *trapito*, one of the people who wave a rag on the street, guide drivers into a parking spot and ask for a tip.
+
+![La Boca](docs/la-boca.jpg)
+
+Whistle at a car, wave it back towards the kerb, shout "¡ahí!" at the right moment and choose how much to charge. The closer the car ends up to the kerb, the better the tip. With the money you buy upgrades and take over new neighbourhoods, from La Boca to the Obelisco.
+
+The voices, the lines and the street slang are in Argentine Spanish, on purpose.
+
+## Run it
+
+You need [Bun](https://bun.sh) (npm works too).
+
+```bash
+bun install
+bun run dev
+```
+
+Then open http://localhost:5188. The game needs WebGL 2. It picks a graphics level for your machine when it loads.
+
+`bun run build` type-checks the code and writes the static site to `dist/`.
+
+## Controls
+
+| Key | Action |
+|---|---|
+| W A S D | Walk, or guide the car while it parks |
+| Shift | Run |
+| Q | Whistle at a car |
+| E | Use, talk, offer |
+| Space | "¡Ahí!", stop the car |
+| F | Whip the rag |
+| 1 2 3 | Choose a price |
+| Tab | Phone, where you spend the money |
+| M | City map |
+| P | Photo mode |
+| Esc | Pause |
+
+On a phone, the left thumb walks and the right thumb looks around. The actions are buttons on the screen. Gamepads work too.
+
+## How it is built
+
+TypeScript, [three.js](https://threejs.org) and Vite. There is no game engine and no UI framework.
+
+| Folder | What is in it |
+|---|---|
+| `src/play` | The game itself: a day on the block, jobs, thieves, tow trucks, errands |
+| `src/city` | Streets, buildings and landmarks, built from the city's open block data |
+| `src/cars` | Traffic, parking and driving |
+| `src/people` | The player, the crowd, cloth and animation |
+| `src/look` | Sky, light, shadows, reflections, rain and post-processing |
+| `src/sound` | Music, voices and street noise, all synthesised in the browser |
+| `src/hud` | Menus and on-screen text |
+| `scripts` | Offline tools that turn the source models and city data into `public/a` |
+
+The scripts read from `assets-raw/`, which is not in the repo because it is over 1 GB. You only need it to rebuild the assets. The game runs with what is already in `public/`.
+
+## License
+
+The code is under the [MIT license](LICENSE).
+
+The 3D models, textures, map data and font belong to their authors and keep their own licenses. They are listed in [src/credits.ts](src/credits.ts) and on the credits page in the game. Most models are CC BY 4.0, so keep the credits if you reuse them.

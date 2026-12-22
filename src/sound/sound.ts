@@ -1,0 +1,113 @@
+import { Ambiente } from './ambiente'
+import { type Banco, crearBanco } from './banco'
+import { azar, SR } from './dsp'
+import { type Lugar, type Oyente, Pileta, ubicar } from './espacio'
+import { type Bus, crearMezcla, type Mezcla } from './mezcla'
+import { Motores } from './motores'
+import { type Animo, Musica } from './musica'
+
+export interface Listener { x: number; z: number; yaw: number }
+export interface Emitter { id: number; x: number; z: number; speed: number; kind: 'auto' | 'bondi' | 'moto' }
+export interface Sound {
+  unlock(): void
+  setMuted(m: boolean): void
+  update(dt: number, l: Listener, traffic: readonly Emitter[], s: { hours: number; rain: number; indoors?: boolean; altitude: number; crowd: number; tension: number }): void
+  /** `amount`: fuerza (choque, golpe, pasos), cercanía 0-1 (sensor), racha (bien, clavado), 3 o más = "dale, dale, daaale", km (trueno sin lugar). */
+  play(name: SfxName, at?: { x: number; z: number }, amount?: number): void
+  music(mood: Animo): void
+  engine(on: { rpm: number; load: number } | null): void
+}
+
+interface Def { gan: number; bus?: Bus; cerca?: number; eco?: number; vaiven?: number; /** Segundos y dB que baja la música. */ agacha?: readonly [number, number]; /** Mínimo entre dos disparos. */ pausa?: number; canta?: boolean; fuerza?: boolean }
+const DEFS = {
+  pasoVereda: { gan: 0.26, vaiven: 0.12, eco: 0.1, pausa: 0.09, fuerza: true }, pasoCalle: { gan: 0.26, vaiven: 0.12, eco: 0.08, pausa: 0.09, fuerza: true },
+  silbido: { gan: 0.2, bus: 'voces', cerca: 9, eco: 0.42, vaiven: 0.04, agacha: [0.7, 6] },
+  dale: { gan: 0.62, bus: 'voces', cerca: 7, eco: 0.2, vaiven: 0.05, agacha: [0.35, 5], pausa: 0.16 }, ahi: { gan: 0.72, bus: 'voces', cerca: 8, eco: 0.26, vaiven: 0.03, agacha: [0.6, 7] }, quebra: { gan: 0.66, bus: 'voces', cerca: 7, eco: 0.22, vaiven: 0.04, agacha: [0.5, 5], pausa: 0.25 },
+  bocina: { gan: 0.4, cerca: 7, eco: 0.3, vaiven: 0.08 }, bocinaBondi: { gan: 0.5, cerca: 9, eco: 0.35, vaiven: 0.03 },
+  freno: { gan: 0.16, cerca: 6, eco: 0.2, vaiven: 0.1, pausa: 0.3 }, chirrido: { gan: 0.34, cerca: 7, eco: 0.25, vaiven: 0.08, pausa: 0.25, fuerza: true },
+  choque: { gan: 1, cerca: 9, eco: 0.3, vaiven: 0.06, agacha: [0.9, 6], fuerza: true }, toque: { gan: 0.6, cerca: 6, eco: 0.14, vaiven: 0.1, pausa: 0.12, fuerza: true },
+  alarma: { gan: 0.26, cerca: 7, eco: 0.3 }, puerta: { gan: 0.5, cerca: 6, eco: 0.14, vaiven: 0.07 },
+  moneda: { gan: 0.34, vaiven: 0.06, eco: 0.08 }, billete: { gan: 0.4, vaiven: 0.1, eco: 0.05 },
+  clavado: { gan: 0.6, bus: 'ui', eco: 0.1, agacha: [0.9, 6], canta: true }, bien: { gan: 0.5, bus: 'ui', eco: 0.1, canta: true }, mal: { gan: 0.4, bus: 'ui', eco: 0.08, agacha: [0.7, 5] },
+  latigo: { gan: 0.8, cerca: 6, eco: 0.3, vaiven: 0.08 }, golpe: { gan: 0.62, cerca: 6, eco: 0.14, vaiven: 0.12, fuerza: true },
+  sirena: { gan: 0.3, cerca: 12, eco: 0.4 }, ladrido: { gan: 0.5, cerca: 7, eco: 0.25, vaiven: 0.1 },
+  trueno: { gan: 1.7, eco: 0.3, vaiven: 0.1, agacha: [1.6, 5] }, gol: { gan: 0.95, bus: 'voces', cerca: 60, eco: 0.35, agacha: [3, 9] },
+  whoosh: { gan: 0.4, vaiven: 0.12, eco: 0.05, pausa: 0.08, fuerza: true }, vuelo: { gan: 0.55 },
+  uiTap: { gan: 0.5, bus: 'ui' }, uiAbrir: { gan: 0.36, bus: 'ui' }, uiCerrar: { gan: 0.34, bus: 'ui' }, compra: { gan: 0.42, bus: 'ui', eco: 0.05 }, telefono: { gan: 0.34, bus: 'ui', agacha: [1.7, 4] },
+  ovni: { gan: 0.5, cerca: 30, eco: 0.5, agacha: [3.5, 7] }, sensor: { gan: 0.17, bus: 'ui', pausa: 0.05 }, paloma: { gan: 0.4, cerca: 5, eco: 0.15, vaiven: 0.08 }, persiana: { gan: 0.5, cerca: 7, eco: 0.25, vaiven: 0.05 },
+  apagon: { gan: 0.6, eco: 0.3, agacha: [1, 8] },
+} as const satisfies Record<string, Def>
+export type SfxName = keyof typeof DEFS
+export const SFX_NAMES = Object.keys(DEFS) as SfxName[]
+
+class Nucleo {
+  readonly mezcla: Mezcla
+  readonly musica: Musica
+  readonly motores: Motores
+  private readonly ambiente: Ambiente
+  private readonly piletas: Record<'efectos' | 'voces' | 'ui', Pileta>
+  private readonly oyente: Oyente = { x: 0, z: 0, yaw: 0, altura: 0 }
+  private readonly l: Lugar = { dist: 0, pan: 0, gan: 1, corte: 18000, eco: 0 }
+  private readonly r = azar(7)
+  private readonly ultimo = new Map<SfxName, { cual: number; t: number }>()
+  constructor(ctx: BaseAudioContext, private readonly banco: Banco) {
+    const m = this.mezcla = crearMezcla(ctx, banco)
+    this.piletas = { efectos: new Pileta(m, 'efectos', 14), voces: new Pileta(m, 'voces', 5), ui: new Pileta(m, 'ui', 5) }
+    const lejanos = new Pileta(m, 'ambiente', 8)
+    this.musica = new Musica(m, banco)
+    this.motores = new Motores(m, banco, this.piletas.efectos)
+    this.ambiente = new Ambiente(m, banco, lejanos)
+  }
+  update(dt: number, l: Listener, trafico: readonly Emitter[], s: Parameters<Sound['update']>[3]) {
+    Object.assign(this.oyente, { x: l.x, z: l.z, yaw: l.yaw, altura: s.altitude })
+    this.mezcla.pulso()
+    this.motores.update(dt, this.oyente, trafico)
+    this.ambiente.update(dt, this.oyente, s)
+    this.musica.update(s.tension)
+  }
+  play(nombre: SfxName, at?: { x: number; z: number }, cuanto?: number) {
+    const d: Def = DEFS[nombre], t = this.mezcla.ctx.currentTime, previo = this.ultimo.get(nombre)
+    if (previo && t - previo.t < (d.pausa ?? 0.03)) return
+    const l = at && ubicar(this.oyente, at.x, at.z, this.l, d.cerca)
+    const km = nombre === 'trueno' ? (l ? l.dist / 1000 : cuanto ?? 0.4) : 0
+    const grupo = nombre === 'dale' && (cuanto ?? 0) >= 3 ? 'daleTriple' : km > 1.2 ? 'truenoLejos' : nombre
+    const ids = this.banco.get(grupo) ? [grupo] : this.banco.variantes(grupo)
+    if (!ids.length) return
+    let cual = Math.floor(this.r() * ids.length)
+    if (cual === previo?.cual) cual = (cual + 1) % ids.length
+    this.ultimo.set(nombre, { cual, t })
+    const fuerza = d.fuerza ? Math.max(0.12, Math.min(1.25, cuanto ?? 1)) : 1
+    let tono = 1 + (this.r() - 0.5) * (d.vaiven ?? 0)
+    if (d.canta) tono = 2 ** (Math.min(8, Math.max(0, cuanto ?? 0)) / 12)
+    if (nombre === 'sensor') tono = 0.95 + 0.6 * Math.max(0, Math.min(1, cuanto ?? 0))
+    const demora = Math.min(9, km * 1000 / 343), cerca = km ? 1 / (1 + km * 0.7) : l?.gan ?? 1
+    this.piletas[d.bus === 'ui' || d.bus === 'voces' ? d.bus : 'efectos'].tirar(this.banco.get(ids[cual]), {
+      gan: d.gan * cerca * fuerza ** 1.2, pan: l?.pan, tono, demora, eco: Math.max(d.eco ?? 0, l && d.eco ? l.eco * 0.8 : 0) * (d.bus === 'ui' ? 0.5 : 1),
+      corte: Math.min(km ? 9000 / (1 + km * 2.2) : l?.corte ?? 18000, d.fuerza ? 3500 + 15000 * fuerza : 18000),
+    })
+    if (d.agacha && cerca > 0.25) this.mezcla.agachar(d.agacha[0], d.agacha[1], t + demora)
+  }
+}
+
+/** 15 ms de colchón, unos 50 en total: con 'interactive' eran 3 y cualquier carga cortaba el sonido; con 40 la demora se nota. La convolución exige que el eco y el contexto tengan la misma frecuencia, y hay placas a 88 o 96 kHz. */
+const abrirContexto = () => new AudioContext({ latencyHint: 0.015, sampleRate: SR })
+
+/**
+ * Llamar al principio de la carga: arma el contexto (tarda más de 100 ms) y empieza a sintetizar en otros hilos.
+ * `offline` es para el laboratorio: el mismo sonido sobre un contexto que se graba.
+ */
+export function createSound(offline?: { ctx: BaseAudioContext; banco: Banco }): Sound & { readonly nucleo: Nucleo; readonly listo: Promise<void> } {
+  const banco = offline?.banco ?? crearBanco(), vivo = offline ? null : abrirContexto()
+  const nucleo = new Nucleo(offline?.ctx ?? vivo!, banco)
+  let abierto = false, mudo = false
+  if (vivo) document.addEventListener('visibilitychange', () => { if (abierto) void (document.hidden ? vivo.suspend() : vivo.resume()) })
+  return {
+    nucleo, listo: banco.listo,
+    unlock() { abierto = true; if (vivo && vivo.state !== 'running') void vivo.resume() },
+    setMuted(m) { mudo = m; nucleo.mezcla.silenciar(m) },
+    update(dt, l, trafico, s) { if (!vivo || vivo.state === 'running') nucleo.update(dt, l, trafico, s) },
+    play(nombre, at, cuanto) { if (!mudo && (!vivo || vivo.state === 'running')) nucleo.play(nombre, at, cuanto) },
+    music(m) { nucleo.musica.poner(m) },
+    engine(on) { nucleo.motores.conductor(on) },
+  }
+}

@@ -1,0 +1,66 @@
+import * as camas from './camas'
+import { decimar, type Onda, pico, SR } from './dsp'
+import * as fauna from './fauna'
+import * as golpes from './golpes'
+import * as inst from './instrumentos'
+import * as ui from './interfaz'
+import * as autos from './vehiculos'
+import * as voz from './voz'
+
+export interface Receta {
+  id: string
+  hacer: () => Onda[]
+  /** Principio y fin del lazo en segundos. */
+  lazo?: readonly [number, number]
+  /** Guardar a 22 kHz: es oscuro y no pierde nada. */
+  mitad?: boolean
+}
+export interface Hecho { id: string; canales: Onda[]; sr: number; lazo?: readonly [number, number] }
+
+const varios = (id: string, n: number, f: (i: number) => Onda[]): Receta[] => Array.from({ length: n }, (_, i) => ({ id: `${id}${i}`, hacer: () => f(i) }))
+const uno = (id: string, hacer: () => Onda[]): Receta => ({ id, hacer })
+function cama(id: string, hacer: () => Onda | Onda[], mitad = false): Receta {
+  return { id, mitad, lazo: [0, Infinity], hacer: () => { const o = hacer(); return parejo(Array.isArray(o) ? o : [o]) } }
+}
+/** Las camas y los motores se llevan a la misma energía, no al mismo pico. */
+function parejo(c: Onda[]): Onda[] {
+  let e = 0
+  for (const x of c) for (const s of x) e += s * s
+  const k = Math.min(0.13 / Math.sqrt(e / (c.length * c[0].length)), 0.97 / pico(c))
+  return c.map((x) => x.map((s) => s * k))
+}
+const escala = (id: string, desde: number, hasta: number, paso: number, f: (m: number) => Onda[], extra: Partial<Receta> = {}): Receta[] =>
+  Array.from({ length: Math.floor((hasta - desde) / paso) + 1 }, (_, i) => ({ id: `${id}/${desde + i * paso}`, hacer: () => f(desde + i * paso), ...extra }))
+const SOSTENIDO = { lazo: [inst.ATAQUE, inst.ATAQUE + inst.LAZO], mitad: true } as const
+const MITAD = { mitad: true } as const
+
+/** En orden de urgencia: primero lo que se oye en la portada. */
+export const RECETAS: readonly Receta[] = [
+  uno('uiTap', ui.uiTap), uno('uiAbrir', ui.uiAbrir), uno('uiCerrar', ui.uiCerrar),
+  ...['calle', 'abierto', 'sala'].map((k): Receta => ({ id: `ir/${k}`, hacer: { calle: camas.impulsoCalle, abierto: camas.impulsoAbierto, sala: camas.impulsoSala }[k]! })),
+  ...escala('piano', 36, 88, 4, inst.piano, MITAD), ...escala('bandoneon', 50, 86, 4, inst.bandoneon, SOSTENIDO), ...escala('cuerdas', 45, 75, 6, inst.cuerdas, SOSTENIDO),
+  cama('viento', camas.viento, true), cama('ciudad', camas.ciudad, true),
+  ...escala('bajo', 28, 52, 4, inst.bajo, MITAD), ...escala('contrabajo', 28, 52, 4, inst.contrabajo, MITAD), ...escala('keytar', 57, 90, 3, inst.keytar), ...escala('organo', 52, 80, 4, inst.organo, MITAD), ...escala('acordeon', 57, 85, 4, inst.acordeon, SOSTENIDO),
+  ...varios('guiraLarga', 3, inst.guiraLarga), ...varios('guiraCorta', 3, inst.guiraCorta), ...varios('conga', 2, inst.congaAbierta), ...varios('congaDedo', 2, inst.congaDedo), uno('congaSlap', inst.congaSlap),
+  uno('campana', inst.campana), ...varios('octapad', 3, inst.octapad), ...varios('timbal', 2, inst.timbal), uno('bombo', inst.bombo), ...varios('escobilla', 2, inst.escobilla), uno('aro', inst.aro), uno('tic', inst.tic),
+  uno('subida', inst.subida), uno('platillo', inst.platillo), ...varios('palmas', 2, (i) => ui.aplaudir(1760 + i)), uno('eh', voz.ehGrupo), ...escala('sub', 26, 38, 6, inst.sub, MITAD),
+  { ...uno('vuelo', golpes.vuelo), ...MITAD }, ...varios('whoosh', 3, golpes.whoosh),
+  ...varios('pasoVereda', 6, golpes.pasoVereda), ...varios('pasoCalle', 6, golpes.pasoCalle), ...varios('silbido', 3, ui.silbido),
+  ...varios('dale', 5, voz.daleSuelto), ...varios('daleTriple', 2, voz.daleTriple), ...varios('ahi', 3, voz.ahi), ...varios('quebra', 3, voz.quebra),
+  ...Object.entries(autos.MOTORES).map(([k, m]) => cama(`motor/${k}`, () => autos.lazoMotor(m))), cama('rodadura', autos.lazoRodadura, true),
+  ...varios('bocina', 3, autos.bocina), ...varios('bocinaBondi', 2, autos.bocinaBondi), ...varios('freno', 2, autos.freno), ...varios('chirrido', 3, autos.chirrido), uno('aire', autos.aire),
+  ...varios('toque', 3, golpes.toque), ...varios('choque', 2, golpes.choque), ...varios('puerta', 2, golpes.puerta), uno('sensor', ui.sensor),
+  ...varios('moneda', 3, golpes.moneda), ...varios('billete', 3, golpes.billete), uno('clavado', ui.clavado), uno('bien', ui.bien), uno('mal', ui.mal), uno('compra', ui.compra), uno('telefono', ui.telefono),
+  ...varios('latigo', 3, golpes.latigo), ...varios('golpe', 3, golpes.golpe), { ...uno('alarma', autos.alarma), ...MITAD }, { ...uno('sirena', autos.sirena), ...MITAD },
+  ...varios('gorrion', 5, fauna.gorrion), ...varios('benteveo', 2, fauna.benteveo), uno('hornero', fauna.hornero), ...varios('paloma', 2, fauna.paloma), ...varios('ladrido', 3, voz.ladrido), cama('grillos', fauna.grillos, true),
+  cama('lluvia', camas.lluvia), cama('chapa', camas.lluviaChapa), cama('murmullo', voz.murmullo, true),
+  ...[0, 1].flatMap((i): Receta[] => [{ id: `trueno${i}`, hacer: () => golpes.trueno(false, i), ...MITAD }, { id: `truenoLejos${i}`, hacer: () => golpes.trueno(true, i), ...MITAD }]),
+  { ...uno('gol0', voz.golMultitud), ...MITAD }, ...varios('persiana', 2, golpes.persiana), { ...uno('ovni', ui.ovni), ...MITAD }, uno('apagon', fauna.apagon),
+  cama('radio/cumbia', camas.radioCumbia, true), cama('radio/relator', () => camas.porParlante(voz.relator()), true),
+]
+
+export function cocinar(r: Receta): Hecho {
+  const canales = r.hacer()
+  const seg = canales[0].length / SR
+  return { id: r.id, canales: r.mitad ? canales.map((c) => decimar(c, r.lazo?.[0] === 0)) : canales, sr: r.mitad ? SR / 2 : SR, lazo: r.lazo && [r.lazo[0], Math.min(seg, r.lazo[1])] }
+}

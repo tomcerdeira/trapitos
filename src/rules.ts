@@ -1,0 +1,284 @@
+// Reglas y datos del juego. Sin three ni DOM.
+
+export type Rng = () => number
+
+export function seeded(seed: number): Rng {
+  let a = seed >>> 0
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0
+    let t = Math.imul(a ^ (a >>> 15), 1 | a)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+export const pick = <T>(rng: Rng, list: readonly T[]): T => list[Math.floor(rng() * list.length)]
+
+export function shuffled<T>(rng: Rng, list: readonly T[]): T[] {
+  return list
+    .map((v) => [rng(), v] as const)
+    .sort((a, b) => a[0] - b[0])
+    .map(([, v]) => v)
+}
+
+export const plata = (n: number) => `$${(Math.round(n / 100) * 100).toLocaleString('es-AR')}`
+
+// ---------- Barrios ----------
+
+export type BarrioId = 'boca' | 'mataderos' | 'santelmo' | 'palermo' | 'nunez' | 'recoleta' | 'madero' | 'obelisco'
+
+export interface Barrio {
+  id: BarrioId
+  name: string
+  lon: number
+  lat: number
+  cost: number
+  mult: number
+  blurb: string
+  sky: [string, string]
+  sun: string
+}
+
+export const BARRIOS: Barrio[] = [
+  { id: 'boca', name: 'La Boca', lon: -58.363, lat: -34.6345, cost: 0, mult: 1, blurb: 'Tu primera cuadra. Chapa pintada y turistas perdidos.', sky: ['#5b93c4', '#dbe3e2'], sun: '#fff1d8' },
+  { id: 'mataderos', name: 'Mataderos', lon: -58.503, lat: -34.6585, cost: 60_000, mult: 1.5, blurb: 'Feria, empanadas y fletes que no doblan.', sky: ['#6c9cc0', '#e3ddcb'], sun: '#ffedcd' },
+  { id: 'santelmo', name: 'San Telmo', lon: -58.3725, lat: -34.6205, cost: 160_000, mult: 2.1, blurb: 'Adoquines y anticuarios. Los domingos es un caos.', sky: ['#7f8fae', '#efc79c'], sun: '#ffd3a0' },
+  { id: 'palermo', name: 'Palermo', lon: -58.4117, lat: -34.5735, cost: 380_000, mult: 3, blurb: 'Brunch, jacarandás y cuatro por cuatro que nunca vieron barro.', sky: ['#6d95c6', '#e6dfe4'], sun: '#fff0e0' },
+  { id: 'nunez', name: 'Núñez', lon: -58.4498, lat: -34.5475, cost: 800_000, mult: 4.2, blurb: 'Día de partido. Todos llegan tarde y nadie sabe estacionar.', sky: ['#4c8bc6', '#d6e4ec'], sun: '#ffffff' },
+  { id: 'recoleta', name: 'Recoleta', lon: -58.393, lat: -34.5855, cost: 1_600_000, mult: 6, blurb: 'Balcones franceses. La propina viene con mala cara.', sky: ['#6a9cc9', '#e6e6de'], sun: '#fff6e4' },
+  { id: 'madero', name: 'Puerto Madero', lon: -58.3615, lat: -34.6115, cost: 3_200_000, mult: 8.5, blurb: 'Torres, diques y autos que valen más que la cuadra.', sky: ['#46587f', '#eab690'], sun: '#ffc592' },
+  { id: 'obelisco', name: 'El Obelisco', lon: -58.3816, lat: -34.6037, cost: 7_000_000, mult: 12, blurb: 'La 9 de Julio. No hay nada más arriba que esto.', sky: ['#3a4668', '#d99a80'], sun: '#ffbd98' },
+]
+
+export const barrioById = (id: BarrioId) => BARRIOS.find((b) => b.id === id)!
+
+// ---------- Vehículos ----------
+
+export type CarKind = 'fitito' | 'sedan' | 'taxi' | 'suv' | 'pickup' | 'flete' | 'cabrio' | 'limo' | 'bus' | 'ufo'
+
+export interface CarSpec {
+  kind: CarKind
+  name: string
+  len: number
+  width: number
+  vmax: number
+  acc: number
+  pay: number
+  tier: number
+}
+
+export const CARS: Record<CarKind, CarSpec> = {
+  fitito: { kind: 'fitito', name: 'Fiat 147', len: 3.6, width: 1.62, vmax: 2.3, acc: 2, pay: 0.8, tier: 0 },
+  sedan: { kind: 'sedan', name: 'Auto', len: 4.4, width: 1.95, vmax: 2.6, acc: 1.9, pay: 1, tier: 0 },
+  taxi: { kind: 'taxi', name: 'Tacho', len: 4.4, width: 1.95, vmax: 3, acc: 2.4, pay: 1, tier: 0 },
+  pickup: { kind: 'pickup', name: 'Chata', len: 5.2, width: 2.07, vmax: 2.7, acc: 2, pay: 1.2, tier: 0 },
+  flete: { kind: 'flete', name: 'Flete', len: 5.6, width: 2.4, vmax: 2.2, acc: 1.4, pay: 1.3, tier: 1 },
+  suv: { kind: 'suv', name: 'Cuatro por cuatro', len: 4.6, width: 2.1, vmax: 2.9, acc: 2.3, pay: 1.5, tier: 2 },
+  cabrio: { kind: 'cabrio', name: 'Deportivo', len: 4.3, width: 1.94, vmax: 3.5, acc: 3.2, pay: 2, tier: 3 },
+  limo: { kind: 'limo', name: 'Limusina de quinceañera', len: 7.8, width: 2, vmax: 2.6, acc: 1.7, pay: 3, tier: 9 },
+  bus: { kind: 'bus', name: 'Micro de los campeones', len: 9, width: 2.2, vmax: 2.4, acc: 1.3, pay: 5, tier: 9 },
+  ufo: { kind: 'ufo', name: 'Plato volador', len: 5, width: 5, vmax: 3.2, acc: 2.6, pay: 4, tier: 9 },
+}
+
+const PAINT = ['#8e1b16', '#1d3f7a', '#e9e7e0', '#b9bcc0', '#5d6268', '#17181b', '#2f5a45', '#c9b48a', '#6f8fa8']
+
+export interface CarPlan { spec: CarSpec; color: string; driver: Driver; line: string; slack: number }
+
+export function planCar(rng: Rng, tier: number, forced?: CarKind): CarPlan {
+  const pool = Object.values(CARS).filter((c) => c.tier <= tier)
+  const spec = forced ? CARS[forced] : pick(rng, pool)
+  const driver =
+    spec.kind === 'ufo' ? ALIEN
+    : spec.kind === 'bus' ? CAMPEON
+    : spec.kind === 'limo' ? QUINCE
+    : spec.kind === 'taxi' ? TACHERO
+    : pick(rng, DRIVERS)
+  return { spec, color: pick(rng, PAINT), driver, line: pick(rng, driver.lines), slack: 1.5 + rng() * 0.9 }
+}
+
+// ---------- Conductores ----------
+
+export interface Driver {
+  name: string
+  lines: string[]
+  tarifa: number // probabilidad de aceptar la tarifa
+  picante: number // probabilidad de aceptar el precio picante
+  gracias: string
+  chau: string
+  kind?: boolean // ser bueno con esta persona da tiempo extra
+}
+
+const DRIVERS: Driver[] = [
+  { name: 'Turista', lines: ['Hello! How much, my friend?', 'Is this... official?', 'Oi! Quanto custa, amigo?'], tarifa: 0.98, picante: 0.85, gracias: 'Wow, so authentic!', chau: 'I read about this online!' },
+  { name: 'Jubilado', lines: ['Cobro la mínima, pibe.', 'Vengo a la farmacia, nene. Dos minutos.', 'Este auto lo saqué cero kilómetro en el 82.'], tarifa: 0.35, picante: 0, gracias: 'Sos un sol, querido.', chau: '¡Qué barbaridad! ¡En mi época...!', kind: true },
+  { name: 'Cheto', lines: ['Tipo, cuidámelo bien, ¿ok?', 'Estoy re tarde al brunch, bro.', 'No lo toques. Literal, no lo toques.'], tarifa: 0.92, picante: 0.62, gracias: 'Tomá, quedate con el vuelto.', chau: 'Nada que ver, bro.' },
+  { name: 'Recién recibida', lines: ['Es la primera vez que lo saco. ¿Estoy cerca?', 'Rendí el registro ayer. No me grites.'], tarifa: 0.85, picante: 0.35, gracias: '¡No lo puedo creer, estacioné!', chau: '¡Bastante nerviosa estoy ya!' },
+  { name: 'Hincha', lines: ['¡Dale que empieza! ¿Cuánto es?', '¡Me pierdo el himno, maestro!', 'Si ganamos te doy el doble. Te juro.'], tarifa: 0.9, picante: 0.55, gracias: '¡Vamos, carajo!', chau: '¡Lo pagás en el arco, eh!' },
+  { name: 'Porteño de ley', lines: ['¿Y vos quién sos? ¿El dueño de la calle?', 'La calle es pública, flaco.', 'Yo pago mis impuestos, eh.'], tarifa: 0.3, picante: 0.04, gracias: 'Tomá. Pero que conste.', chau: '¡Llamo a un móvil!' },
+  { name: 'Influencer', lines: ['Hola, mi gente, acá con un trapito REAL.', '¿Hacés canje? Te etiqueto.', 'Repetilo mirando a cámara, porfa.'], tarifa: 0.7, picante: 0.5, gracias: 'Esto va directo a historias.', chau: 'Te hago un hilo. Vas a ver.' },
+  { name: 'Mamá al volante', lines: ['¡Bajen del auto! ¡Sin pelear! ¿Cuánto?', 'Llego tarde al cole, al dentista y a la vida.'], tarifa: 0.88, picante: 0.3, gracias: 'Sos el único que me ayudó hoy.', chau: '¡A tu madre le voy a contar!' },
+  { name: 'Economista de la tele', lines: ['¿Ese precio es en pesos constantes?', 'Te pago a 30, 60 y 90.', 'Depende del contexto internacional.'], tarifa: 0.6, picante: 0.45, gracias: 'Precio de equilibrio. Impecable.', chau: 'No hay plata.' },
+]
+const TACHERO: Driver = { name: 'Tachero', lines: ['¿A mí me vas a cobrar? ¿A mí?', 'Yo a esta cuadra la inventé, pibe.', 'Esto lo arreglo yo en cinco minutos. El país, digo.'], tarifa: 0.2, picante: 0.02, gracias: 'Entre laburantes nos entendemos.', chau: '¡Pero andá a laburar!', kind: true }
+const QUINCE: Driver = { name: 'Chofer de la quinceañera', lines: ['Hay catorce pibas gritando. Apurate.'], tarifa: 0.95, picante: 0.8, gracias: '¡Te ganaste una porción de torta!', chau: 'Ni torta ni nada.' }
+const ALIEN: Driver = { name: 'Marciano', lines: ['LLÉVAME CON TU LÍDER. ¿SE PAGA CON QR?', 'BIP. ¿ESTO ES UN LUGAR O UN GARAJE?'], tarifa: 0.9, picante: 0.9, gracias: 'ESTE PLANETA TIENE FUTURO.', chau: 'VOLVEREMOS. CON GRÚA.' }
+const CAMPEON: Driver = { name: 'Chofer del micro', lines: ['Hay cinco millones de personas atrás. Tranquilo.'], tarifa: 1, picante: 0.95, gracias: '¡Dale campeón, dale campeón!', chau: '¡Se nos cae uno del techo!' }
+
+export type Price = 'voluntad' | 'tarifa' | 'picante'
+export type Grade = 'clavado' | 'bien' | 'lejos' | 'choque'
+
+export const PRICE_MULT: Record<Price, number> = { voluntad: 0.8, tarifa: 1.6, picante: 2.7 }
+
+const GRADE_MULT: Record<Grade, number> = { clavado: 1.5, bien: 1, lejos: 0.6, choque: 0 }
+const GRADE_LUCK: Record<Grade, number> = { clavado: 0.12, bien: 0, lejos: -0.2, choque: -1 }
+
+export const comboMult = (combo: number) => 1 + Math.min(combo, 10) * 0.1
+
+export const priceFor = (barrio: Barrio, car: CarSpec, price: Price) => 2500 * barrio.mult * car.pay * PRICE_MULT[price]
+
+export interface TipInput { barrio: Barrio; plan: CarPlan; price: Price; grade: Grade; combo: number; labia: number; boost: number }
+
+export function resolveTip(rng: Rng, t: TipInput): { ok: boolean; amount: number } {
+  const chance =
+    t.price === 'voluntad' ? 1
+    : (t.price === 'tarifa' ? t.plan.driver.tarifa : t.plan.driver.picante) + GRADE_LUCK[t.grade] + t.labia * 0.06
+  const ok = t.grade !== 'choque' && rng() < chance
+  const amount = ok ? priceFor(t.barrio, t.plan.spec, t.price) * GRADE_MULT[t.grade] * comboMult(t.combo) * t.boost : 0
+  return { ok, amount: Math.round(amount / 100) * 100 }
+}
+
+export const crashCost = (barrio: Barrio, car: CarSpec) => Math.round((1500 * barrio.mult * car.pay) / 100) * 100
+
+// ---------- Mejoras ----------
+
+export type SelfUp = 'trapo' | 'llantas' | 'labia' | 'mate' | 'silbato'
+export type SpotUp = 'conos' | 'parlante' | 'chori' | 'perro'
+
+export interface Upgrade<K> { id: K; name: string; levels: string[]; base: number; growth: number }
+
+export const SELF_UPS: Upgrade<SelfUp>[] = [
+  { id: 'trapo', name: 'Trapo', levels: ['Franela limpia', 'Rejilla premium', 'Toalla de hotel', 'Trapo de oro'], base: 14_000, growth: 3.4 },
+  { id: 'llantas', name: 'Zapatillas', levels: ['Con cordones', 'Con cámara de aire', 'Altas llantas', 'Edición limitada'], base: 12_000, growth: 3.3 },
+  { id: 'labia', name: 'Chamuyo', levels: ['"Jefe"', '"Maestro"', '"Capo di tutti"', 'Doctorado en verso'], base: 16_000, growth: 3.4 },
+  { id: 'mate', name: 'Mate', levels: ['Lavado', 'Amargo', 'Con yuyos', 'De la abuela'], base: 18_000, growth: 3.5 },
+  { id: 'silbato', name: 'Silbato', levels: ['De plástico', 'De árbitro', 'De final del mundo'], base: 10_000, growth: 3.6 },
+]
+export const SELF_EFFECT: Record<SelfUp, string> = {
+  trapo: 'La zona verde es más grande.',
+  llantas: 'Llegás antes al próximo auto.',
+  labia: 'Te aceptan más los precios altos.',
+  mate: 'Más pulso: te perdonan el auto un poco torcido.',
+  silbato: 'Echás a los chorros con menos toques.',
+}
+
+export const SPOT_UPS: Upgrade<SpotUp>[] = [
+  { id: 'conos', name: 'Conos', levels: ['Un cono robado', 'Tres conos', 'Cajón de verdulería'], base: 9_000, growth: 2.6 },
+  { id: 'parlante', name: 'Parlante', levels: ['Cumbia bajita', 'Cumbia al palo', 'Boliche en la vereda'], base: 11_000, growth: 2.6 },
+  { id: 'chori', name: 'Puesto de chori', levels: ['Parrillita', 'Con chimi', 'Bondiola gourmet'], base: 13_000, growth: 2.7 },
+  { id: 'perro', name: 'Perro guardián', levels: ['Firulais'], base: 30_000, growth: 1 },
+]
+export const SPOT_EFFECT: Record<SpotUp, string> = {
+  conos: 'Guardás más lugares libres en la cuadra.',
+  parlante: 'Todas las propinas de la cuadra suben 15%.',
+  chori: 'Entra plata sola por cada auto.',
+  perro: 'Espanta solo al primer chorro del día.',
+}
+
+export const upCost = (u: Upgrade<string>, lvl: number, mult = 1) => Math.round((u.base * u.growth ** lvl * mult) / 500) * 500
+
+export const choriIncome = (barrio: Barrio, lvl: number) => 500 * lvl * barrio.mult
+
+// ---------- Objetivo del turno ----------
+
+export interface Stats { parked: number; perfect: number; crashes: number; maxCombo: number; best: number; picantes: number; earned: number }
+export const emptyStats = (): Stats => ({ parked: 0, perfect: 0, crashes: 0, maxCombo: 0, best: Infinity, picantes: 0, earned: 0 })
+
+export interface Goal { text: string; done: (s: Stats) => boolean }
+export const GOALS: Goal[] = [
+  { text: 'Clavá 3 autos', done: (s) => s.perfect >= 3 },
+  { text: 'Estacioná 8 sin chocar ninguno', done: (s) => s.parked >= 8 && s.crashes === 0 },
+  { text: 'Dejá uno a menos de 10 cm', done: (s) => s.best < 10 },
+  { text: 'Clavá 2 seguidos', done: (s) => s.maxCombo >= 2 },
+  { text: 'Cobrá picante 2 veces', done: (s) => s.picantes >= 2 },
+  { text: 'Estacioná 11 autos', done: (s) => s.parked >= 11 },
+]
+export const goalBonus = (b: Barrio) => 6000 * b.mult
+
+// ---------- Cosas que pasan en la vereda ----------
+
+export interface CardOutcome { text: string; money: number }
+export interface Card { title: string; text: string; options: { label: string; roll: (r: Rng) => CardOutcome }[] }
+
+/** `money` va en múltiplos de la tarifa del barrio. */
+export const CARDS: Card[] = [
+  { title: 'Tu primo Fabián', text: 'Consiguió veinte conos naranjas. No quiere decir de dónde.', options: [
+    { label: 'Comprar dos', roll: (r) => (r() < 0.6 ? { text: 'Los revendiste a un arquitecto. Negoción.', money: 5 } : { text: 'Eran de la autopista. La autopista los quiere de vuelta.', money: -3 }) },
+    { label: 'No preguntar', roll: () => ({ text: 'Sabia decisión. Fabián no atiende el teléfono desde el martes.', money: 0 }) } ] },
+  { title: 'Un sobre en el piso', text: 'Se le cayó a la señora del auto gris. Está gordito.', options: [
+    { label: 'Correr y devolverlo', roll: () => ({ text: 'Te abrazó, lloró y te dio propina. El barrio te mira distinto.', money: 4 }) },
+    { label: 'Silbar bajito', roll: (r) => (r() < 0.5 ? { text: 'Eran cupones de descuento. Vencidos.', money: 0 } : { text: 'Había cámara. Ahora sos meme.', money: -4 }) } ] },
+  { title: 'Emprendedor de vereda', text: 'Un pibe con chaleco te ofrece invertir en TrapiCoin.', options: [
+    { label: 'Meter unos mangos', roll: (r) => (r() < 0.3 ? { text: 'Subió, vendiste y te hiciste el experto.', money: 10 } : { text: 'La página ahora es un blog de recetas.', money: -4 }) },
+    { label: 'Ofrecerle un trapo', roll: () => ({ text: 'Lo contrataste un rato. Rindió bien.', money: 2 }) } ] },
+  { title: 'El partido', text: 'En el bar pusieron una tele en la vereda. Juega la Selección.', options: [
+    { label: 'Mirar cinco minutos', roll: (r) => (r() < 0.65 ? { text: 'Gol. Todos invitan. Volviste con plata y sin voz.', money: 4 } : { text: 'Alargue y penales. Perdiste la tarde entera.', money: -2 }) },
+    { label: 'Seguir laburando', roll: () => ({ text: 'Calle vacía. Barriste la vereda y te dieron algo.', money: 1 }) } ] },
+  { title: 'Paloma herida', text: 'Está parada arriba de tu cono. Te mira fijo.', options: [
+    { label: 'Adoptarla', roll: () => ({ text: 'Se llama Marta. Los turistas pagan por la foto.', money: 4 }) },
+    { label: 'Pedirle el cono', roll: () => ({ text: 'No te lo dio. Ganó Marta.', money: -1 }) } ] },
+  { title: 'Encuesta en la calle', text: 'Un noticiero quiere tu opinión sobre la economía.', options: [
+    { label: 'Hablar con el corazón', roll: (r) => (r() < 0.6 ? { text: 'Te hicieron remix. Cobraste derechos de autor.', money: 6 } : { text: 'Te subtitularon mal. Ahora sos candidato.', money: -2 }) },
+    { label: 'Mandar saludos', roll: () => ({ text: 'Saludaste a tu vieja. Te mandó milanesas y unos mangos.', money: 2 }) } ] },
+  { title: 'Asado en la cuadra', text: 'Los vecinos hacen un asado. Falta alguien que ponga el hielo.', options: [
+    { label: 'Poner el hielo', roll: () => ({ text: 'Vacío, chorizo y un vecino que ahora te paga mensual.', money: 5 }) },
+    { label: 'Caer con hambre', roll: (r) => (r() < 0.5 ? { text: 'Nadie dijo nada. Comiste por tres.', money: 1 } : { text: 'Te hicieron lavar la parrilla.', money: -1 }) } ] },
+]
+
+// ---------- Rango ----------
+
+const RANKS: [number, string][] = [
+  [0, 'Trapito raso'], [50_000, 'Dueño de media cuadra'], [250_000, 'Encargado de vereda'], [900_000, 'Gerente de cordón'],
+  [2_500_000, 'CEO de la manzana'], [8_000_000, 'Magnate del trapo'], [20_000_000, 'Rey de la 9 de Julio'],
+]
+export const rankOf = (total: number) => RANKS.filter(([min]) => total >= min).at(-1)![1]
+
+// ---------- Desafío del día ----------
+
+export const DAILY_CARS = 8
+const DAILY_CRASH_CM = 200
+
+export function dailyNumber(now: Date): number {
+  const day = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())
+  return Math.max(1, Math.round((day - Date.UTC(2026, 11, 22)) / 86_400_000) + 1)
+}
+
+export interface DailyResult { n: number; cms: (number | null)[] } // null = choque
+
+export const dailyAverage = (cms: (number | null)[]) =>
+  Math.round(cms.reduce<number>((a, c) => a + (c ?? DAILY_CRASH_CM), 0) / cms.length)
+
+export const dailyGrid = (cms: (number | null)[]) =>
+  cms.map((c) => (c === null ? '💥' : c <= 28 ? '🟩' : c <= 80 ? '🟨' : '🟥')).join('')
+
+// ---------- Partida guardada ----------
+
+export interface Save {
+  money: number
+  total: number
+  day: number
+  best: number | null // cm
+  self: Record<SelfUp, number>
+  owned: BarrioId[]
+  spots: Partial<Record<BarrioId, Record<SpotUp, number>>>
+  daily: DailyResult | null
+  muted: boolean
+}
+
+export const newSave = (): Save => ({
+  money: 0, total: 0, day: 1, best: null,
+  self: { trapo: 0, llantas: 0, labia: 0, mate: 0, silbato: 0 },
+  owned: ['boca'], spots: {}, daily: null, muted: false,
+})
+
+export const NO_SPOT: Record<SpotUp, number> = { conos: 0, parlante: 0, chori: 0, perro: 0 }
+export const spotOf = (s: Save, id: BarrioId) => s.spots[id] ?? NO_SPOT

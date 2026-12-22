@@ -1,0 +1,129 @@
+import * as THREE from 'three'
+import type { Auto } from './auto'
+import type { Catalog } from './catalog'
+import { trim } from '../look/trim'
+import { carMaterial, farMaterial, glassMaterial, type Livery } from './material'
+import type { VehicleKey, VehicleModel } from './vehicles'
+
+type Attrs = { tint: THREE.InstancedBufferAttribute; lamp: THREE.InstancedBufferAttribute; misc: THREE.InstancedBufferAttribute }
+const instanced = (n: number, size: number) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * size), size); a.setUsage(THREE.DynamicDrawUsage); return a }
+
+/** Una tanda de copias: matriz más estado de pintura y luces. */
+class Batch {
+  readonly mesh: THREE.InstancedMesh
+  readonly attrs: Attrs | null
+  constructor(geometry: THREE.BufferGeometry, material: THREE.Material, readonly cap: number, state: boolean, shadow: boolean) {
+    this.attrs = state ? { tint: instanced(cap, 3), lamp: instanced(cap, 4), misc: instanced(cap, 4) } : null
+    if (this.attrs) { geometry.setAttribute('aTint', this.attrs.tint); geometry.setAttribute('aLamp', this.attrs.lamp); geometry.setAttribute('aMisc', this.attrs.misc) }
+    this.mesh = new THREE.InstancedMesh(geometry, material, cap)
+    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
+    this.mesh.frustumCulled = false
+    this.mesh.castShadow = shadow
+    this.mesh.receiveShadow = true
+    this.mesh.count = 0
+    geometry.computeBoundingSphere()
+    const ball = geometry.boundingSphere!
+    trim(this.mesh, () => ball.center.length() + ball.radius)
+  }
+  push(m: THREE.Matrix4, a?: Auto, lamps?: readonly number[], misc?: readonly number[]) {
+    const i = this.mesh.count
+    if (i >= this.cap) return
+    this.mesh.count++
+    m.toArray(this.mesh.instanceMatrix.array, i * 16)
+    if (!this.attrs || !a) return
+    this.attrs.tint.array.set(a.tint, i * 3)
+    this.attrs.lamp.array.set(lamps!, i * 4)
+    this.attrs.misc.array.set(misc!, i * 4)
+  }
+  flush() {
+    this.mesh.visible = this.mesh.count > 0
+    if (!this.mesh.count) return
+    const n = this.mesh.count
+    const list: [THREE.InstancedBufferAttribute, number][] = [[this.mesh.instanceMatrix, 16]]
+    if (this.attrs) list.push([this.attrs.tint, 3], [this.attrs.lamp, 4], [this.attrs.misc, 4])
+    for (const [a, size] of list) { a.clearUpdateRanges(); a.addUpdateRange(0, n * size); a.needsUpdate = true }
+  }
+}
+
+interface Bank { model: VehicleModel; body: Batch; mid: Batch; far: Batch; glass: Batch | null; wheel: Batch | null }
+const NEAR_CAP = 26
+const MID_CAP = 48
+const FAR_CAP = 130
+
+const euler = new THREE.Euler(0, 0, 0, 'YXZ')
+const quat = new THREE.Quaternion()
+const spot = new THREE.Vector3()
+const one = new THREE.Vector3(1, 1, 1)
+const size = new THREE.Vector3()
+const base = new THREE.Matrix4()
+const part = new THREE.Matrix4()
+
+/** Dibuja todos los vehículos: copias completas cerca, versión liviana lejos. */
+export class Fleet {
+  readonly root = new THREE.Group()
+  private banks = new Map<VehicleKey, Bank>()
+  private lamps = [0, 0, 0, 0]
+  private misc = [0, 0, 0, 0]
+
+  constructor(readonly catalog: Catalog) {
+    const far = new Map<Livery, THREE.Material>()
+    for (const model of catalog.values()) {
+      if (!far.has(model.livery)) far.set(model.livery, farMaterial(model.livery, model.livery === 'dibujo' ? model.map : null))
+      const paint = carMaterial(model.map, model.livery)
+      const rare = ['limo', 'tow', 'campeones', 'ufo', 'patrulla'].includes(model.key)
+      const cap = rare ? 6 : NEAR_CAP
+      const bank: Bank = {
+        model, body: new Batch(model.body, paint, cap, true, true), mid: new Batch(model.mid, far.get(model.livery)!, rare ? 8 : MID_CAP, true, true), far: new Batch(model.far, far.get(model.livery)!, rare ? 8 : FAR_CAP, true, false),
+        glass: model.glass && new Batch(model.glass, glassMaterial(model.glassTint, model.glassAlpha), cap, false, false),
+        wheel: model.wheel && new Batch(model.wheel, model.livery ? carMaterial(model.map, '') : paint, cap * 4, true, true),
+      }
+      if (bank.glass) bank.glass.mesh.renderOrder = 2
+      this.banks.set(model.key, bank)
+      for (const b of [bank.body, bank.mid, bank.far, bank.glass, bank.wheel]) if (b) this.root.add(b.mesh)
+    }
+  }
+
+  begin() { for (const b of this.banks.values()) for (const x of [b.body, b.mid, b.far, b.glass, b.wheel]) if (x) x.mesh.count = 0 }
+  end() { for (const b of this.banks.values()) for (const x of [b.body, b.mid, b.far, b.glass, b.wheel]) x?.flush() }
+
+  add(a: Auto, near: boolean, remote: boolean, night: number, t: number) {
+    const bank = this.banks.get(a.key)!
+    const m = bank.model
+    this.state(a, night, t)
+    euler.set(a.pitch, a.heading, a.roll)
+    base.compose(spot.set(a.x, a.y, a.z), quat.setFromEuler(euler), one)
+    if (!near) { (remote ? bank.far : bank.mid).push(base, a, this.lamps, this.misc); return }
+    bank.body.push(base, a, this.lamps, this.misc)
+    bank.glass?.push(base)
+    if (!bank.wheel) return
+    base.compose(spot, quat.setFromEuler(euler.set(0, a.heading, 0)), one)
+    for (const w of m.wheels) {
+      euler.set(a.spin * (w.x < 0 ? -1 : 1) * (0.31 / w.r), (w.steer ? a.steer : 0) + (w.x < 0 ? Math.PI : 0), 0)
+      part.compose(spot.set(w.x, w.y, w.z), quat.setFromEuler(euler), size.setScalar(w.r)).premultiply(base)
+      bank.wheel.push(part, a, this.lamps, this.misc)
+    }
+  }
+
+  private state(a: Auto, night: number, t: number) {
+    const on = a.moving ? 1 : 0
+    const tick = (t * 1.5 + a.id * 0.37) % 1 < 0.52 ? 1 : 0
+    const alarm = a.alarm > 0 && (t * 2.4) % 1 < 0.5 ? 1 : 0
+    const wink = a.flash > 0 && (a.flash * 4) % 1 < 0.6 ? 1 : 0
+    const l = this.lamps
+    l[0] = Math.max(on * (0.12 + night * 0.88), wink * 1.6, alarm * 0.6)
+    l[1] = on * a.brake
+    l[2] = on && (a.speed < -0.05 || a.backing > 0 || a.parking) ? 1 : 0
+    l[3] = Math.max(on * (0.1 + night * 0.9), alarm * 0.5)
+    const s = this.misc
+    if (a.key === 'patrulla' || a.key === 'tow') {
+      const siren = a.hail ? 1 : 0
+      s[0] = siren * ((t * 2.3) % 1 < 0.5 ? 1 : 0.02)
+      s[1] = siren * ((t * 2.3 + 0.5) % 1 < 0.5 ? 1 : 0.02)
+    } else {
+      s[0] = Math.max(a.blinker > 0 ? tick : 0, alarm)
+      s[1] = Math.max(a.blinker < 0 || a.blinker > 1 ? tick : 0, alarm)
+    }
+    s[2] = a.dirt
+    s[3] = a.skin * 0.25
+  }
+}

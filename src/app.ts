@@ -1,0 +1,334 @@
+import './look/patch'
+import * as THREE from 'three'
+import { loadMap, loadStreet } from './assets'
+import { createTraffic } from './cars/traffic'
+import { createBuildings } from './city/buildings'
+import { loadCity, toMeters } from './city/city'
+import { createHitos } from './city/hitos'
+import { createStreets } from './city/streets'
+import { createTerrain } from './city/terrain'
+import { createInput } from './core/input'
+import type { Frame } from './core/types'
+import { U } from './core/uniforms'
+import { challengeUrl, drawCard, shareNative, shiftText, tweetUrl } from './hud/card'
+import { createFront } from './hud/front'
+import { createHud } from './hud/hud'
+import { createLook } from './look/look'
+import { ARRIVALS } from './people/arrivals'
+import { createCamera } from './people/camera'
+import { createCrowd } from './people/crowd'
+import { createPlayer } from './people/player'
+import { cuadraOf, doorstep } from './play/cuadra'
+import { Daily } from './play/daily'
+import { loadSave, writeSave } from './play/save'
+import { Shift } from './play/shift'
+import type { World } from './play/world'
+import { type Niveles, createPuesto } from './puesto/puesto'
+import {
+  BARRIOS, type BarrioId, NO_SPOT, SELF_UPS, SPOT_UPS, type SelfUp, type SpotUp,
+  barrioById, dailyAverage, dailyGrid, dailyNumber, plata, rankOf, spotOf, upCost,
+} from './rules'
+import { createSound } from './sound/sound'
+
+const canvas = document.querySelector<HTMLCanvasElement>('#c')!
+let save = loadSave()
+const retoRaw = Number(new URLSearchParams(location.search).get('reto'))
+const reto = Number.isInteger(retoRaw) && retoRaw > 0 && retoRaw < 200 ? retoRaw : null
+
+const scene = new THREE.Scene()
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.15, 30_000)
+const input = createInput(canvas)
+const ui = document.querySelector<HTMLElement>('#ui')!
+const front = createFront(ui)
+const sound = createSound()
+const city = await loadCity().catch((e: unknown) => { front.loadFailed(e); throw e })
+const hud = createHud(ui, city, front)
+hud.mount(input)
+hud.loading(0, 'Despertando a Buenos Aires')
+await Promise.all([loadMap((f) => hud.loading(f * 0.3, 'Despertando a Buenos Aires')), document.fonts.ready]).catch(hud.loadFailed)
+await loadStreet((f) => hud.loading(0.3 + f * 0.3, 'Estacionando los autos')).catch(hud.loadFailed)
+
+const look = createLook(canvas, scene, camera)
+const hitos = createHitos(city)
+const terrain = createTerrain(city)
+const streets = createStreets(city, hitos.skip)
+const buildings = createBuildings(city, hitos.skip, look.quality)
+const traffic = createTraffic(city)
+const rig = createCamera(camera, city)
+const player = createPlayer(city, input, () => rig.yaw)
+const crowd = createCrowd(city)
+const puesto = createPuesto(city)
+const systems = [terrain, hitos, streets, buildings, traffic, crowd, player, puesto]
+for (const s of systems) scene.add(s.root)
+for (const s of [player, crowd, rig]) s.setObstacles((x, z, r) => [...traffic.boxesNear(x, z, r), ...streets.solids(x, z, r), ...puesto.boxes(x, z, r)])
+traffic.onHonk = (c) => sound.play(c.plan.spec.kind === 'bus' ? 'bocinaBondi' : 'bocina', c)
+traffic.onBump = (c, force) => sound.play(force > 5 ? 'choque' : 'toque', c, Math.min(1, force / 10))
+
+const world: World = {
+  city, camera, look, traffic, player, crowd, rig, input, hud, sound,
+  streetName: (e) => streets.streetName(e),
+  goHome: () => void fly(3.4),
+  bark() { puesto.bark(); sound.play('ladrido', puesto.dogAt() ?? player.pos) },
+  get save() { return save },
+  update(patch) { save = { ...save, ...patch }; writeSave(save) },
+}
+
+type Mode = 'titulo' | 'vuelo' | 'juego' | 'mapa' | 'panel'
+let mode: Mode = 'titulo'
+let here: BarrioId = save.owned.at(-1) ?? 'boca'
+let shift: Shift | null = null
+let daily: Daily | null = null
+const cuadras = new Map(BARRIOS.map((b) => [b.id, cuadraOf(city, b)]))
+const center = toMeters(-58.378, -34.612)
+
+const AHEAD = 13
+const pose = (id: BarrioId) => doorstep(city, cuadras.get(id)!)
+/** Lo que compraste para la cuadra aparece en la vereda. */
+function furnish() {
+  const c = cuadras.get(here)!
+  const p = pose(here)
+  // Adelante del jugador: a la espalda lo tapaba la cámara.
+  puesto.set(c.edge, { x: p.x + Math.sin(p.heading) * AHEAD, z: p.z + Math.cos(p.heading) * AHEAD }, spotOf(save, here) as Niveles, c.slots)
+}
+function place(id: BarrioId) { furnish(); const p = pose(id); player.teleport(p.x, p.z, p.heading); player.setGear(save.self.trapo, save.self.llantas) }
+
+function showTitle() {
+  mode = 'titulo'
+  look.env.hours = 18.35
+  look.env.weather = 'claro'
+  rig.sky(center, 900)
+  sound.music('titulo')
+  hud.title(true, save, reto, { play: () => void enter(() => startShift()), daily: openDaily, credits: () => hud.credits(), mute: toggleMute })
+}
+function toggleMute() { world.update({ muted: !save.muted }); sound.setMuted(save.muted) }
+
+/** Aparece en la cuadra del barrio y baja del cielo hasta su hombro. */
+async function fly(seconds: number, via?: (typeof ARRIVALS)[BarrioId]) {
+  mode = 'vuelo'
+  place(here)
+  await rig.dive(player, seconds, via)
+  rig.follow(player)
+  player.mode = 'libre'
+  mode = 'juego'
+}
+
+async function enter(begin: () => void) {
+  if (mode === 'vuelo') return
+  mode = 'vuelo'
+  hud.title(false, save, reto, { play() {}, daily() {}, credits() {}, mute() {} })
+  begin()
+  sound.play('vuelo')
+  await fly(7.5, ARRIVALS[here])
+  sound.music(look.env.night > 0.5 ? 'noche' : 'calle')
+}
+
+function startShift() { daily = null; shift = new Shift(world, cuadras.get(here)!, BARRIOS.findIndex((b) => b.id === here), () => void endShift()) }
+
+async function photo() { try { return await look.capture() } catch (e) { console.warn('Sin foto', e); return null } }
+
+async function endShift() {
+  const s = shift!
+  mode = 'panel'
+  player.mode = 'quieto'
+  const best = Number.isFinite(s.stats.best) ? s.stats.best : null
+  world.update({ day: save.day + 1, best: best !== null && (save.best === null || best < save.best) ? best : save.best })
+  const b = s.home.barrio
+  const card = await drawCard(await photo(), { headline: best ? `Mi mejor auto en ${b.name}` : `Un día difícil en ${b.name}`, big: best ? `${best} cm` : s.stats.crashes ? '¡Crunch!' : 'Siesta', sub: `${plata(s.stats.earned)} en un día · ${rankOf(save.total)}`, foot: '¿Lo dejás más cerca?' })
+  const text = shiftText(s.stats.earned, s.stats.best, b.name)
+  hud.dayEnd({ stats: s.stats, day: save.day - 1, money: save.money, rank: rankOf(save.total), card }, {
+    share: () => share(card, text, best), tweet: () => void open(tweetUrl(text, challengeUrl(best)), '_blank', 'noopener'),
+    next() { hud.close(); s.quit(); startShift(); player.mode = 'libre'; mode = 'juego' },
+  })
+}
+
+async function share(card: HTMLCanvasElement, text: string, cm: number | null): Promise<string> {
+  try { return { shared: 'Compartido', saved: 'Foto guardada', cancelled: 'Compartir foto' }[await shareNative(card, text, challengeUrl(cm))] }
+  catch (e) { console.error('Falló compartir', e); return 'No se pudo. Probá de nuevo' }
+}
+
+// ---------- Desafío del día ----------
+
+function openDaily() {
+  const n = dailyNumber(new Date())
+  if (save.daily?.n === n) return void showDaily(n, save.daily.cms)
+  hud.daily({ n, cms: null, card: null }, { start() { hud.close(); here = BARRIOS[n % BARRIOS.length].id; void enter(() => { shift = null; daily = new Daily(world, n, cuadras.get(here)!, () => void endDaily()) }) }, share: async () => '', tweet() {}, close: () => hud.close() })
+}
+async function endDaily() {
+  const d = daily!
+  mode = 'panel'
+  world.update({ daily: { n: d.n, cms: [...d.cms] } })
+  await showDaily(d.n, [...d.cms])
+}
+async function showDaily(n: number, cms: (number | null)[]) {
+  const avg = dailyAverage(cms)
+  const grid = dailyGrid(cms)
+  const card = await drawCard(await photo(), { headline: `Desafío del día ${n} · ${BARRIOS[n % BARRIOS.length].name}`, big: `${avg} cm`, sub: '', cms, foot: 'Promedio de 8 autos. ¿Me ganás?' })
+  const text = `Trapitos, desafío ${n}\n${grid}\nPromedio: ${avg} cm`
+  hud.daily({ n, cms, card }, { start() {}, share: () => share(card, text, null), tweet: () => void open(tweetUrl(text, challengeUrl(null)), '_blank', 'noopener'), close() { hud.close(); if (daily) { daily.quit(); daily = null; here = save.owned.at(-1) ?? 'boca'; showTitle() } } })
+}
+
+// ---------- Mapa y teléfono ----------
+
+function openMap() {
+  if (daily || player.mode !== 'libre') return
+  mode = 'mapa'
+  sound.play('whoosh')
+  rig.sky(center, 2600)
+  hud.cityMap(save, { select: () => sound.play('uiTap'), travel: (id) => void travel(id), close: closeMap })
+}
+function closeMap() { hud.cityMap(save, null); void rig.dive(player, 3).then(() => { rig.follow(player); mode = 'juego' }) }
+async function travel(id: BarrioId) {
+  const b = barrioById(id)
+  if (!save.owned.includes(id)) {
+    if (save.money < b.cost) { sound.play('mal'); return }
+  }
+  hud.cityMap(save, null)
+  shift?.quit()
+  here = id
+  startShift()
+  await fly(7.5, ARRIVALS[here])
+  if (!save.owned.includes(id)) conquer(id)
+}
+function conquer(id: BarrioId) {
+  const b = barrioById(id)
+  shift!.challenge((won) => {
+    if (won) {
+      world.update({ money: save.money - b.cost, owned: [...save.owned, id] })
+      sound.play('compra')
+      hud.shout(b.name, 'bien', 'La cuadra es tuya')
+      return
+    }
+    void hud.choice('Te sacaron a trapazos', `${b.name} sigue teniendo dueño. Por ahora.`, ['Revancha', 'Volver a mi barrio']).then((i) => { if (i === 0) conquer(id); else void travel(save.owned.at(-1) ?? 'boca') })
+  })
+}
+function openPhone() {
+  if (daily || player.mode !== 'libre') return
+  mode = 'panel'
+  const b = barrioById(here)
+  hud.phone(save, b, {
+    buy(group, id) {
+      const self = group === 'self'
+      const up = (self ? SELF_UPS : SPOT_UPS).find((u) => u.id === id)!
+      const spot = spotOf(save, b.id)
+      const lvl = self ? save.self[id as SelfUp] : spot[id as SpotUp]
+      const cost = upCost(up, lvl, self ? 1 : b.mult)
+      if (lvl >= up.levels.length || save.money < cost) return sound.play('mal')
+      const money = save.money - cost
+      world.update(self ? { money, self: { ...save.self, [id]: lvl + 1 } } : { money, spots: { ...save.spots, [b.id]: { ...NO_SPOT, ...spot, [id]: lvl + 1 } } })
+      player.setGear(save.self.trapo, save.self.llantas)
+      furnish()
+      sound.play('compra')
+      openPhone()
+    },
+    close() { hud.close(); mode = 'juego' },
+  })
+}
+function openPhoto() {
+  mode = 'panel'
+  rig.free(true)
+  hud.photo(true, {
+    shoot: () => void look.capture().then((b) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'trapitos.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000) }),
+    close() { hud.photo(false, { shoot() {}, close() {} }); rig.free(false); rig.follow(player); mode = 'juego' },
+  })
+}
+
+function openPause() {
+  mode = 'panel'
+  hud.pause({
+    muted: save.muted, credits: () => hud.credits(), mute() { toggleMute(); return save.muted },
+    resume() { hud.pause(null); mode = 'juego' },
+    title() {
+      hud.pause(null)
+      shift?.quit()
+      daily?.quit()
+      shift = daily = null
+      here = save.owned.at(-1) ?? 'boca'
+      showTitle()
+    },
+  })
+}
+
+// ---------- Cuadro ----------
+
+const v = new THREE.Vector3()
+function toScreen(x: number, y: number, z: number) {
+  v.set(x, y, z).project(camera)
+  return { x: ((v.x + 1) / 2) * innerWidth, y: ((1 - v.y) / 2) * innerHeight, behind: v.z > 1, visible: v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05 }
+}
+const f: Frame = { dt: 0, t: 0, camera, focus: new THREE.Vector3(center.x, 0, center.z), altitude: 900, quality: look.quality }
+
+let shown = true
+let before: Mode = mode
+function step(dt: number) {
+  if (shown !== (mode === 'juego')) hud.visible((shown = mode === 'juego'))
+  input.enabled = mode === 'juego' && !hud.open
+  f.dt = dt
+  f.t += dt
+  f.quality = look.quality
+  U.uTime.value = f.t
+  if (mode === 'juego') {
+    if (input.pressed('mapa')) openMap()
+    else if (input.pressed('telefono')) openPhone()
+    else if (input.pressed('foto')) openPhoto()
+    else if (before === 'juego' && input.pressed('pausa')) openPause() // el Esc que cierra la foto no abre la pausa
+    ;(shift ?? daily)?.update(f)
+  }
+  rig.update(f, input.look)
+  f.altitude = camera.position.y
+  if (f.altitude > 60) {
+    camera.getWorldDirection(v)
+    const k = Math.min(4000, f.altitude / Math.max(0.15, -v.y))
+    f.focus.set(camera.position.x + v.x * k, 0, camera.position.z + v.z * k)
+  } else f.focus.set(player.pos.x, 0, player.pos.z)
+  U.uReveal.value.set(player.pos.x, player.pos.y + 1.2, player.pos.z, mode === 'juego' && player.mode !== 'manejar' ? 1 : 0)
+  traffic.setPedestrians([...crowd.positions(), player.pos])
+  for (const s of systems) s.update(f)
+  look.setGlows([...streets.glows(), ...buildings.glows(), ...hitos.glows(), ...puesto.glows(), ...traffic.glows()])
+  sound.update(dt, { x: camera.position.x, z: camera.position.z, yaw: rig.yaw }, emitters(), { hours: look.env.hours, rain: look.env.weather === 'lluvia' ? look.env.wet : 0, altitude: f.altitude, crowd: crowd.positions().length / 45, tension: shift?.tension ?? 0 })
+  if (mode === 'juego') play()
+  if (mode === 'mapa') hud.placeBarrios((id) => { const c = cuadras.get(id)!; return toScreen(c.x, 40, c.z) })
+  input.end()
+  before = mode
+}
+function play() {
+  const run = shift ?? daily
+  if (!run) return
+  hud.set(run.hud())
+  hud.lesson(shift?.lesson ?? null)
+  hud.minimap(player.pos, rig.yaw, run.blips, shift?.route)
+  hud.markers(run.blips.map((b, i) => ({ ...toScreen(b.x, 2.6, b.z), kind: b.kind, id: `${b.kind}${i}`, dist: Math.hypot(b.x - player.pos.x, b.z - player.pos.z) })))
+}
+const emitters = () => traffic.cars.filter((c) => !['estacionado', 'guiado', 'manejado'].includes(c.state)).map((c) => ({ id: c.id, x: c.x, z: c.z, speed: c.speed, kind: c.plan.spec.kind === 'bus' ? 'bondi' as const : 'auto' as const }))
+
+const unlock = () => sound.unlock()
+addEventListener('pointerdown', unlock, { capture: true })
+addEventListener('keydown', unlock, { capture: true })
+function resize() { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); look.resize(innerWidth, innerHeight) }
+addEventListener('resize', resize)
+// Chrome usa el primer Esc para soltar el mouse: eso también es pausa.
+document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && mode === 'juego' && !hud.open) openPause() })
+resize()
+sound.setMuted(save.muted)
+place(here)
+/** Con la calle del jugador y el cielo ya en escena se arman todos los shaders: después nada se traba. */
+async function warm() {
+  const soon = () => new Promise((r) => setTimeout(r))
+  rig.follow(player)
+  for (let i = 0; i < 90; i++) { step(1 / 30); if (i % 6 === 0) { hud.loading(0.6 + i / 900, 'Barriendo la vereda'); await soon() } }
+  await look.prepare((k) => hud.loading(0.7 + k * 0.25, 'Prendiendo los faroles'))
+  await look.tune(() => { step(1 / 60); look.render(f) })
+  showTitle()
+  for (let i = 0; i < 40; i++) { step(1 / 60); if (i % 8 === 0) await soon() }
+  await look.prepare((k) => hud.loading(0.95 + k * 0.05, 'Prendiendo los faroles'))
+}
+await warm()
+hud.loading(1, '')
+
+let last = performance.now()
+look.renderer.setAnimationLoop((now) => {
+  const dt = Math.min(0.05, (now - last) / 1000)
+  last = now
+  step(dt)
+  look.render(f)
+})
+if (import.meta.env.DEV) Object.assign(window, { ready: true, T: { world, step, f, get mode() { return mode }, get shift() { return shift }, get daily() { return daily }, enter, startShift, systems, scene, hud, look, travel } })
