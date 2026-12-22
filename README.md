@@ -12,6 +12,10 @@ You start with a shirt, a pair of worn alpargatas and a torn rag. From there:
 - **Things to sell.** Clean a windscreen, or offer lollipops, gummies, coffee or flowers. Each driver gives a hint about what they want.
 - **Neighbourhoods.** Each one has its own music, street noise, events and talk.
 
+| Sell to drivers | Buy clothes | Pick a neighbourhood |
+|---|---|---|
+| ![Offer tray](docs/sales.jpg) | ![Phone shop](docs/phone.jpg) | ![City map](docs/map.jpg) |
+
 The menus are in English or Spanish. The game follows your browser and you can switch on the title screen. The voices and what people say in the street are in Argentine Spanish, on purpose.
 
 ## Run it
@@ -38,8 +42,8 @@ Then open http://localhost:5188. The game needs WebGL 2. It picks a graphics lev
 | Space | "¡Ahí!", stop the car |
 | F | Whip the rag |
 | 1 2 3 | Choose a price |
-| Tab | Phone, where you spend the money |
-| M | City map |
+| Tab | Open or close the phone, where you spend the money |
+| M | Open or close the city map |
 | P | Photo mode |
 | Esc | Pause |
 

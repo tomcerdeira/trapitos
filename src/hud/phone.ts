@@ -56,7 +56,7 @@ export function createPhone(sheets: Sheets): Hud['phone'] {
     const list = tab === 'spot' && !own
       ? h('p.vacio.lista', {}, 'Primero tenés que copar esta cuadra.')
       : h('ul.lista', { 'data-scroll': true }, ...(intro[tab] ? [h('li.intro', {}, intro[tab]!)] : []), ...rows[tab]())
-    sheets.show({ kind: `celu-${tab}`, label: 'Celu', side: true, onEsc: a.close }, h('section.hoja.celu', {},
+    sheets.show({ kind: `celu-${tab}`, label: 'Celu', side: true, onEsc: a.close, toggle: 'Tab' }, h('section.hoja.celu', {},
       h('div.estado', { 'aria-hidden': 'true' }, h('span', {}, barrio.name), h('span', {}, `Día ${save.day}`)),
       h('div.cabeza', {}, h('h2.fina', {}, 'Kiosco'), h('b.fina', {}, plata(save.money))),
       h('div.solapas', { role: 'tablist' }, ...TABS.map(solapa)),

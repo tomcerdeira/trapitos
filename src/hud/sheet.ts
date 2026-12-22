@@ -1,7 +1,7 @@
 import './sheets.css'
 import { h, label } from './dom'
 
-export interface SheetOptions { kind: string; label: string; side?: boolean; onEsc?: () => void; onKey?: (key: string) => void }
+export interface SheetOptions { kind: string; label: string; side?: boolean; onEsc?: () => void; toggle?: string; onKey?: (key: string) => void }
 export interface Sheets { readonly open: boolean; show(o: SheetOptions, body: HTMLElement): void; close(): void }
 
 const FOCUS = 'button:not(:disabled), a[href], summary'
@@ -24,12 +24,13 @@ export function createSheets(host: HTMLElement, changed: () => void): Sheets {
 
   const onKeydown = (o: SheetOptions, body: HTMLElement, e: KeyboardEvent) => {
     e.stopPropagation()
-    if (e.key === 'Escape' && o.onEsc) { e.preventDefault(); return o.onEsc() }
-    if (e.key === 'Tab') {
+    if (o.onEsc && (e.key === 'Escape' || (e.key === o.toggle && !e.shiftKey))) { e.preventDefault(); if (!e.repeat) o.onEsc(); return }
+    const step = e.key === 'ArrowUp' || (e.key === 'Tab' && e.shiftKey) ? -1 : e.key === 'ArrowDown' || e.key === 'Tab' ? 1 : 0
+    if (step) {
       const all = [...body.querySelectorAll<HTMLElement>(FOCUS)].filter((x) => x.offsetParent)
       const i = all.indexOf(document.activeElement as HTMLElement)
       e.preventDefault()
-      all[(i + (e.shiftKey ? -1 : 1) + all.length) % all.length]?.focus()
+      all[(Math.max(i, step < 0 ? 0 : -1) + step + all.length) % all.length]?.focus()
       return
     }
     if (!e.repeat) o.onKey?.(e.key)

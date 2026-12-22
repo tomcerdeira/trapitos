@@ -53,6 +53,7 @@ export function createBarrioMap(): BarrioMap {
     area = { top: top.getBoundingClientRect().bottom + 6, bottom: foot.getBoundingClientRect().top - 6, w: innerWidth }
   }
   addEventListener('resize', () => { if (!el.hidden) measure() })
+  addEventListener('keydown', (e) => { if (!el.hidden && !e.repeat && (e.key === 'Escape' || e.code === 'KeyM')) actions?.close() })
 
   const free = (t: Tag, x: number, y: number, done: Tag[], gap = GAP) =>
     x >= 8 && x + t.w <= area.w - 8 && y >= area.top && y + t.h <= area.bottom &&
