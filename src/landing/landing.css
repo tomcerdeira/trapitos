@@ -117,6 +117,8 @@ footer::before { content: ''; position: absolute; z-index: 1; inset: 0; backgrou
 footer > div { position: relative; z-index: 2; padding: 0 var(--edge) clamp(40px, 8vh, 90px); }
 footer h2 { font-size: clamp(56px, 9vw, 150px); }
 footer .play { margin: 30px 0 18px; }
+footer .by { margin-top: 26px; }
+footer .by a { font-weight: 700; text-underline-offset: 5px; }
 
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
