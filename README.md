@@ -2,6 +2,8 @@
 
 A 3D browser game set in Buenos Aires. You play a *trapito*, one of the people who wave a rag on the street, guide drivers into a parking spot and ask for a tip.
 
+**[Play it here](https://trapitos-rose.vercel.app)**. It is free and there is nothing to install.
+
 ![La Boca](docs/la-boca.jpg)
 
 Whistle at a car, wave it back towards the kerb, shout "¡ahí!" at the right moment and choose how much to charge. The closer the car ends up to the kerb, the better the tip. With the money you buy upgrades and take over new neighbourhoods, from La Boca to the Obelisco.
@@ -27,7 +29,7 @@ bun install
 bun run dev
 ```
 
-Then open http://localhost:5188. The game needs WebGL 2. It picks a graphics level for your machine when it loads.
+Then open http://localhost:5188 for the landing page, or http://localhost:5188/play/ for the game. The game needs WebGL 2. It picks a graphics level for your machine when it loads.
 
 `bun run build` type-checks the code and writes the static site to `dist/`.
 
@@ -62,9 +64,18 @@ TypeScript, [three.js](https://threejs.org) and Vite. There is no game engine an
 | `src/look` | Sky, light, shadows, reflections, rain and post-processing |
 | `src/sound` | Music, voices and street noise, all synthesised in the browser |
 | `src/hud` | Menus and on-screen text |
+| `src/landing` | The landing page: styles, pictures and the video |
 | `scripts` | Offline tools that turn the source models and city data into `public/a` |
 
 The scripts read from `assets-raw/`, which is not in the repo because it is over 1 GB. You only need it to rebuild the assets. The game runs with what is already in `public/`.
+
+## Hosting
+
+The site is static. The live game loads the big files in `public/a` from [jsDelivr](https://www.jsdelivr.com), at the commit written in `COMMIT` in [src/files.ts](src/files.ts). If that fails, it loads them from its own domain. When you change a file in `public/a`:
+
+1. Run `node scripts/build-small.mjs` to make the half-size copies for phones.
+2. Commit and push the files.
+3. Put the full hash of that commit in `COMMIT`, then deploy.
 
 ## License
 
