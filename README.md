@@ -2,7 +2,7 @@
 
 A 3D browser game set in Buenos Aires. You play a *trapito*, one of the people who wave a rag on the street, guide drivers into a parking spot and ask for a tip.
 
-**[Play it here](https://trapitos-rose.vercel.app)**. It is free and there is nothing to install.
+**[Play it here](https://trapitos-ba.vercel.app)**. It is free and there is nothing to install.
 
 ![La Boca](docs/la-boca.jpg)
 
@@ -18,7 +18,7 @@ You start with a shirt, a pair of worn alpargatas and a torn rag. From there:
 |---|---|---|
 | ![Offer tray](docs/sales.jpg) | ![Phone shop](docs/phone.jpg) | ![City map](docs/map.jpg) |
 
-The menus are in English or Spanish. The game follows your browser and you can switch on the title screen. The voices and what people say in the street are in Argentine Spanish, on purpose.
+The menus are in English or Spanish. They start in English and you can switch on the title screen. The voices and what people say in the street are in Argentine Spanish, on purpose.
 
 ## Run it
 

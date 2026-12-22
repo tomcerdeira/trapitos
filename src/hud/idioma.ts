@@ -8,7 +8,7 @@ function chosen(): 'es' | 'en' {
     const saved = localStorage.getItem(KEY)
     if (saved === 'es' || saved === 'en') return saved
   } catch (e) { console.warn('No se pudo leer el idioma', e) }
-  return navigator.language.startsWith('es') ? 'es' : 'en'
+  return 'en'
 }
 
 /** Language of the menus. The audio and what people say in the street stay in Spanish. */

@@ -5,15 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#14121f" />
     <title>Trapitos</title>
-    <meta name="description" content="A free 3D game set in Buenos Aires. Guide the car, shout ¡ahí! and charge for it." />
+    <meta name="description" content="A free 3D game set in Buenos Aires. How close to the kerb can you park a taxi with a rag?" />
     <link rel="icon" type="image/png" href="/icon.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Trapitos" />
     <meta property="og:title" content="Trapitos" />
-    <meta property="og:description" content="A free 3D game set in Buenos Aires. Guide the car, shout ¡ahí! and charge for it." />
-    <meta property="og:url" content="https://trapitos-rose.vercel.app/" />
-    <meta property="og:image" content="https://trapitos-rose.vercel.app/og.jpg" />
+    <meta property="og:description" content="A free 3D game set in Buenos Aires. How close to the kerb can you park a taxi with a rag?" />
+    <meta property="og:url" content="https://trapitos-ba.vercel.app/" />
+    <meta property="og:image" content="https://trapitos-ba.vercel.app/og.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="A trapito waves his rag at a truck on a street in La Boca, Buenos Aires" />
@@ -21,29 +21,43 @@
     <script>
       // Same choice as the game (src/hud/idioma.ts), made before the first paint.
       try { var saved = localStorage.getItem('trapitos-idioma') } catch (e) {}
-      document.documentElement.lang = (saved || navigator.language).slice(0, 2) === 'es' ? 'es' : 'en'
+      document.documentElement.lang = saved === 'es' ? 'es' : 'en'
     </script>
     <link rel="stylesheet" href="./src/landing/landing.css" />
   </head>
   <body>
-    <header>
-      <picture>
-        <source media="(max-width: 640px) and (orientation: portrait)" srcset="./src/landing/hero-phone.webp" width="900" height="1350" />
-        <img class="back" src="./src/landing/hero.webp" width="1920" height="1080" fetchpriority="high" alt="" />
-      </picture>
+    <header id="park" data-state="roll">
+      <div class="stage">
+        <video id="taxi" muted playsinline autoplay preload="auto" aria-hidden="true" tabindex="-1"></video>
+        <h1><img src="./src/landing/logo.webp" width="1100" height="357" alt="Trapitos" /></h1>
+        <p class="shout" aria-hidden="true">¡Ahí!</p>
+      </div>
       <nav>
+        <a href="/play/"><span lang="en">Full game</span><span lang="es">Juego completo</span></a>
         <a href="https://github.com/tomcerdeira/trapitos">GitHub</a>
         <button type="button" id="lang"><span lang="en">Español</span><span lang="es">English</span></button>
       </nav>
-      <div class="intro">
-        <h1><img src="./src/landing/logo.webp" width="1100" height="357" alt="Trapitos" /></h1>
-        <p class="big"><span lang="en">Park it 3 cm from the kerb. Then charge for it.</span><span lang="es">Dejalo a 3 cm del cordón. Y después cobrale.</span></p>
-        <a class="play" href="/play/"><span lang="en">Play</span><span lang="es">Jugar</span></a>
-        <p class="small"><span lang="en">Free. It runs in your browser, on a computer or a phone.</span><span lang="es">Gratis. Se juega en el navegador, en la compu o en el celu.</span></p>
+      <div class="desk">
+        <div class="ask">
+          <p class="big" id="ask"><span lang="en">Stop the taxi as close to the kerb as you can.</span><span lang="es">Frená el taxi lo más cerca del cordón que puedas.</span></p>
+          <p class="small"><span lang="en">You are a <em>trapito</em>. You have a rag and one word.</span><span lang="es">Sos un trapito. Tenés un trapo y una palabra.</span></p>
+        </div>
+        <p class="gap" aria-hidden="true"><b id="gap">188</b> cm</p>
+        <button type="button" class="ahi" id="ahi">¡Ahí!</button>
+        <div class="result" id="result" aria-live="polite">
+          <p class="score"><b id="score"></b><span id="verdict"></span></p>
+          <div class="next">
+            <a class="play" href="/play/"><span lang="en">Play the full game</span><span lang="es">Jugar el juego completo</span></a>
+            <button type="button" class="again" id="again"><span lang="en">Again</span><span lang="es">Otra vez</span></button>
+          </div>
+          <p class="share"><span><span lang="en">Challenge a friend</span><span lang="es">Desafiá a alguien</span></span> <a id="wa" target="_blank" rel="noopener">WhatsApp</a> <a id="x" target="_blank" rel="noopener">X</a> <button type="button" id="copy"><span lang="en">Copy link</span><span lang="es">Copiar link</span></button></p>
+        </div>
       </div>
     </header>
 
     <main>
+      <p class="dale" aria-hidden="true"><span>Dale, dale, dale, dale, dale... <b>¡ahí!</b></span></p>
+
       <section class="film">
         <video id="film" controls muted loop playsinline preload="none" width="1280" height="720" poster="./src/landing/poster.webp" aria-label="Trapitos, 15 s">
           <source src="./src/landing/video-av1.mp4" type="video/mp4; codecs=&quot;av01.0.05M.08, mp4a.40.2&quot;" />
@@ -55,7 +69,7 @@
         <article>
           <img src="./src/landing/guide.webp" width="1200" height="675" loading="lazy" alt="" />
           <div>
-            <h2><span lang="en">Dale, dale... ¡ahí!</span><span lang="es">Dale, dale... ¡ahí!</span></h2>
+            <h2><span lang="en">Shout at the right moment</span><span lang="es">Gritá en el momento justo</span></h2>
             <p><span lang="en">Whistle at a car, wave the rag and shout at the right moment. The closer it ends up to the kerb, the better the tip. You choose how much to ask for. They choose if they pay.</span><span lang="es">Silbale a un auto, revoleá el trapo y gritá en el momento justo. Cuanto más cerca del cordón, mejor la propina. Vos elegís cuánto pedir. Ellos eligen si pagan.</span></p>
           </div>
         </article>
@@ -68,56 +82,47 @@
         </article>
       </section>
 
-      <section class="clothes">
-        <h2><span lang="en">From a torn shirt to gold sequins</span><span lang="es">De la remera rota al saco de lentejuelas</span></h2>
-        <p><span lang="en">You start with holes in your clothes and a rag that barely holds together. Each barrio has its own dress code, so money alone does not open the door.</span><span lang="es">Arrancás con la ropa agujereada y un trapo que no da más. Cada barrio pide su pinta, así que con la plata sola no alcanza.</span></p>
-        <div class="strip" tabindex="0"><img src="./src/landing/clothes.webp" width="1800" height="350" loading="lazy" alt="" /></div>
+      <section class="wardrobe" id="wardrobe">
+        <div class="pin">
+          <div class="looks">
+            <picture class="on"><source media="(max-width: 760px) and (orientation: portrait)" srcset="./src/landing/look-1-phone.webp" width="660" height="990" /><img src="./src/landing/look-1.webp" width="1470" height="900" loading="lazy" alt="La Boca: A torn shirt and a rag that gives up" /></picture>
+            <picture><source media="(max-width: 760px) and (orientation: portrait)" srcset="./src/landing/look-2-phone.webp" width="660" height="990" /><img src="./src/landing/look-2.webp" width="1470" height="900" loading="lazy" alt="Mataderos: Beret and jeans" /></picture>
+            <picture><source media="(max-width: 760px) and (orientation: portrait)" srcset="./src/landing/look-3-phone.webp" width="660" height="990" /><img src="./src/landing/look-3.webp" width="1470" height="900" loading="lazy" alt="San Telmo: The orange vest. Now it looks official" /></picture>
+            <picture><source media="(max-width: 760px) and (orientation: portrait)" srcset="./src/landing/look-4-phone.webp" width="660" height="990" /><img src="./src/landing/look-4.webp" width="1470" height="900" loading="lazy" alt="Palermo: Linen shirt and sunglasses" /></picture>
+            <picture><source media="(max-width: 760px) and (orientation: portrait)" srcset="./src/landing/look-5-phone.webp" width="660" height="990" /><img src="./src/landing/look-5.webp" width="1470" height="900" loading="lazy" alt="Núñez: Team shirt and cap, match day" /></picture>
+            <picture><source media="(max-width: 760px) and (orientation: portrait)" srcset="./src/landing/look-6-phone.webp" width="660" height="990" /><img src="./src/landing/look-6.webp" width="1470" height="900" loading="lazy" alt="Recoleta: Pressed trousers and real shoes" /></picture>
+            <picture><source media="(max-width: 760px) and (orientation: portrait)" srcset="./src/landing/look-7-phone.webp" width="660" height="990" /><img src="./src/landing/look-7.webp" width="1470" height="900" loading="lazy" alt="Puerto Madero: A blazer. To park cars" /></picture>
+            <picture><source media="(max-width: 760px) and (orientation: portrait)" srcset="./src/landing/look-8-phone.webp" width="660" height="990" /><img src="./src/landing/look-8.webp" width="1470" height="900" loading="lazy" alt="El Obelisco: Gold sequins" /></picture>
+          </div>
+          <div class="words">
+            <h2><span lang="en">From a torn shirt to gold sequins</span><span lang="es">De la remera rota al saco de lentejuelas</span></h2>
+            <p><span lang="en">Each barrio has its own dress code. Money alone does not open the door.</span><span lang="es">Cada barrio pide su pinta. Con la plata sola no alcanza.</span></p>
+          </div>
+          <ol>
+            <li class="on"><span class="plate">La Boca</span> <span lang="en">A torn shirt and a rag that gives up</span><span lang="es">Remera rota y un trapo que no da más</span></li>
+            <li><span class="plate">Mataderos</span> <span lang="en">Beret and jeans</span><span lang="es">Boina y jean</span></li>
+            <li><span class="plate">San Telmo</span> <span lang="en">The orange vest. Now it looks official</span><span lang="es">El chaleco naranja. Ya parece oficial</span></li>
+            <li><span class="plate">Palermo</span> <span lang="en">Linen shirt and sunglasses</span><span lang="es">Camisa de lino y anteojos</span></li>
+            <li><span class="plate">Núñez</span> <span lang="en">Team shirt and cap, match day</span><span lang="es">Camiseta y gorra, día de partido</span></li>
+            <li><span class="plate">Recoleta</span> <span lang="en">Pressed trousers and real shoes</span><span lang="es">Pantalón planchado y zapatos en serio</span></li>
+            <li><span class="plate">Puerto Madero</span> <span lang="en">A blazer. To park cars</span><span lang="es">Un saco. Para estacionar autos</span></li>
+            <li><span class="plate">El Obelisco</span> <span lang="en">Gold sequins</span><span lang="es">Lentejuelas doradas</span></li>
+          </ol>
+        </div>
       </section>
 
       <section class="barrios">
         <h2><span lang="en">Eight barrios, one city</span><span lang="es">Ocho barrios, una ciudad</span></h2>
         <p><span lang="en">The map follows the real streets of Buenos Aires. Each barrio has its own music, noise, people and problems.</span><span lang="es">El mapa sigue las calles reales de Buenos Aires. Cada barrio tiene su música, su ruido, su gente y sus problemas.</span></p>
         <ul>
-        <li>
-          <img src="./src/landing/boca.webp" width="800" height="600" loading="lazy" alt="La Boca" />
-          <h3 class="plate">La Boca</h3>
-          <p><span lang="en">Painted tin and lost tourists.</span><span lang="es">Chapa pintada y turistas perdidos.</span></p>
-        </li>
-        <li>
-          <img src="./src/landing/mataderos.webp" width="800" height="600" loading="lazy" alt="Mataderos" />
-          <h3 class="plate">Mataderos</h3>
-          <p><span lang="en">A fair, empanadas and vans that never turn.</span><span lang="es">Feria, empanadas y fletes que no doblan.</span></p>
-        </li>
-        <li>
-          <img src="./src/landing/santelmo.webp" width="800" height="600" loading="lazy" alt="San Telmo" />
-          <h3 class="plate">San Telmo</h3>
-          <p><span lang="en">Cobblestones, antiques and chaos on Sundays.</span><span lang="es">Adoquines, anticuarios y caos los domingos.</span></p>
-        </li>
-        <li>
-          <img src="./src/landing/palermo.webp" width="800" height="600" loading="lazy" alt="Palermo" />
-          <h3 class="plate">Palermo</h3>
-          <p><span lang="en">Brunch, and 4x4s that never saw mud.</span><span lang="es">Brunch, y cuatro por cuatro que nunca vieron barro.</span></p>
-        </li>
-        <li>
-          <img src="./src/landing/nunez.webp" width="800" height="600" loading="lazy" alt="Núñez" />
-          <h3 class="plate">Núñez</h3>
-          <p><span lang="en">Match day. Everyone is late.</span><span lang="es">Día de partido. Todos llegan tarde.</span></p>
-        </li>
-        <li>
-          <img src="./src/landing/recoleta.webp" width="800" height="600" loading="lazy" alt="Recoleta" />
-          <h3 class="plate">Recoleta</h3>
-          <p><span lang="en">French balconies. The tip comes with a sour face.</span><span lang="es">Balcones franceses. La propina viene con mala cara.</span></p>
-        </li>
-        <li>
-          <img src="./src/landing/madero.webp" width="800" height="600" loading="lazy" alt="Puerto Madero" />
-          <h3 class="plate">Puerto Madero</h3>
-          <p><span lang="en">Cars that cost more than the block.</span><span lang="es">Autos que valen más que la cuadra.</span></p>
-        </li>
-        <li>
-          <img src="./src/landing/obelisco.webp" width="800" height="600" loading="lazy" alt="El Obelisco" />
-          <h3 class="plate">El Obelisco</h3>
-          <p><span lang="en">There is nothing above this.</span><span lang="es">No hay nada más arriba que esto.</span></p>
-        </li>
+          <li tabindex="0" class="on"><img src="./src/landing/boca.webp" width="1100" height="825" loading="lazy" alt="" /><div><h3 class="plate">La Boca</h3><p><span lang="en">Painted tin and lost tourists.</span><span lang="es">Chapa pintada y turistas perdidos.</span></p></div></li>
+          <li tabindex="0"><img src="./src/landing/mataderos.webp" width="1100" height="825" loading="lazy" alt="" /><div><h3 class="plate">Mataderos</h3><p><span lang="en">A fair, empanadas and vans that never turn.</span><span lang="es">Feria, empanadas y fletes que no doblan.</span></p></div></li>
+          <li tabindex="0"><img src="./src/landing/santelmo.webp" width="1100" height="825" loading="lazy" alt="" /><div><h3 class="plate">San Telmo</h3><p><span lang="en">Cobblestones, antiques and chaos on Sundays.</span><span lang="es">Adoquines, anticuarios y caos los domingos.</span></p></div></li>
+          <li tabindex="0"><img src="./src/landing/palermo.webp" width="1100" height="825" loading="lazy" alt="" /><div><h3 class="plate">Palermo</h3><p><span lang="en">Brunch, and 4x4s that never saw mud.</span><span lang="es">Brunch, y cuatro por cuatro que nunca vieron barro.</span></p></div></li>
+          <li tabindex="0"><img src="./src/landing/nunez.webp" width="1100" height="825" loading="lazy" alt="" /><div><h3 class="plate">Núñez</h3><p><span lang="en">Match day. Everyone is late.</span><span lang="es">Día de partido. Todos llegan tarde.</span></p></div></li>
+          <li tabindex="0"><img src="./src/landing/recoleta.webp" width="1100" height="825" loading="lazy" alt="" /><div><h3 class="plate">Recoleta</h3><p><span lang="en">French balconies. The tip comes with a sour face.</span><span lang="es">Balcones franceses. La propina viene con mala cara.</span></p></div></li>
+          <li tabindex="0"><img src="./src/landing/madero.webp" width="1100" height="825" loading="lazy" alt="" /><div><h3 class="plate">Puerto Madero</h3><p><span lang="en">Cars that cost more than the block.</span><span lang="es">Autos que valen más que la cuadra.</span></p></div></li>
+          <li tabindex="0"><img src="./src/landing/obelisco.webp" width="1100" height="825" loading="lazy" alt="" /><div><h3 class="plate">El Obelisco</h3><p><span lang="en">There is nothing above this.</span><span lang="es">No hay nada más arriba que esto.</span></p></div></li>
         </ul>
       </section>
 
@@ -126,9 +131,20 @@
         <p><span lang="en">A <em>trapito</em> is someone who waves a rag on the street, helps you park and asks for a tip. In Buenos Aires everyone has a story about one. This game is about the funny side: the shouting, the haggling and the pride of a perfect park.</span><span lang="es">Un trapito te hace señas con un trapo, te ayuda a estacionar y te pide una moneda. Todo porteño tiene una anécdota con uno. Este juego va por el lado gracioso: los gritos, el regateo y el orgullo de un auto bien clavado.</span></p>
         <p><span lang="en">The code is open source, under the MIT license. The music, the voices and the street noise are made in your browser while you play. There are no ads and no accounts, and your progress stays on your device.</span><span lang="es">El código es abierto, con licencia MIT. La música, las voces y el ruido de la calle se arman en tu navegador mientras jugás. No hay publicidad ni cuentas, y lo que avanzás queda en tu aparato.</span></p>
         <p><a href="https://github.com/tomcerdeira/trapitos"><span lang="en">Code on GitHub</span><span lang="es">Código en GitHub</span></a> <a href="https://github.com/tomcerdeira/trapitos/blob/main/src/credits.ts"><span lang="en">3D model credits</span><span lang="es">Créditos de los modelos 3D</span></a></p>
-        <a class="play" href="/play/"><span lang="en">Play</span><span lang="es">Jugar</span></a>
       </section>
     </main>
+
+    <footer>
+      <picture>
+        <source media="(max-width: 760px) and (orientation: portrait)" srcset="./src/landing/hero-phone.webp" width="900" height="1350" />
+        <img src="./src/landing/hero.webp" width="1920" height="1080" loading="lazy" alt="" />
+      </picture>
+      <div>
+        <h2><span lang="en">There is a spot. Go.</span><span lang="es">Hay lugar. Dale.</span></h2>
+        <a class="play" href="/play/"><span lang="en">Play</span><span lang="es">Jugar</span></a>
+        <p class="small"><span lang="en">Free. It runs in your browser, on a computer or a phone.</span><span lang="es">Gratis. Se juega en el navegador, en la compu o en el celu.</span></p>
+      </div>
+    </footer>
     <script type="module" src="./src/landing/landing.ts"></script>
   </body>
 </html>
