@@ -1,11 +1,11 @@
 import { type P, type Shape, INK, ball, brush, curl, flower, leaf, smooth, toPath, trace } from './filete'
 
-// Logotipo dibujado a mano: letras de 100 de alto con remates en cola de pez, deformadas en arco.
+// Hand-drawn logo: letters 100 tall with fishtail serifs, bent into an arc.
 
 const stem = (x: number, w: number, f = 8) =>
   `M ${x - f},0 Q ${x + w / 2},8 ${x + w + f},0 C ${x + w},9 ${x + w},22 ${x + w},50 C ${x + w},78 ${x + w},91 ${x + w + f},100 Q ${x + w / 2},92 ${x - f},100 C ${x},91 ${x},78 ${x},50 C ${x},22 ${x},9 ${x - f},0 Z `
 
-/** Asta que nace adentro de otra pieza: solo tiene remate abajo, y arriba a la izquierda si `f0` > 0. */
+/** Stem that grows from inside another piece: it only has a serif at the bottom, and at the top left if `f0` > 0. */
 const post = (x: number, w: number, f0: number, y0: number, f = 8) =>
   `M ${x - f0},${y0} Q ${x + w / 2},${y0 + 4} ${x + w},2 L ${x + w},50 C ${x + w},78 ${x + w},91 ${x + w + f},100 Q ${x + w / 2},92 ${x - f},100 C ${x},91 ${x},78 ${x},50 C ${x},22 ${x},9 ${x - f0},${y0} Z `
 
@@ -23,7 +23,7 @@ const GLYPHS: Record<string, { w: number; shape: () => Shape }> = {
 }
 const KERN = [0, -3, 0, 3, 3, 3, -4, 4]
 
-/** Centro alto y puntas bajas; la base sube apenas hacia el medio. */
+/** High center and low ends; the baseline rises slightly towards the middle. */
 const warp = ([x, y]: P, total: number): P => {
   const u = x / total
   const arc = Math.sin(Math.PI * u)
@@ -46,7 +46,7 @@ function letters(): { glyphs: Path2D[]; width: number } {
 type G = CanvasRenderingContext2D
 export const LOGO = { w: 760, h: 262 }
 
-/** Filo de luz o sombra: la letra menos ella misma corrida. Se compone aparte porque las piezas se superponen. */
+/** Edge of light or shadow: the letter minus itself shifted. Composed separately because the pieces overlap. */
 function rim(g: G, layer: G, path: Path2D, dx: number, dy: number, color: string, alpha: number) {
   layer.setTransform(1, 0, 0, 1, 0, 0)
   layer.clearRect(0, 0, layer.canvas.width, layer.canvas.height)
@@ -154,7 +154,7 @@ function scrolls(g: G, cx: number, y: number, reach: number) {
   flower(g, cx + reach - 128, y + 2, 17)
 }
 
-/** Pinta el logotipo con la esquina superior izquierda en (x, y) y `w` de ancho. */
+/** Paints the logo with its top left corner at (x, y) and width `w`. */
 export function paintLogo(g: G, x: number, y: number, w: number, label = 'DALE, DALE... ¡AHÍ!') {
   const { glyphs, width } = letters()
   const k = (LOGO.w - 60) / width

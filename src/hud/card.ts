@@ -9,11 +9,11 @@ type G = CanvasRenderingContext2D
 
 export interface CardData {
   headline: string
-  /** El número que se lee de lejos: "$148.300" o "9 cm". */
+  /** The number you can read from afar: "$148.300" or "9 cm". */
   big: string
   sub: string
   foot: string
-  /** Desafío del día: centímetros por auto, null si chocó. */
+  /** Daily challenge: centimetres per car, null if it crashed. */
   cms?: (number | null)[]
 }
 
@@ -39,7 +39,7 @@ async function cover(g: G, photo: Blob | HTMLCanvasElement | null) {
   g.fillStyle = side; g.fillRect(0, 0, W, H)
 }
 
-/** Marco de colectivo: doble filete y volutas en las esquinas. */
+/** City bus frame: double line and scrolls in the corners. */
 function frame(g: G) {
   const m = 24
   for (const [w, c] of [[7, INK], [3.4, '#ffc944']] as const) { g.strokeStyle = c; g.lineWidth = w; g.strokeRect(m, m, W - m * 2, H - m * 2) }
@@ -75,7 +75,7 @@ function squares(g: G, cms: (number | null)[], x: number, y: number) {
   g.textAlign = 'left'; g.textBaseline = 'alphabetic'
 }
 
-/** Afiche de 1200x675 para compartir. */
+/** 1200x675 poster to share. */
 export async function drawCard(photo: Blob | HTMLCanvasElement | null, d: CardData): Promise<HTMLCanvasElement> {
   await Promise.all(['900 extra-condensed 40px', '600 20px', 'italic 800 19px'].map((f) => document.fonts.load(`${f} "Archivo Variable"`)))
   const cv = document.createElement('canvas')

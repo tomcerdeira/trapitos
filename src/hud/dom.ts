@@ -19,13 +19,13 @@ export function h<K extends keyof HTMLElementTagNameMap>(spec: K | `${K}.${strin
 
 export const show = (el: HTMLElement, on: boolean) => { if (el.hidden === on) el.hidden = !on }
 export const text = (el: HTMLElement, v: string) => { const s = t(v); if (el.textContent !== s) el.textContent = s }
-/** `aria-label` puesto después de crear el elemento. */
+/** `aria-label` set after the element is created. */
 export const label = (el: HTMLElement, v: string) => el.setAttribute('aria-label', t(v))
 export const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v))
 export const mix = (a: number, b: number, t: number) => a + (b - a) * t
 export const calm = matchMedia('(prefers-reduced-motion: reduce)')
 const small = matchMedia('(max-width: 700px) and (orientation: portrait), (max-height: 460px)')
-/** `touch` sigue a Input.touch: en una notebook táctil cambia según lo que se use. */
+/** `touch` follows Input.touch: on a touch laptop it changes with whatever is being used. */
 export const device = { touch: matchMedia('(pointer: coarse)').matches, get compact() { return small.matches } }
 
 export function replay(el: HTMLElement, cls: string) {
@@ -34,7 +34,7 @@ export function replay(el: HTMLElement, cls: string) {
   el.classList.add(cls)
 }
 
-/** Ajusta el bitmap al tamaño CSS y deja el contexto en píxeles CSS. */
+/** Fits the bitmap to the CSS size and leaves the context in CSS pixels. */
 export function sized(cv: HTMLCanvasElement, w: number, hgt: number): CanvasRenderingContext2D {
   const k = Math.min(2.5, devicePixelRatio || 1)
   const [W, H] = [Math.round(w * k), Math.round(hgt * k)]
@@ -44,7 +44,7 @@ export function sized(cv: HTMLCanvasElement, w: number, hgt: number): CanvasRend
   return g
 }
 
-/** Corre fn(0..1) por cuadro. Devuelve cómo cortarlo. */
+/** Runs fn(0..1) every frame. Returns how to stop it. */
 export function animate(ms: number, fn: (f: number) => void, end?: () => void): () => void {
   const t0 = performance.now()
   let id = 0

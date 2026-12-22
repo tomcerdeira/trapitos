@@ -3,7 +3,7 @@ import { plata } from '../rules'
 import { h } from './dom'
 import type { OfferAsk } from './types'
 
-/** Lo que llevás en la bandeja: se elige con 1, 2, 3 o tocando. Sin respuesta, se va. */
+/** What you carry on the tray: chosen with 1, 2, 3 or a tap. With no answer, it goes away. */
 export function askOffer(host: HTMLElement, q: OfferAsk, input: Input | null): { done: Promise<number | null>; finish(i: number | null): void; poll(): void } {
   const keys = new AbortController()
   let resolve: (i: number | null) => void

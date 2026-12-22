@@ -1,6 +1,6 @@
 import type { BarrioId } from '../rules'
 
-/** Lo que cambia en cada barrio según src/rules.ts (CARS.tier) y src/play/encounters.ts. */
+/** What changes in each barrio according to src/rules.ts (CARS.tier) and src/play/encounters.ts. */
 export const NEW_HERE: Record<BarrioId, string> = {
   boca: 'Acá arranca todo: Fiat 147, tachos y chatas.',
   mataderos: 'Nuevo acá: fletes, largos y lerdos.',

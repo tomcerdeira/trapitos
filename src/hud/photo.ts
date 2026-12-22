@@ -2,7 +2,7 @@ import { device, h, replay, sized } from './dom'
 import { LOGO, paintLogo } from './logo'
 import type { Hud } from './types'
 
-/** Encuadre de foto: tercios, firma y disparador. */
+/** Photo framing: thirds, signature and shutter. */
 export function createPhoto(host: HTMLElement): { set: Hud['photo']; off(): void } {
   let el: HTMLElement | null = null
   let keys: AbortController | null = null

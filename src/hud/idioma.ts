@@ -11,11 +11,11 @@ function chosen(): 'es' | 'en' {
   return navigator.language.startsWith('es') ? 'es' : 'en'
 }
 
-/** Idioma de los menús. El audio y lo que dicen los conductores quedan en castellano. */
+/** Language of the menus. The audio and what people say in the street stay in Spanish. */
 export const LANG = chosen()
 document.documentElement.lang = LANG === 'es' ? 'es-AR' : 'en'
 
-/** Solo en desarrollo: lo que se mostró sin traducción. */
+/** Development only: what was shown without a translation. */
 const missing: Set<string> | null = LANG === 'en' && import.meta.env.DEV ? new Set() : null
 if (missing) (window as Window & { __sinEN?: Set<string> }).__sinEN = missing
 
@@ -31,12 +31,12 @@ function lookup(s: string): string {
 
 const cache = new Map<string, string>()
 
-/** Traduce un texto en castellano. Lo que no está en la tabla sale igual. */
+/** Translates a Spanish text. Whatever is not in the table comes out unchanged. */
 export function t(s: string): string {
   if (LANG === 'es') return s
   let out = cache.get(s)
   if (out !== undefined) return out
-  // En inglés los miles van con coma.
+  // In English, thousands use commas.
   out = lookup(s).replace(/\$\d{1,3}(?:\.\d{3})+/g, (n) => n.replaceAll('.', ','))
   if (cache.size >= CACHE_MAX) cache.clear()
   cache.set(s, out)

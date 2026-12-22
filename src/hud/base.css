@@ -43,7 +43,7 @@
 }
 .hud .btn:hover { background: rgba(12, 13, 22, 0.82); }
 .hud .btn:active { transform: translateY(1px) scale(0.985); }
-/* Chapa esmaltada: fondo pleno y un filete claro por dentro. */
+/* Enamel street plate: solid background and a light line inside. */
 .hud .btn.lleno { background: var(--rojo); color: #fffaf0; box-shadow: inset 0 0 0 3px var(--rojo), inset 0 0 0 4.5px rgba(255, 244, 220, 0.75); }
 .hud .btn.lleno:hover { filter: brightness(1.14); }
 .hud .btn:disabled { background: #57545a; color: #e2ded6; box-shadow: none; cursor: default; filter: none; transform: none; }

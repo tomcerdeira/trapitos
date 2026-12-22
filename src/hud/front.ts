@@ -26,7 +26,7 @@ function marca(): HTMLCanvasElement {
   return cv
 }
 
-/** Carga y título son la misma pantalla. Se puede crear antes de tener la ciudad. */
+/** Loading and title are the same screen. It can be created before the city exists. */
 export function createFront(root: HTMLElement): Front {
   const bar = h('i')
   const label = h('p', { role: 'status' })
@@ -42,7 +42,7 @@ export function createFront(root: HTMLElement): Front {
   let shown = true
   let keys: AbortController | null = null
 
-  // El título puede llegar antes de que termine la carga: el menú aparece cuando están los dos.
+  // The title can arrive before loading ends: the menu appears when both are ready.
   let titled = false
   let progress = 1
   let failed = false

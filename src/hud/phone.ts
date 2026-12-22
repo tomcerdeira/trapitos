@@ -8,7 +8,7 @@ import type { Hud } from './types'
 type Actions = Parameters<Hud['phone']>[2]
 type Tab = 'ropa' | 'cosa' | 'self' | 'spot'
 const TABS: [Tab, string][] = [['ropa', 'Ropa'], ['cosa', 'Para ofrecer'], ['self', 'Mañas'], ['spot', 'Cuadra']]
-/** Lo que tenés antes de comprar la primera mejora. */
+/** What you have before buying the first upgrade. */
 const FIRST: Partial<Record<SelfUp, string>> = { trapo: 'Trapo roto', llantas: 'Alpargatas' }
 
 const item = (id: string, name: string, tag: string, note: string, button: HTMLElement, extra: HTMLElement | false = false) => {

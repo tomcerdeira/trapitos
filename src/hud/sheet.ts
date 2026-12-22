@@ -6,7 +6,7 @@ export interface Sheets { readonly open: boolean; show(o: SheetOptions, body: HT
 
 const FOCUS = 'button:not(:disabled), a[href], summary'
 
-/** Un panel por vez, con foco encerrado adentro. */
+/** One panel at a time, with focus trapped inside. */
 export function createSheets(host: HTMLElement, changed: () => void): Sheets {
   let back: HTMLElement | null = null
   let kind = ''

@@ -14,16 +14,16 @@ export interface HudState {
   street: string
   barrio: string
   combo: number
-  /** Acción que se puede hacer ahora, por ejemplo { action: 'silbar', label: 'Silbar' }. */
+  /** Action available right now, for example { action: 'silbar', label: 'Silbar' }. */
   prompts: { action: import('../core/inputTypes').Action; label: string }[]
   objective: string | null
-  /** Hay algo nuevo que se puede comprar o copar. */
+  /** There is something new to buy or take over. */
   news?: { telefono: boolean; mapa: boolean }
   guide: (GuideState & { perfect: number; side?: 1 | -1; view?: 1 | -1 }) | null
-  /** Mandado al volante: segundos que quedan y totales, metros hasta el destino, daño de 0 a 1. */
+  /** Driving errand: seconds left and total, metres to the destination, damage from 0 to 1. */
   trip?: { left: number; total: number; meters: number; damage: number } | null
 }
-/** Marcador ya proyectado a píxeles por quien llama, aunque caiga fuera de la pantalla. */
+/** Marker already projected to pixels by the caller, even if it falls outside the screen. */
 export interface Marker {
   id: string
   x: number
@@ -31,13 +31,13 @@ export interface Marker {
   kind: Blip['kind']
   label?: string
   dist?: number
-  /** false: fuera de cuadro. Los importantes pasan al borde con una flecha, el resto no se dibuja. */
+  /** false: out of frame. The important ones move to the edge with an arrow, the rest are not drawn. */
   visible?: boolean
-  /** Detrás de la cámara (z proyectada > 1): x, y salen espejados y el HUD los corrige. */
+  /** Behind the camera (projected z > 1): x and y come out mirrored and the HUD corrects them. */
   behind?: boolean
 }
 export type Controls = 'teclado' | 'tactil'
-/** `mute` cambia el sonido y devuelve si quedó mudo. `muted` es el estado al abrir. */
+/** `mute` changes the sound and returns whether it ended up muted. `muted` is the state on opening. */
 export interface PauseActions { resume(): void; mute(): boolean; title(): void; credits(): void; muted?: boolean }
 export type LessonId = 'mover' | 'silbar' | 'guiar' | 'frenar' | 'precio' | 'celu' | 'ofrecer'
 export interface PriceAsk { plan: CarPlan; amounts: Record<Price, number>; seconds: number }
@@ -46,14 +46,14 @@ export type Compra = 'self' | 'spot' | 'ropa' | 'cosa'
 export interface Hud {
   mount(input: Input): void
   set(s: HudState): void
-  /** `route`: camino a seguir en metros, en orden. Con camino el mapita se aleja. */
+  /** `route`: path to follow in metres, in order. With a route the minimap zooms out. */
   minimap(center: Vec2, yaw: number, blips: readonly Blip[], route?: readonly Vec2[]): void
   markers(list: readonly Marker[]): void
-  /** Muestra u oculta con un fundido todo lo de jugar: mapita, plata, avisos, marcadores, subtítulos y botones táctiles. */
+  /** Shows or hides with a fade everything used to play: minimap, money, notices, markers, subtitles and touch buttons. */
   visible(on: boolean): void
-  /** Panel de pausa. null lo cierra. Sin `controls` usa lo último que tocó el jugador. */
+  /** Pause panel. null closes it. Without `controls` it uses whatever the player touched last. */
   pause(a: PauseActions | null, controls?: Controls): void
-  /** Una pista corta al lado de la acción. null la saca. Se puede llamar en cada cuadro. */
+  /** A short hint next to the action. null removes it. It can be called every frame. */
   lesson(id: LessonId | null): void
   loading(f: number, text: string): void
   loadFailed(e: unknown): void
@@ -61,10 +61,10 @@ export interface Hud {
   cityMap(save: Save, a: { select(id: BarrioId): void; travel(id: BarrioId): void; close(): void } | null): void
   placeBarrios(at: (id: BarrioId) => { x: number; y: number; visible: boolean }): void
   askPrice(q: PriceAsk): Promise<Price>
-  /** Índice elegido, o null si no ofreció nada. */
+  /** Chosen index, or null if nothing was offered. */
   offer(q: OfferAsk): Promise<number | null>
   say(who: string, text: string, seconds?: number): void
-  /** Texto grande y breve: "¡Clavado!", "+$4.500". */
+  /** Large, short text: "¡Clavado!", "+$4.500". */
   shout(text: string, tone: 'bien' | 'mal' | 'plata' | 'neutro', sub?: string): void
   choice(title: string, text: string, options: string[]): Promise<number>
   phone(save: Save, barrio: Barrio, a: { buy(group: Compra, id: SelfUp | SpotUp | RopaId | CosaId): void; wear(id: RopaId): void; close(): void }): void

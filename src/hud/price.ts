@@ -9,11 +9,11 @@ const NOTE: Record<Price, { paper: string; ink: string; line: string; name: stri
   tarifa: { paper: '#dcebd2', ink: '#1d4d33', line: '#5f9a6b', name: 'La tarifa' },
   picante: { paper: '#f7d9c0', ink: '#7c1d12', line: '#d9743f', name: 'Picante' },
 }
-/** Altura del billete que llega a quemarse: la cifra se lee hasta el final. */
+/** Height of the bill that gets to burn: the figure stays readable until the end. */
 const BURN = 0.44
 const TAU = Math.PI * 2
 
-/** Guilloche de billete: rosetas de curvas que se cruzan. */
+/** Banknote guilloche: rosettes of crossing curves. */
 function engrave(cv: HTMLCanvasElement, w: number, hgt: number, p: Price) {
   const g = sized(cv, w, hgt)
   const { paper, line, ink } = NOTE[p]
@@ -78,7 +78,7 @@ function burn(s: Slip, f: number, t: number) {
   }
 }
 
-/** Tres billetes en la mano. Los dos que dependen del apuro se queman; el de la voluntad queda. */
+/** Three bills in the hand. The two that depend on the hurry burn; the "any tip" one stays. */
 export function askPrice(host: HTMLElement, q: PriceAsk, input: Input | null): { done: Promise<Price>; finish(p: Price): void; poll(): void } {
   const slips: Slip[] = []
   const nodes = new Map<Price, HTMLElement>()

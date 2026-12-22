@@ -1,11 +1,11 @@
-// Trazos del fileteado: todo son contornos de puntos, para poder deformarlos y pintarlos en capas.
+// Fileteado strokes: everything is an outline of points, so it can be bent and painted in layers.
 
 export type P = [number, number]
 export type Shape = P[][]
 
 const nums = (s: string) => (s.match(/-?[\d.]+/g) ?? []).map(Number)
 
-/** Camino SVG absoluto con M L Q C Z a contornos de puntos. */
+/** Absolute SVG path with M L Q C Z to outlines of points. */
 export function trace(d: string, step = 14): Shape {
   const out: Shape = []
   let cur: P[] = []
@@ -30,7 +30,7 @@ function bezier(a: P, c: number[], t: number): P {
   return [q * a[0] + w * c[0] + e * c[2] + r * c[4], q * a[1] + w * c[1] + e * c[3] + r * c[5]]
 }
 
-/** Pincelada de ancho variable sobre una línea. */
+/** Brush stroke of variable width along a line. */
 export function brush(line: P[], width: (t: number) => number): P[] {
   const left: P[] = []
   const right: P[] = []
@@ -46,7 +46,7 @@ export function brush(line: P[], width: (t: number) => number): P[] {
   return [...left, ...right.reverse()]
 }
 
-/** Curva suave (Catmull-Rom) que pasa por los puntos. */
+/** Smooth curve (Catmull-Rom) through the points. */
 export function smooth(pts: P[], step = 12): P[] {
   const out: P[] = [pts[0]]
   for (let i = 0; i < pts.length - 1; i++) {
@@ -58,7 +58,7 @@ export function smooth(pts: P[], step = 12): P[] {
   return out
 }
 
-/** Voluta: arranca en (x, y) con rumbo `dir` y se enrosca hacia `turn` (1 o -1). */
+/** Scroll: starts at (x, y) heading `dir` and curls towards `turn` (1 or -1). */
 export function curl(x: number, y: number, dir: number, size: number, turn: 1 | -1, turns = 1.35): P[] {
   const out: P[] = []
   const n = 60
@@ -87,7 +87,7 @@ export function toPath(s: Shape): Path2D {
 export const INK = '#140d16'
 type G = CanvasRenderingContext2D
 
-/** Hoja o voluta con filo, cuerpo y brillo de una sola pincelada. */
+/** Leaf or scroll with edge, body and shine in a single stroke. */
 export function leaf(g: G, line: P[], w: number, body: string, light: string) {
   const taper = (t: number) => w * (0.16 + Math.sin(Math.min(1, t * 1.15) * Math.PI) ** 0.8 * 0.84)
   const shape = toPath([brush(line, taper)])
@@ -110,7 +110,7 @@ export function ball(g: G, x: number, y: number, r: number, body = '#fff3d2') {
   g.strokeStyle = INK; g.lineWidth = r * 0.55; g.stroke(); g.fill()
 }
 
-/** Flor de cinco pétalos, la firma del filete. */
+/** Five-petal flower, the signature of fileteado. */
 export function flower(g: G, x: number, y: number, r: number, body = '#d6322a', light = '#ff9d86') {
   g.save()
   g.translate(x, y)
@@ -132,7 +132,7 @@ export function flower(g: G, x: number, y: number, r: number, body = '#d6322a', 
   g.restore()
 }
 
-/** Remate simétrico: volutas a los costados de una flor. `s` es media anchura. */
+/** Symmetric finial: scrolls on both sides of a flower. `s` is half the width. */
 export function garland(g: G, x: number, y: number, s: number, flip: 1 | -1 = 1) {
   const [green, mint] = ['#1f8a5b', '#a6e8bd']
   for (const k of [1, -1] as const) {

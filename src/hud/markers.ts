@@ -8,9 +8,9 @@ const SHAPE = {
   rombo: 'M13 0l12 13-12 18L1 13Z',
   triangulo: 'M1 3h24L13 31Z',
 } as const
-/** Quién gana cuando dos se pisan. */
+/** Who wins when two overlap. */
 const RANK: Record<Kind, number> = { chorro: 9, policia: 8, grua: 7, jefe: 6, cliente: 5, mision: 4, lugar: 3, kiosco: 2, busca: 1 }
-/** Los que importan aunque estén fuera de cuadro. */
+/** The ones that matter even when out of frame. */
 const EDGE: ReadonlySet<Kind> = new Set(['chorro', 'policia', 'grua', 'cliente', 'jefe'])
 const BOX = { w: 54, h: 76 }
 const SHIFTS: [number, number][] = [[0, 0], [BOX.w, 0], [-BOX.w, 0], [0, -BOX.h]]
@@ -18,7 +18,7 @@ const SHIFTS: [number, number][] = [[0, 0], [BOX.w, 0], [-BOX.w, 0], [0, -BOX.h]
 interface Item { el: HTMLElement; label: HTMLElement; dist: HTMLElement; arrow: HTMLElement; shift: number }
 interface Spot { x: number; y: number }
 
-/** Marco libre de la interfaz: ahí se apoyan los avisos de lo que quedó afuera. */
+/** Free frame of the interface: the notices of what was left outside rest there. */
 function frame() {
   const [w, hgt] = [innerWidth, innerHeight]
   if (device.compact && w > hgt) return { l: 168, r: w - 236, t: 110, b: hgt - 34 }
@@ -26,11 +26,11 @@ function frame() {
   return { l: 40, r: w - 40, t: 180, b: hgt - 230 }
 }
 
-/** Punto del marco hacia donde está lo que no se ve, y el ángulo para la flecha. */
+/** Point of the frame towards what is out of view, and the angle for the arrow. */
 function toEdge(m: Marker): Spot & { angle: number } {
   const f = frame()
   const [cx, cy] = [(f.l + f.r) / 2, (f.t + f.b) / 2]
-  // Detrás de la cámara la proyección sale espejada.
+  // Behind the camera the projection comes out mirrored.
   const k = m.behind ? -1 : 1
   let [dx, dy] = [(m.x - innerWidth / 2) * k, (m.y - innerHeight / 2) * k]
   if (!dx && !dy) dy = 1
@@ -54,7 +54,7 @@ export function createMarkers() {
     return { el: node, label, dist, arrow, shift: 0 }
   }
 
-  /** Primer corrimiento libre; el del cuadro anterior va primero para que no salten. */
+  /** First free offset; the one from the previous frame goes first so they don't jump. */
   const settle = (it: Item, p: Spot, placed: Spot[]): Spot | null => {
     for (const i of [it.shift, 0, 1, 2, 3]) {
       const q = { x: p.x + SHIFTS[i][0], y: p.y + SHIFTS[i][1] }
