@@ -75,6 +75,9 @@ export class Auto implements Car {
   spin = 0
   steer = 0
   dirt = 0.4
+  scratch = 0
+  broken = false
+  side: 1 | -1 = 1
   skin = 0
   /** 1 left, -1 right, 2 hazards. */
   blinker = 0
@@ -87,7 +90,7 @@ export class Auto implements Car {
 
   private readonly tilt: number
 
-  constructor(readonly plan: CarPlan, readonly key: VehicleKey, readonly dims: Dims) { this.tilt = dims.width < 1 ? 0.45 : 0.12 }
+  constructor(public plan: CarPlan, readonly key: VehicleKey, readonly dims: Dims) { this.tilt = dims.width < 1 ? 0.45 : 0.12 }
 
   get moving() { return this.state !== 'estacionado' }
   /** It is outside the lanes: the rest steer around it like an obstacle. */

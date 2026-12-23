@@ -74,7 +74,7 @@ export class Fleet {
       const cap = rare ? 6 : NEAR_CAP
       const bank: Bank = {
         model, body: new Batch(model.body, paint, cap, true, true), mid: new Batch(model.mid, far.get(model.livery)!, rare ? 8 : MID_CAP, true, true), far: new Batch(model.far, far.get(model.livery)!, rare ? 8 : FAR_CAP, true, false),
-        glass: model.glass && new Batch(model.glass, glassMaterial(model.glassTint, model.glassAlpha), cap, false, false),
+        glass: model.glass && new Batch(model.glass, glassMaterial(model.glassTint, model.glassAlpha, model.height), cap, true, false),
         wheel: model.wheel && new Batch(model.wheel, model.livery ? carMaterial(model.map, '') : paint, cap * 4, true, true),
       }
       if (bank.glass) bank.glass.mesh.renderOrder = 2
@@ -94,7 +94,7 @@ export class Fleet {
     base.compose(spot.set(a.x, a.y, a.z), quat.setFromEuler(euler), one)
     if (!near) { (remote ? bank.far : bank.mid).push(base, a, this.lamps, this.misc); return }
     bank.body.push(base, a, this.lamps, this.misc)
-    bank.glass?.push(base)
+    bank.glass?.push(base, a, this.lamps, this.misc)
     if (!bank.wheel) return
     base.compose(spot, quat.setFromEuler(euler.set(0, a.heading, 0)), one)
     for (const w of m.wheels) {
@@ -123,7 +123,7 @@ export class Fleet {
       s[0] = Math.max(a.blinker > 0 ? tick : 0, alarm)
       s[1] = Math.max(a.blinker < 0 || a.blinker > 1 ? tick : 0, alarm)
     }
-    s[2] = a.dirt
+    s[2] = a.side * (a.dirt + 2 * (Math.round(a.scratch * 5) + (a.broken ? 8 : 0)))
     s[3] = a.skin * 0.25
   }
 }

@@ -32,6 +32,7 @@ const SETTLE = 1.6
 /** Seconds since the whistle: enters a few meters away, and failing that, is already there. */
 const SHORT = 8.5
 const LIMIT = 12
+const FLAT = 0.065
 const still: GuideState = { progress: 0, kerb: 0, rear: 0, front: 0, angle: 0, bumps: 0, bumped: false, drift: 0 }
 
 /** Added to the contract: horn, hurried drivers and hits, for the sound. */
@@ -105,6 +106,9 @@ class CityTraffic implements Traffic, TrafficSounds {
       else this.leave(a)
     }
   }
+
+  fill(slots: readonly Slot[]) { for (const s of slots) if (this.caller.hidden(s, 5) && this.isFree(s)) this.kerb.take(s) }
+  setRush(k: number) { this.movers.rush = k }
 
   spawnSeeker(plan: CarPlan, slot: Slot): Car {
     const a = this.movers.make(plan, keyFor(plan, this.rng))
@@ -280,6 +284,13 @@ class CityTraffic implements Traffic, TrafficSounds {
   }
   headlights(car: Car) { (car as Auto).flash = 0.75 }
   wash(car: Car) { (car as Auto).dirt = 0 }
+  damage(car: Car, what: 'rayado' | 'vidrio' | 'gomas' | null, from: Vec2, part = 1) {
+    const a = car as Auto
+    a.side = (from.x - a.x) * Math.cos(a.heading) - (from.z - a.z) * Math.sin(a.heading) < 0 ? -1 : 1
+    if (what === 'rayado') a.scratch = part
+    else if (what === 'vidrio') { a.broken = true; a.alarm = 6 }
+    a.y = what === 'gomas' ? -FLAT : 0
+  }
   honk(car: Car) { (car as Auto).flash = 0.25; this.onHonk?.(car) }
 
   hail(kind: Hail, to: Vec2): Car {

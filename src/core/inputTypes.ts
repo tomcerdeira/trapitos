@@ -1,4 +1,4 @@
-export type Action = 'silbar' | 'usar' | 'ahi' | 'correr' | 'latigazo' | 'mapa' | 'telefono' | 'pausa' | 'foto' | 'precio1' | 'precio2' | 'precio3'
+export type Action = 'silbar' | 'usar' | 'ahi' | 'correr' | 'latigazo' | 'mapa' | 'telefono' | 'pausa' | 'foto' | 'precio1' | 'precio2' | 'precio3' | 'precio4' | 'mirar'
 export interface Input {
   /** x right, y forward, max length 1. Keyboard, touch stick or gamepad. */
   readonly move: { x: number; y: number }

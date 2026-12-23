@@ -6,7 +6,7 @@ export type CarState = 'transito' | 'busca' | 'llega' | 'listo' | 'guiado' | 'es
 /** 'busca' circles around; 'llega' goes to the spot; 'listo' waits beside the spot ahead; 'guiado' obeys the trapo. */
 export interface Car {
   readonly id: number
-  readonly plan: CarPlan
+  plan: CarPlan
   x: number
   z: number
   heading: number
@@ -48,6 +48,8 @@ export interface Traffic extends System {
   setDemand(x: number, z: number, n: number): void
   /** Frees spots around so there is gameplay. */
   keepFree(slots: readonly Slot[]): void
+  fill(slots: readonly Slot[]): void
+  setRush(k: number): void
   spawnSeeker(plan: CarPlan, slot: Slot): Car
   /** The car answers the whistle: goes to the spot and stays 'listo'. */
   call(car: Car, slot: Slot): void
@@ -64,6 +66,7 @@ export interface Traffic extends System {
   honk(car: Car): void
   /** Leaves it without a speck of dust. */
   wash(car: Car): void
+  damage(car: Car, what: 'rayado' | 'vidrio' | 'gomas' | null, from: Vec2, part?: number): void
   /** Headlights and lights of this frame for the light map. */
   glows(): Glow[]
   /** Scripted special vehicle: police car, tow truck, bus. */

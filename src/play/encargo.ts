@@ -22,6 +22,8 @@ const CALLS: readonly Llamado[] = [
   { who: 'Doña Marta', ask: 'Querido, hay un lechón en el asiento de atrás. Que llegue caliente.', bye: 'Quedate a comer. Bueno, llevate un sanguchito.' },
 ]
 
+const CHOP: Llamado = { who: 'El desarmadero', ask: '', bye: 'Lindo fierro. Vos no viste nada.' }
+
 /** A customer calls: find their car, cross the city against the clock and deliver it unharmed. */
 export class Encargo implements Trouble {
   over = false
@@ -32,26 +34,39 @@ export class Encargo implements Trouble {
   private path: Vec2[] = []
   private readonly call: Llamado
 
-  constructor(private w: World, rng: Rng, private readonly barrio: Barrio, private readonly car: Car, private readonly to: Vec2, private done: (paid: number, ok: boolean) => void) {
-    this.call = pick(rng, [SABOR[barrio.id].llamado, ...CALLS])
+  constructor(private w: World, rng: Rng, private readonly barrio: Barrio, private readonly car: Car, private readonly to: Vec2, private done: (paid: number, ok: boolean) => void, stolen?: Llamado) {
+    this.call = stolen ?? pick(rng, [SABOR[barrio.id].llamado, ...CALLS])
+    if (stolen) return
     w.sound.play('telefono')
     w.hud.say('Tu celu', `Llama ${this.call.who}.`, 5)
+  }
+
+  static steal(w: World, rng: Rng, barrio: Barrio, car: Car, done: (paid: number, ok: boolean) => void): Encargo | null {
+    const to = Encargo.end(w, rng, car)
+    if (!to) return null
+    const e = new Encargo(w, rng, barrio, car, to, done, CHOP)
+    e.ride()
+    return e
+  }
+  private static end(w: World, rng: Rng, car: Car): Vec2 | null {
+    const ends = w.city.edgesNear(car.x, car.z, TRIP[1]).filter((e) => e.road > 6 && e.length > 60)
+    for (let i = 0; i < 6 && ends.length; i++) {
+      const e = pick(rng, ends)
+      const to = w.city.pointOn(e, e.length / 2, 0)
+      const far = near(to, car)
+      if (far > TRIP[0] && far < TRIP[1] && route(w.city, car, to).length > 3) return to
+    }
+    return null
   }
 
   /** Picks a nearby parked car and a destination worth the trip. */
   static find(w: World, rng: Rng, barrio: Barrio, done: (paid: number, ok: boolean) => void): Encargo | null {
     const p = w.player.pos
     const cars = w.traffic.cars.filter((c) => c.state === 'estacionado' && !['taxi', 'bus', 'limo', 'ufo', 'flete'].includes(c.plan.spec.kind) && near(c, p) > FIND[0] && near(c, p) < FIND[1])
-    const ends = w.city.edgesNear(p.x, p.z, TRIP[1]).filter((e) => e.road > 6 && e.length > 60)
     if (!cars.length) return null
     const car = pick(rng, cars)
-    for (let i = 0; i < 6 && ends.length; i++) {
-      const e = pick(rng, ends)
-      const to = w.city.pointOn(e, e.length / 2, 0)
-      const far = near(to, car)
-      if (far > TRIP[0] && far < TRIP[1] && route(w.city, car, to).length > 3) return new Encargo(w, rng, barrio, car, to, done)
-    }
-    return null
+    const to = Encargo.end(w, rng, car)
+    return to && new Encargo(w, rng, barrio, car, to, done)
   }
 
   get driving(): boolean { return this.phase === 'manejar' }

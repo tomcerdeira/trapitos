@@ -10,9 +10,11 @@ import { createPhone } from './phone'
 import { createPhoto } from './photo'
 import { createPlay } from './play'
 import { askPrice } from './price'
+import { showNews } from './novedades'
 import { showChoice, showDaily, showDayEnd } from './results'
 import { createSheets } from './sheet'
 import { createSpeech } from './speech'
+import { createTele } from './tele'
 import type { Hud } from './types'
 
 /** `front` allows showing the loading screen before the city exists: createFront(root), then pass it here. */
@@ -28,6 +30,7 @@ export function createHud(root: HTMLElement, city: City, front: Front = createFr
   const map = createBarrioMap()
   const speech = createSpeech(el, stack)
   const photo = createPhoto(el)
+  const tele = createTele(el)
   const sheets = createSheets(over, () => mode())
   const lesson = createLesson(play.el, stack, play.glow)
   const pause = createPause(sheets)
@@ -112,6 +115,8 @@ export function createHud(root: HTMLElement, city: City, front: Front = createFr
     dayEnd: showDayEnd(sheets),
     daily: showDaily(sheets),
     credits: creditsFrom(sheets, pause),
+    news: (a) => showNews(sheets, a),
+    tele,
     photo(on, a) { shooting = on; photo.set(on, a); if (on) speech.hush(); mode() },
     close() {
       cancelChoice?.()

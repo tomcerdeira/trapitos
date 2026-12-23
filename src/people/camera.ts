@@ -10,7 +10,7 @@ import { type NearBoxes, angleTo, duty, nearest, pushBoxes, solids, thin, topOf 
 import type { CameraRig, Player } from './types'
 import { AIR, Glide, type View, freeArm, newView } from './view'
 
-type Mode = 'seguir' | 'guiar' | 'manejar' | 'cielo' | 'vuelo'
+type Mode = 'seguir' | 'guiar' | 'manejar' | 'cielo' | 'vuelo' | 'palco'
 type Look = { dx: number; dy: number; zoom: number }
 
 const clamp = THREE.MathUtils.clamp
@@ -23,10 +23,12 @@ const PULL = 12
 const EASE = 4
 /** Closer than this, a car or a trunk gets in the way in the frame. */
 const LENS = 1.5
+const BESIDE = 0.55
 const limit = (from: number, to: number, down: number, up: number, dt: number) => (to < from ? Math.max(to, from - down * dt) : Math.min(to, from + up * dt))
 
 class Rig implements CameraRig {
   yaw = 0
+  foe: Vec2 | null = null
   private pitch = 0.05
   private mode: Mode = 'cielo'
   private view = newView()
@@ -62,6 +64,7 @@ class Rig implements CameraRig {
   private finish: (() => void) | null = null
   private blend = 1
   private from = newView()
+  private seat: Seat | null = null
 
   constructor(private camera: THREE.PerspectiveCamera, private city: City) { this.framing = new Framing(city) }
 
@@ -83,7 +86,10 @@ class Rig implements CameraRig {
   private land() {
     const down = !this.flight!.climb
     this.endFlight()
-    if (down && this.mode === 'vuelo') this.mode = 'seguir'
+    if (down && this.mode === 'vuelo') {
+      this.mode = this.seat ? 'palco' : 'seguir'
+      if (this.seat) { this.from = this.snapshot(); this.blend = 0 }
+    }
   }
 
   follow(p: Player) {
@@ -143,6 +149,34 @@ class Rig implements CameraRig {
     const goal = new THREE.Vector3(to.x, this.city.groundAt(to.x, to.z), to.z)
     await this.fly(descendTo(this.city, this.snapshot(), this.landing(goal, to.heading), 3.6, to.heading))
   }
+  watch(seat: Seat): Promise<void> {
+    this.seat = seat
+    this.orbit = { yaw: 0, pitch: 0 }
+    this.zoom = 1
+    const [here, there] = [this.snapshot(), newView()]
+    this.sit(0, there)
+    return this.fly(new Flight(here, there, 4.2, [...this.low(seat.over, here).reverse(), there.pos], this.yaw))
+  }
+  leave(p: Player): Promise<void> {
+    this.player = p
+    const [here, end] = [this.snapshot(), this.landing(p.pos, p.heading)]
+    const over = this.seat!.over
+    this.seat = null
+    return this.fly(new Flight(here, end, 3.6, [here.pos, ...this.low(over, end)], p.heading))
+  }
+  /** Any higher and the city would load around the camera, not around the player. */
+  private low(over: THREE.Vector3, end: View) { return descend(this.city, over, end).filter((p) => p.y <= over.y + 1) }
+  private sit(dt: number, out: View) {
+    const s = this.seat!
+    s.view(out)
+    if (dt) out.look.copy(this.aim.step(out.look, this.tall ? 5 : 2.4, dt))
+    else this.aim.set(out.look)
+    const dir = out.look.clone().sub(out.pos)
+    const flat = new THREE.Vector3(dir.z, 0, -dir.x).normalize()
+    dir.applyAxisAngle(THREE.Object3D.DEFAULT_UP, this.orbit.yaw).applyAxisAngle(flat, this.orbit.pitch)
+    out.look.copy(out.pos).add(dir)
+    out.fov = clamp(out.fov * this.zoom * (this.tall ? 1.45 : 1), 14, 75)
+  }
   private fly(f: Ride): Promise<void> {
     this.endFlight()
     this.mode = 'vuelo'
@@ -183,6 +217,7 @@ class Rig implements CameraRig {
     else if (this.mode === 'guiar') this.watchSlot(dt, goal)
     else if (this.mode === 'manejar') this.chaseCar(dt, goal)
     else if (this.mode === 'cielo') this.drift(dt, goal)
+    else if (this.mode === 'palco') this.sit(dt, goal)
     else if (this.flight) this.flight.step(dt, goal)
     else Object.assign(goal, this.snapshot())
     this.mixIn(dt, goal)
@@ -202,6 +237,12 @@ class Rig implements CameraRig {
     }
     if (this.mode === 'cielo') { this.spin -= look.dx * 0.6; return }
     if (this.mode === 'vuelo') return
+    if (this.mode === 'palco') {
+      const back = this.idle > 1.5 ? 0.9 : 0
+      this.orbit = { yaw: clamp(damp(this.orbit.yaw - look.dx, 0, back, dt), -1, 1), pitch: clamp(damp(this.orbit.pitch + look.dy, 0, back, dt), -0.45, 0.45) }
+      this.zoom = clamp(this.zoom * Math.exp(look.zoom * 0.18), 0.45, 2)
+      return
+    }
     this.yaw = angleTo(0, this.yaw - look.dx)
     this.pitch = clamp(this.pitch + look.dy, this.isFree ? -0.5 : -0.42, this.isFree ? 1.35 : 1.05)
     this.zoom = clamp(this.zoom * Math.exp(look.zoom * 0.18), 0.5, this.isFree ? 5 : 1.9)
@@ -326,7 +367,10 @@ class Rig implements CameraRig {
     const off = this.pivot.x.clone().sub(p.pos)
     if (off.length() > 1.1) this.pivot.x.copy(p.pos).add(off.setLength(1.1))
     this.kick = damp(this.kick, clamp((p.speed - 4.6) / 1.9, 0, 1), 4, dt)
-    if (!this.isFree && this.idle > 1.1 && p.speed > 1) {
+    if (this.foe && !this.isFree && this.idle > 0.6) {
+      this.yaw = angleTo(0, this.yaw + angleTo(this.yaw, Math.atan2(this.foe.x - p.pos.x, this.foe.z - p.pos.z) + this.side * BESIDE) * (1 - Math.exp(-dt * 3.5)))
+      this.pitch = damp(this.pitch, 0.05, 2, dt)
+    } else if (!this.isFree && this.idle > 1.1 && p.speed > 1) {
       const turn = angleTo(this.yaw, p.heading)
       if (Math.abs(turn) < 2.3) this.yaw = angleTo(0, this.yaw + turn * (1 - Math.exp(-dt * 0.32 * p.speed)))
       this.pitch = damp(this.pitch, 0.05, 0.8, dt)
@@ -412,6 +456,8 @@ class Rig implements CameraRig {
     camera.updateMatrixWorld()
   }
 }
+
+export interface Seat { over: THREE.Vector3; view(out: View): void }
 
 /** The point on the box closest to the lens, if it is within LENS and not left behind. */
 function inFront(b: Box, p: Vec2, ahead: Vec2) {

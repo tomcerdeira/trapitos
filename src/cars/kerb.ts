@@ -55,6 +55,12 @@ export class Kerb {
     if (l) l.splice(l.indexOf(a), 1)
     this.changed = true
   }
+  take(slot: Slot) {
+    const a = this.fill(slot, this.city.edges[slot.edge], true)
+    if (!a) return
+    this.add(a, false)
+    this.loaded.get(slot.edge)?.push(a)
+  }
   free(slot: Slot) { this.freed.add(slot.id) }
 
   near(x: number, z: number, r: number): Auto[] {
@@ -85,9 +91,9 @@ export class Kerb {
     for (const a of this.loaded.get(id)!) if (this.parked.has(a) && !this.kept.has(a)) this.remove(a, true)
     this.loaded.delete(id)
   }
-  private fill(slot: Slot, e: Edge): Auto | null {
+  private fill(slot: Slot, e: Edge, always = false): Auto | null {
     const rng = seeded(hash(slot.id))
-    if (rng() > FILL || this.freed.has(slot.id) || this.bySlot.has(slot.id)) return null
+    if (this.bySlot.has(slot.id) || (!always && (rng() > FILL || this.freed.has(slot.id)))) return null
     let plan = planCar(rng, 2)
     if (plan.spec.kind === 'flete' && rng() < 0.65) plan = planCar(rng, 0)
     const key = keyFor(plan, rng)

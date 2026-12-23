@@ -3,7 +3,7 @@ import type { Block, City } from '../city/city'
 import { cornerOf, corners, crossing } from './nav'
 import { Person } from './person'
 import { type NearBoxes, around, pushBoxes } from './solid'
-import { anyone, isWoman, outfit } from './wardrobe'
+import { anyone, fanDress, isWoman, outfit } from './wardrobe'
 
 type Habit = 'pasea' | 'mira' | 'charla'
 
@@ -11,6 +11,8 @@ type Habit = 'pasea' | 'mira' | 'charla'
 export class Walker extends Person {
   habit: Habit = 'pasea'
   dog: { x: number; z: number; heading: number; at: number } | null = null
+  goal: (Vec2 & { away: boolean }) | null = null
+  private last = -1
   private block: Block | null = null
   private corner = 0
   private way: 1 | -1 = 1
@@ -40,10 +42,22 @@ export class Walker extends Person {
     else this.set('camina')
   }
 
+  dressFan(goal: Vec2 & { away: boolean }) {
+    this.goal = goal
+    this.dress = fanDress(this.rnd)
+    this.dog = null
+    const run = !goal.away && this.rnd() < 0.16
+    this.pace = run ? 3.1 : 1.5 + this.rnd() * 0.6
+    this.set(run ? 'corre' : isWoman(this.model) ? 'camina' : 'canchero')
+  }
+  private rank(p: Vec2) { const g = this.goal!; return Math.hypot(p.x - g.x, p.z - g.z) * (g.away ? -1 : 1) }
+
+  leaving(p: Vec2) { return !!this.goal && (this.x - p.x) * Math.sin(this.heading) + (this.z - p.z) * Math.cos(this.heading) > 0 }
+
   /** Places it on the sidewalk, at `at` (0 to 1) of side `side`. */
   place(b: Block, side: number, at: number) {
     this.block = b
-    this.way = this.rnd() < 0.5 ? 1 : -1
+    this.way = (this.goal ? this.rank(cornerOf(b, side + 1, 1)) < this.rank(cornerOf(b, side, 1)) : this.rnd() < 0.5) ? 1 : -1
     this.off = Math.min(b.walk - 0.75, 0.7 + this.rnd() * Math.max(0.1, b.walk - 1.5))
     const [p, q] = [cornerOf(b, side, this.off), cornerOf(b, side + 1, this.off)]
     this.x = p.x + (q.x - p.x) * at
@@ -67,6 +81,7 @@ export class Walker extends Person {
 
   private next(city: City) {
     const b = this.block!
+    if (this.goal) { this.advance(city, b); return }
     const cross = this.rnd() < 0.42 ? crossing(city, this, b, this.off, this.rnd()) : null
     if (cross) {
       this.block = cross.block
@@ -78,6 +93,21 @@ export class Walker extends Person {
     }
     this.corner = (this.corner + this.way + corners(b)) % corners(b)
     this.to = cornerOf(b, this.corner, this.off)
+  }
+
+  private advance(city: City, b: Block) {
+    const n = corners(b)
+    const came = this.last
+    this.last = b.id * 64 + this.corner
+    const options = [...[1, n - 1].map((d) => ({ block: b, corner: (this.corner + d) % n })), ...[0, 0.99].flatMap((k) => crossing(city, this, b, this.off, k) ?? [])]
+      .map((o) => ({ ...o, to: cornerOf(o.block, o.corner, Math.min(this.off, o.block.walk - 0.7)) }))
+      .filter((o) => o.block.id * 64 + o.corner !== came)
+      .sort((p, q) => this.rank(p.to) - this.rank(q.to))
+    const pick = options[0]
+    this.block = pick.block
+    this.corner = pick.corner
+    this.off = Math.min(this.off, pick.block.walk - 0.7)
+    this.to = pick.to
   }
 
   walk(city: City, dt: number, near: NearBoxes, crowd: readonly Vec2[]) {

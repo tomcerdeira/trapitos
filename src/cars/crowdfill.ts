@@ -19,6 +19,7 @@ export type Seen = (x: number, z: number, r: number) => boolean
 export class Movers {
   readonly list: Auto[] = []
   changed = true
+  rush = 1
   private wait = 0
 
   constructor(private city: City, private roads: Roads, private catalog: Catalog, private flow: Flow, private rng: Rng) {}
@@ -65,7 +66,7 @@ export class Movers {
       else if (a.state === 'busca' && d > FAR) a.state = 'transito'
     }
     this.wait -= dt
-    const want = COUNT[quality]
+    const want = Math.round(COUNT[quality] * this.rush)
     for (let n = fresh ? want * 3 : this.wait <= 0 ? 1 : 0; n > 0 && this.list.length < want; n--) {
       this.wait = 0.12
       this.spawn(focus, seen, fresh)

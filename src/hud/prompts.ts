@@ -5,7 +5,7 @@ import type { HudState } from './types'
 /** Only to draw the key: src/core/input.ts is the one in charge. */
 const KEY: Record<Action, string> = {
   silbar: 'Q', usar: 'E', ahi: 'Espacio', correr: 'Shift', latigazo: 'F', mapa: 'M', telefono: 'Tab',
-  pausa: 'Esc', foto: 'P', precio1: '1', precio2: '2', precio3: '3',
+  pausa: 'Esc', foto: 'P', precio1: '1', precio2: '2', precio3: '3', precio4: '4', mirar: 'V',
 }
 type Fija = 'telefono' | 'mapa' | 'foto' | 'pausa'
 const LABEL: Record<Fija, string> = { telefono: 'Celu', mapa: 'Mapa', foto: 'Foto', pausa: 'Pausa' }

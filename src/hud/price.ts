@@ -3,11 +3,13 @@ import { type Price, plata, seeded } from '../rules'
 import { animate, h, sized } from './dom'
 import type { PriceAsk } from './types'
 
-const ORDER: Price[] = ['voluntad', 'tarifa', 'picante']
+const ORDER: Price[] = ['voluntad', 'tarifa', 'picante', 'partido']
+const ACTIONS = ['precio1', 'precio2', 'precio3', 'precio4'] as const
 const NOTE: Record<Price, { paper: string; ink: string; line: string; name: string }> = {
   voluntad: { paper: '#d9e6ef', ink: '#1c3f63', line: '#5b86ad', name: 'A voluntad' },
   tarifa: { paper: '#dcebd2', ink: '#1d4d33', line: '#5f9a6b', name: 'La tarifa' },
   picante: { paper: '#f7d9c0', ink: '#7c1d12', line: '#d9743f', name: 'Picante' },
+  partido: { paper: '#f6df8f', ink: '#0b2f86', line: '#c08f12', name: 'De partido' },
 }
 /** Height of the bill that gets to burn: the figure stays readable until the end. */
 const BURN = 0.44
@@ -26,7 +28,7 @@ function engrave(cv: HTMLCanvasElement, w: number, hgt: number, p: Price) {
     g.stroke()
   }
   g.globalAlpha = 0.95
-  const n = { voluntad: 7, tarifa: 9, picante: 12 }[p]
+  const n = { voluntad: 7, tarifa: 9, picante: 12, partido: 15 }[p]
   const [cx, cy, r] = [w * 0.5, hgt * 0.29, w * 0.36]
   g.fillStyle = paper; g.beginPath(); g.arc(cx, cy, r * 1.02, 0, TAU); g.fill()
   g.lineWidth = 0.8
@@ -78,26 +80,27 @@ function burn(s: Slip, f: number, t: number) {
   }
 }
 
-/** Three bills in the hand. The two that depend on the hurry burn; the "any tip" one stays. */
 export function askPrice(host: HTMLElement, q: PriceAsk, input: Input | null): { done: Promise<Price>; finish(p: Price): void; poll(): void } {
+  const list = ORDER.filter((p) => q.amounts[p] !== undefined)
+  const mid = (list.length - 1) / 2
   const slips: Slip[] = []
   const nodes = new Map<Price, HTMLElement>()
-  const box = h('div.precio', { role: 'group', 'aria-label': '¿Cuánto le cobrás?' })
+  const box = h(list.length > 3 ? 'div.precio.cuatro' : 'div.precio', { role: 'group', 'aria-label': '¿Cuánto le cobrás?' })
   const keys = new AbortController()
   let resolve: (p: Price) => void
   const done = new Promise<Price>((ok) => { resolve = ok })
   let over = false
 
-  ORDER.forEach((p, i) => {
+  list.forEach((p, i) => {
     const art = h('canvas', { 'aria-hidden': 'true' })
-    const amount = p === 'voluntad' ? 'A voluntad' : plata(q.amounts[p])
+    const amount = p === 'voluntad' ? 'A voluntad' : plata(q.amounts[p]!)
     const big = h(p === 'voluntad' ? 'b.fina.larga' : 'b.fina', {}, amount)
     const cut = h('div.corte', {}, art, h('div.cara', {}, h('kbd.tecla', {}, String(i + 1)), big, h('span', {}, p === 'voluntad' ? `Unos ${plata(q.amounts.voluntad)}` : NOTE[p].name)))
     const fire = h('canvas.fuego', { 'aria-hidden': 'true' })
     const el = h('button.papel', { type: 'button', onclick: () => finish(p) }, cut, p !== 'voluntad' && fire)
-    el.style.setProperty('--giro', `${(i - 1) * 7}deg`)
-    el.style.setProperty('--corre', `calc(${i - 1} * var(--paso))`)
-    el.style.setProperty('--baja', i === 1 ? '0px' : '12px')
+    el.style.setProperty('--giro', `${(i - mid) * 7}deg`)
+    el.style.setProperty('--corre', `calc(${i - mid} * var(--paso))`)
+    el.style.setProperty('--baja', `${Math.abs(i - mid) * 12}px`)
     el.style.setProperty('--letra', NOTE[p].ink)
     nodes.set(p, el)
     box.append(el)
@@ -122,12 +125,12 @@ export function askPrice(host: HTMLElement, q: PriceAsk, input: Input | null): {
     resolve(p)
   }
   addEventListener('keydown', (e) => {
-    const i = ['1', '2', '3'].indexOf(e.key)
-    if (i >= 0 && !e.repeat) finish(ORDER[i])
+    const i = ['1', '2', '3', '4'].indexOf(e.key)
+    if (list[i] && !e.repeat) finish(list[i])
   }, { signal: keys.signal })
 
   return {
     done, finish,
-    poll: () => ORDER.forEach((p, i) => { if (input?.pressed((['precio1', 'precio2', 'precio3'] as const)[i])) finish(p) }),
+    poll: () => list.forEach((p, i) => { if (input?.pressed(ACTIONS[i])) finish(p) }),
   }
 }

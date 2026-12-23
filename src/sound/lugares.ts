@@ -1,7 +1,7 @@
 import type { BarrioId } from '../rules'
 import { suave } from './dsp'
 
-export interface Clima { hours: number; rain: number; indoors?: boolean; altitude: number; crowd: number }
+export interface Clima { hours: number; rain: number; indoors?: boolean; altitude: number; crowd: number; match: number }
 export interface Suceso { grupo: string; /** Average seconds between two. */ cada: number; gan: number; cerca: number; dist: readonly [number, number]; cuando: (c: Clima, noche: number) => number; tono?: number }
 export const bajoTecho = (c: Clima) => 1 - suave((c.altitude - 30) / 90)
 /** `pesos` multiplies the shared beds and events; anything not listed stays at 1. Wind is weighted at ground level only: in flight it is the same everywhere. */
@@ -15,8 +15,8 @@ const lejano = (c: Clima) => 1 - suave((c.altitude - 250) / 400)
 
 export const PAISAJES: Record<BarrioId, Paisaje> = {
   boca: {
-    camas: [{ id: 'rio', nivel: (c) => 0.17 * bajoTecho(c) }], radio: 1.2, pesos: { ciudad: 0.8, sirena: 0.6 },
-    sucesos: [s('barco', 48, 0.5, 60, [180, 380], lejano, 0.1), s('gaviota', 11, 0.42, 14, [25, 90], (c, n) => deDia(c, n * 0.85)), s('dilata', 17, 0.32, 6, [6, 20], mas(0.4), 0.12), s('bomboLejos', 41, 0.5, 40, [110, 220], mas(1.3), 0.03)],
+    camas: [{ id: 'rio', nivel: (c) => 0.17 * bajoTecho(c) }, { id: 'tribuna', nivel: (c) => 0.62 * c.match }], radio: 1.2, pesos: { ciudad: 0.8, sirena: 0.6 },
+    sucesos: [s('barco', 48, 0.5, 60, [180, 380], lejano, 0.1), s('gaviota', 11, 0.42, 14, [25, 90], (c, n) => deDia(c, n * 0.85)), s('dilata', 17, 0.32, 6, [6, 20], mas(0.4), 0.12), s('bomboLejos', 41, 0.5, 40, [110, 220], (c, n) => mas(1.3)(c, n) * (1 + 5 * c.match), 0.03), s('oleada', 11, 0.6, 60, [90, 200], (c) => c.match, 0.1), s('silbato', 16, 0.3, 40, [90, 200], (c) => c.match, 0.05)],
   },
   mataderos: {
     camas: [], radio: 0.7, pesos: { ciudad: 0.65, murmullo: 1.25, gorrion: 1.4, benteveo: 1.8, hornero: 2.4, ladrido: 1.5, bocina: 0.5, bocinaBondi: 0.6, sirena: 0.4 },

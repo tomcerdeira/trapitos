@@ -2,6 +2,9 @@ import type * as THREE from 'three'
 import type { Frame, System, Vec2 } from '../core/types'
 import type { Puesta } from '../ropa'
 import type { Box, Car } from '../cars/types'
+import type { Baked } from './bake'
+import type { Seat } from './camera'
+import type { FolkName } from './clips'
 import type { Slot } from '../city/slots'
 
 export type Gesture = 'silbar' | 'dale' | 'adelante' | 'izquierda' | 'derecha' | 'ahi' | 'cobrar' | 'festejo' | 'bronca' | 'latigazo' | 'charla' | 'mate'
@@ -18,6 +21,8 @@ export interface Player extends System {
   face(p: Vec2 | null): void
   /** Got hit from `from`: bends over, steps back and loses control for a moment. */
   hurt(from: Vec2): void
+  guard(on: boolean): void
+  lunge(at: Vec2): void
   teleport(x: number, z: number, heading: number): void
   /** Trapo and sneakers from 0 to 4 according to upgrades, and the clothes worn. */
   setGear(trapo: number, zapatillas: number, puesta?: Puesta): void
@@ -25,15 +30,19 @@ export interface Player extends System {
 }
 
 export type NpcRole = 'peaton' | 'chorro' | 'rival' | 'policia' | 'conductor' | 'jefe'
-export interface Npc { readonly id: number; role: NpcRole; x: number; z: number; heading: number; readonly root: THREE.Object3D; mood: 'camina' | 'corre' | 'quieto' | 'trabaja' | 'golpe' | 'festeja' | 'habla' }
+export interface Npc { readonly id: number; role: NpcRole; x: number; z: number; heading: number; readonly root: THREE.Object3D; mood: 'camina' | 'corre' | 'quieto' | 'trabaja' | 'golpe' | 'festeja' | 'habla' | 'guardia' | 'trapazo' | 'cae' }
 export interface Crowd extends System {
   /** Pedestrians that walk on their own along the sidewalks around `focus`. */
   setDensity(n: number): void
   positions(): Vec2[]
+  setFans(goal: (Vec2 & { away: boolean }) | null): void
+  baked(name: FolkName): Baked | null
   /** A character controlled by the game. */
   spawn(role: NpcRole, x: number, z: number): Npc
   /** Walks or runs avoiding walls and cars. Returns true on arrival. */
   goTo(npc: Npc, to: Vec2, speed: number): boolean
+  push(npc: Npc, dx: number, dz: number): void
+  burst(at: Vec2 & { y: number }, dir: Vec2): void
   remove(npc: Npc): void
   setObstacles(near: (x: number, z: number, r: number) => Box[]): void
 }
@@ -51,8 +60,11 @@ export interface CameraRig {
   dive(p: Player, seconds: number, via?: Vec2 & { y: number }): Promise<void>
   /** Rises, crosses the city and descends at another point. `mid` is called at the highest point. */
   travel(p: Player, to: Vec2 & { heading: number }, mid: () => void): Promise<void>
+  watch(seat: Seat): Promise<void>
+  leave(p: Player): Promise<void>
   /** Camera heading: movement is relative to this. */
   readonly yaw: number
+  foe: Vec2 | null
   shake(k: number): void
   /** Directional hit (from the hitter to the receiver): the camera gives way to that side and comes back. `k` from 0 to 1. */
   punch(dir: Vec2, k: number): void

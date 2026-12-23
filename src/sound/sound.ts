@@ -12,7 +12,7 @@ export interface Emitter { id: number; x: number; z: number; speed: number; kind
 export interface Sound {
   unlock(): void
   setMuted(m: boolean): void
-  update(dt: number, l: Listener, traffic: readonly Emitter[], s: { hours: number; rain: number; indoors?: boolean; altitude: number; crowd: number; tension: number }): void
+  update(dt: number, l: Listener, traffic: readonly Emitter[], s: { hours: number; rain: number; indoors?: boolean; altitude: number; crowd: number; tension: number; match: number }): void
   /** `amount`: strength (crash, hit, steps), closeness 0-1 (sensor), streak (good, clavado), 3 or more = "dale, dale, daaale", km (thunder with no place). */
   play(name: SfxName, at?: { x: number; z: number }, amount?: number): void
   music(mood: Animo): void

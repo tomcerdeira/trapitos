@@ -74,6 +74,16 @@ function latigazo(t: number): Pose {
   }
 }
 
+export const TRAPAZO = 1.45
+const HIT = 0.75
+function trapazo(t: number): Pose {
+  if (t > HIT - 0.1) return latigazo(WHIP_HIT + (t - HIT))
+  const p = latigazo(ease(t / 0.28) * 0.22)
+  const [k, a] = [ease(t / 0.28), t * TAU * 2.6]
+  const { at } = p.R as { at: V3 }
+  return { ...p, R: { ...p.R, at: mix3(at, [0.4 + Math.cos(a) * 0.22, 0.86, -0.05 + Math.sin(a) * 0.3], k * (1 - ease((t - 0.5) / 0.15))) } as ArmPose }
+}
+
 /** Takes a hit: shrinks, covers the face and recovers. */
 export const HURT: GestureDef = {
   dur: 0.75,
@@ -217,6 +227,18 @@ export const FOLK_POSES = {
     const a = Math.sin(k * TAU)
     const look = ease((k - 0.55) * 6) * (1 - ease((k - 0.85) * 7))
     return { spine: [30, a * 4 + look * 14, 0], head: [mix(-6, -20, look), look * 52, 0], hip: [0, -0.5, -0.08], footL: [0.12, 0, 0.16], footR: [-0.12, 0.02, -0.22], R: { at: [0.0, -0.05 + a * 0.12, 0.78], elbow: 34, fingers: [-0.3, 0.1, 1], palm: [-0.6, -0.8 + a * 0.6, 0], curl: FIST }, L: { at: [0.0, 0.05 - a * 0.12, 0.76], elbow: 34, fingers: [-0.3, 0.2, 1], palm: [-0.9, 0.1 - a * 0.5, 0], curl: FIST } }
+  },
+  guardia: (k: number): Pose => {
+    const a = Math.sin(k * TAU)
+    const b = Math.cos(k * TAU * 2)
+    return { spine: [13, -14 + a * 4, a * 2], head: [-9, 14, 0], hip: [a * 0.03, -0.09 + b * 0.012, 0.02], footL: [0.09, 0, 0.17], footR: [-0.1, 0, -0.17], R: { at: [0.5, 0.12 + b * 0.05, 0.4 + a * 0.06], elbow: 52, fingers: [0.1, 0.9, 0.35], palm: [-0.7, 0, 0.5], curl: FIST }, L: { at: [0.1, 0.0 + a * 0.05, 0.6], elbow: 34, fingers: [-0.3, 0.9, 0.5], palm: [-0.6, -0.3, 0.5], curl: OPEN } }
+  },
+  trapazo: (k: number): Pose => trapazo(k * TRAPAZO),
+  cae: (k: number): Pose => {
+    const d = ease(k / 0.42)
+    const fly = hold(k, 0, 0.12, 0.2, 0.42)
+    const shake = Math.sin(k * TAU * 2) * ease((k - 0.5) * 4)
+    return { spine: [-22 * d, 0, 0], head: [mix(0, 22, d) - 34 * fly, shake * 14, shake * 5], hip: [0, -0.74 * d, -0.42 * d], footL: [0.14 * d, 0.16 * fly, 0.2 * d], footR: [-0.14 * d, 0.24 * fly, 0.12 * d], R: { at: mix3([0.7, 0.4, 0.2], [0.42, -0.72, -0.42], d), elbow: 40, fingers: [0.5, -0.2, -0.8], palm: [0, -1, 0], curl: OPEN }, L: { at: mix3([0.7, 0.5, 0.3], [0.42, -0.72, -0.42], d), elbow: 40, fingers: [0.5, -0.2, -0.8], palm: [0, -1, 0], curl: OPEN } }
   },
   golpe: (k: number): Pose => {
     const hit = hold(k, 0, 0.12, 0.3, 0.55)

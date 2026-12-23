@@ -5,6 +5,7 @@ import type { Car, Traffic } from '../cars/types'
 import type { Input } from '../core/inputTypes'
 import type { Blip, Hud, HudState } from '../hud/types'
 import type { Look } from '../look/types'
+import type { Stadium } from '../futbol/stadium'
 import type { CameraRig, Crowd, Player } from '../people/types'
 import type { Barrio, Save } from '../rules'
 import type { Sound } from '../sound/sound'
@@ -21,9 +22,11 @@ export interface World {
   input: Input
   hud: Hud
   sound: Sound
+  stadium: Stadium
   streetName(e: Edge): string
   /** Flies back to the block. */
   goHome(): void
+  peek(): void
   /** The block's dog barks. */
   bark(): void
   readonly save: Save
@@ -31,7 +34,8 @@ export interface World {
 }
 
 export interface Cuadra { barrio: Barrio; edge: Edge; slots: Slot[]; x: number; z: number }
-export interface Parked { car: Car; slot: Slot; paid: number; backIn: number; kerb: number; victim: boolean }
+export type Dano = 'rayado' | 'vidrio' | 'gomas'
+export interface Parked { car: Car; slot: Slot; paid: number; backIn: number; kerb: number; victim: boolean; dano?: Dano }
 
 /** Something that happens while working: a thief, the tow truck, the yuta, the boss. */
 export interface Trouble {
