@@ -27,6 +27,8 @@ const REJA = pintura('#20272a', 0.5, 0.4)
 const ORO = pintura('#7c776c', 0.7)
 const VIDRIOS = [MADERA, MADERA, pintura('#161b1f', 0.08, 0, '#ffc277', 1), pintura('#14191c', 0.08)]
 const OSCURO = VIDRIOS[3]
+const FOCO = pintura('#1b2022', 0.3, 0, '#ffc06a', 7)
+const TAMBOR = pintura('#161b1f', 0.08, 0, '#ffb45e', 0.9)
 const [HW, F, B] = [50.3, 42, -44]
 /** Base, start and top of the entablature, top of the pavilion attic. */
 const [P0, E0, E1, A1] = [5.4, 18.4, 21.4, 27]
@@ -128,20 +130,18 @@ function* domo(k: Kit, fino: boolean): Generator<void> {
   const y = cupula(k, 0, 53, ZD, r, h, COBRE, COBRE_L, fino ? 24 : 4, fino ? 48 : 16)
   k.torno('liso', [[11.1, 0], [11.2, 0.4], [10.9, 0.9]], 0, 52.9, ZD, COBRE_L, seg)
   yield
-  if (fino) {
-    for (let i = 0; i < 24; i++) for (const f of [0.09, 0.2, 0.31, 0.38]) {
-      const [q, e] = [r * Math.cos(f * Math.PI), h * Math.sin(f * Math.PI)]
-      const s = 1.15 - f * 1.4
-      k.con(k.giro(0, 0, ZD, ((i + 0.5) / 24) * Math.PI * 2, 0), () => k.con(k.giro(0, 53 + e, q + 0.05, 0, -f * Math.PI * 0.8), () => { k.con(k.giro(0, 0, 0, 0, Math.PI / 2), () => k.torno('liso', [[0.5 * s, 0], [0.42 * s, 0.14], [0.27 * s, 0.14], [0.26 * s, 0.03], [0.001, 0.04]], 0, 0, 0, COBRE_L, 6)); k.caja('liso', 0, 0, 0.09, 0.42 * s, 0.42 * s, 0.02, OSCURO, 'Z') }))
-    }
-    yield
+  for (let i = 0; i < 24; i++) for (const f of [0.09, 0.2, 0.31, 0.38]) {
+    const [q, e] = [r * Math.cos(f * Math.PI), h * Math.sin(f * Math.PI)]
+    const s = 1.15 - f * 1.4
+    k.con(k.giro(0, 0, ZD, ((i + 0.5) / 24) * Math.PI * 2, 0), () => k.con(k.giro(0, 53 + e, q + 0.05, 0, -f * Math.PI * 0.8), () => { if (fino) k.con(k.giro(0, 0, 0, 0, Math.PI / 2), () => k.torno('liso', [[0.5 * s, 0], [0.42 * s, 0.14], [0.27 * s, 0.14], [0.26 * s, 0.03], [0.001, 0.04]], 0, 0, 0, COBRE_L, 6)); k.caja('liso', 0, 0, 0.09, 0.42 * s, 0.42 * s, 0.02, FOCO, 'Z') }))
   }
+  yield
   k.torno('liso', [[1.7, 0], [2.6, 0.3], [2.7, 1.1], [1.9, 1.4], [1.1, 1.8], [0.9, 4.2], [1.9, 4.6], [2, 5], [0.9, 5.4], [0.5, 6.6], [0.55, 7], [0.2, 7.4], [0.16, 8.6], [0.03, 82 - y + 0.3]], 0, y - 0.3, ZD, COBRE, fino ? 20 : 6)
-  if (fino) for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; estatua(k, Math.sin(a) * 1.35, y + 1.3, ZD + Math.cos(a) * 1.35, 2.7, COBRE_L, i % 2 ? 1 : -1); bulto(k, Math.sin(a) * 2.65, y + 0.5, ZD + Math.cos(a) * 2.65, 0.42, 0.42, 0.42, COBRE_L) }
+  if (fino) for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; estatua(k, Math.sin(a) * 1.35, y + 1.3, ZD + Math.cos(a) * 1.35, 2.7, COBRE_L, i % 2 ? 1 : -1); bulto(k, Math.sin(a) * 2.65, y + 0.5, ZD + Math.cos(a) * 2.65, 0.42, 0.42, 0.42, COBRE_L); k.con(k.giro(Math.sin(a) * 3.1, y + 0.5, ZD + Math.cos(a) * 3.1, a, 0), () => k.caja('liso', 0, 0, 0, 0.4, 0.4, 0.04, FOCO, 'Z')) }
   yield
 }
 function ventanaTambor(k: Kit, x: number, z: number, fino: boolean) {
-  k.quad('liso', [x - 0.95, 39, z + 0.05], [x + 0.95, 39, z + 0.05], [x + 0.95, 45.4, z + 0.05], [x - 0.95, 45.4, z + 0.05], OSCURO)
+  k.quad('liso', [x - 0.95, 39, z + 0.05], [x + 0.95, 39, z + 0.05], [x + 0.95, 45.4, z + 0.05], [x - 0.95, 45.4, z + 0.05], TAMBOR)
   if (!fino) return
   for (const s of [-0.32, 0.32]) k.caja('liso', x + s, 42.2, z + 0.08, 0.06, 6.4, 0.05, ORO, 'XxZ')
   for (let y = 40; y < 45; y += 1.05) k.caja('liso', x, y, z + 0.08, 1.9, 0.06, 0.05, ORO, 'ZYy')
@@ -300,15 +300,16 @@ function* rotonda(k: Kit, rng: Rng): Generator<void> {
 }
 
 export function congreso(city: City): Hito {
-  const { m, o, borde } = manzanaRecta(city, -58.3926, -34.6098, 1, 0)
+  const { m, o, borde, fondo } = manzanaRecta(city, -58.3926, -34.6098, 1, 0)
+  const hd = fondo / 2 - 9
   const bandera: Bandera = { x: 0, y: 37.6, z: F + 2.2, giro: -0.5, ancho: 3.6, alto: 2.3, tipo: 'argentina' }
   const izar = (k: Kit) => { k.tubo('liso', V(0, 27.6, F + 2.2), V(0, 40.2, F + 2.2), 0.1, REJA, 6, 0.05); banderaQuieta(k, bandera) }
-  const f = (_x: number, y: number, _z: number, ny: number) => (y < 0.4 || ny > 0.8 ? 0 : y > 36 ? 0.55 : 0.34 + 0.25 * Math.exp(-Math.abs(y - 8) / 10))
+  const f = (_x: number, y: number, _z: number, ny: number) => (y < 0.4 || ny > 0.8 ? 0 : y > 53 ? 0.16 : y > 36 ? 0.42 : 0.34 + 0.25 * Math.exp(-Math.abs(y - 8) / 10))
   const [c, L] = [(F + B) / 2, (F - B) / 2]
   const frente: P2[] = [[PX, HW], [-HW, -PX]]
   return {
     id: 'congreso', ...o, radio: 65, manzanas: [m],
-    luces: [[-40, 49.8], [-20, 50.8], [0, 53.8], [20, 50.8], [40, 49.8]].map(([x, z]) => ({ ...alMundo(o, x, z), radius: 15, color: '#ffdcb0', power: 1.1 })),
+    luces: [[-40, hd + 5], [-20, hd + 6], [0, hd + 9], [20, hd + 6], [40, hd + 5]].map(([x, z]) => ({ ...alMundo(o, x, z), radius: 15, color: '#ffdcb0', power: 1.1 })),
     lejos(k) {
       const rng = seeded(1906)
       k.piso('liso', borde, 0.18, ZOCALO_L)
@@ -323,8 +324,9 @@ export function congreso(city: City): Hito {
       k.tramo('liso', -HW - 1, HW + 1, E0 + 1.9, E1, B - 1, F - 7, PIEDRA)
       for (const [a, b] of frente) k.tramo('liso', a - 1, b + 1, E0 + 1.9, E1, F - 6, F + 1.6, PIEDRA)
       k.bano(new Map(), LUZ, f)
-      k.caja('liso', 0, 39.2, F - 9, 6.4, 2.4, 5, PATINA).tubo('liso', V(0, 39, F - 11.6), V(0, 43.6, F - 11.6), 0.6, PATINA, 5, 0.2)
-      for (const [a, b] of frente) k.tubo('liso', V((a + b) / 2, A1 + 1, F - 2.2), V((a + b) / 2, A1 + 7, F - 2.2), 0.9, PATINA, 5, 0.2)
+      for (const x of [-3, -1, 1, 3]) k.caja('liso', x, 40, F - 7.6, 0.9, 1.3, 2.6, PATINA).caja('liso', x, 41.2, F - 6, 0.5, 1.6, 0.9, PATINA).caja('liso', x, 38.8, F - 7, 0.5, 1.6, 1.2, PATINA)
+      k.caja('liso', 0, 39.6, F - 11.7, 2.4, 2, 2, PATINA).caja('liso', 0, 41.8, F - 11.7, 0.9, 2.6, 0.7, PATINA)
+      for (const [a, b] of frente) { const c = (a + b) / 2; k.caja('liso', c, A1 + 2.2, F - 2.2, 3.6, 2.4, 2.4, HOLLIN).caja('liso', c, A1 + 5, F - 2.2, 0.9, 3.2, 0.8, PATINA); for (const q of [-1, 1]) for (const [x, y, l] of [[c, A1 + 6, 1.7], [c + 7.8, A1 + 3.1, 1.9], [c - 7.8, A1 + 3.1, 1.9]]) k.barra('liso', V(x, y - 0.3, F - 2.3), V(x + q * l, y + 0.8, F - 2.5), 0.7, PATINA, 0.15) }
       const tapar = (x: number, z: number, base = true) => { for (const [y, w, h] of [...(base ? [[1.7, 2.8, 2.3]] : []), [6.4, 1.8, 4.7], [13.9, 1.4, 2.2]]) { const v = vidrio(rng); k.quad('liso', [x - w / 2, y, z + 0.35], [x + w / 2, y, z + 0.35], [x + w / 2, y + h, z + 0.35], [x - w / 2, y + h, z + 0.35], v) } }
       for (const [a, b] of frente) for (const x of [-5, 0, 5]) tapar((a + b) / 2 + x, F)
       for (const s of [-1, 1]) for (let i = 0; i < 5; i++) tapar(s * (CW + (PX - CW) * ((i + 0.5) / 5)), F - 6, false)

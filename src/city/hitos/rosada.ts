@@ -266,14 +266,14 @@ function* rio(k: Kit, rng: Rng): Generator<void> {
 }
 
 export function casaRosada(city: City): Hito {
-  const { m, o, borde } = manzanaRecta(city, -58.3703, -34.6081, -1, 0)
+  const { m, o, borde, fondo } = manzanaRecta(city, -58.3703, -34.6081, -1, 0)
   const bandera: Bandera = { x: CX, y: 34.4, z: ZF - 3, giro: 0.35, ancho: 4.4, alto: 2.8, tipo: 'argentina' }
   const izar = (k: Kit) => { k.tubo('liso', V(CX, HC, ZF - 3), V(CX, 37.6, ZF - 3), 0.13, BLANCA, 8, 0.06); banderaQuieta(k, bandera) }
   const f = (_x: number, y: number, _z: number, ny: number) => (y < 0.4 || ny > 0.8 ? 0 : y > H1 + 0.6 ? 0.4 : 0.52)
   const caras: readonly [number, number, number, number, number][] = [[Math.PI, 0, HW, ZF, 27], [Math.PI / 2, (ZF - 10 - ZF) / 2, ZF - 5, HW, 14], [-Math.PI / 2, (ZF - 10 - ZF) / 2, ZF - 5, HW, 14]]
   return {
     id: 'casa-rosada', ...o, radio: 72, manzanas: [m],
-    luces: [-48, -28, -8, 8, 28, 48].map((x) => ({ ...alMundo(o, x, ZF + 6.2), radius: 15, color: '#ff9db0', power: 1.1 })),
+    luces: [-48, -28, -8, 8, 28, 48].map((x) => ({ ...alMundo(o, x, fondo / 2 + 2), radius: 15, color: '#ff9db0', power: 1.1 })),
     lejos(k) {
       const rng = seeded(1898)
       k.piso('liso', borde, 0.18, GRANITO)
