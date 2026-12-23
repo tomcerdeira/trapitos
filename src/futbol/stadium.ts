@@ -1,36 +1,32 @@
 import * as THREE from 'three'
 import type { City } from '../city/city'
-import { lugar } from '../city/hitos/bombonera'
 import { alMundo } from '../city/hitos/sitios'
 import type { Frame, Quality, System, Vec2 } from '../core/types'
 import { U } from '../core/uniforms'
-import { Batch, type Dress } from '../people/batch'
+import { BAND, Batch } from '../people/batch'
 import type { Seat } from '../people/camera'
 import type { FolkName } from '../people/clips'
 import { Person } from '../people/person'
 import type { Crowd } from '../people/types'
-import { dye, kit } from '../people/wardrobe'
+import { dye } from '../people/wardrobe'
 import { type Footballer, Match } from './match'
 import { type Mood, createFlags, createPapers, createStands } from './tribuna'
+import type { Venue } from './venues'
 
 const FANS: Record<Quality, number> = { alta: 15_000, media: 9000, baja: 5000, minima: 3200 }
 const MODELS: readonly FolkName[] = ['m01', 'm08', 'm16']
 const GRASS = 0.27
 const SEE_FANS = 700
 const SEE_PLAYERS = 190
-const SEAT = { y: 15.5, z: -40.5 }
 const FILL_SECONDS = 30
-const KITS: Record<'home' | 'homeKeeper' | 'away' | 'awayKeeper' | 'referee', Dress> = {
-  home: kit('#0c2f8c', '#0a2468', true), homeKeeper: kit('#3f9a4b', '#23262c'),
-  away: kit('#e9e7e0', '#8f1420'), awayKeeper: kit('#c9641c', '#15171b'), referee: kit('#15171b', '#15171b'),
-}
-const kitOf = (p: Footballer) => KITS[p.team === 2 ? 'referee' : p.team ? (p.keeper ? 'awayKeeper' : 'away') : p.keeper ? 'homeKeeper' : 'home']
+const role = (p: Footballer) => (p.team === 2 ? 'referee' : p.team ? (p.keeper ? 'awayKeeper' : 'away') : p.keeper ? 'homeKeeper' : 'home')
 
 export class Stadium implements System, Seat {
   readonly root = new THREE.Group()
-  readonly over: THREE.Vector3
-  readonly at: { x: number; z: number; giro: number }
+  readonly over = new THREE.Vector3()
+  at = { x: 0, z: 0, giro: 0 }
   match: Match | null = null
+  private venue: Venue | null = null
   private open = false
   private fill = 0
   private mood: Mood = { heat: { value: 0.2 }, flood: { value: 0 }, paper: { value: 0 } }
@@ -43,23 +39,40 @@ export class Stadium implements System, Seat {
   private squad: Person[] = []
   private m = new THREE.Matrix4()
 
-  constructor(city: City, private crowd: Crowd) {
-    this.at = lugar(city)
-    this.inside.position.set(this.at.x, 0, this.at.z)
-    this.inside.rotation.y = this.at.giro
+  constructor(private city: City, private crowd: Crowd) {
     this.root.add(this.inside)
     this.root.visible = false
-    this.over = new THREE.Vector3(this.at.x, 54, this.at.z)
   }
 
-  gates(quality: Quality): void {
+  gates(venue: Venue, quality: Quality): void {
     this.open = true
     this.fill = 0
     this.match = null
-    if (this.stands) return
-    this.stands = createStands(FANS[quality], this.mood)
-    this.flags = createFlags(this.mood)
-    this.papers = createPapers(this.mood)
+    if (this.venue === venue) return
+    this.settle(venue)
+    this.stands = createStands(venue, FANS[quality], this.mood)
+    this.flags = createFlags(venue, this.mood)
+    this.papers = createPapers(venue, this.mood)
+    this.inside.add(this.stands, this.flags, this.papers)
+    if (!this.ball) this.inside.add((this.ball = this.leather()))
+  }
+  private settle(venue: Venue) {
+    this.venue = venue
+    this.at = venue.lugar(this.city)
+    const { x, z, giro } = this.at
+    this.over.set(x, venue.over, z)
+    this.inside.position.set(x, 0, z)
+    this.inside.rotation.y = giro
+    for (const b of this.batches) for (const o of b.meshes) o.position.set(x, 0, z)
+    BAND.value.set(...venue.band.street, venue.band.slant)
+    for (const o of [this.stands, this.flags, this.papers]) if (o) {
+      o.removeFromParent()
+      o.geometry.dispose()
+      ;(o.material as THREE.Material).dispose()
+      o.dispose()
+    }
+  }
+  private leather(): THREE.Mesh {
     const paint = document.createElement('canvas')
     paint.width = paint.height = 32
     const g = paint.getContext('2d')!
@@ -67,16 +80,16 @@ export class Stadium implements System, Seat {
     g.fillRect(0, 0, 32, 32)
     g.fillStyle = '#16181d'
     for (const [x, y] of [[4, 6], [20, 4], [12, 16], [26, 18], [5, 26], [19, 27]]) g.fillRect(x, y, 5, 5)
-    this.ball = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 8), new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(paint), emissive: '#ffffff', emissiveIntensity: 0.25 }))
-    this.ball.castShadow = true
-    this.inside.add(this.stands, this.flags, this.papers, this.ball)
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 8), new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(paint), emissive: '#ffffff', emissiveIntensity: 0.25 }))
+    ball.castShadow = true
+    return ball
   }
   kickoff(match: Match): void {
     this.match = match
     this.squad = match.people.map((p, i) => {
       const who = new Person()
       who.model = MODELS[i % MODELS.length]
-      who.dress = { ...kitOf(p), hair: dye(['#150f0c', '#2a1a10', '#6a4a2a'][i % 3], 0.75) }
+      who.dress = { ...this.venue!.kits[role(p)], hair: dye(['#150f0c', '#2a1a10', '#6a4a2a'][i % 3], 0.75) }
       who.tall = 0.98 + ((i * 7) % 5) * 0.015
       who.set('quieto')
       return who
@@ -99,9 +112,10 @@ export class Stadium implements System, Seat {
 
   view(out: { pos: THREE.Vector3; look: THREE.Vector3; fov: number }): void {
     const b = this.match?.ball ?? { x: 0, y: 0, z: 0 }
-    const pos = alMundo(this.at, b.x * 0.42, SEAT.z)
+    const { seat } = this.venue!
+    const pos = alMundo(this.at, b.x * 0.42, seat.z)
     const look = alMundo(this.at, b.x * 0.92, b.z * 0.8 + 8)
-    out.pos.set(pos.x, SEAT.y, pos.z)
+    out.pos.set(pos.x, seat.y, pos.z)
     out.look.set(look.x, 1.5, look.z)
     out.fov = this.match?.goal != null ? 34 : 40 - Math.max(0, Math.abs(b.x) - 20) * 0.35
   }

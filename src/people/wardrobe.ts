@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { type Dress, type Dye, NO_DYE } from './batch'
 import type { FolkName } from './clips'
-import type { NpcRole } from './types'
+import type { FanGoal, NpcRole } from './types'
 
 type Rng = () => number
 export const dye = (hex: string, k = 0.92): Dye => { const c = new THREE.Color(hex); return [c.r, c.g, c.b, k] }
@@ -24,9 +24,9 @@ export function outfit(name: FolkName, r: Rng): Dress {
   return { shirt: pick(r, isWoman(name) ? HERS : SHIRTS), pants: r() < 0.72 ? pick(r, PANTS) : NO_DYE, hair: r() < 0.7 ? pick(r, HAIR) : NO_DYE }
 }
 
-const BLUE = dye('#0c2f8c')
-const banded = ([r, g, b, k]: Dye): Dye => [r, g, b, k + 1]
-export const fanDress = (r: Rng): Dress => ({ shirt: r() < 0.85 ? banded(BLUE) : dye('#d99a08'), pants: pick(r, PANTS), hair: pick(r, HAIR) })
+export const banded = ([r, g, b, k]: Dye): Dye => [r, g, b, k + 1]
+export const weighted = (r: Rng, options: readonly (readonly [unknown, number])[]): number => { let k = r(); return Math.max(0, options.findIndex(([, w]) => (k -= w) < 0)) }
+export const fanDress = (r: Rng, shirts: FanGoal['shirts']): Dress => ({ shirt: shirts[weighted(r, shirts)][0], pants: pick(r, PANTS), hair: pick(r, HAIR) })
 export const kit = (shirt: string, shorts: string, band = false): Dress => ({ shirt: band ? banded(dye(shirt)) : dye(shirt), pants: banded(dye(shorts)), hair: NO_DYE })
 
 const PLAIN: Dress = { shirt: NO_DYE, pants: NO_DYE, hair: NO_DYE }

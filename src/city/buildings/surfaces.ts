@@ -13,6 +13,7 @@ const setup = (data: Uint8Array<ArrayBuffer>, size: number): THREE.DataArrayText
   t.generateMipmaps = true
   t.anisotropy = 8
   t.needsUpdate = true
+  t.onUpdate = () => { t.image.data = null } // 47 MB that nobody reads again
   return t
 }
 /** Neutral gray while the real textures are packed. */

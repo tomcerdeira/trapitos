@@ -47,9 +47,9 @@ export const BARRIOS: Barrio[] = [
   { id: 'santelmo', name: 'San Telmo', lon: -58.3725, lat: -34.6205, cost: 160_000, mult: 2.1, blurb: 'Adoquines y anticuarios. Los domingos es un caos.', sky: ['#7f8fae', '#efc79c'], sun: '#ffd3a0' },
   { id: 'palermo', name: 'Palermo', lon: -58.4117, lat: -34.5735, cost: 380_000, mult: 3, blurb: 'Brunch, jacarandás y cuatro por cuatro que nunca vieron barro.', sky: ['#6d95c6', '#e6dfe4'], sun: '#fff0e0' },
   { id: 'nunez', name: 'Núñez', lon: -58.4498, lat: -34.5475, cost: 800_000, mult: 4.2, blurb: 'Día de partido. Todos llegan tarde y nadie sabe estacionar.', sky: ['#4c8bc6', '#d6e4ec'], sun: '#ffffff' },
-  { id: 'recoleta', name: 'Recoleta', lon: -58.393, lat: -34.5855, cost: 1_600_000, mult: 6, blurb: 'Balcones franceses. La propina viene con mala cara.', sky: ['#6a9cc9', '#e6e6de'], sun: '#fff6e4' },
-  { id: 'madero', name: 'Puerto Madero', lon: -58.3615, lat: -34.6115, cost: 3_200_000, mult: 8.5, blurb: 'Torres, diques y autos que valen más que la cuadra.', sky: ['#46587f', '#eab690'], sun: '#ffc592' },
-  { id: 'obelisco', name: 'El Obelisco', lon: -58.3816, lat: -34.6037, cost: 7_000_000, mult: 12, blurb: 'La 9 de Julio. No hay nada más arriba que esto.', sky: ['#3a4668', '#d99a80'], sun: '#ffbd98' },
+  { id: 'recoleta', name: 'Recoleta', lon: -58.393, lat: -34.5855, cost: 1_300_000, mult: 6, blurb: 'Balcones franceses. La propina viene con mala cara.', sky: ['#6a9cc9', '#e6e6de'], sun: '#fff6e4' },
+  { id: 'madero', name: 'Puerto Madero', lon: -58.3615, lat: -34.6115, cost: 2_400_000, mult: 8.5, blurb: 'Torres, diques y autos que valen más que la cuadra.', sky: ['#46587f', '#eab690'], sun: '#ffc592' },
+  { id: 'obelisco', name: 'El Obelisco', lon: -58.3816, lat: -34.6037, cost: 4_500_000, mult: 12, blurb: 'La 9 de Julio. No hay nada más arriba que esto.', sky: ['#3a4668', '#d99a80'], sun: '#ffbd98' },
 ]
 
 export const barrioById = (id: BarrioId) => BARRIOS.find((b) => b.id === id)!
@@ -195,21 +195,24 @@ export const choriIncome = (barrio: Barrio, lvl: number) => 500 * lvl * barrio.m
 
 // ---------- Shift objective ----------
 
-export interface Stats { parked: number; perfect: number; crashes: number; maxCombo: number; best: number; picantes: number; earned: number; sold: number }
-export const emptyStats = (): Stats => ({ parked: 0, perfect: 0, crashes: 0, maxCombo: 0, best: Infinity, picantes: 0, earned: 0, sold: 0 })
+export interface Stats { parked: number; perfect: number; crashes: number; maxCombo: number; row: number; best: number; picantes: number; earned: number; sold: number }
+export const emptyStats = (): Stats => ({ parked: 0, perfect: 0, crashes: 0, maxCombo: 0, row: 0, best: Infinity, picantes: 0, earned: 0, sold: 0 })
 
-export interface Goal { text: string; done: (s: Stats) => boolean }
+/** `lost`: today it can no longer be done. */
+export interface Goal { text: string; of: number; count: (s: Stats) => number; lost?: (s: Stats) => boolean }
 export const GOALS: Goal[] = [
-  { text: 'Clavá 3 autos', done: (s) => s.perfect >= 3 },
-  { text: 'Estacioná 8 sin chocar ninguno', done: (s) => s.parked >= 8 && s.crashes === 0 },
-  { text: 'Dejá uno a menos de 10 cm', done: (s) => s.best < 10 },
-  { text: 'Clavá 2 seguidos', done: (s) => s.maxCombo >= 2 },
-  { text: 'Cobrá picante 2 veces', done: (s) => s.picantes >= 2 },
-  { text: 'Estacioná 11 autos', done: (s) => s.parked >= 11 },
+  { text: 'Clavá 3 autos', of: 3, count: (s) => s.perfect },
+  { text: 'Estacioná 8 sin chocar ninguno', of: 8, count: (s) => s.parked, lost: (s) => s.crashes > 0 },
+  { text: 'Dejá uno a menos de 10 cm', of: 1, count: (s) => (s.best < 10 ? 1 : 0) },
+  { text: 'Clavá 2 seguidos', of: 1, count: (s) => (s.row >= 2 ? 1 : 0) },
+  { text: 'Cobrá picante 2 veces', of: 2, count: (s) => s.picantes },
+  { text: 'Estacioná 11 autos', of: 11, count: (s) => s.parked },
 ]
 /** Only for those who already carry something to offer. */
-export const GOAL_VENTA: Goal = { text: 'Vendé 5 cosas', done: (s) => s.sold >= 5 }
-export const goalBonus = (b: Barrio) => 6000 * b.mult
+export const GOAL_VENTA: Goal = { text: 'Vendé 5 cosas', of: 5, count: (s) => s.sold }
+export const isOpen = (g: Goal, s: Stats): boolean => g.count(s) < g.of && !g.lost?.(s)
+/** Each objective met the same day makes the next one worth more. */
+export const goalBonus = (b: Barrio, met: number): number => 6000 * b.mult * (1 + met * 0.5)
 
 // ---------- Things that happen on the sidewalk ----------
 
@@ -287,7 +290,7 @@ export interface Save {
   novedad: number
 }
 
-export const NOVEDAD = 1
+export const NOVEDAD = 2
 
 export const newSave = (): Save => ({
   money: 0, total: 0, day: 1, best: null,

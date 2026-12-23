@@ -3,9 +3,11 @@ import { trim } from '../look/trim'
 import { shareUniforms } from '../core/uniforms'
 import type { Baked, Track } from './bake'
 
-/** A color and how much it tints: 0 leaves the original clothes. One more on the shirt is a yellow band across the chest; on the pants, shorts and socks. */
+/** A color and how much it tints: 0 leaves the original clothes. One more on the shirt is the home team's band across the chest; on the pants, shorts and socks. */
 export type Dye = readonly [number, number, number, number]
 export const NO_DYE: Dye = [0, 0, 0, 0]
+/** Color of that band, and how much it slants (meters up per meter to the left). */
+export const BAND = { value: new THREE.Vector4() }
 export interface Dress { shirt: Dye; pants: Dye; hair: Dye }
 
 /** Which cycle is playing and which one it comes from. */
@@ -20,8 +22,8 @@ attribute vec4 iPrev;
 attribute vec4 iShirt;
 attribute vec4 iPants;
 attribute vec4 iHair;
-attribute float aHigh;
-varying float vHigh;
+attribute vec2 aHigh;
+varying vec2 vHigh;
 varying vec4 vShirt;
 varying vec4 vPants;
 varying vec4 vHair;
@@ -51,7 +53,8 @@ const FRAG = /* glsl */`
 uniform sampler2D uMask;
 uniform vec3 uMean;
 uniform float uFlood;
-varying float vHigh;
+uniform vec4 uBand;
+varying vec2 vHigh;
 varying vec4 vShirt;
 varying vec4 vPants;
 varying vec4 vHair;
@@ -80,7 +83,7 @@ function means(color: THREE.Texture | null, mask: THREE.Texture | null): THREE.V
 
 function materials(b: Baked, flood: { value: number }) {
   const mask = b.source.emissiveMap ?? blank
-  const uniforms = { uBones: { value: b.texture }, uMask: { value: mask }, uMean: { value: means(b.source.map, b.source.emissiveMap) }, uFlood: flood }
+  const uniforms = { uBones: { value: b.texture }, uMask: { value: mask }, uMean: { value: means(b.source.map, b.source.emissiveMap) }, uFlood: flood, uBand: BAND }
   const m = new THREE.MeshStandardMaterial({ map: b.source.map, normalMap: b.source.normalMap, normalScale: b.source.normalScale.clone(), roughness: b.source.roughness, metalness: 0, alphaTest: b.source.alphaTest, side: THREE.DoubleSide })
   m.onBeforeCompile = (s) => {
     shareUniforms(s)
@@ -89,8 +92,8 @@ function materials(b: Baked, flood: { value: number }) {
     s.fragmentShader = s.fragmentShader.replace('void main() {', `${FRAG}\nvoid main() {\n${FADE}`).replace('#include <map_fragment>', `#include <map_fragment>
       vec3 prendas = texture2D(uMask, vMapUv).rgb;
       vec4 shirt = vShirt, pants = vPants;
-      if (shirt.a > 1.0) { shirt.a -= 1.0; if (vHigh > 1.14 && vHigh < 1.32) shirt.rgb = vec3(0.88, 0.47, 0.0); }
-      if (pants.a > 1.0) { pants.a -= 1.0; pants.rgb = vHigh > 0.6 ? pants.rgb : vHigh > 0.42 ? vec3(0.4, 0.21, 0.13) : vShirt.rgb; }
+      if (shirt.a > 1.0) { shirt.a -= 1.0; float band = vHigh.x - uBand.w * vHigh.y; if (band > 1.14 && band < 1.32) shirt.rgb = uBand.rgb; }
+      if (pants.a > 1.0) { pants.a -= 1.0; pants.rgb = vHigh.x > 0.6 ? pants.rgb : vHigh.x > 0.42 ? vec3(0.4, 0.21, 0.13) : vShirt.rgb; }
       diffuseColor.rgb = dye(diffuseColor.rgb, shirt, uMean.x, prendas.r);
       diffuseColor.rgb = dye(diffuseColor.rgb, pants, uMean.y, prendas.g);
       diffuseColor.rgb = dye(diffuseColor.rgb, vHair, uMean.z, prendas.b);`)

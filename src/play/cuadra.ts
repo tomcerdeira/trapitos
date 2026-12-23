@@ -1,33 +1,29 @@
-import { type City, toMeters } from '../city/city'
+import type { City } from '../city/city'
 import { slotsOf } from '../city/slots'
+import { ARRIVALS } from '../people/arrivals'
 import type { Barrio, BarrioId } from '../rules'
 import { type Cuadra, near } from './world'
 
-/** What the trapito works near in each barrio: the first view should be the postcard. */
-const POSTAL: Record<BarrioId, [number, number]> = {
-  boca: [-58.3627, -34.6388], santelmo: [-58.3716, -34.6205], palermo: [-58.413, -34.5735], nunez: [-58.4498, -34.5475],
-  recoleta: [-58.391, -34.5872], madero: [-58.3635, -34.6085], mataderos: [-58.503, -34.6585], obelisco: [-58.3828, -34.6037],
+/** Sidewalk point where each day starts: next to the famous place, with a clear view of it. */
+const START: Record<BarrioId, [number, number]> = {
+  boca: [6375.31, 2712.66], santelmo: [5586, 461], palermo: [2161, -4992], nunez: [-1542, -7881],
+  recoleta: [3586, -3643], madero: [6400, -707], mataderos: [-6308, 4712], obelisco: [4811, -1433],
 }
+const REACH = 100
 
-/** Each barrio's block: the nearby stretch with the most spots, without being a huge avenue. */
 export function cuadraOf(city: City, barrio: Barrio): Cuadra {
-  const at = toMeters(...POSTAL[barrio.id])
-  const wide = barrio.id === 'obelisco' ? 40 : 24
-  const score = (id: number) => {
-    const e = city.edges[id]
-    const mid = city.pointOn(e, e.length / 2)
-    return slotsOf(city, e).length - near(mid, at) / 22
-  }
-  const options = city.edgesNear(at.x, at.z, 260).filter((e) => e.width < wide && e.length < 190 && slotsOf(city, e).length >= 8)
-  const edge = options.sort((p, q) => score(q.id) - score(p.id))[0] ?? city.nearestEdge(at.x, at.z, 500)!
-  const mid = city.pointOn(edge, edge.length / 2)
-  return { barrio, edge, slots: slotsOf(city, edge), x: mid.x, z: mid.z }
+  const [x, z] = START[barrio.id]
+  const edge = city.nearestEdge(x, z)!
+  const at = city.pointOn(edge, city.onEdge(edge, x, z).t)
+  return { barrio, edge, slots: slotsOf(city, edge).filter((s) => near(s, at) < REACH), ...at }
 }
 
-/** Where the trapito appears: on the west sidewalk with the afternoon sun behind, facing the lit facades. */
+/** Where the trapito appears, looking at the famous place. La Boca looks down its painted street instead. */
 export function doorstep(city: City, c: Cuadra): { x: number; z: number; heading: number } {
   const e = c.edge
-  const p = city.pointOn(e, e.length * 0.5, (e.dz > 0 ? 1 : -1) * (e.road / 2 + 0.9))
+  const { t, side } = city.onEdge(e, ...START[c.barrio.id])
+  const p = city.pointOn(e, t, Math.sign(side) * (e.road / 2 + 0.9))
+  const to = ARRIVALS[c.barrio.id]
   const k = e.dx > 0 ? 1 : -1
-  return { ...p, heading: Math.atan2(e.dx * k, e.dz * k) }
+  return { ...p, heading: c.barrio.id === 'boca' ? Math.atan2(e.dx * k, e.dz * k) : Math.atan2(to.x - p.x, to.z - p.z) }
 }

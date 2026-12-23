@@ -21,6 +21,7 @@ const hand = (t: number, k: number) => Math.sin(t * 0.83 + k) * 0.5 + Math.sin(t
 const PIVOT = 1.5
 const PULL = 12
 const EASE = 4
+const HURRY = 3
 /** Closer than this, a car or a trunk gets in the way in the frame. */
 const LENS = 1.5
 const BESIDE = 0.55
@@ -177,7 +178,11 @@ class Rig implements CameraRig {
     out.look.copy(out.pos).add(dir)
     out.fov = clamp(out.fov * this.zoom * (this.tall ? 1.45 : 1), 14, 75)
   }
+  /** The rest of the flight goes faster. */
+  hurry() { this.pace = HURRY }
+  private pace = 1
   private fly(f: Ride): Promise<void> {
+    this.pace = 1
     this.endFlight()
     this.mode = 'vuelo'
     this.blend = 1
@@ -218,7 +223,7 @@ class Rig implements CameraRig {
     else if (this.mode === 'manejar') this.chaseCar(dt, goal)
     else if (this.mode === 'cielo') this.drift(dt, goal)
     else if (this.mode === 'palco') this.sit(dt, goal)
-    else if (this.flight) this.flight.step(dt, goal)
+    else if (this.flight) this.flight.step(dt * this.pace, goal)
     else Object.assign(goal, this.snapshot())
     this.mixIn(dt, goal)
     this.recoil(dt)

@@ -67,19 +67,21 @@ const TROZO = 7000
 function* trozos(g: THREE.BufferGeometry): Generator<THREE.BufferGeometry | null> {
   const indice = g.index!.array
   const p = g.getAttribute('position').array
-  const partir = (t: Uint32Array): Uint32Array[] => {
+  function* partir(t: Uint32Array): Generator<null, Uint32Array[]> {
     if (t.length <= TROZO) return [t]
+    yield null
     const lado = [0, 2].map((e) => {
       let [min, max, suma] = [Infinity, -Infinity, 0]
       for (const k of t) { const v = p[indice[k * 3] * 3 + e]; min = Math.min(min, v); max = Math.max(max, v); suma += v }
       return { e, largo: max - min, medio: suma / t.length }
     }).sort((a, b) => b.largo - a.largo)[0]
     if (lado.largo < 6) return [t]
+    yield null
     const antes = t.filter((k) => p[indice[k * 3] * 3 + lado.e] < lado.medio)
     const despues = t.filter((k) => p[indice[k * 3] * 3 + lado.e] >= lado.medio)
-    return [...partir(antes), ...partir(despues)]
+    return [...yield* partir(antes), ...yield* partir(despues)]
   }
-  const listas = partir(Uint32Array.from({ length: indice.length / 3 }, (_, i) => i))
+  const listas = yield* partir(Uint32Array.from({ length: indice.length / 3 }, (_, i) => i))
   if (listas.length === 1) { g.computeBoundingSphere(); yield g; return }
   yield null
   const nuevo = new Int32Array(p.length / 3)

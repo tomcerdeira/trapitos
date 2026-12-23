@@ -1,8 +1,9 @@
 import type { Car } from '../cars/types'
 import type { Slot } from '../city/slots'
 import type { Frame } from '../core/types'
+import { VENUES } from '../futbol/venues'
 import type { Blip, HudState, LessonId } from '../hud/types'
-import { BARRIOS, CARDS, type Card, GOALS, GOAL_VENTA, NO_SPOT, type Goal, type Rng, type Stats, choriIncome, conHincha, crashCost, emptyStats, goalBonus, pick, planCar, plata, priceFor, seeded, shuffled } from '../rules'
+import { BARRIOS, CARDS, type Card, GOALS, GOAL_VENTA, NO_SPOT, type Goal, type Rng, type Stats, choriIncome, conHincha, crashCost, emptyStats, goalBonus, isOpen, pick, planCar, plata, priceFor, seeded, shuffled } from '../rules'
 import { PRENDA_BONUS, falta, puedeIr, prenda, traba } from '../ropa'
 import { SABOR } from '../sabor'
 import { COSAS, abierta } from '../ventas'
@@ -34,6 +35,7 @@ const SCARCE = 3
 const SQUEEZE_EVERY = 1
 const FREE_EVERY = 3
 const ELBOW_ROOM = 14
+const BOSS_AT = 16
 const FAN_DRIVERS = 0.7
 const PUMP_WAIT = 28
 const PUMP_PAY = 1.5
@@ -64,6 +66,9 @@ export class Shift {
   private parked: Parked[] = []
   private threats: Threats
   private goal: Goal | null
+  private goals: Goal[]
+  private met = 0
+  private row = 0
   private rng: Rng
   private t = 0
   private ended = false
@@ -76,9 +81,12 @@ export class Shift {
     this.heat = new Heat(w, (part) => { const cut = Math.round((Math.max(0, this.stats.earned) * part) / 100) * 100; this.earn(-cut); return cut })
     this.encounters = new Encounters(w, this.rng, level, w.save.day === 1, SABOR[home.barrio.id].sorpresa)
     this.ventas = new Ventas(w, this.rng, home.barrio, () => this.boost(false), (paid) => { if (paid > 0) this.stats.sold++; this.earn(paid); this.reached() })
-    this.matchday = home.barrio.id === 'boca' && w.save.day > 1 ? new Matchday(w, this.rng, home, () => this.encounters.gol()) : null
+    const venue = VENUES[home.barrio.id]
+    this.matchday = venue && w.save.day > 1 ? new Matchday(w, this.rng, venue, home, () => this.encounters.gol()) : null
     this.passers = shuffled(this.rng, SABOR[home.barrio.id].vereda)
-    this.goal = w.save.day === 1 ? GOALS[0] : pick(this.rng, w.save.cosas.length ? [...GOALS, GOAL_VENTA] : GOALS)
+    const all = shuffled(this.rng, w.save.cosas.length ? [...GOALS, GOAL_VENTA] : GOALS)
+    this.goals = w.save.day === 1 ? [GOALS[0], ...all] : all
+    this.goal = this.goals[0]
     w.look.env.hours = DAY_START
     this.stories = [...shuffled(this.rng, CARDS), SABOR[home.barrio.id].historia]
     this.openSlots()
@@ -86,8 +94,12 @@ export class Shift {
 
   /** The barrio boss defends the block before you can work. */
   challenge(done: (won: boolean) => void): void {
-    const p = this.w.city.pointOn(this.home.edge, this.home.edge.length * 0.5 + 16, 0)
-    this.duel = new Duel(this.w, jefe(this.w, p, this.level), (won) => { this.duel = null; done(won) })
+    const { city, player } = this.w
+    const { edge } = this.home
+    const { t } = city.onEdge(edge, player.pos.x, player.pos.z)
+    const ahead = edge.dx * Math.sin(player.heading) + edge.dz * Math.cos(player.heading) < 0 ? -1 : 1
+    const fits = t + ahead * BOSS_AT > 0 && t + ahead * BOSS_AT < edge.length
+    this.duel = new Duel(this.w, jefe(this.w, city.pointOn(edge, t + (fits ? ahead : -ahead) * BOSS_AT, 0), this.level), (won) => { this.duel = null; done(won) })
   }
 
   private free() { return this.home.slots.filter((s) => this.w.traffic.isFree(s)) }
@@ -196,7 +208,9 @@ export class Shift {
     const cm = Math.max(1, Math.round(r.kerb * 100))
     const s = this.stats
     s.parked++
-    if (r.grade === 'clavado') { s.perfect++; this.combo++ } else this.combo = 0
+    this.row = r.grade === 'clavado' ? this.row + 1 : 0
+    if (r.grade === 'clavado') { s.perfect++; this.combo++ } else if (r.grade !== 'bien') this.combo = 0
+    s.row = Math.max(s.row, this.row)
     if (r.grade === 'choque') s.crashes++
     else s.best = Math.min(s.best, cm)
     s.maxCombo = Math.max(s.maxCombo, this.combo)
@@ -206,9 +220,11 @@ export class Shift {
     this.reached()
   }
   private reached() {
-    if (!this.goal?.done(this.stats)) return
-    const bonus = goalBonus(this.home.barrio)
-    this.goal = null
+    const { goal, stats } = this
+    if (!goal || isOpen(goal, stats)) return
+    this.goal = this.goals.find((g) => isOpen(g, stats)) ?? null
+    if (goal.lost?.(stats)) return
+    const bonus = goalBonus(this.home.barrio, this.met++)
     this.earn(bonus)
     this.w.hud.shout('¡Objetivo cumplido!', 'bien', `+${plata(bonus)}`)
   }
@@ -354,7 +370,8 @@ export class Shift {
     if (this.job || this.ventas.busy) return null
     if (this.matchday?.objective) return this.matchday.objective
     if (this.stats.parked < 2) return slot ? 'Silbale a un auto' : 'Andá hasta un lugar libre'
-    return this.goal ? `${this.goal.text}: ${plata(goalBonus(this.home.barrio))}` : this.dream()
+    const { goal } = this
+    return goal ? `${goal.text}${goal.of > 1 ? ` (${goal.count(this.stats)}/${goal.of})` : ''}: ${plata(goalBonus(this.home.barrio, this.met))}` : this.dream()
   }
   /** Without a daily objective, aim for the next barrio. */
   private dream() {

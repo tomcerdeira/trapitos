@@ -44,19 +44,26 @@ const input = createInput(canvas)
 const ui = document.querySelector<HTMLElement>('#ui')!
 const front = createFront(ui)
 const sound = createSound()
-const city = await loadCity().catch((e: unknown) => { front.loadFailed(e); throw e })
+const got = { map: 0, street: 0 }
+let report = () => {}
+const cityFile = loadCity()
+const street = loadStreet((f) => { got.street = f; report() })
+const map = street.then(() => loadMap((f) => { got.map = f; report() }))
+map.catch(() => {}) // the error shows below, once there is a hud
+const city = await cityFile.catch((e: unknown) => { front.loadFailed(e); throw e })
 const hud = createHud(ui, city, front)
 hud.mount(input)
-hud.loading(0, 'Despertando a Buenos Aires')
-await Promise.all([loadMap((f) => hud.loading(f * 0.3, 'Despertando a Buenos Aires')), document.fonts.ready]).catch(hud.loadFailed)
-await loadStreet((f) => hud.loading(0.3 + f * 0.3, 'Estacionando los autos')).catch(hud.loadFailed)
+report = () => hud.loading((got.map + got.street) * 0.3, got.street < 1 ? 'Estacionando los autos' : 'Despertando a Buenos Aires')
+report()
+await Promise.all([street, document.fonts.ready]).catch(hud.loadFailed) // the car signs are drawn with the font
+const traffic = createTraffic(city) // about a second of work, while the textures download
+await map.catch(hud.loadFailed)
 
 const look = createLook(canvas, scene, camera)
 const hitos = createHitos(city)
 const terrain = createTerrain(city)
 const streets = createStreets(city, hitos.skip)
 const buildings = createBuildings(city, hitos.skip, look.quality)
-const traffic = createTraffic(city)
 const rig = createCamera(camera, city)
 const player = createPlayer(city, input, () => rig.yaw)
 const crowd = createCrowd(city)
@@ -318,8 +325,8 @@ function step(dt: number) {
   if (peeking !== null) {
     peeking -= dt
     shift!.matchday!.update(dt)
-    const { score, match } = shift!.matchday!
-    if (mode === 'cancha' && score) hud.tele({ score, goal: match!.goal === null ? null : match!.goal ? 'Gol de Riachuelo' : '¡GOOOOL!' }, () => void leavePeek())
+    const { score, match, venue, rivalGoal } = shift!.matchday!
+    if (mode === 'cancha' && score) hud.tele({ score, inside: venue.inside, goal: match!.goal === null ? null : match!.goal ? rivalGoal : '¡GOOOOL!' }, () => void leavePeek())
     if (peeking < 0) void leavePeek()
   }
   rig.update(f, input.look)
@@ -352,6 +359,9 @@ const emitters = () => traffic.cars.filter((c) => !['estacionado', 'guiado', 'ma
 const unlock = () => sound.unlock()
 addEventListener('pointerdown', unlock, { capture: true })
 addEventListener('keydown', unlock, { capture: true })
+const hurry = (e: Event) => { if (mode === 'vuelo' && !(e as KeyboardEvent).repeat) rig.hurry() }
+addEventListener('pointerdown', hurry)
+addEventListener('keydown', hurry)
 function resize() { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); look.resize(innerWidth, innerHeight) }
 addEventListener('resize', resize)
 // Chrome uses the first Esc to release the mouse: that is also a pause.

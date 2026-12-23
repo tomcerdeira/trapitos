@@ -31,8 +31,8 @@ export const PAISAJES: Record<BarrioId, Paisaje> = {
     sucesos: [s('taza', 4.5, 0.26, 6, [6, 20], (c, n) => bajoTecho(c) * (1 - 0.4 * n) * Math.min(1, 0.35 + c.crowd), 0.14), s('bici', 19, 0.24, 6, [7, 24], (c, n) => bajoTecho(c) * (1 - 0.6 * n) * (1 - 0.8 * c.rain), 0.08), s('cotorra', 8, 0.32, 9, [14, 45], deDia, 0.14)],
   },
   nunez: {
-    camas: [{ id: 'tribuna', nivel: (c, n) => (0.15 - 0.07 * n) * lejano(c) }], radio: 0.9, pesos: { murmullo: 1.1, bocina: 1.3 },
-    sucesos: [s('oleada', 23, 0.55, 60, [150, 260], (c, n) => lejano(c) * (1 - 0.6 * n), 0.1), s('silbato', 26, 0.3, 40, [130, 240], (c, n) => bajoTecho(c) * (1 - 0.6 * n), 0.05), s('avion', 58, 0.6, 200, [220, 420], (c) => 1 - suave((c.altitude - 500) / 400), 0.12)],
+    camas: [{ id: 'tribuna', nivel: (c, n) => Math.max((0.15 - 0.07 * n) * lejano(c), 0.62 * c.match) }], radio: 0.9, pesos: { murmullo: 1.1, bocina: 1.3 },
+    sucesos: [s('oleada', 23, 0.55, 60, [150, 260], (c, n) => lejano(c) * (1 - 0.6 * n) + 2 * c.match, 0.1), s('silbato', 26, 0.3, 40, [130, 240], (c, n) => bajoTecho(c) * (1 - 0.6 * n) + 1.6 * c.match, 0.05), s('avion', 58, 0.6, 200, [220, 420], (c) => 1 - suave((c.altitude - 500) / 400), 0.12)],
   },
   recoleta: {
     camas: [{ id: 'fuente', nivel: (c, n) => (0.085 - 0.02 * n) * bajoTecho(c) }], radio: 0, pesos: { ciudad: 0.6, murmullo: 0.75, bocina: 0.4, bocinaBondi: 0.4, ladrido: 0.7, chirrido: 0.5, aire: 0.5, sirena: 0.5, paloma: 1.6 },
