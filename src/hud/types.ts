@@ -67,7 +67,7 @@ export interface Hud {
   /** Large, short text: "¡Clavado!", "+$4.500". */
   shout(text: string, tone: 'bien' | 'mal' | 'plata' | 'neutro', sub?: string): void
   choice(title: string, text: string, options: string[]): Promise<number>
-  phone(save: Save, barrio: Barrio, a: { buy(group: Compra, id: SelfUp | SpotUp | RopaId | CosaId): void; wear(id: RopaId): void; close(): void }, open?: Compra): void
+  phone(save: Save, barrio: Barrio, a: { buy(group: Compra, id: SelfUp | SpotUp | RopaId | CosaId): void; wear(id: RopaId): void; map(): void; photo(): void; close(): void }, open?: Compra): void
   dayEnd(r: { stats: Stats; day: number; money: number; rank: string; card: HTMLCanvasElement }, a: { share(): Promise<string>; tweet(): void; next(): void }): void
   daily(r: { n: number; cms: (number | null)[] | null; card: HTMLCanvasElement | null }, a: { start(): void; share(): Promise<string>; tweet(): void; close(): void }): void
   credits(): void

@@ -265,6 +265,8 @@ function openPhone() {
       sound.play('ropa')
       openPhone()
     },
+    map() { hud.close(); openMap() },
+    photo() { hud.close(); openPhoto() },
     close() { hud.close(); mode = 'juego' },
   }, taught === 'celu' ? 'cosa' : taught ?? undefined)
 }

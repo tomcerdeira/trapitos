@@ -242,7 +242,7 @@ export const EN: Record<string, string> = {
 
   // Phone
   'Ropa': 'Clothes', 'Para ofrecer': 'To sell', 'Mañas': 'Tricks', 'Cuadra': 'Block',
-  'Kiosco': 'Kiosk', 'Guardar el celu': 'Put the phone away',
+  'Billetera': 'Wallet', 'Guardar el celu': 'Put the phone away',
   'Comprar': 'Buy', 'Al máximo': 'Maxed out', 'Sin mejora': 'No upgrade', 'Sacarse': 'Take off', 'Ponerse': 'Put on',
   'Puesta': 'Wearing', 'En el bolso': 'In the bag', 'La llevás': 'Got it', 'En la bandeja': 'On the tray',
   'Primero tenés que copar esta cuadra.': 'Take over this block first.',
