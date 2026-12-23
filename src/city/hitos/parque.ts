@@ -80,7 +80,6 @@ const OSCURO = ['#34452a', '#3d5030', '#28361f'].map((c) => pintura(c, 0.95))
 const CORTEZA = pintura('#5b4c3e', 1)
 const HOJA = ['#4d6334', '#5b7040', '#3f5429'].map((c) => pintura(c, 0.7))
 const JUNCO = ['#8a8a4e', '#6f7a3f', '#a39a5c'].map((c) => pintura(c, 0.9))
-const BOLA = new THREE.IcosahedronGeometry(1, 1)
 const NUCLEO = new THREE.IcosahedronGeometry(1, 0)
 const PIEDRA_BASE = new THREE.SphereGeometry(1, 9, 6)
 
@@ -99,7 +98,7 @@ export function roca(k: Kit, x: number, y: number, z: number, r: number, p: Pint
   g.dispose()
 }
 /** Parana pine: bare trunk and umbrella crown of dark tufts. */
-export function araucaria(k: Kit, x: number, z: number, h: number, rng: Rng, fino: boolean): void {
+export function* araucaria(k: Kit, x: number, z: number, h: number, rng: Rng, fino: boolean): Generator<void> {
   k.tubo('liso', V(x, 0, z), V(x, h * 0.94, z), 0.42, CORTEZA, fino ? 9 : 5, 0.16)
   const pisos = fino ? 7 : 3
   for (let j = 0; j < pisos; j++) {
@@ -111,9 +110,10 @@ export function araucaria(k: Kit, x: number, z: number, h: number, rng: Rng, fin
       const q = r * (0.75 + rng() * 0.35)
       const [px, pz] = [x + Math.sin(a) * q, z + Math.cos(a) * q]
       if (fino) k.tubo('liso', V(x, y - 0.4, z), V(px, y + 0.5, pz), 0.12, CORTEZA, 4, 0.05)
-      if (!fino) { k.con(new THREE.Matrix4().makeScale(2.5, 1.7, 2.5).setPosition(px, y + 0.9, pz), () => k.geo('liso', BOLA, OSCURO[i % 3])); continue }
-      for (let s = 0; s < 4; s++) penacho(k, px + (s ? rng() - 0.5 : 0) * 2.6, y + 0.4 + rng() * 0.9, pz + (s ? rng() - 0.5 : 0) * 2.6, 0.75 + rng() * 0.5, rng)
+      if (!fino) { k.con(new THREE.Matrix4().makeScale(2.5, 1.7, 2.5).setPosition(px, y + 0.9, pz), () => k.geo('liso', NUCLEO, OSCURO[i % 3])); continue }
+      for (let s = 0; s < 3; s++) penacho(k, px + (s ? rng() - 0.5 : 0) * 2.6, y + 0.4 + rng() * 0.9, pz + (s ? rng() - 0.5 : 0) * 2.6, 0.8 + rng() * 0.55, rng)
     }
+    if (fino) yield
   }
 }
 /** Tuft of stiff leaves around a dark core. */

@@ -112,7 +112,7 @@ export function planetario(city: City): Hito {
         deUna(cuerpo(k, false))
         deUna(iluminado(k, false, VIOLETA))
         k.piso('liso', hexagono(HEX, 13), 0.21, PLAZA)
-        for (const [x, z, h] of ARAUCARIAS) araucaria(k, x, z, h, seeded(h), false)
+        for (const [x, z, h] of ARAUCARIAS) deUna(araucaria(k, x, z, h, seeded(h), false))
       })
       copasLejos(k, encoger(borde, 8), 110, claros, seeded(1967))
     },
@@ -131,15 +131,15 @@ export function planetario(city: City): Hito {
       yield* iluminado(obra.led, true)
       const rng = seeded(1967)
       yield* k.enPartes(0, 0, 0, EJE, entrada(k, rng))
-      for (const [x, z, h] of ARAUCARIAS) { k.en(0, 0, 0, EJE, () => araucaria(k, x, z, h, seeded(h), true)); yield }
+      for (const [x, z, h] of ARAUCARIAS) yield* k.enPartes(0, 0, 0, EJE, araucaria(k, x, z, h, seeded(h), true))
       arboleda(k, encoger(borde, 7), 130, claros, ['tipa', 'platano', 'tipa', 'jacaranda'], rng)
-      const orilla = mancha(-6, 68, 42.7, 24.7, 0.75, 74)
-      for (const [i, [x, z]] of orilla.entries()) { roca(k, x + rng() - 0.5, 0.12, z + rng() - 0.5, 0.4 + rng() * 0.45, PIEDRA, rng); if (i % 20 === 19) yield }
-      for (const i of [3, 5, 25, 27, 29, 47, 49, 51, 53]) { mata(k, orilla[i][0], orilla[i][1], 1.5 + rng() * 0.6, rng, true); if (i > 40) yield }
+      const orilla = mancha(-6, 68, 42.7, 24.7, 0.75, 88)
+      for (const [i, [x, z]] of orilla.entries()) { roca(k, x + rng() * 1.6 - 0.8, 0.12, z + rng() * 1.6 - 0.8, 0.2 + rng() ** 2 * 0.6, PIEDRA, rng); if (i % 20 === 19) yield }
+      for (const i of [4, 6, 30, 32, 35, 56, 58, 61, 63]) { mata(k, orilla[i][0], orilla[i][1], 1.5 + rng() * 0.6, rng, true); if (i > 40) yield }
       for (const [x, z] of [[27, 98], [-34, 38], [-44, 54], [14, 108], [-38, 86]]) { palmera(k, x, z, 8 + rng() * 3, rng); yield }
       for (let i = 0; i < 26; i++) { const [a, r] = [EJE + 1.1 + rng() * 1.2, 38 + rng() * 26]; roca(k, Math.sin(a) * r, 0.14, Math.cos(a) * r, 0.4 + rng() * 0.6, PIEDRA, rng) }
       yield
-      for (let i = 1; i < 14; i++) { const a = EJE + 0.42 + (i / 14) * 5.5; farol(k, Math.sin(a) * 36, Math.cos(a) * 36, 0.18); if (i % 2) banco(k, Math.sin(a + 0.09) * 36, Math.cos(a + 0.09) * 36, a + Math.PI, 0.18) }
+      for (let i = 1; i < 14; i++) { const a = EJE + 0.42 + (i / 14) * 5.5; farol(k, Math.sin(a) * 36, Math.cos(a) * 36, 0.18); if (i % 2) banco(k, Math.sin(a + 0.09) * 36, Math.cos(a + 0.09) * 36, a + Math.PI, 0.18); if (i % 4 === 3) yield }
       for (const [x, z] of [[41, 53], [53, 41], [56, 68], [68, 56]]) farol(k, x, z, 0.18)
       yield
     },
