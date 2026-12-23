@@ -6,7 +6,6 @@ import { type Kit, type P2, type Pintura, V, pintura } from './kit'
 import type { Clave } from './materiales'
 import { HIERRO_VERDE, VIDRIO } from './paleta'
 
-/** Local frame of a nearly rectangular block: x along the front, +z toward the front street. */
 export function manzanaRecta(city: City, lon: number, lat: number, haciaX: number, haciaZ: number) {
   const m = manzanaEn(city, lon, lat)
   const p = contorno(m)
@@ -19,7 +18,6 @@ export function manzanaRecta(city: City, lon: number, lat: number, haciaX: numbe
 }
 
 export type Foco = (x: number, y: number, z: number, ny: number) => number
-/** Floodlight where each material gets its own strength: textured walls carry a lighter paint than plain moldings. */
 export function* iluminar(k: Kit, luz: string, f: Foco, fuerza: Partial<Record<Clave, number>>): Generator<void> {
   for (const c of k.claves) {
     const q = fuerza[c]
@@ -31,7 +29,6 @@ export function* iluminar(k: Kit, luz: string, f: Foco, fuerza: Partial<Record<C
 }
 
 export interface Vano { arco?: boolean; vidrio?: Pintura; hoja: Pintura; piedra: Pintura; puerta?: boolean; corona?: 'recta' | 'triangulo' | 'clave'; marco?: number }
-/** Tall French window or glazed door with its stone surround; `h` includes the arch. */
 export function vano(k: Kit, x: number, y: number, z: number, w: number, h: number, v: Vano): void {
   const [r, g] = [w / 2, v.marco ?? 0.28]
   const alto = v.arco ? h - r : h
@@ -63,13 +60,11 @@ export function vano(k: Kit, x: number, y: number, z: number, w: number, h: numb
   if (v.corona === 'triangulo') tejadillo(k, x, yc + 0.22, z, w + g * 3.6, w * 0.3, 0.45, v.piedra)
 }
 
-/** Flat ring sector standing on the wall: arches and round frames. */
 export function anillo(k: Kit, x: number, y: number, z: number, r0: number, r1: number, fondo: number, p: Pintura, seg = 10, a0 = 0, a1 = Math.PI): void {
   const at = (i: number, r: number, e: number): [number, number, number] => { const a = a0 + ((a1 - a0) * i) / seg; return [x + Math.cos(a) * r, y + Math.sin(a) * r, z + e] }
   for (let i = 0; i < seg; i++) k.quad('liso', at(i, r0, fondo), at(i, r1, fondo), at(i + 1, r1, fondo), at(i + 1, r0, fondo), p).quad('liso', at(i, r1, fondo), at(i, r1, 0), at(i + 1, r1, 0), at(i + 1, r1, fondo), p).quad('liso', at(i, r0, 0), at(i, r0, fondo), at(i + 1, r0, fondo), at(i + 1, r0, 0), p)
 }
 
-/** Pediment with raised rim and sunken field. */
 export function tejadillo(k: Kit, x: number, y: number, z: number, w: number, h: number, fondo: number, p: Pintura, campo = p): void {
   const r = w / 2
   k.quad('liso', [x - r, y, z + fondo * 0.45], [x + r, y, z + fondo * 0.45], [x, y + h, z + fondo * 0.45], [x, y + h, z + fondo * 0.45], campo)
@@ -81,19 +76,16 @@ export function pilastra(k: Kit, x: number, y: number, z: number, w: number, h: 
   k.caja('liso', x, y + h - 0.12, z + sale / 2 + 0.08, w + 0.24, 0.24, sale + 0.16, p, 'XxZYy').caja('liso', x, y + h - 0.6, z + sale / 2 + 0.04, w + 0.1, 0.6, sale + 0.08, p, 'XxZy')
 }
 
-/** Row of small blocks under a cornice. */
 export function dentillos(k: Kit, x0: number, x1: number, y: number, z: number, p: Pintura, paso = 0.62, lado = 0.3): void {
   const n = Math.max(1, Math.round((x1 - x0) / paso))
   for (let i = 0; i < n; i++) k.caja('liso', x0 + ((x1 - x0) * (i + 0.5)) / n, y, z + lado * 0.6, lado, lado, lado * 1.2, p, 'XxZy')
 }
-/** Shadow lines of the ashlar courses. */
 export function hiladas(k: Kit, x0: number, x1: number, y0: number, y1: number, z: number, p: Pintura, paso = 0.62): void {
   for (let y = y0; y < y1; y += paso) k.quad('liso', [x0, y, z + 0.012], [x1, y, z + 0.012], [x1, y + 0.045, z + 0.012], [x0, y + 0.045, z + 0.012], p)
 }
 
 const ESFERA = new THREE.SphereGeometry(1, 8, 6)
 export const bulto = (k: Kit, x: number, y: number, z: number, rx: number, ry: number, rz: number, p: Pintura, giro = 0): void => { k.con(new THREE.Matrix4().makeRotationZ(giro).scale(new THREE.Vector3(rx, ry, rz)).setPosition(x, y, z), () => k.geo('liso', ESFERA, p)) }
-/** Carved panel crowded with small figures. */
 export function relieve(k: Kit, x: number, y: number, z: number, w: number, h: number, p: Pintura, fondo: Pintura, rng: Rng): void {
   k.caja('liso', x, y, z + 0.03, w, h, 0.06, fondo, 'Z')
   for (const s of [-1, 1]) k.caja('liso', x, y + (s * h) / 2, z + 0.1, w + 0.2, 0.16, 0.2, p).caja('liso', x + (s * w) / 2, y, z + 0.1, 0.16, h, 0.2, p, 'XxZ')
@@ -113,7 +105,6 @@ export function urna(k: Kit, x: number, y: number, z: number, h: number, p: Pint
 }
 
 const GLOBO = pintura('#fff4de', 0.4, 0, '#ffd49a', 7)
-/** Cast iron post with arms and globes, as on the steps of the old palaces. */
 export function candelabro(k: Kit, x: number, y: number, z: number, h: number, brazos = 3, p = HIERRO_VERDE): void {
   k.torno('liso', [[0.28, 0], [0.26, 0.18], [0.14, 0.32], [0.17, 0.6], [0.08, 0.85], [0.06, h * 0.72], [0.12, h * 0.75], [0.05, h * 0.8], [0.04, h - 0.3]], x, y, z, p, 9)
   const globo = (a: number, b: number, c: number) => k.torno('liso', [[0.09, 0], [0.2, 0.12], [0.21, 0.26], [0.12, 0.42], [0.001, 0.47]], a, b, c, GLOBO, 9, true)
@@ -126,7 +117,6 @@ export function candelabro(k: Kit, x: number, y: number, z: number, h: number, b
   }
 }
 
-/** Standing figure in stone or bronze, robed, with one raised arm. */
 export function estatua(k: Kit, x: number, y: number, z: number, h: number, p: Pintura, brazo = 1): void {
   const u = h / 1.8
   k.torno('liso', [[0.26, 0], [0.24, 0.3], [0.2, 0.8], [0.17, 1], [0.23, 1.3], [0.19, 1.44], [0.07, 1.5], [0.07, 1.56]].map(([r, q]): P2 => [r * u, q * u]), x, y, z, p, 9, true)

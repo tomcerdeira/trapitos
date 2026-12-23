@@ -3,7 +3,6 @@ import type { Rng } from '../../rules'
 import { Kit, type P2, type P3, type Pintura, V, pintura } from './kit'
 import { material } from './materiales'
 
-/** Strokes on a 4 x 6 grid, two digits per point; `|` lifts the pen. */
 const TRAZOS: Record<string, string> = {
   A: '002640|1333', B: '00063645443303|3342413000', C: '4536160501103041', D: '00062644422000', E: '46060040|0333', F: '460600|0333', G: '45361605011030414323', H: '0006|4046|0343',
   I: '2026', J: '3631201001', L: '060040', M: '0006234640', N: '00064046', O: '103041453616050110', P: '00063645443303', Q: '103041453616050110|2240', R: '00063645443303|2340',
@@ -11,7 +10,6 @@ const TRAZOS: Record<string, string> = {
 }
 const PASO_LETRA = 5.5
 
-/** Engraved capitals on a plane given by `en(x, y)`, centered on x = 0 with the baseline at `y`. */
 export function inscripcion(k: Kit, texto: string, y: number, alto: number, max: number, p: Pintura, en: (x: number, y: number) => P3, grueso = 0.62): void {
   const u = alto / 6
   const ancho = Math.min(u, max / (texto.length * PASO_LETRA))
@@ -31,7 +29,6 @@ export function inscripcion(k: Kit, texto: string, y: number, alto: number, max:
 
 const [a, b, c, na, nb, nc, q, n, t, e, w] = Array.from({ length: 11 }, () => new THREE.Vector3())
 const HOJAS_POR_M2 = 80
-/** Clipped hedge over a solid body: leaves lie on the surface and take its light. */
 export function* cerco(k: Kit, formas: THREE.Shape[], fondo: number, y: number, verdes: readonly Pintura[], rng: Rng): Generator<void> {
   const g = new THREE.ExtrudeGeometry(formas, { depth: fondo - 0.6, bevelEnabled: true, bevelSize: 0.3, bevelOffset: -0.3, bevelThickness: 0.3, bevelSegments: 3, curveSegments: 9 }).translate(0, y, 0.3 - fondo / 2)
   k.geo('liso', g, verdes[0])
@@ -67,7 +64,6 @@ export function* cerco(k: Kit, formas: THREE.Shape[], fondo: number, y: number, 
   g.dispose()
 }
 
-/** Clump of ornamental grass: arched blades and feathery tips. */
 export function mata(k: Kit, x: number, z: number, alto: number, hoja: Pintura, espiga: Pintura | null, rng: Rng, hojas = 15, y = 0.2): void {
   const o = k.malla('liso')
   for (let i = 0; i < hojas; i++) {
@@ -96,7 +92,6 @@ const ESCUDO = pintura('#6f8fb0', 0.8)
 const [NS, NT] = [14, 6]
 const [e1, e2] = [new THREE.Vector3(), new THREE.Vector3()]
 
-/** Cloth point: `s` along the fly, `v` from bottom to top. */
 function tela(b: Bandera, s: number, v: number, tt: number, lado: number): P3 {
   const onda = Math.sin(s * 7.5 - tt * 4.2 + v * 1.1) * 0.13 * Math.min(1, s * 2.2) + Math.sin(s * 3.1 - tt * 2.3 - v) * 0.09 * s
   const cae = s * s * 0.24 + Math.sin(tt * 1.3 + s * 2) * 0.025 * s
@@ -129,7 +124,6 @@ export function banderaQuieta(k: Kit, f: Bandera, tt = 1.1, ns = 6, nt = 3): voi
     }
   })
 }
-/** The same flags, moved by the wind. */
 export function banderasVivas(grupo: THREE.Group, banderas: readonly Bandera[]): (tt: number) => void {
   const k = new Kit()
   const m = k.malla('liso')
@@ -158,7 +152,6 @@ export function mastil(k: Kit, x: number, z: number, alto: number, blanco: Pintu
   k.torno('liso', [[0.001, 0], [0.13, 0.08], [0.13, 0.17], [0.001, 0.25]], x, alto, z, SOL, Math.max(5, seg - 2), true)
 }
 
-/** Part of a polygon with z on one side of a line. */
 export function mitad(pts: readonly P2[], z0: number, signo: number): P2[] {
   return pts.flatMap((p, i): P2[] => {
     const s = pts[(i + 1) % pts.length]

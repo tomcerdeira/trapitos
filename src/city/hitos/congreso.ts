@@ -8,7 +8,6 @@ import { BALDOSA } from './paleta'
 import { type Bandera, banderaQuieta, inscripcion } from './plaza'
 import { type Hito, alMundo } from './sitios'
 
-/** Wall goes on `concrete`, whose map halves the color; moldings are plain and carry the final tone. */
 const MURO = pintura('#e8e3d9', 1)
 const PIEDRA = pintura('#bcb8ad', 0.9)
 const PIEDRA_L = pintura('#cbc7bc', 0.85)
@@ -30,7 +29,6 @@ const OSCURO = VIDRIOS[3]
 const FOCO = pintura('#1b2022', 0.3, 0, '#ffc06a', 7)
 const TAMBOR = pintura('#161b1f', 0.08, 0, '#ffb45e', 0.9)
 const [HW, F, B] = [50.3, 42, -44]
-/** Base, start and top of the entablature, top of the pavilion attic. */
 const [P0, E0, E1, A1] = [5.4, 18.4, 21.4, 27]
 const [CW, PX] = [13.5, 31.4]
 const ZD = F - 38
@@ -38,7 +36,6 @@ const LUZ = '#ffe2ba'
 
 const vidrio = (rng: Rng) => VIDRIOS[Math.floor(rng() * VIDRIOS.length)]
 
-/** Fluted Corinthian column. */
 function corintia(k: Kit, x: number, y: number, z: number, r: number, h: number, estrias = 12) {
   k.caja('liso', x, y + r * 0.2, z, r * 2.7, r * 0.4, r * 2.7, PIEDRA, 'XxZzY').caja('liso', x, y + h - r * 0.16, z, r * 2.9, r * 0.32, r * 2.9, PIEDRA_L)
   k.torno('liso', [[r * 1.32, r * 0.4], [r * 1.3, r * 0.65], [r * 1.05, r * 0.9], [r, r * 1.1]], x, y, z, PIEDRA_L, 10)
@@ -54,7 +51,6 @@ function corintia(k: Kit, x: number, y: number, z: number, r: number, h: number,
   }
 }
 
-/** Architrave, frieze with wreaths, toothed cornice and a row of palmettes. */
 function entabla(k: Kit, x0: number, x1: number, z: number, cresta = true) {
   k.tramo('liso', x0, x1, E0, E0 + 0.8, z - 0.3, z + 0.12, PIEDRA_L).tramo('liso', x0, x1, E0 + 0.8, E0 + 1.7, z - 0.3, z, PIEDRA, 'XxZ')
   cornisa(k, x0, x1, E0 + 1.9, z, 1.1, 1, PIEDRA); dentillos(k, x0, x1, E0 + 1.78, z, PIEDRA_L, 1.1, 0.4)
@@ -66,7 +62,6 @@ function palmetas(k: Kit, x0: number, x1: number, y: number, z: number, paso = 1
   for (let i = 0; i <= n; i++) { const x = x0 + ((x1 - x0) * i) / n; for (const s of [1, -1]) k.quad('liso', [x - s * 0.34, y, z], [x + s * 0.34, y, z], [x + s * 0.16, y + 0.62, z], [x - s * 0.16, y + 0.62, z], HOLLIN) }
 }
 
-/** Two floors of windows inside one order, over the granite base. */
 function tramoOrden(k: Kit, x: number, z: number, rng: Rng, base = true) {
   if (base) for (const s of [-0.95, 0.95]) { k.quad('liso', [x + s - 0.62, 1.7, z + 0.03], [x + s + 0.62, 1.7, z + 0.03], [x + s + 0.62, 4, z + 0.03], [x + s - 0.62, 4, z + 0.03], OSCURO); k.caja('liso', x + s, 2.85, z + 0.06, 0.07, 2.3, 0.05, REJA, 'Z').caja('liso', x + s, 2.85, z + 0.06, 1.24, 0.07, 0.05, REJA, 'Z').caja('liso', x + s, 4.12, z + 0.08, 1.6, 0.24, 0.16, ZOCALO_L, 'XxZYy') }
   const v = vidrio(rng)
@@ -77,33 +72,27 @@ const antepecho = (k: Kit, x0: number, x1: number, z: number) => { k.tramo('liso
 
 function masa(k: Kit, clave: 'concrete' | 'liso') {
   const [muro, base] = clave === 'liso' ? [PIEDRA, ZOCALO_L] : [MURO, ZOCALO]
-  // Granite base and the wall over it, set back behind the colonnades
   k.tramo(clave, -HW, HW, 0.1, P0, B, F - 1.4, base, 'XxZz').tramo('liso', -PX, PX, P0 - 0.05, P0, F - 6, F - 1.4, PIEDRA, 'Y')
   k.tramo(clave, -HW, HW, P0, E1, B, F - 6, muro, 'XxZz').tramo('liso', -HW, HW, E1 - 0.05, E1, B, F - 1.4, TEJA, 'Y').tramo('liso', -PX, PX, E0, E0 + 0.05, F - 6, F - 1.4, PIEDRA, 'y')
   for (const s of [-1, 1]) {
     const [a, b] = s > 0 ? [PX, HW] : [-HW, -PX]
     k.tramo(clave, a, b, 0.1, P0, F - 2, F, base, 'XxZ').tramo(clave, a, b, P0, E1, F - 6, F, muro, 'XxZ').tramo('liso', a, b, E1 - 0.04, E1 + 0.01, F - 6, F, HOLLIN, 'Y')
     for (const [z0, z1] of [[F - 18, F - 0.8], [B + 0.8, B + 16]]) k.tramo(clave, a + 0.8, b - 0.8, E1, A1, z0, z1, muro, 'XxZz').tramo('liso', a + 0.4, b - 0.4, A1, A1 + 1.5, z0 - 0.4, z1 + 0.4, HOLLIN, 'XxZz').tramo('liso', a + 0.4, b - 0.4, A1 + 1, A1 + 1.02, z0, z1, CHAPA, 'Y')
-    // Low upper floor and lead roofs along the wings
     const [c, d] = s > 0 ? [CW, PX] : [-PX, -CW]
     k.tramo(clave, c, d, E1, 25, F - 22, F - 9, muro, 'XxZz')
     k.quad('liso', [c, 25.2, F - 8.2], [d, 25.2, F - 8.2], [d, 26.6, F - 15], [c, 26.6, F - 15], CHAPA).quad('liso', [d, 25.2, F - 22.6], [c, 25.2, F - 22.6], [c, 26.6, F - 15], [d, 26.6, F - 15], CHAPA)
     k.tramo(clave, s > 0 ? 22 : -36, s > 0 ? 36 : -22, E1, 25.4, B + 22, F - 24, muro, 'XxZz').tramo('liso', s > 0 ? 21.6 : -36.4, s > 0 ? 36.4 : -21.6, 25.4, 25.7, B + 21.6, F - 23.6, CHAPA)
   }
-  // Stepped block that carries the chariot
   k.tramo(clave, -CW, CW, 0.1, 28, F - 24, F - 1, muro, 'XxZz').tramo('liso', -CW - 1, CW + 1, 28, 29.2, F - 25, F, PIEDRA).tramo('liso', -CW - 0.2, CW + 0.2, 29.2, 30.4, F - 24.2, F - 0.8, HOLLIN)
   k.tramo(clave, -9.5, 9.5, 30.4, 33, F - 21, F - 3, muro).tramo('liso', -9.9, 9.9, 33, 33.6, F - 21.4, F - 2.6, PIEDRA)
   const [q0, q1, zc] = [6.2, 4.4, F - 9]
   for (let g = 0; g < 4; g++) k.en(0, 0, zc, (g * Math.PI) / 2, () => k.quad(clave, [-q0, 33.6, q0], [q0, 33.6, q0], [q1, 37.4, q1], [-q1, 37.4, q1], muro))
   k.caja('liso', 0, 37.7, zc, 10, 0.7, 10, PIEDRA_L)
-  // Base of the drum
   k.tramo(clave, -17, 17, E1, 30, ZD - 17, ZD + 17, muro, 'XxZz').tramo('liso', -17.7, 17.7, 30, 31, ZD - 17.7, ZD + 17.7, HOLLIN)
-  // Rotunda on Combate de los Pozos
   k.torno(clave, [[15, 0.1], [15, P0]], 0, 0, B + 6, base, clave === 'liso' ? 16 : 40, false, Math.PI / 2, Math.PI * 1.5).torno(clave, [[14, P0], [14, 23.5]], 0, 0, B + 6, muro, clave === 'liso' ? 16 : 40, false, Math.PI / 2, Math.PI * 1.5)
   k.torno('liso', [[14, E0], [14.6, E0 + 0.6], [15.4, E0 + 1.8], [15.4, E0 + 2.3], [14, E0 + 2.4]], 0, 0, B + 6, PIEDRA, 24, false, Math.PI / 2, Math.PI * 1.5).torno('liso', [[14, 23.5], [14.9, 24.4], [14.9, 24.8], [0.01, 26.6]], 0, 0, B + 6, CHAPA, 24)
 }
 
-/** Drum, copper dome, lantern and needle: 82 m to the tip. */
 function* domo(k: Kit, fino: boolean): Generator<void> {
   const [clave, muro, seg] = fino ? ['concrete' as const, MURO, 48] : ['liso' as const, PIEDRA, 16]
   k.torno(clave, [[15.4, 31], [15.4, 32.4], [14.6, 32.6], [14.4, 36.4]], 0, 0, ZD, muro, seg).torno('liso', [[14.4, 36.4], [14.7, 36.6], [14.7, 37], [12, 37.1]], 0, 0, ZD, PIEDRA, seg)
@@ -148,8 +137,6 @@ function ventanaTambor(k: Kit, x: number, z: number, fino: boolean) {
   k.caja('liso', x, 38.2, z + 0.12, 1.9, 1.3, 0.24, PIEDRA_L, 'XxZYy')
 }
 
-// ---------- Bronzes ----------
-/** Rearing horse facing +z, about 2.4 m to the withers. */
 function caballo(k: Kit, x: number, z: number, giro: number, paso: number) {
   k.en(x, 0, z, giro, () => k.con(k.giro(0, 1.75, 0, 0, -0.2), () => {
     bulto(k, 0, 0, 0, 0.5, 0.56, 1.1, PATINA); bulto(k, 0, 0.1, -0.8, 0.54, 0.62, 0.6, PATINA); bulto(k, 0, 0.12, 0.8, 0.46, 0.62, 0.5, PATINA)
@@ -189,7 +176,6 @@ function cuadriga(k: Kit, y: number, z: number) {
   })
 }
 
-/** End pavilion, seen from its street: three bays, attic floor and bronzes. */
 function* pabellon(k: Kit, c: number, z: number, rng: Rng, bronces: boolean): Generator<void> {
   const r = (HW - PX) / 2
   hiladas(k, c - r, c + r, P0 + 1.4, E0 - 0.4, z, LLAGA, 0.9)
@@ -209,7 +195,6 @@ function* pabellon(k: Kit, c: number, z: number, rng: Rng, bronces: boolean): Ge
   yield
 }
 
-/** Colonnade between the pavilion and the portico. */
 function* columnata(k: Kit, a: number, b: number, rng: Rng): Generator<void> {
   const [n, z] = [5, F - 6]
   const w = (b - a) / n
@@ -228,7 +213,6 @@ function* columnata(k: Kit, a: number, b: number, rng: Rng): Generator<void> {
   yield
 }
 
-/** Six-column portico, stairs, carriage ramps and the marble groups. */
 function* portico(k: Kit, rng: Rng): Generator<void> {
   const [zw, zc, zf] = [F - 1, F + 4.3, F + 5.4]
   k.tramo('concrete', -CW, CW, 0.1, P0, zw, zf, ZOCALO, 'XxZ').tramo('liso', -CW, CW, P0 - 0.05, P0, zw, zf, PIEDRA, 'Y')
@@ -242,7 +226,6 @@ function* portico(k: Kit, rng: Rng): Generator<void> {
   k.tramo('liso', -8.4, 8.4, E0 + 0.85, E0 + 1.65, zc + 0.8, zc + 0.86, PIEDRA_L, 'Z')
   inscripcion(k, 'CONGRESO NACIONAL', E0 + 1, 0.52, 14, ORO, (x, y) => [x, y, zc + 0.88], 0.8)
   yield
-  // Pediment: gable, raking cornices, roof and statues
   const [y0, y1, w] = [E1, 27.2, CW + 1.1]
   k.quad('liso', [-w, y0, zc + 0.9], [w, y0, zc + 0.9], [0, y1, zc + 0.9], [0, y1, zc + 0.9], PIEDRA_L)
   for (const s of [-1, 1]) {
@@ -255,14 +238,12 @@ function* portico(k: Kit, rng: Rng): Generator<void> {
   relieve(k, 0, y0 + 2.2, zc + 0.9, 5, 2.3, PIEDRA_L, PIEDRA, rng)
   k.caja('liso', 0, y1 + 1.4, zc + 0.6, 2.2, 1.6, 1.8, PIEDRA); for (const s of [-1, 0, 1]) estatua(k, s * 0.75, y1 + 2.2, zc + 0.6, s ? 1.6 : 2.3, PIEDRA_L, s || 1)
   yield
-  // Stairs between two low walls, with a sloping carriage ramp on each side
   const n = 24
   for (let i = 0; i < n; i++) k.tramo('liso', -10.4, 10.4, 0.12, P0 - (i * P0) / n, zf + i * 0.29, zf + (i + 1) * 0.29, HOLLIN, 'Z').tramo('liso', -10.4, 10.4, P0 - (i * P0) / n - 0.05, P0 - (i * P0) / n, zf + i * 0.29, zf + (i + 1) * 0.29 + 0.03, PIEDRA_L, 'ZY')
   yield
   const z1 = zf + n * 0.29
   for (const s of [-1, 1]) {
     k.tramo('concrete', s > 0 ? 10.4 : -13.6, s > 0 ? 13.6 : -10.4, 0.12, 4.2, zf, z1, ZOCALO, 'XxZY').tramo('liso', s > 0 ? 10.2 : -13.8, s > 0 ? 13.8 : -10.2, 4.2, 4.5, zf - 0.1, z1 + 0.1, PIEDRA_L)
-    // Lola Mora groups
     for (const [d, h, b] of [[-0.8, 2.3, -1], [0.2, 3, 1], [1.1, 2, 1]]) estatua(k, s * 12 + d, 4.5, z1 - 1.9 + Math.abs(d) * 0.4, h, PIEDRA_L, b)
     bulto(k, s * 12, 5, z1 - 1.7, 1.4, 0.6, 1.1, PIEDRA_L); bulto(k, s * 12 + 0.9, 5.4, z1 - 1.2, 0.5, 0.7, 0.8, PIEDRA_L)
     for (const x of [6.4, 9.3]) { k.caja('liso', s * x, P0 + 0.35, zf - 0.55, 0.9, 0.9, 0.9, ZOCALO_L); candelabro(k, s * x, P0 + 0.8, zf - 0.55, 3.8, 3, REJA) }
@@ -274,7 +255,6 @@ function* portico(k: Kit, rng: Rng): Generator<void> {
   yield
 }
 
-/** Long sides: engaged order between the two pavilions, with a pedimented center. */
 function* lateral(k: Kit, w: number, z: number, rng: Rng): Generator<void> {
   const [n, r] = [9, w - (HW - PX)]
   const paso = (r * 2) / n

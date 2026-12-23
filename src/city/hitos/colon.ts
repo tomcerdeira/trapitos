@@ -8,7 +8,6 @@ import { BALDOSA, GRANITO, HIERRO, HIERRO_VERDE, PIZARRA } from './paleta'
 import { type Bandera, banderaQuieta } from './plaza'
 import { type Hito, alMundo } from './sitios'
 
-/** Wall goes on `concrete`, whose map halves the color; moldings are plain and carry the final tone. */
 const MURO = pintura('#f6e3b8', 1)
 const PIEDRA = pintura('#cfbc95', 0.9)
 const PIEDRA_L = pintura('#e0cfab', 0.85)
@@ -24,7 +23,6 @@ const VIDRIOS = [CORTINA, CORTINA, pintura('#1a2023', 0.08, 0, '#ffc277', 0.9), 
 const [H1, H2, H3] = [8.2, 18.6, 24.6]
 const HW = 28.2
 const [Z0, Z1] = [-56, 52]
-/** Upper hall with the gable roof. */
 const SALA = { x: 18, z0: Z0 + 11, z1: Z1 - 12, y: 31.2, punta: 39.6 }
 const LUZ = '#ffbe6a'
 
@@ -49,7 +47,6 @@ function masa(k: Kit, clave: 'concrete' | 'liso') {
     k.tramo('liso', s > 0 ? x : -x - 0.9, s > 0 ? x + 0.9 : -x, y - 0.1, y + 0.6, z0, z1, PIEDRA)
     for (const q of [-1, 1]) { k.barra('liso', V(q * (x + 0.9), y + 0.75, zf + s * 0.2), V(0, punta + 0.15, zf + s * 0.2), 1, PIEDRA, 0.7); k.caja('liso', q * (x - 0.9), y + 1.9, zf - s * 0.4, 2.5, 2.8, 2, PIEDRA_L) }
     k.caja('liso', 0, punta + 0.9, zf - s * 0.4, 2.7, 2.6, 2, PIEDRA_L)
-    // Raised glazed strips beside the ridge
     const cumbre = (d: number, e: number): P2 => [s * d, y + 0.6 + (punta - y - 0.6) * (1 - d / (x + 0.9)) + e]
     for (const [q0, q1] of [[z0 + 8, -4], [2, z1 - 6]]) {
       const [a0, a1, b0, b1] = [cumbre(1, 0.9), cumbre(8.5, 0.9), cumbre(1, 0), cumbre(8.5, 0)]
@@ -60,7 +57,6 @@ function masa(k: Kit, clave: 'concrete' | 'liso') {
   }
 }
 
-/** Half barrel of teal glass on iron ribs. */
 function marquesina(k: Kit, z: number, ancho: number, sale: number, postes: boolean) {
   const at = (t: number): P2 => [7.7 - 2.5 * (1 - Math.cos(t * 1.45)) / (1 - Math.cos(1.45)), (sale * Math.sin(t * 1.45)) / Math.sin(1.45)]
   const n = 8
@@ -80,7 +76,6 @@ function marquesina(k: Kit, z: number, ancho: number, sale: number, postes: bool
   }
 }
 
-/** Bay of the long sides and the back, 4.5 to 5 m wide. */
 function vanoLateral(k: Kit, x: number, z: number, paso: number, tipo: 'comun' | 'extremo' | 'arco', rng: Rng) {
   vano(k, x, 0.35, z, 2.5, 4.6, { hoja: BLANCA, piedra: PIEDRA, vidrio: vidrio(rng), puerta: true })
   for (const s of tipo === 'extremo' ? [-0.7, 0.7] : [-1.15, 0, 1.15]) vano(k, x + s, 5.75, z, 0.72, 1.15, { hoja: BLANCA, piedra: PIEDRA, vidrio: vidrio(rng), marco: 0.14 })
@@ -109,7 +104,6 @@ function ovalo(k: Kit, x: number, y: number, z: number, rng: Rng) {
   k.caja('liso', x, y, z + 0.05, 0.08, 1.3, 0.06, BLANCA, 'XxZ')
 }
 
-/** Cornices, plinth and parapet shared by the four sides. */
 function* fajas(k: Kit, w: number, z: number, frente: boolean): Generator<void> {
   if (!frente) k.tramo('liso', -w, w, 0.1, 1.1, z, z + 0.12, GRANITO, 'ZY')
   hiladas(k, -w, w, 1.6, H1 - 1, z, LLAGA)
@@ -142,7 +136,6 @@ function* lateral(k: Kit, w: number, z: number, n: number, rng: Rng, arcos: read
   }
 }
 
-/** Libertad front: two pavilions, a deep center and the great canopy. */
 function* frente(k: Kit, z: number, rng: Rng): Generator<void> {
   yield* fajas(k, HW, z, true)
   const piso = 1.1
@@ -188,7 +181,6 @@ function* frente(k: Kit, z: number, rng: Rng): Generator<void> {
   for (const x of [-9, -2.7, 2.7, 9]) { pilastra(k, x, H2 + 0.9, q, 0.8, 4.2, PIEDRA); if (Math.abs(x) > 5) urna(k, x, H3 + 0.9, q - 0.35, 1.9, PIEDRA_L) }
   marquesina(k, q, 18.2, 4.6, true)
   yield
-  // Raised forecourt with its steps, iron railing and four great lamps
   const [p0, p1] = [z, z + 3.7]
   k.tramo('tiles', -HW + 1, HW - 1, 0.1, piso, p0, p1, BALDOSA, 'XxZY')
   for (let i = 0; i < 5; i++) k.tramo('concrete', -17, 17, 0.12, piso - 0.19 * (i + 1), p1 + i * 0.3, p1 + 0.3 + i * 0.3, GRANITO, 'XxZY')
@@ -229,7 +221,6 @@ function* altos(k: Kit, rng: Rng): Generator<void> {
   yield
   for (const s of [-1, 1]) for (let z = z0; z <= z1; z += 1.5) k.barra('liso', V(s * (x + 0.8), y + 0.68, z), V(s * 0.1, punta + 0.03, z), 0.07, COSTURA)
   yield
-  // Glass pavilion on the terrace of the Libertad side
   k.tramo('liso', -5, 5, H3, H3 + 3.4, Z1 - 7.5, Z1 - 3, BLANCA, 'XxZ')
   for (let i = -4; i <= 4; i++) k.caja('liso', i * 1.08, H3 + 2.3, Z1 - 2.98, 0.8, 1.7, 0.04, VIDRIOS[2], 'Z')
   k.quad('liso', [-5.4, H3 + 3.4, Z1 - 2.6], [5.4, H3 + 3.4, Z1 - 2.6], [2.5, H3 + 5, Z1 - 5.5], [-2.5, H3 + 5, Z1 - 5.5], PIZARRA)

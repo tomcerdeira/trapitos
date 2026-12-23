@@ -9,7 +9,6 @@ import { BALDOSA, GRANITO, HIERRO_VERDE, PASTO } from './paleta'
 import { type Bandera, banderaQuieta } from './plaza'
 import { type Hito, alMundo } from './sitios'
 
-/** Wall goes on `concrete`, whose map halves the color; moldings are plain and carry the final tone. */
 const MURO = pintura('#f2a18f', 1)
 const ROSA = pintura('#be8073', 0.9)
 const ROSA_L = pintura('#cc9184', 0.85)
@@ -27,7 +26,6 @@ const [HW, ZF] = [60.8, 36.4]
 const [P1, H1, A1] = [7.6, 16.4, 19]
 const FONDO = ZF - 10
 const TECHO = 19.6
-/** Bays from left to right; the central block with the arch is off center. */
 const LOGIAS: readonly P2[] = [[-52, -33], [-18, -2.5]]
 const ALA: P2 = [34.5, 47.4]
 const PABELLONES: readonly P2[] = [[-25.5, 7.5], [54.1, 6.7]]
@@ -37,7 +35,6 @@ const LUZ = '#ffb48e'
 
 const vidrio = (rng: Rng) => VIDRIOS[Math.floor(rng() * VIDRIOS.length)]
 
-/** Four-sided dome: half widths and height at each level. */
 const nivel = (hx: number, hz: number, alto: number, i: number, n: number): [number, number, number] => { const t = (i / n) * 0.43 * Math.PI; const c = Math.cos(t); return [hx * c, hz * c, alto * Math.sin(t)] }
 function domo(k: Kit, x: number, z: number, y: number, hx: number, hz: number, alto: number, fino: boolean) {
   const n = fino ? 7 : 6
@@ -80,7 +77,6 @@ function masa(k: Kit, clave: 'concrete' | 'liso') {
     k.tramo(clave, c - r, c + r, 0.1, A1, ZF - 2, ZF + 1, muro, 'XxZ').tramo(clave, c - r, c + r, H1, A1, ZF - 13.6, ZF - 2, muro, 'XxZz').tramo('liso', c - r, c + r, A1 - 0.02, A1 + 0.02, ZF - 13.6, ZF + 1, TERRAZA, 'Y')
   }
   k.tramo(clave, CX - CW, CX + CW, 16.2, HC, ZF - 17, ZC - 2, muro, 'XxZz').tramo('liso', CX - CW, CX + CW, HC - 0.02, HC, ZF - 17, ZC, TERRAZA, 'Y')
-  // Service volumes and patios on the roof
   for (const [x, z, w, d, h] of [[-38, 6, 16, 12, 3.2], [-8, -8, 20, 14, 2.6], [30, 4, 14, 16, 3], [44, -18, 18, 10, 2.4], [-46, -22, 14, 12, 2.6]]) k.caja('liso', x, TECHO + h / 2, z, w, h, d, ROSA, 'XxZz').caja('liso', x, TECHO + h, z, w + 0.5, 0.2, d + 0.5, TERRAZA, 'XxZzY')
 }
 
@@ -90,7 +86,6 @@ function* techos(k: Kit, fino: boolean): Generator<void> {
   yield
 }
 
-/** Round-headed window with a plain surround; `h` includes the arch. */
 function ventanal(k: Kit, x: number, y: number, z: number, w: number, h: number, rng: Rng, g = 0.24) {
   const [r, v, o, seg] = [w / 2, vidrio(rng), k.malla('liso'), 8]
   const alto = h - r
@@ -104,7 +99,6 @@ function ventanal(k: Kit, x: number, y: number, z: number, w: number, h: number,
 }
 const pareja = (k: Kit, x: number, y: number, z: number, h: number, rng: Rng) => { for (const s of [-1, 1]) ventanal(k, x + s * 0.78, y, z, 1.12, h, rng, 0.2); anillo(k, x, y + h - 0.9, z, 1.72, 2, 0.16, ROSA_L, 10, Math.PI * 0.14, Math.PI * 0.86) }
 
-/** Wall above a row of columns, cut by round arches that spring from `y`. */
 function arcada(k: Kit, x0: number, x1: number, n: number, pie: number, y: number, tope: number, z: number, luz: number, grueso: number, r: number) {
   const [w, r0] = [(x1 - x0) / n, luz / 2]
   const s = new THREE.Shape().moveTo(x0, 0)
@@ -126,7 +120,6 @@ function* logia(k: Kit, x0: number, x1: number, rng: Rng): Generator<void> {
   yield
 }
 
-/** Moldings of a stretch of the main front. */
 function* corrida(k: Kit, x0: number, x1: number, z: number): Generator<void> {
   k.tramo('liso', x0, x1, 0.1, 1.1, z, z + 0.16, ROSA_L, 'ZY')
   hiladas(k, x0, x1, 1.6, P1 - 1, z, LLAGA, 0.7)
@@ -165,12 +158,10 @@ function* pabellon(k: Kit, c: number, r: number): Generator<void> {
   yield
 }
 
-/** Tamburini's block: deep arch, two orders of columns and small loggias above. */
 function* centro(k: Kit, rng: Rng): Generator<void> {
   const [r, w] = [LUZ_ARCO / 2, 4.8]
   for (const s of [-1, 1]) k.tramo('concrete', s > 0 ? w : -CW, s > 0 ? CW : -w, 0.1, 16.2, ZF - 1, ZC, MURO, 'XxZ')
   arqueria(k, 'concrete', 0, 0.1, ZC, 1, w * 2, 16.1, LUZ_ARCO, 1.2, MURO, ARRANQUE - 0.1)
-  // Coffered vault
   const [z0, z1] = [ZC - HONDO, ZC - 1]
   const at = (i: number, q: number, z: number): [number, number, number] => { const a = (i / 14) * Math.PI; return [Math.cos(a) * q, ARRANQUE + Math.sin(a) * q, z] }
   for (let i = 0; i < 14; i++) {
@@ -210,7 +201,6 @@ function* centro(k: Kit, rng: Rng): Generator<void> {
     yield
   }
   cornisa(k, -CW, CW, 15.1, ZC + 0.65, 0.6, 1.2, ROSA); k.tramo('liso', -CW, CW, 15.1, 16.2, ZC, ZC + 0.65, ROSA, 'Xxy'); dentillos(k, -CW, CW, 14.95, ZC + 0.6, ROSA_L, 0.6, 0.26)
-  // Third floor
   for (const [a, b] of [[-CW, -15.9], [-10.7, -5.4], [5.4, 10.7], [15.9, CW]]) k.tramo('concrete', a, b, 16.2, HC, ZC - 2, ZC, MURO, 'XxZ')
   for (const [a, b, n] of [[-15.9, -10.7, 3], [-5.4, 5.4, 5], [10.7, 15.9, 3]]) {
     k.tramo('liso', a, b, 16.2, 17.5, ZC - 0.6, ZC, ROSA)
@@ -227,14 +217,12 @@ function* centro(k: Kit, rng: Rng): Generator<void> {
   }
   cornisa(k, -CW, CW, HC - 1.4, ZC, 0.9, 1.4, ROSA); dentillos(k, -CW, CW, HC - 1.6, ZC, ROSA_L, 0.6, 0.26)
   yield
-  // Tympanum with the arms
   k.recorte('liso', new THREE.Shape().moveTo(-5.2, 0).lineTo(-5.2, 0.7).quadraticCurveTo(-2.8, 0.9, -2.3, 1.6).absellipse(0, 1.6, 2.3, 2.2, Math.PI, 0, true).quadraticCurveTo(2.8, 0.9, 5.2, 0.7).lineTo(5.2, 0).closePath(), 0.9, 0, HC, ZC - 0.6, ROSA)
   anillo(k, 0, HC + 1.6, ZC + 0.3, 1.9, 2.3, 0.2, ROSA_L, 14); bulto(k, 0, HC + 1.7, ZC + 0.35, 0.75, 1.05, 0.28, ROSA_L)
   for (const s of [-1, 1]) { bulto(k, s * 1.3, HC + 1.4, ZC + 0.32, 0.35, 0.9, 0.2, ROSA_L, s * 0.5); bulto(k, s * 3, HC + 0.6, ZC + 0.3, 1.1, 0.35, 0.2, ROSA_L, -s * 0.1) }
   yield
 }
 
-/** Plain sides and the river side: three rows of round-headed windows. */
 function* cara(k: Kit, w: number, z: number, n: number, rng: Rng, libre: (x: number) => boolean): Generator<void> {
   k.tramo('liso', -w, w, 0.1, 1, z, z + 0.16, ROSA_L, 'ZY'); hiladas(k, -w, w, 1.5, 5.6, z, LLAGA, 0.7)
   cornisa(k, -w, w, 6, z, 0.4, 0.7, ROSA); cornisa(k, -w, w, 12.4, z, 0.35, 0.6, ROSA); cornisa(k, -w, w, TECHO - 1.4, z, 1, 1.3, ROSA)

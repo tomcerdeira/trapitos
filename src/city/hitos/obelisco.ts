@@ -10,7 +10,6 @@ import type { Hito } from './sitios'
 
 const TONO = '#fdfdfb'
 const CAL = pintura(TONO, 0.95)
-/** Average of the slabs and their hairlines. */
 const CAL_LEJOS = pintura(new THREE.Color(TONO).multiplyScalar(0.97), 0.95)
 const JUNTA = pintura('#d3cec2', 1)
 const JUNTA_FUERTE = pintura('#8d877b', 1)
@@ -33,7 +32,6 @@ const medio = (y: number) => BASE + ((HOMBRO - BASE) * (y - SUELO)) / (ALTO - SU
 const hilada = (i: number) => SUELO + ((ALTO - SUELO) * i) / HILADAS
 const cuatro = (k: Kit, f: (q: number) => void) => { for (let q = 0; q < 4; q++) k.en(0, 0, 0, (q * Math.PI) / 2, () => f(q)) }
 const cara = (e: number) => (x: number, y: number): P3 => [x, y, medio(y) + e]
-/** Even cream light on the shaft; the tip stays dark. */
 const luzFuste = (_x: number, y: number, _z: number, ny: number) => (ny > 0.2 ? 0.16 : 0.95 + 0.55 * Math.exp(-y / 9) - y / 260)
 const luzLetras = (_x: number, y: number) => 0.9 * Math.exp(-y / 3.5)
 const LUZ = '#fff0cd'
@@ -52,7 +50,6 @@ function punta(k: Kit) {
   k.tubo('liso', V(0, PUNTA, 0), V(0, PUNTA + 1.5, 0), 0.035, HIERRO, 5, 0.012)
 }
 
-/** Render scored as ashlar: every third joint is deep, the rest are hairlines. */
 function* fuste(k: Kit): Generator<void> {
   const rng = seeded(1936)
   const tonos = Array.from({ length: 7 }, (_, i) => pintura(new THREE.Color(TONO).multiplyScalar(0.955 + i * 0.0075), 0.95))
@@ -92,7 +89,6 @@ function* fuste(k: Kit): Generator<void> {
   yield
 }
 
-/** Faces in turning order from the south: south, east, north, west. */
 const TEXTOS: readonly (readonly [string, number, number])[][] = [
   [['SEGUNDA FUNDACION', 9.5, 0.3], ['POR', 9, 0.24], ['JUAN DE GARAY', 8.2, 0.42], ['XI DE JUNIO DE', 7.5, 0.26], ['MDLXXX', 6.9, 0.3]],
   [['BUENOS AIRES', 10.3, 0.24], ['A LA REPUBLICA', 9.75, 0.34], ['EN EL IV CENTENARIO DE LA FUNDACION', 8.5, 0.27], ['DE LA CIUDAD POR', 8.13, 0.26], ['DON PEDRO DE MENDOZA', 7.15, 0.42], ['II DE FEBRERO DE', 6.62, 0.28], ['MDXXXVI', 5.7, 0.32]],
@@ -140,7 +136,6 @@ const HOJAS = ['#2c3b1c', '#3a4f22', '#435b27', '#4e692d', '#5a7633', '#6c873d']
 const PASTIZAL = ['#6d5a4a', '#7c6650', '#5c4a44', '#77703f'].map((q) => pintura(q, 0.9))
 const ESPIGA = pintura('#b79f86', 1)
 
-/** Lit post bent like a sail, as in the plaza since its last works. */
 function vela(k: Kit, x: number, z: number, giro: number, n = 8) {
   k.en(x, SUELO, z, giro, () => {
     k.caja('liso', 0, 0.12, 0, 1.3, 0.24, 1.3, GRANITO, 'XxZzY')
@@ -160,7 +155,6 @@ export function obelisco(city: City): Hito {
   const [norte, sur] = [manzanaEn(city, -58.3816, -34.6033), manzanaEn(city, -58.3816, -34.6042)]
   const local = (b: typeof isla): P2[] => contorno(b).map(([x, z]) => [x - isla.cx, z - isla.cz])
   const pi = local(isla)
-  /** The two halves of the plaza: outline, side of the obelisk, center and depth of its paved half circle. */
   const medias = [{ p: local(norte), s: -1, cx: -3.5, z: -20, rx: 27, rz: 25 }, { p: local(sur), s: 1, cx: -1, z: 22, rx: 25.5, rz: 25 }]
   type Media = (typeof medias)[number]
   const arco = (m: Media, d: number, g: number): P2 => [m.cx + Math.cos(g) * (m.rx + d), m.z + m.s * Math.sin(g) * (m.rz + d)]
@@ -216,7 +210,6 @@ export function obelisco(city: City): Hito {
       for (let q = 0; q < 4; q++) { k.en(0, 0, 0, (q * Math.PI) / 2, () => verja(k, 5.5)); yield }
       for (const s of [-1, 1]) for (const z of [-3, 0, 3]) k.en(s * 13, SUELO, z, -s * Math.PI / 2, () => k.caja('liso', 0, 0.3, 0, 0.8, 0.5, 0.4, HIERRO).caja('liso', 0, 0.34, 0.2, 0.7, 0.38, 0.03, FOCO, 'Z'))
       for (const m of medias) {
-        // Low granite wall round the arc, open at both ends
         const [n, g0] = [44, 0.42]
         for (let i = 0; i < n; i++) {
           const g = (j: number) => g0 + ((Math.PI - 2 * g0) * j) / n
@@ -229,7 +222,6 @@ export function obelisco(city: City): Hito {
           const x = m.rx * Math.sqrt(Math.max(0, 1 - (z / m.rz) ** 2)) - 0.3
           k.caja('tiles', m.cx, 0.25, m.z + m.s * z, x * 2, 0.02, 0.35, PISO_CLARO, 'Y')
         }
-        // Shields of the provinces on the slope
         for (let i = 0; i < 23; i++) {
           const g = Math.PI / 2 + (i - 11) * 0.066
           if (Math.abs(i - 11) < 1 && m.s < 0) continue
@@ -255,7 +247,6 @@ export function obelisco(city: City): Hito {
       yield* k.banoPartes(desdeLetras, LUZ, luzLetras)
       for (let i = 0; i < 6; i++) k.en(-12 + i * 3.4, 0.25, fondoLetras - 3.2, 0, () => k.caja('liso', 0, 0.12, 0, 0.4, 0.24, 0.3, HIERRO).caja('liso', 0, 0.25, 0.05, 0.32, 0.02, 0.2, FOCO, 'Y'))
       yield
-      // Beds of purple grass beside the letters and along the slope
       const macizo = function* (n: number, x: number, z: number, rx: number, rz: number): Generator<void> {
         k.piso('liso', Array.from({ length: 20 }, (_, i): P2 => [x + Math.cos((i / 20) * Math.PI * 2) * rx, z + Math.sin((i / 20) * Math.PI * 2) * rz]), 0.225, TIERRA)
         for (let i = 0; i < n; i++) {
