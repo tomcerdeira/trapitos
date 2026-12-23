@@ -62,6 +62,7 @@ export class Shift {
   readonly matchday: Matchday | null
   private squeeze = 0
   private relief = 0
+  private packed = false
   private chatter = 22
   private passers: (readonly [string, string])[]
   private parked: Parked[] = []
@@ -287,10 +288,11 @@ export class Shift {
     this.t += f.dt
     w.look.env.hours = (DAY_START + (this.t / DAY_SECONDS) * DAY_HOURS) % 24
     w.traffic.setDemand(this.home.x, this.home.z, this.free().length ? (this.matchday?.rush ? 4 : 2) : 0)
-    const rush = this.matchday?.rush
     this.matchday?.update(f.dt)
+    const rush = !!this.matchday?.rush
     if (rush) this.pack(f.dt)
-    if (rush && !this.matchday?.rush) this.openSlots()
+    else if (this.packed) this.openSlots() // the match can also end while you are inside the stadium
+    this.packed = rush
     this.job?.update(f.dt)
     this.valet?.update(f.dt)
     this.rival?.update(f.dt, !this.heat.stars && !this.threats.current)
