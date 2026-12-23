@@ -11,7 +11,7 @@ const GRIS = pintura('#cfcabf', 1)
 const HUNDIDO = pintura('#aaa599', 1)
 const CORONA = pintura('#dedacf', 0.95)
 const BASE = pintura('#a39e94', 0.6)
-const FRANJA = pintura('#827f7a', 0.4, 0.1, '#ffc78a', 0.045)
+const FRANJA = pintura('#827f7a', 0.4, 0.1, '#ffd8a8', 0.014)
 const PERSIANA = ['#e6e3da', '#d3cfc4', '#bdb8ac', '#f0eee7'].map((c) => pintura(c, 0.8))
 const PISO = 3.35
 /** The prow points to the narrow end of the block: center and turn of the building inside the site. */
