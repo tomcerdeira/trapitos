@@ -6,7 +6,6 @@ import type { Dress, Dye } from '../people/batch'
 import { banded, dye, kit } from '../people/wardrobe'
 import type { BarrioId } from '../rules'
 
-/** Linear color. */
 export type Tone = readonly [number, number, number]
 type Kit = 'home' | 'homeKeeper' | 'away' | 'awayKeeper' | 'referee'
 
@@ -28,7 +27,6 @@ export interface Venue {
   /** Band across the shirts dyed with `banded`; `slant` turns it into a sash. */
   band: { street: Tone; stands: Tone; slant: number }
   fans: readonly (readonly [Dye, number])[]
-  /** The first one wears the band. */
   shirts: readonly (readonly [string, number])[]
   flag: { cloth: Tone; stripe: Tone }
   confetti: readonly [Tone, Tone]

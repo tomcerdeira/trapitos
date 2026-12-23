@@ -25,7 +25,6 @@ export function outfit(name: FolkName, r: Rng): Dress {
 }
 
 export const banded = ([r, g, b, k]: Dye): Dye => [r, g, b, k + 1]
-/** Index of a drawn option; each one weighs its second value. */
 export const weighted = (r: Rng, options: readonly (readonly [unknown, number])[]): number => { let k = r(); return Math.max(0, options.findIndex(([, w]) => (k -= w) < 0)) }
 export const fanDress = (r: Rng, shirts: FanGoal['shirts']): Dress => ({ shirt: shirts[weighted(r, shirts)][0], pants: pick(r, PANTS), hair: pick(r, HAIR) })
 export const kit = (shirt: string, shorts: string, band = false): Dress => ({ shirt: band ? banded(dye(shirt)) : dye(shirt), pants: banded(dye(shorts)), hair: NO_DYE })
