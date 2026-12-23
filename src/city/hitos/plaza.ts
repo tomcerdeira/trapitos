@@ -30,7 +30,7 @@ export function inscripcion(k: Kit, texto: string, y: number, alto: number, max:
 }
 
 const [a, b, c, na, nb, nc, q, n, t, e, w] = Array.from({ length: 11 }, () => new THREE.Vector3())
-const HOJAS_POR_M2 = 95
+const HOJAS_POR_M2 = 80
 /** Clipped hedge over a solid body: leaves lie on the surface and take its light. */
 export function* cerco(k: Kit, formas: THREE.Shape[], fondo: number, y: number, verdes: readonly Pintura[], rng: Rng): Generator<void> {
   const g = new THREE.ExtrudeGeometry(formas, { depth: fondo - 0.6, bevelEnabled: true, bevelSize: 0.3, bevelOffset: -0.3, bevelThickness: 0.3, bevelSegments: 3, curveSegments: 9 }).translate(0, y, 0.3 - fondo / 2)
@@ -54,7 +54,7 @@ export function* cerco(k: Kit, formas: THREE.Shape[], fondo: number, y: number, 
       t.set(rng() - 0.5, rng() - 0.5, rng() - 0.5).cross(n).normalize()
       e.crossVectors(n, t)
       const mata = Math.sin(q.x * 2.1 + q.y * 1.3) * Math.sin(q.y * 2.7 - q.z * 1.9 + q.x)
-      const s = 0.05 + rng() * 0.055
+      const s = 0.055 + rng() * 0.058
       w.copy(n).multiplyScalar(0.02 + 0.06 * mata + rng() * 0.09).add(q)
       const tono = verdes[1 + Math.min(verdes.length - 2, Math.max(0, Math.floor((mata * 0.28 + 0.36 + rng() * 0.4) * (verdes.length - 1))))]
       const base = o.nv
@@ -81,7 +81,10 @@ export function mata(k: Kit, x: number, z: number, alto: number, hoja: Pintura, 
     for (const [f, l, m] of [[0, 0, 1], [0.75, 0.4, 1], [0.98 - 0.3 * (abre / h), 1, 0.1]]) for (const d of [-1, 1])
       k.vert(o, x + s * (r0 + abre * l) + co * an * m * d, y + h * f, z + co * (r0 + abre * l) - s * an * m * d, s * 0.45, 0.85, co * 0.45, 0, 0, hoja)
     for (const j of [0, 2]) { o.tri(base + j, base + j + 1, base + j + 3); o.tri(base + j, base + j + 3, base + j + 2); o.tri(base + j, base + j + 3, base + j + 1); o.tri(base + j, base + j + 2, base + j + 3) }
-    if (espiga && i % 2) k.barra('liso', V(x + s * abre * 0.5, y + h * 0.95, z + co * abre * 0.5), V(x + s * (0.06 + abre * 0.8), y + h * 1.16, z + co * (0.06 + abre * 0.8)), 0.022, espiga)
+    if (espiga && i % 2) {
+      const [p, t] = [[x + s * abre * 0.5, y + h * 0.95, z + co * abre * 0.5], [x + s * (0.06 + abre * 0.8), y + h * 1.16, z + co * (0.06 + abre * 0.8)]]
+      k.quad('liso', [p[0] - co * 0.014, p[1], p[2] + s * 0.014], [p[0] + co * 0.014, p[1], p[2] - s * 0.014], [t[0] + co * 0.014, t[1], t[2] - s * 0.014], [t[0] - co * 0.014, t[1], t[2] + s * 0.014], espiga)
+    }
   }
 }
 
