@@ -248,7 +248,8 @@ export class Shift {
       this.matchday!.parkAlone(free.slice(SCARCE).filter((s) => near(s, p) > ELBOW_ROOM && this.w.traffic.isFree(s)))
     }
     const close = (q: { x: number; z: number }) => near(q, p) < CALL_RANGE
-    this.relief = free.some(close) ? 0 : this.relief + SQUEEZE_EVERY
+    // Never while you are on a car: it could be the one that leaves.
+    this.relief = this.busy || free.some(close) ? 0 : this.relief + SQUEEZE_EVERY
     if (this.relief < FREE_EVERY) return
     this.relief = 0
     const other = this.home.slots.filter(close).map((s) => this.w.traffic.carAt(s.id)).find((c) => c?.state === 'estacionado' && !this.parked.some((q) => q.car === c))
