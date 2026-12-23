@@ -269,7 +269,7 @@ function openPhone() {
       openPhone()
     },
     map() { hud.close(); openMap() },
-    photo() { hud.close(); shopping = null; openPhoto() },
+    photo() { hud.close(); openPhoto() },
     close() { hud.close(); if (shopping) openMap(); else mode = 'juego' },
   }, from === 'mapa' ? 'ropa' : taught === 'celu' ? 'cosa' : taught ?? undefined)
 }
@@ -278,7 +278,7 @@ function openPhoto() {
   rig.free(true)
   hud.photo(true, {
     shoot: () => void look.capture().then((b) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'trapitos.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000) }),
-    close() { hud.photo(false, { shoot() {}, close() {} }); rig.free(false); rig.follow(player); mode = 'juego' },
+    close() { hud.photo(false, { shoot() {}, close() {} }); rig.free(false); if (shopping) return openMap(); rig.follow(player); mode = 'juego' },
   })
 }
 
