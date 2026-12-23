@@ -10,7 +10,7 @@ export interface Mood { heat: { value: number }; flood: { value: number }; paper
 
 const rgb = (t: readonly [number, number, number]) => ({ value: new THREE.Vector3(...t) })
 
-function* seats({ tiers, curve: C, aisle, boxes }: Venue, rng: Rng): Generator<{ x: number; y: number; z: number; turn: number }> {
+function* seats({ tiers, curve: C, boxes }: Venue, rng: Rng): Generator<{ x: number; y: number; z: number; turn: number }> {
   for (const b of tiers) {
     const [dd, dy] = [(b.d1 - b.d0) / b.filas, (b.y1 - b.y0) / b.filas]
     for (let f = 0; f < b.filas; f++) for (let i = 0; i + 1 < C.length; i++) {
@@ -19,7 +19,7 @@ function* seats({ tiers, curve: C, aisle, boxes }: Venue, rng: Rng): Generator<{
       const [ax, az, bx, bz] = [p.x + p.nx * d, p.z + p.nz * d, q.x + q.nx * d, q.z + q.nz * d]
       const n = Math.floor(Math.hypot(bx - ax, bz - az) / PITCH)
       for (let j = 0; j < n; j++) {
-        if (aisle(i, j, n)) continue
+        if ((i % 4 === 3 && j < 1) || (i % 4 === 2 && j === n - 1)) continue
         const k = (j + 0.5 + (rng() - 0.5) * 0.5) / n
         yield { x: ax + (bx - ax) * k, y: b.y0 + dy * f, z: az + (bz - az) * k, turn: Math.atan2(-(p.nx + q.nx), -(p.nz + q.nz)) }
       }

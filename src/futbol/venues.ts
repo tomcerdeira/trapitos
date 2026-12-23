@@ -6,7 +6,7 @@ import type { Dress, Dye } from '../people/batch'
 import { banded, dye, kit } from '../people/wardrobe'
 import type { BarrioId } from '../rules'
 
-/** Linear color, as the shaders use it. */
+/** Linear color. */
 export type Tone = readonly [number, number, number]
 type Kit = 'home' | 'homeKeeper' | 'away' | 'awayKeeper' | 'referee'
 
@@ -18,10 +18,8 @@ export interface Venue {
   lugar(city: City): { x: number; z: number; giro: number }
   curve: readonly Paso[]
   tiers: readonly Bandeja[]
-  /** Seat `j` of the `n` in a row of stretch `i` is an aisle. */
-  aisle(i: number, j: number, n: number): boolean
   boxes?: { heights: readonly number[]; half: number; z: number }
-  /** How soon a seat fills when there are more seats than fans. */
+  /** From 0 to 1, for bowls with far more seats than fans: the higher, the sooner it fills. */
   pull?(s: { y: number; z: number }): number
   seat: { y: number; z: number }
   over: number
@@ -42,7 +40,6 @@ export const VENUES: Partial<Record<BarrioId, Venue>> = {
   boca: {
     teams: ['Boca', 'Riachuelo'], hail: '¡Hay partido en la Bombonera!', inside: 'Adentro de la Bombonera',
     lugar: bombonera.lugar, curve: bombonera.C, tiers: bombonera.BANDEJAS,
-    aisle: (i, j, n) => (i % 4 === 3 && j < 1) || (i % 4 === 2 && j === n - 1),
     boxes: { heights: [3.05, 5.4, 10, 14.6, 19.2], half: 54, z: -43 },
     seat: { y: 15.5, z: -40.5 }, over: 54, papers: { width: 128, z: -26, depth: 74 },
     kits: {
@@ -58,8 +55,7 @@ export const VENUES: Partial<Record<BarrioId, Venue>> = {
   nunez: {
     teams: ['River', 'Bajo Belgrano'], hail: '¡Hay partido en el Monumental!', inside: 'Adentro del Monumental',
     lugar: monumental.lugar, curve: monumental.C, tiers: monumental.BANDEJAS,
-    aisle: (i) => i % 8 === 3,
-    pull: ({ y, z }) => (z < -20 ? 0.3 : 1) * (y < 24 ? 1 : 0.5),
+    pull: ({ y, z }) => (z < -20 ? 0.2 : 1) * (y < 24 ? 1 : 0.4),
     seat: { y: 16, z: -50 }, over: 62, papers: { width: 150, z: -34, depth: 90 },
     kits: {
       home: kit('#efece4', '#15171b', true), homeKeeper: kit('#3f9a4b', '#23262c'),
