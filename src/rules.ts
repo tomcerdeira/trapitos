@@ -98,6 +98,20 @@ export function planCar(rng: Rng, tier: number, forced?: CarKind): CarPlan {
   return { spec, color: pick(rng, PAINT), driver, line: pick(rng, driver.lines), slack: 1.5 + rng() * 0.9 }
 }
 
+/** A driver who remembers how you parked their car. */
+export interface Conocido { kind: CarKind; color: string; driver: string; bien: boolean }
+const MEMORIA = 6
+const VUELVE = {
+  bien: ['¡Mi trapito de confianza! Todo tuyo.', 'Volví porque vos me lo cuidás bien.', '¿Te acordás de mí? Me lo dejaste impecable.'],
+  mal: ['Vos... ¡vos me arruinaste el auto!', 'Otra vez vos. Te estoy mirando, eh.', 'Todavía estoy pagando el chapista.'],
+}
+
+export const recordar = (list: readonly Conocido[], { spec, color, driver }: CarPlan, bien: boolean): Conocido[] =>
+  ['limo', 'bus', 'ufo'].includes(spec.kind) ? [...list] : [{ kind: spec.kind, color, driver: driver.name, bien }, ...list].slice(0, MEMORIA)
+export function planVuelta(rng: Rng, c: Conocido): CarPlan {
+  return { ...planCar(rng, 0, c.kind), color: c.color, driver: [...DRIVERS, TACHERO].find((d) => d.name === c.driver) ?? TACHERO, line: pick(rng, VUELVE[c.bien ? 'bien' : 'mal']) }
+}
+
 export const conHincha = (rng: Rng, plan: CarPlan): CarPlan => ({ ...plan, driver: HINCHA, line: pick(rng, HINCHA.lines) })
 
 // ---------- Drivers ----------
@@ -192,6 +206,15 @@ export const SPOT_EFFECT: Record<SpotUp, string> = {
 export const upCost = (u: Upgrade<string>, lvl: number, mult = 1) => Math.round((u.base * u.growth ** lvl * mult) / 500) * 500
 
 export const choriIncome = (barrio: Barrio, lvl: number) => 500 * lvl * barrio.mult
+
+// ---------- Helper ----------
+
+/** Another trapito who works one of your barrios while you are in a different one. */
+export const helperCost = (b: Barrio): number => 30_000 * b.mult
+export const helperPay = (b: Barrio): number => 10_000 * b.mult
+export const canHire = (s: Save, id: BarrioId): boolean => s.owned.length > 1 && s.owned.includes(id) && !s.ayudantes.includes(id)
+/** What the helpers bring at the end of a day worked in `here`. */
+export const helpersPaid = (s: Save, here: BarrioId): number => s.ayudantes.filter((id) => id !== here).reduce((sum, id) => sum + helperPay(barrioById(id)), 0)
 
 // ---------- Shift objective ----------
 
@@ -291,6 +314,8 @@ export interface Save {
   /** What they carry to offer. */
   cosas: CosaId[]
   novedad: number
+  conocidos: readonly Conocido[]
+  ayudantes: readonly BarrioId[]
   /** null: skipped or not needed. */
   tutorial: Tutorial | null
 }
@@ -300,7 +325,7 @@ export const NOVEDAD = 2
 export const newSave = (): Save => ({
   money: 0, total: 0, day: 1, best: null,
   self: { trapo: 0, llantas: 0, labia: 0, mate: 0, silbato: 0 },
-  owned: ['boca'], spots: {}, daily: null, muted: false, ropa: [], puesta: {}, cosas: [], novedad: NOVEDAD, tutorial: { autos: 0, vistas: [] },
+  owned: ['boca'], spots: {}, daily: null, muted: false, ropa: [], puesta: {}, cosas: [], novedad: NOVEDAD, conocidos: [], ayudantes: [], tutorial: { autos: 0, vistas: [] },
 })
 
 export const NO_SPOT: Record<SpotUp, number> = { conos: 0, parlante: 0, chori: 0, perro: 0 }

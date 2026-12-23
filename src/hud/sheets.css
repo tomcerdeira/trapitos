@@ -25,6 +25,10 @@
 .cierre dl div { display: flex; align-items: baseline; justify-content: space-between; padding: 8px 0; border-top: 1.5px dashed rgba(14, 16, 25, 0.34); font-size: 16px; font-weight: 600; opacity: 0; transition: opacity 0.2s; }
 .cierre dl div.on { opacity: 1; }
 .cierre dd { font-size: 26px; }
+.cierre .meta { margin-top: 14px; }
+.cierre .meta div { background: rgba(14, 16, 25, 0.16); height: 8px; border-radius: 4px; }
+.cierre .meta i { background: var(--verde); border-radius: 4px; }
+.cierre .vuelve { margin-top: 8px; font-size: 15px; font-weight: 600; }
 .cierre .sello { display: inline-block; margin: 14px 0 0; padding: 7px 14px 8px; border: 3px solid var(--esmalte); border-radius: 4px; color: var(--esmalte); font-size: 22px; transform: rotate(-3deg); opacity: 0; }
 .cierre .sello.on { opacity: 1; animation: sella 0.26s cubic-bezier(0.3, 1.6, 0.6, 1); }
 @keyframes sella { from { transform: rotate(-9deg) scale(1.9); opacity: 0; } }

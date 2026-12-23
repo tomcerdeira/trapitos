@@ -7,7 +7,7 @@ import { type World, near } from './world'
 
 type Phase = 'llega' | 'espera' | 'guiar' | 'pausa' | 'cedido' | 'cobrar' | 'fin'
 export interface JobResult { car: Car; slot: Slot; plan: CarPlan; grade: Grade; kerb: number; price: Price; paid: number; refused?: boolean; lost?: boolean }
-interface Terms { barrio: Barrio; combo: number; boost: (perfect: boolean) => number; rng: Rng; free?: boolean; keys?: (car: Car, slot: Slot) => void; line?: string; fear?: number; match?: () => boolean; seconds?: number }
+interface Terms { barrio: Barrio; combo: number; boost: (perfect: boolean) => number; rng: Rng; free?: boolean; keys?: (car: Car, slot: Slot) => void; line?: string; fear?: number; match?: () => boolean; seconds?: number; gift?: boolean }
 
 const REACH = 13
 const STOP = { back: 0, turn: 0 }
@@ -132,7 +132,8 @@ export class Job {
     if (this.asked) return
     this.asked = true
     const { w, car, slot, terms } = this
-    const grade = gradeGuide(g, w.save.self)
+    const seen = gradeGuide(g, w.save.self)
+    const grade = terms.gift && seen === 'choque' ? 'lejos' : seen
     this.phase = 'cobrar'
     if (grade !== 'choque' && !w.save.total) count('estaciona')
     w.player.mode = 'quieto'

@@ -14,6 +14,11 @@
 
 .plata { top: var(--arr); right: var(--der); text-align: right; text-shadow: var(--sombra); }
 .plata .total { display: block; font-size: 52px; }
+/* The next barrio: also on the day's last screen. */
+.meta { font-size: 15px; font-weight: 700; }
+.meta div { height: 5px; margin-top: 5px; border-radius: 3px; overflow: hidden; background: rgba(255, 250, 238, 0.28); }
+.meta i { display: block; height: 100%; border-radius: 3px; background: var(--oro); transition: width 0.7s; }
+.plata .meta { max-width: 300px; margin: 6px 0 8px auto; }
 .plata .hoy { display: block; margin-top: 4px; font-size: 15px; font-weight: 650; }
 .plata .hoy.sube { animation: sube 0.5s; }
 @keyframes sube { 30% { color: var(--oro); transform: translateY(-2px); } }
@@ -105,11 +110,14 @@
 .dedos button[data-p='1'] { right: 116px; bottom: 0; }
 .dedos button[data-p='2'] { right: 92px; bottom: 86px; }
 .dedos button[data-p='3'] { right: 6px; bottom: 118px; }
-.hud.tactil .extras { display: flex; right: var(--der); top: calc(var(--arr) + 72px); }
+.hud.tactil .extras { display: flex; right: var(--der); top: calc(var(--arr) + 80px); }
 .hud .extras { gap: 6px; }
 .hud .extras button { min-width: 48px; min-height: 44px; padding: 0 10px; border-radius: 22px; background: var(--velo); font-size: 14px; font-weight: 700; }
 .hud:is(.tactil, .chico) .plata { display: grid; justify-items: end; }
 .hud:is(.tactil, .chico) .plata .total { font-size: 42px; }
+.hud:is(.tactil, .chico) .plata .meta { max-width: calc(100vw - 190px); margin: 0; font-size: 13px; line-height: 1.2; }
+.hud:is(.tactil, .chico) .plata .meta div { display: none; }
+.hud:is(.tactil, .chico) .plata .hoy { margin-top: 1px; font-size: 13px; }
 .hud:is(.tactil, .chico) .plata .racha, .hud:is(.tactil, .chico) .balizas { margin-top: 0; }
 .hud:is(.tactil, .chico) .plata .racha { position: absolute; top: 122px; white-space: nowrap; }
 .hud.chico .viaje { left: auto; right: var(--der); top: calc(var(--arr) + 122px); transform: none; gap: 12px; padding: 5px 11px 7px; }
@@ -128,7 +136,7 @@
 .hud.chico .guia .lectura { left: 124px; bottom: 8px; }
 .hud.chico .guia .cm { font-size: 52px; }
 .hud.chico .guia .dice { margin-top: 8px; font-size: 14px; }
-.hud.chico[data-abajo='guia'] :is(.mini, .lugar, .hoy, .racha, .balizas, .prescinde) { visibility: hidden; }
+.hud.chico[data-abajo='guia'] :is(.mini, .lugar, .hoy, .meta, .racha, .balizas, .prescinde) { visibility: hidden; }
 .hud.chico[data-abajo='precio'] :is(.mini, .lugar, .extras) { visibility: hidden; }
 @media (max-width: 700px) and (orientation: portrait) {
   .hud:is(.tactil, .chico) .objetivo { max-width: none; right: var(--der); left: var(--izq); top: calc(var(--arr) + 196px); font-size: 15px; }

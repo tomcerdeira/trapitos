@@ -1,5 +1,5 @@
 import type { Barrio, BarrioId, CarPlan, Leccion, Price, Save, SelfUp, SpotUp, Stats } from '../rules'
-import type { RopaId } from '../ropa'
+import type { Meta, RopaId } from '../ropa'
 import type { CosaId } from '../ventas'
 import type { Vec2 } from '../core/types'
 import type { Input } from '../core/inputTypes'
@@ -17,6 +17,8 @@ export interface HudState {
   /** Action available right now, for example { action: 'silbar', label: 'Silbar' }. */
   prompts: { action: import('../core/inputTypes').Action; label: string }[]
   objective: string | null
+  /** The next barrio and how far it is. */
+  meta?: Meta | null
   /** There is something new to buy or take over. */
   news?: { telefono: boolean; mapa: boolean }
   guide: (GuideState & { perfect: number; side?: 1 | -1; view?: 1 | -1 }) | null
@@ -59,7 +61,7 @@ export interface Hud {
   loadFailed(e: unknown): void
   title(on: boolean, save: Save, reto: number | null, a: { play(): void; daily(): void; credits(): void; updates(): void; mute(): void }): void
   /** `shop` opens the clothes on the phone; `at` is the barrio selected when it opens. */
-  cityMap(save: Save, a: { select(id: BarrioId): void; travel(id: BarrioId): void; shop(id: BarrioId): void; close(): void; at?: BarrioId } | null): void
+  cityMap(save: Save, a: { select(id: BarrioId): void; travel(id: BarrioId): void; shop(id: BarrioId): void; hire(id: BarrioId): void; close(): void; at?: BarrioId } | null): void
   placeBarrios(at: (id: BarrioId) => { x: number; y: number; visible: boolean }): void
   askPrice(q: PriceAsk): Promise<Price>
   /** Chosen index, or null if nothing was offered. */
@@ -69,7 +71,7 @@ export interface Hud {
   shout(text: string, tone: 'bien' | 'mal' | 'plata' | 'neutro', sub?: string): void
   choice(title: string, text: string, options: string[]): Promise<number>
   phone(save: Save, barrio: Barrio, a: { buy(group: Compra, id: SelfUp | SpotUp | RopaId | CosaId): void; wear(id: RopaId): void; map(): void; photo(): void; close(): void }, open?: Compra): void
-  dayEnd(r: { stats: Stats; day: number; money: number; rank: string; card: HTMLCanvasElement }, a: { share(): Promise<string>; tweet(): void; next(): void }): void
+  dayEnd(r: { stats: Stats; day: number; money: number; helpers: number; meta: Meta | null; known: boolean; rank: string; card: HTMLCanvasElement }, a: { share(): Promise<string>; tweet(): void; next(): void }): void
   daily(r: { n: number; cms: (number | null)[] | null; card: HTMLCanvasElement | null }, a: { start(): void; share(): Promise<string>; tweet(): void; close(): void }): void
   credits(): void
   updates(): void
