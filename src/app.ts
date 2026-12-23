@@ -13,6 +13,7 @@ import { U } from './core/uniforms'
 import { challengeUrl, drawCard, shareNative, shiftText, tweetUrl } from './hud/card'
 import { createFront } from './hud/front'
 import { createHud } from './hud/hud'
+import { Stadium } from './futbol/stadium'
 import { createLook } from './look/look'
 import { ARRIVALS } from './people/arrivals'
 import { createCamera } from './people/camera'
@@ -60,22 +61,24 @@ const rig = createCamera(camera, city)
 const player = createPlayer(city, input, () => rig.yaw)
 const crowd = createCrowd(city)
 const puesto = createPuesto(city)
-const systems = [terrain, hitos, streets, buildings, traffic, crowd, player, puesto]
+const stadium = new Stadium(city, crowd)
+const systems = [terrain, hitos, streets, buildings, traffic, crowd, player, puesto, stadium]
 for (const s of systems) scene.add(s.root)
 for (const s of [player, crowd, rig]) s.setObstacles((x, z, r) => [...traffic.boxesNear(x, z, r), ...streets.solids(x, z, r), ...puesto.boxes(x, z, r)])
 traffic.onHonk = (c) => sound.play(c.plan.spec.kind === 'bus' ? 'bocinaBondi' : 'bocina', c)
 traffic.onBump = (c, force) => sound.play(force > 5 ? 'choque' : 'toque', c, Math.min(1, force / 10))
 
 const world: World = {
-  city, camera, look, traffic, player, crowd, rig, input, hud, sound,
+  city, camera, look, traffic, player, crowd, rig, input, hud, sound, stadium,
   streetName: (e) => streets.streetName(e),
   goHome: () => void fly(3.4),
+  peek: () => void peek(),
   bark() { puesto.bark(); sound.play('ladrido', puesto.dogAt() ?? player.pos) },
   get save() { return save },
   update(patch) { save = { ...save, ...patch }; writeSave(save) },
 }
 
-type Mode = 'titulo' | 'vuelo' | 'juego' | 'mapa' | 'panel'
+type Mode = 'titulo' | 'vuelo' | 'juego' | 'mapa' | 'panel' | 'cancha'
 let mode: Mode = 'titulo'
 let here: BarrioId = save.owned.at(-1) ?? 'boca'
 let shift: Shift | null = null
@@ -249,6 +252,29 @@ function openPhoto() {
   })
 }
 
+const PEEK_SECONDS = 24
+/** Seconds left inside the stadium, flights included. null in the street. */
+let peeking: number | null = null
+async function peek() {
+  mode = 'vuelo'
+  player.mode = 'quieto'
+  peeking = PEEK_SECONDS
+  sound.play('whoosh')
+  await rig.watch(stadium)
+  mode = 'cancha'
+}
+async function leavePeek() {
+  if (mode !== 'cancha') return
+  mode = 'vuelo'
+  hud.tele(null)
+  sound.play('whoosh')
+  await rig.leave(player)
+  rig.follow(player)
+  player.mode = 'libre'
+  peeking = null
+  mode = 'juego'
+}
+
 function openPause() {
   mode = 'panel'
   hud.pause({
@@ -290,6 +316,14 @@ function step(dt: number) {
     else if (before === 'juego' && input.pressed('pausa')) openPause() // the Esc that closes the photo does not open the pause
     ;(shift ?? daily)?.update(f)
   }
+  // The street waits, the match does not.
+  if (peeking !== null) {
+    peeking -= dt
+    shift!.matchday!.update(dt)
+    const { score, match } = shift!.matchday!
+    if (mode === 'cancha' && score) hud.tele({ score, goal: match!.goal === null ? null : match!.goal ? 'Gol de Riachuelo' : '¡GOOOOL!' }, () => void leavePeek())
+    if (peeking < 0) void leavePeek()
+  }
   rig.update(f, input.look)
   f.altitude = camera.position.y
   if (f.altitude > 60) {
@@ -301,7 +335,7 @@ function step(dt: number) {
   traffic.setPedestrians([...crowd.positions(), player.pos])
   for (const s of systems) s.update(f)
   look.setGlows([...streets.glows(), ...buildings.glows(), ...hitos.glows(), ...puesto.glows(), ...traffic.glows()])
-  sound.update(dt, { x: camera.position.x, z: camera.position.z, yaw: rig.yaw }, emitters(), { hours: look.env.hours, rain: look.env.weather === 'lluvia' ? look.env.wet : 0, altitude: f.altitude, crowd: crowd.positions().length / 45, tension: shift?.tension ?? 0 })
+  sound.update(dt, { x: camera.position.x, z: camera.position.z, yaw: rig.yaw }, emitters(), { hours: look.env.hours, rain: look.env.weather === 'lluvia' ? look.env.wet : 0, altitude: f.altitude, crowd: crowd.positions().length / 45, tension: shift?.tension ?? 0, match: (shift?.matchday?.noise ?? 0) * (0.3 + 0.7 * Math.max(0, 1 - stadium.far(camera.position) / 260)) })
   if (mode === 'juego') { if (!shift?.duel) sound.music(look.env.night > 0.5 ? 'noche' : 'calle'); play() }
   if (mode === 'mapa') hud.placeBarrios((id) => { const c = cuadras.get(id)!; return toScreen(c.x, 40, c.z) })
   input.end()

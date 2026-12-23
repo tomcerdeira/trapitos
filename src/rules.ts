@@ -98,6 +98,9 @@ export function planCar(rng: Rng, tier: number, forced?: CarKind): CarPlan {
   return { spec, color: pick(rng, PAINT), driver, line: pick(rng, driver.lines), slack: 1.5 + rng() * 0.9 }
 }
 
+/** The same car, driven by someone on the way to the match. */
+export const conHincha = (rng: Rng, plan: CarPlan): CarPlan => ({ ...plan, driver: HINCHA, line: pick(rng, HINCHA.lines) })
+
 // ---------- Drivers ----------
 
 export interface Driver {
@@ -110,12 +113,13 @@ export interface Driver {
   kind?: boolean // being good to this person gives extra time
 }
 
+const HINCHA: Driver = { name: 'Hincha', lines: ['¡Dale que empieza! ¿Cuánto es?', '¡Me pierdo el himno, maestro!', 'Si ganamos te doy el doble. Te juro.'], tarifa: 0.9, picante: 0.55, gracias: '¡Vamos, carajo!', chau: '¡Lo pagás en el arco, eh!' }
 const DRIVERS: Driver[] = [
   { name: 'Turista', lines: ['Hello! How much, my friend?', 'Is this... official?', 'Oi! Quanto custa, amigo?'], tarifa: 0.98, picante: 0.85, gracias: 'Wow, so authentic!', chau: 'I read about this online!' },
   { name: 'Jubilado', lines: ['Cobro la mínima, pibe.', 'Vengo a la farmacia, nene. Dos minutos.', 'Este auto lo saqué cero kilómetro en el 82.'], tarifa: 0.35, picante: 0, gracias: 'Sos un sol, querido.', chau: '¡Qué barbaridad! ¡En mi época...!', kind: true },
   { name: 'Cheto', lines: ['Tipo, cuidámelo bien, ¿ok?', 'Estoy re tarde al brunch, bro.', 'No lo toques. Literal, no lo toques.'], tarifa: 0.92, picante: 0.62, gracias: 'Tomá, quedate con el vuelto.', chau: 'Nada que ver, bro.' },
   { name: 'Recién recibida', lines: ['Es la primera vez que lo saco. ¿Estoy cerca?', 'Rendí el registro ayer. No me grites.'], tarifa: 0.85, picante: 0.35, gracias: '¡No lo puedo creer, estacioné!', chau: '¡Bastante nerviosa estoy ya!' },
-  { name: 'Hincha', lines: ['¡Dale que empieza! ¿Cuánto es?', '¡Me pierdo el himno, maestro!', 'Si ganamos te doy el doble. Te juro.'], tarifa: 0.9, picante: 0.55, gracias: '¡Vamos, carajo!', chau: '¡Lo pagás en el arco, eh!' },
+  HINCHA,
   { name: 'Porteño de ley', lines: ['¿Y vos quién sos? ¿El dueño de la calle?', 'La calle es pública, flaco.', 'Yo pago mis impuestos, eh.'], tarifa: 0.3, picante: 0.04, gracias: 'Tomá. Pero que conste.', chau: '¡Llamo a un móvil!' },
   { name: 'Influencer', lines: ['Hola, mi gente, acá con un trapito REAL.', '¿Hacés canje? Te etiqueto.', 'Repetilo mirando a cámara, porfa.'], tarifa: 0.7, picante: 0.5, gracias: 'Esto va directo a historias.', chau: 'Te hago un hilo. Vas a ver.' },
   { name: 'Mamá al volante', lines: ['¡Bajen del auto! ¡Sin pelear! ¿Cuánto?', 'Llego tarde al cole, al dentista y a la vida.'], tarifa: 0.88, picante: 0.3, gracias: 'Sos el único que me ayudó hoy.', chau: '¡A tu madre le voy a contar!' },
@@ -126,10 +130,11 @@ const QUINCE: Driver = { name: 'Chofer de la quinceañera', lines: ['Hay catorce
 const ALIEN: Driver = { name: 'Marciano', lines: ['LLÉVAME CON TU LÍDER. ¿SE PAGA CON QR?', 'BIP. ¿ESTO ES UN LUGAR O UN GARAJE?'], tarifa: 0.9, picante: 0.9, gracias: 'ESTE PLANETA TIENE FUTURO.', chau: 'VOLVEREMOS. CON GRÚA.' }
 const CAMPEON: Driver = { name: 'Chofer del micro', lines: ['Hay cinco millones de personas atrás. Tranquilo.'], tarifa: 1, picante: 0.95, gracias: '¡Dale campeón, dale campeón!', chau: '¡Se nos cae uno del techo!' }
 
-export type Price = 'voluntad' | 'tarifa' | 'picante'
+/** `partido` only exists on match day. */
+export type Price = 'voluntad' | 'tarifa' | 'picante' | 'partido'
 export type Grade = 'clavado' | 'bien' | 'lejos' | 'choque'
 
-export const PRICE_MULT: Record<Price, number> = { voluntad: 0.8, tarifa: 1.6, picante: 2.7 }
+export const PRICE_MULT: Record<Price, number> = { voluntad: 0.8, tarifa: 1.6, picante: 2.7, partido: 4.2 }
 
 const GRADE_MULT: Record<Grade, number> = { clavado: 1.5, bien: 1, lejos: 0.6, choque: 0 }
 const GRADE_LUCK: Record<Grade, number> = { clavado: 0.12, bien: 0, lejos: -0.2, choque: -1 }
@@ -143,7 +148,7 @@ export interface TipInput { barrio: Barrio; plan: CarPlan; price: Price; grade: 
 export function resolveTip(rng: Rng, t: TipInput): { ok: boolean; amount: number } {
   const chance =
     t.price === 'voluntad' ? 1
-    : (t.price === 'tarifa' ? t.plan.driver.tarifa : t.plan.driver.picante) + GRADE_LUCK[t.grade] + t.labia * 0.06
+    : (t.price === 'tarifa' ? t.plan.driver.tarifa : t.price === 'picante' ? t.plan.driver.picante : 0.26 + t.plan.driver.picante * 0.55) + GRADE_LUCK[t.grade] + t.labia * 0.06
   const ok = t.grade !== 'choque' && rng() < chance
   const amount = ok ? priceFor(t.barrio, t.plan.spec, t.price) * GRADE_MULT[t.grade] * comboMult(t.combo) * t.boost : 0
   return { ok, amount: Math.round(amount / 100) * 100 }

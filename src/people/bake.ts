@@ -34,6 +34,24 @@ function aligned(m: THREE.SkinnedMesh, ref: THREE.SkinnedMesh): THREE.BufferGeom
   return g
 }
 
+const ARM = /UpperArm|Forearm|Hand|Finger|Thumb/
+/** Standing height of each vertex in meters, 0 on the arms: tells the chest from the sleeve and the knee from the shoe. */
+function heights(g: THREE.BufferGeometry, names: readonly string[], sheet: Sheet, row: number) {
+  const { position: p, skinIndex: si, skinWeight: sw } = g.attributes
+  const out = new Float32Array(p.count)
+  for (let i = 0; i < p.count; i++) {
+    let [y, top, arm] = [0, 0, false]
+    for (let k = 0; k < 4; k++) {
+      const w = sw.getComponent(i, k)
+      const b = si.getComponent(i, k)
+      y += w * sheet.height(row, b, p.getX(i), p.getY(i), p.getZ(i))
+      if (w > top) { top = w; arm = ARM.test(names[b]) }
+    }
+    out[i] = arm ? 0 : y
+  }
+  g.setAttribute('aHigh', new THREE.BufferAttribute(out, 1))
+}
+
 class Sheet {
   readonly texture: THREE.DataTexture
   private data: Float32Array
@@ -43,6 +61,10 @@ class Sheet {
     this.width = skeleton.bones.length * 3
     this.data = new Float32Array(this.width * rows * 4)
     this.texture = new THREE.DataTexture(this.data, this.width, rows, THREE.RGBAFormat, THREE.FloatType)
+  }
+  height(row: number, bone: number, x: number, y: number, z: number) {
+    const o = (row * this.width + bone * 3 + 1) * 4
+    return this.data[o] * x + this.data[o + 1] * y + this.data[o + 2] * z + this.data[o + 3]
   }
   write(row: number) {
     this.skeleton.bones.forEach((b, i) => {
@@ -101,7 +123,10 @@ export function* bakePerson(scene: THREE.Group, clips: ReadonlyMap<string, THREE
     tracks.set(name, track)
   }
   sheet.texture.needsUpdate = true
-  return { texture: sheet.texture, tracks, near: near.geometry, far: aligned(far, near), source: near.material as THREE.MeshStandardMaterial }
+  const low = aligned(far, near)
+  const bonesOf = near.skeleton.bones.map((b) => b.name)
+  for (const g of new Set([near.geometry, low])) { heights(g, bonesOf, sheet, tracks.get('quieto')!.row); yield }
+  return { texture: sheet.texture, tracks, near: near.geometry, far: low, source: near.material as THREE.MeshStandardMaterial }
 }
 
 /** Offset so the lowest foot of the cycle rests exactly on the ground. */

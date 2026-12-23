@@ -108,6 +108,9 @@ class CityTraffic implements Traffic, TrafficSounds {
     }
   }
 
+  fill(slots: readonly Slot[]) { for (const s of slots) if (this.caller.hidden(s, 5) && this.isFree(s)) this.kerb.take(s) }
+  setRush(k: number) { this.movers.rush = k }
+
   spawnSeeker(plan: CarPlan, slot: Slot): Car {
     const a = this.movers.make(plan, keyFor(plan, this.rng))
     a.state = 'busca'

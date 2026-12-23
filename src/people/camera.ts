@@ -10,7 +10,7 @@ import { type NearBoxes, angleTo, duty, nearest, pushBoxes, solids, thin, topOf 
 import type { CameraRig, Player } from './types'
 import { AIR, Glide, type View, freeArm, newView } from './view'
 
-type Mode = 'seguir' | 'guiar' | 'manejar' | 'cielo' | 'vuelo'
+type Mode = 'seguir' | 'guiar' | 'manejar' | 'cielo' | 'vuelo' | 'palco'
 type Look = { dx: number; dy: number; zoom: number }
 
 const clamp = THREE.MathUtils.clamp
@@ -62,6 +62,7 @@ class Rig implements CameraRig {
   private finish: (() => void) | null = null
   private blend = 1
   private from = newView()
+  private seat: Seat | null = null
 
   constructor(private camera: THREE.PerspectiveCamera, private city: City) { this.framing = new Framing(city) }
 
@@ -83,7 +84,10 @@ class Rig implements CameraRig {
   private land() {
     const down = !this.flight!.climb
     this.endFlight()
-    if (down && this.mode === 'vuelo') this.mode = 'seguir'
+    if (down && this.mode === 'vuelo') {
+      this.mode = this.seat ? 'palco' : 'seguir'
+      if (this.seat) { this.from = this.snapshot(); this.blend = 0 }
+    }
   }
 
   follow(p: Player) {
@@ -143,6 +147,37 @@ class Rig implements CameraRig {
     const goal = new THREE.Vector3(to.x, this.city.groundAt(to.x, to.z), to.z)
     await this.fly(descendTo(this.city, this.snapshot(), this.landing(goal, to.heading), 3.6, to.heading))
   }
+  /** Rises over the block and comes down on a seat that follows the play. */
+  watch(seat: Seat): Promise<void> {
+    this.seat = seat
+    this.orbit = { yaw: 0, pitch: 0 }
+    this.zoom = 1
+    const [here, there] = [this.snapshot(), newView()]
+    this.sit(0, there)
+    return this.fly(new Flight(here, there, 4.2, [...this.low(seat.over, here).reverse(), there.pos], this.yaw))
+  }
+  /** From the seat back to the player's shoulder. */
+  leave(p: Player): Promise<void> {
+    this.player = p
+    const [here, end] = [this.snapshot(), this.landing(p.pos, p.heading)]
+    const over = this.seat!.over
+    this.seat = null
+    return this.fly(new Flight(here, end, 3.6, [here.pos, ...this.low(over, end)], p.heading))
+  }
+  /** Any higher and the city would load around the camera, not around the player. */
+  private low(over: THREE.Vector3, end: View) { return descend(this.city, over, end).filter((p) => p.y <= over.y + 1) }
+  /** With dt 0 it snaps into place. */
+  private sit(dt: number, out: View) {
+    const s = this.seat!
+    s.view(out)
+    if (dt) out.look.copy(this.aim.step(out.look, this.tall ? 5 : 2.4, dt))
+    else this.aim.set(out.look)
+    const dir = out.look.clone().sub(out.pos)
+    const flat = new THREE.Vector3(dir.z, 0, -dir.x).normalize()
+    dir.applyAxisAngle(THREE.Object3D.DEFAULT_UP, this.orbit.yaw).applyAxisAngle(flat, this.orbit.pitch)
+    out.look.copy(out.pos).add(dir)
+    out.fov = clamp(out.fov * this.zoom * (this.tall ? 1.45 : 1), 14, 75)
+  }
   private fly(f: Ride): Promise<void> {
     this.endFlight()
     this.mode = 'vuelo'
@@ -183,6 +218,7 @@ class Rig implements CameraRig {
     else if (this.mode === 'guiar') this.watchSlot(dt, goal)
     else if (this.mode === 'manejar') this.chaseCar(dt, goal)
     else if (this.mode === 'cielo') this.drift(dt, goal)
+    else if (this.mode === 'palco') this.sit(dt, goal)
     else if (this.flight) this.flight.step(dt, goal)
     else Object.assign(goal, this.snapshot())
     this.mixIn(dt, goal)
@@ -202,6 +238,12 @@ class Rig implements CameraRig {
     }
     if (this.mode === 'cielo') { this.spin -= look.dx * 0.6; return }
     if (this.mode === 'vuelo') return
+    if (this.mode === 'palco') {
+      const back = this.idle > 1.5 ? 0.9 : 0
+      this.orbit = { yaw: clamp(damp(this.orbit.yaw - look.dx, 0, back, dt), -1, 1), pitch: clamp(damp(this.orbit.pitch + look.dy, 0, back, dt), -0.45, 0.45) }
+      this.zoom = clamp(this.zoom * Math.exp(look.zoom * 0.18), 0.45, 2)
+      return
+    }
     this.yaw = angleTo(0, this.yaw - look.dx)
     this.pitch = clamp(this.pitch + look.dy, this.isFree ? -0.5 : -0.42, this.isFree ? 1.35 : 1.05)
     this.zoom = clamp(this.zoom * Math.exp(look.zoom * 0.18), 0.5, this.isFree ? 5 : 1.9)
@@ -412,6 +454,9 @@ class Rig implements CameraRig {
     camera.updateMatrixWorld()
   }
 }
+
+/** A place to watch from. `over`: point in the air to come and go through; `view` says where it looks right now. */
+export interface Seat { over: THREE.Vector3; view(out: View): void }
 
 /** The point on the box closest to the lens, if it is within LENS and not left behind. */
 function inFront(b: Box, p: Vec2, ahead: Vec2) {

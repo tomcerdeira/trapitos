@@ -110,6 +110,10 @@ export const EN: Record<string, string> = {
   'Cayó la quinceañera': "The sweet-fifteen party's here", 'Es larguísima. Silbale': "It's very long. Whistle",
   '¡Llegó el micro de los campeones!': "The champions' bus is here!", 'No lo rayes. Silbale': "Don't scratch it. Whistle",
   'Eso no es un auto': "That's not a car", 'Silbale igual': 'Whistle anyway',
+  '¡Hay partido en la Bombonera!': "It's match day at La Bombonera!", 'Llegan autos de todos lados. Hay menos lugares y se paga más': 'Cars come from everywhere. Fewer spots, higher prices',
+  'Empezó el partido': 'Kick-off', 'Terminó el partido': 'Full time', 'Silencio en el barrio': 'The barrio goes quiet',
+  'Hay partido: cobrá precio de partido': 'Match day: charge the match price', 'De partido': 'Match price', 'Mirar el partido': 'Watch the match',
+  'Volver a la cuadra': 'Back to the block', 'V para volver': 'V to go back', 'Arrastrá para mirar': 'Drag to look around', 'Adentro de la Bombonera': 'Inside La Bombonera',
   'Bajó un crucero': 'A cruise ship landed', 'Turistas por todos lados: +40%': 'Tourists everywhere: +40%',
   'Arrancó la feria': 'The fair is on', 'Viene un flete cargado y todos pagan +35%': 'A loaded truck is coming and everyone pays +35%',
   'Milonga en la plaza': 'Tango in the square', 'Bailan hasta los semáforos: +45%': 'Even the traffic lights dance: +45%',
@@ -484,6 +488,10 @@ export const PATTERNS: [RegExp, (...groups: string[]) => string][] = [
   [/^Llama (.+)$/, (who) => `${who} is calling`],
   [/^Buscá el auto de (.+): (\d+) s$/, (who, n) => `Find the car for ${who}: ${n} s`],
   [/^Llevalo a (.+)$/, (street) => `Take it to ${street}`],
+
+  [/^Gol de (.+)$/, (team) => `${team} scores`],
+  [/^(Boca) contra (.+)$/, (a, b) => `${a} vs ${b}`],
+  [/^(Boca \d+ - \d+ Riachuelo(?: · \d+')?)$/, (score) => score],
 
   // The most open patterns go last: each part is translated on its own.
   [/^(.+?) · (.+)$/, (a, b) => `${a} · ${b}`],

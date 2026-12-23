@@ -2,11 +2,11 @@ import type { Action, Input } from './inputTypes'
 
 const KEYS: Record<string, Action> = {
   ShiftLeft: 'correr', ShiftRight: 'correr', KeyQ: 'silbar', KeyE: 'usar', Enter: 'usar', Space: 'ahi', KeyF: 'latigazo', KeyM: 'mapa', Tab: 'telefono',
-  Escape: 'pausa', KeyP: 'foto', Digit1: 'precio1', Digit2: 'precio2', Digit3: 'precio3', Numpad1: 'precio1', Numpad2: 'precio2', Numpad3: 'precio3',
+  Escape: 'pausa', KeyP: 'foto', Digit1: 'precio1', Digit2: 'precio2', Digit3: 'precio3', Digit4: 'precio4', Numpad1: 'precio1', Numpad2: 'precio2', Numpad3: 'precio3', Numpad4: 'precio4', KeyV: 'mirar',
 }
 const MOVES: Record<string, [number, number]> = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] }
 /** Indices of the standard gamepad mapping. */
-const PAD: Record<number, Action> = { 0: 'ahi', 1: 'latigazo', 2: 'usar', 3: 'silbar', 4: 'precio1', 5: 'precio3', 6: 'precio2', 7: 'correr', 8: 'telefono', 9: 'pausa', 10: 'correr', 12: 'mapa', 13: 'foto' }
+const PAD: Record<number, Action> = { 0: 'ahi', 1: 'latigazo', 2: 'usar', 3: 'silbar', 4: 'precio1', 5: 'precio3', 6: 'precio2', 7: 'correr', 8: 'telefono', 9: 'pausa', 10: 'correr', 12: 'mapa', 13: 'foto', 14: 'mirar', 15: 'precio4' }
 
 const MOUSE = 0.0024
 const DRAG = 0.0052

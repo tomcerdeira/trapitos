@@ -3,7 +3,7 @@ import { trim } from '../look/trim'
 import { shareUniforms } from '../core/uniforms'
 import type { Baked, Track } from './bake'
 
-/** A color and how much it tints: 0 leaves the original clothes. */
+/** A color and how much it tints: 0 leaves the original clothes. One more on the shirt is a yellow band across the chest; on the pants, shorts and socks. */
 export type Dye = readonly [number, number, number, number]
 export const NO_DYE: Dye = [0, 0, 0, 0]
 export interface Dress { shirt: Dye; pants: Dye; hair: Dye }
@@ -20,6 +20,8 @@ attribute vec4 iPrev;
 attribute vec4 iShirt;
 attribute vec4 iPants;
 attribute vec4 iHair;
+attribute float aHigh;
+varying float vHigh;
 varying vec4 vShirt;
 varying vec4 vPants;
 varying vec4 vHair;
@@ -40,7 +42,7 @@ mat3x4 folk() {
 }
 `
 const vertex = (src: string) => src
-  .replace('void main() {', `${PARS}\nvoid main() {\nmat3x4 folkM = folk();\nvShirt = iShirt; vPants = iPants; vHair = iHair; vFade = iPrev.w;`)
+  .replace('void main() {', `${PARS}\nvoid main() {\nmat3x4 folkM = folk();\nvShirt = iShirt; vPants = iPants; vHair = iHair; vFade = iPrev.w; vHigh = aHigh;`)
   .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = normalize(vec4(objectNormal, 0.0) * folkM);')
   .replace('#include <begin_vertex>', 'vec3 transformed = vec4(position, 1.0) * folkM;')
 /** Dithered fade-in: without transparency nothing needs sorting. */
@@ -48,6 +50,8 @@ const FADE = /* glsl */`if (vFade < 0.999 && fract(52.9829189 * fract(dot(gl_Fra
 const FRAG = /* glsl */`
 uniform sampler2D uMask;
 uniform vec3 uMean;
+uniform float uFlood;
+varying float vHigh;
 varying vec4 vShirt;
 varying vec4 vPants;
 varying vec4 vHair;
@@ -74,9 +78,9 @@ function means(color: THREE.Texture | null, mask: THREE.Texture | null): THREE.V
   return out.fromArray(sums.map((s, k) => Math.max(0.012, count[k] ? s / count[k] : 0.2)))
 }
 
-function materials(b: Baked) {
+function materials(b: Baked, flood: { value: number }) {
   const mask = b.source.emissiveMap ?? blank
-  const uniforms = { uBones: { value: b.texture }, uMask: { value: mask }, uMean: { value: means(b.source.map, b.source.emissiveMap) } }
+  const uniforms = { uBones: { value: b.texture }, uMask: { value: mask }, uMean: { value: means(b.source.map, b.source.emissiveMap) }, uFlood: flood }
   const m = new THREE.MeshStandardMaterial({ map: b.source.map, normalMap: b.source.normalMap, normalScale: b.source.normalScale.clone(), roughness: b.source.roughness, metalness: 0, alphaTest: b.source.alphaTest, side: THREE.DoubleSide })
   m.onBeforeCompile = (s) => {
     shareUniforms(s)
@@ -84,9 +88,14 @@ function materials(b: Baked) {
     s.vertexShader = vertex(s.vertexShader)
     s.fragmentShader = s.fragmentShader.replace('void main() {', `${FRAG}\nvoid main() {\n${FADE}`).replace('#include <map_fragment>', `#include <map_fragment>
       vec3 prendas = texture2D(uMask, vMapUv).rgb;
-      diffuseColor.rgb = dye(diffuseColor.rgb, vShirt, uMean.x, prendas.r);
-      diffuseColor.rgb = dye(diffuseColor.rgb, vPants, uMean.y, prendas.g);
+      vec4 shirt = vShirt, pants = vPants;
+      if (shirt.a > 1.0) { shirt.a -= 1.0; if (vHigh > 1.14 && vHigh < 1.32) shirt.rgb = vec3(0.88, 0.47, 0.0); }
+      if (pants.a > 1.0) { pants.a -= 1.0; pants.rgb = vHigh > 0.6 ? pants.rgb : vHigh > 0.42 ? vec3(0.4, 0.21, 0.13) : vShirt.rgb; }
+      diffuseColor.rgb = dye(diffuseColor.rgb, shirt, uMean.x, prendas.r);
+      diffuseColor.rgb = dye(diffuseColor.rgb, pants, uMean.y, prendas.g);
       diffuseColor.rgb = dye(diffuseColor.rgb, vHair, uMean.z, prendas.b);`)
+      // Under the floodlights at night, outside the light map of the street.
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * uFlood;')
       // Hair and cap are matte: with the sun head-on the grazing shine turned them gray.
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
       float mate = max(prendas.b, step(0.5, vMapUv.y));
@@ -110,7 +119,7 @@ class Layer {
   constructor(geometry: THREE.BufferGeometry, mat: { m: THREE.Material; depth: THREE.Material }, private room: number) {
     const g = new THREE.BufferGeometry()
     g.setIndex(geometry.index)
-    for (const k of ['position', 'normal', 'uv', 'skinIndex', 'skinWeight']) g.setAttribute(k, geometry.attributes[k])
+    for (const k of ['position', 'normal', 'uv', 'skinIndex', 'skinWeight', 'aHigh']) if (geometry.attributes[k]) g.setAttribute(k, geometry.attributes[k])
     this.data = Object.fromEntries(FIELDS.map((k) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(room * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return [k, a] })) as typeof this.data
     this.mesh = new THREE.InstancedMesh(g, mat.m, room)
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
@@ -150,8 +159,8 @@ function rowsAt(t: Track, at: number): [number, number, number] {
 export class Batch {
   readonly near: Layer
   readonly far: Layer
-  constructor(readonly baked: Baked, room: number) {
-    const mat = materials(baked)
+  constructor(readonly baked: Baked, room: number, flood = { value: 0 }) {
+    const mat = materials(baked, flood)
     this.near = new Layer(baked.near, mat, room)
     this.far = baked.far === baked.near ? this.near : new Layer(baked.far, mat, room)
   }

@@ -2,6 +2,9 @@ import type * as THREE from 'three'
 import type { Frame, System, Vec2 } from '../core/types'
 import type { Puesta } from '../ropa'
 import type { Box, Car } from '../cars/types'
+import type { Baked } from './bake'
+import type { Seat } from './camera'
+import type { FolkName } from './clips'
 import type { Slot } from '../city/slots'
 
 export type Gesture = 'silbar' | 'dale' | 'adelante' | 'izquierda' | 'derecha' | 'ahi' | 'cobrar' | 'festejo' | 'bronca' | 'latigazo' | 'charla' | 'mate'
@@ -30,6 +33,10 @@ export interface Crowd extends System {
   /** Pedestrians that walk on their own along the sidewalks around `focus`. */
   setDensity(n: number): void
   positions(): Vec2[]
+  /** Match day: most of the new pedestrians are fans on the way to `goal`, or back from it. null is an ordinary day. */
+  setFans(goal: (Vec2 & { away: boolean }) | null): void
+  /** Animated body of a character, once it is ready. */
+  baked(name: FolkName): Baked | null
   /** A character controlled by the game. */
   spawn(role: NpcRole, x: number, z: number): Npc
   /** Walks or runs avoiding walls and cars. Returns true on arrival. */
@@ -51,6 +58,10 @@ export interface CameraRig {
   dive(p: Player, seconds: number, via?: Vec2 & { y: number }): Promise<void>
   /** Rises, crosses the city and descends at another point. `mid` is called at the highest point. */
   travel(p: Player, to: Vec2 & { heading: number }, mid: () => void): Promise<void>
+  /** Goes to look at something from a seat, over the roofs. Resolves on arrival. */
+  watch(seat: Seat): Promise<void>
+  /** Comes back from the seat to behind the player. */
+  leave(p: Player): Promise<void>
   /** Camera heading: movement is relative to this. */
   readonly yaw: number
   shake(k: number): void

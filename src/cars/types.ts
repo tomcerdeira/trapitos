@@ -6,7 +6,7 @@ export type CarState = 'transito' | 'busca' | 'llega' | 'listo' | 'guiado' | 'es
 /** 'busca' circles around; 'llega' goes to the spot; 'listo' waits beside the spot ahead; 'guiado' obeys the trapo. */
 export interface Car {
   readonly id: number
-  readonly plan: CarPlan
+  plan: CarPlan
   x: number
   z: number
   heading: number
@@ -48,6 +48,10 @@ export interface Traffic extends System {
   setDemand(x: number, z: number, n: number): void
   /** Frees spots around so there is gameplay. */
   keepFree(slots: readonly Slot[]): void
+  /** The opposite: cars show up parked there, only where nobody is looking. */
+  fill(slots: readonly Slot[]): void
+  /** Multiplies how many cars drive around. 1 is an ordinary day. */
+  setRush(k: number): void
   spawnSeeker(plan: CarPlan, slot: Slot): Car
   /** The car answers the whistle: goes to the spot and stays 'listo'. */
   call(car: Car, slot: Slot): void

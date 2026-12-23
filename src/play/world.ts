@@ -5,6 +5,7 @@ import type { Car, Traffic } from '../cars/types'
 import type { Input } from '../core/inputTypes'
 import type { Blip, Hud, HudState } from '../hud/types'
 import type { Look } from '../look/types'
+import type { Stadium } from '../futbol/stadium'
 import type { CameraRig, Crowd, Player } from '../people/types'
 import type { Barrio, Save } from '../rules'
 import type { Sound } from '../sound/sound'
@@ -21,9 +22,12 @@ export interface World {
   input: Input
   hud: Hud
   sound: Sound
+  stadium: Stadium
   streetName(e: Edge): string
   /** Flies back to the block. */
   goHome(): void
+  /** A short look inside the stadium. */
+  peek(): void
   /** The block's dog barks. */
   bark(): void
   readonly save: Save

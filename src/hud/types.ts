@@ -40,7 +40,7 @@ export type Controls = 'teclado' | 'tactil'
 /** `mute` changes the sound and returns whether it ended up muted. `muted` is the state on opening. */
 export interface PauseActions { resume(): void; mute(): boolean; title(): void; credits(): void; muted?: boolean }
 export type LessonId = 'mover' | 'silbar' | 'guiar' | 'frenar' | 'precio' | 'celu' | 'ofrecer'
-export interface PriceAsk { plan: CarPlan; amounts: Record<Price, number>; seconds: number }
+export interface PriceAsk { plan: CarPlan; amounts: Record<Exclude<Price, 'partido'>, number> & { partido?: number }; seconds: number }
 export interface OfferAsk { options: { name: string; price: number }[]; seconds: number }
 export type Compra = 'self' | 'spot' | 'ropa' | 'cosa'
 export interface Hud {
@@ -71,6 +71,8 @@ export interface Hud {
   dayEnd(r: { stats: Stats; day: number; money: number; rank: string; card: HTMLCanvasElement }, a: { share(): Promise<string>; tweet(): void; next(): void }): void
   daily(r: { n: number; cms: (number | null)[] | null; card: HTMLCanvasElement | null }, a: { start(): void; share(): Promise<string>; tweet(): void; close(): void }): void
   credits(): void
+  /** Inside the stadium: score and way out. null removes it. It can be called every frame. */
+  tele(s: { score: string; goal: string | null } | null, leave?: () => void): void
   photo(on: boolean, a: { shoot(): void; close(): void }): void
   close(): void
   readonly open: boolean

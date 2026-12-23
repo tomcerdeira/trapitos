@@ -91,7 +91,7 @@ export class Auto implements Car {
 
   private readonly tilt: number
 
-  constructor(readonly plan: CarPlan, readonly key: VehicleKey, readonly dims: Dims) { this.tilt = dims.width < 1 ? 0.45 : 0.12 }
+  constructor(public plan: CarPlan, readonly key: VehicleKey, readonly dims: Dims) { this.tilt = dims.width < 1 ? 0.45 : 0.12 }
 
   get moving() { return this.state !== 'estacionado' }
   /** It is outside the lanes: the rest steer around it like an obstacle. */

@@ -14,9 +14,12 @@ import { type NearBoxes, clearSpot, solids } from './solid'
 import type { Crowd, Npc, NpcRole } from './types'
 import { Walker } from './walkers'
 
-const MAX = 45
+const MAX = 80
+const FAN_SHARE = 0.75
 const REACH = 70
 const ROOM = 26
+/** Pedestrians on an ordinary day. */
+export const CALM = 34
 const SLICE_MS = 2.2
 const SHARE: Record<Quality, number> = { alta: 1, media: 0.62, baja: 0.36, minima: 0.26 }
 const SHARP: Record<Quality, number> = { alta: 11, media: 7, baja: 4, minima: 3 }
@@ -31,7 +34,9 @@ class Multitud implements Crowd {
   private dogPlay: Playing = { track: null!, at: 0, prev: null, prevAt: 0, mix: 0 }
   private props = new CrowdProps()
   private jobs: Generator<void, void>[] = []
-  private target = 34
+  private target = CALM
+  private neighbors = Infinity
+  private fans: (Vec2 & { away: boolean }) | null = null
   private near: NearBoxes = (x, z, r) => solids.near(x, z, r)
   private dt = 1 / 60
   private turn = 0
@@ -71,6 +76,8 @@ class Multitud implements Crowd {
   // ---------- Contract ----------
 
   setDensity(n: number) { this.target = Math.max(0, Math.min(MAX, Math.round(n))) }
+  setFans(goal: (Vec2 & { away: boolean }) | null) { this.fans = goal }
+  baked(name: FolkName) { return this.batches.get(name)?.baked ?? null }
   positions(): Vec2[] { return this.people }
   spawn(role: NpcRole, x: number, z: number): Npc {
     const p = clearSpot(this.city, { x, z }, 0.35)
@@ -119,12 +126,17 @@ class Multitud implements Crowd {
 
   private populate(f: Frame) {
     const want = Math.round(this.target * SHARE[f.quality])
-    this.walkers = this.walkers.filter((w) => Math.hypot(w.x - f.focus.x, w.z - f.focus.z) < REACH + 12)
+    // On match day most of the street is fans, also with a small crowd.
+    this.neighbors = this.fans ? Math.ceil(want * (1 - FAN_SHARE)) : Infinity
+    let others = 0
+    // A fan who already went by makes room for the next one: the stream never dries up.
+    this.walkers = this.walkers.filter((w) => { const d = Math.hypot(w.x - f.focus.x, w.z - f.focus.z); return d < REACH + 12 && !(d > 26 && w.leaving(f.focus) && !this.watched(w)) && (!!w.goal || ++others <= this.neighbors || this.watched(w)) })
     if (this.walkers.length > want) this.walkers.length = want
     const empty = this.walkers.length < want * 0.4
     for (let n = 0; n < (empty ? 14 : 3) && this.walkers.length < want; n++) this.arrive(f, empty)
   }
 
+  private watched(w: Vec2) { this.sphere.center.set(w.x, 1, w.z); return this.frustum.intersectsSphere(this.sphere) }
   /** Appears where nobody sees it: far away or off frame. */
   private arrive(f: Frame, anywhere: boolean) {
     const blocks = this.city.blocksNear(f.focus.x, f.focus.z, REACH - 8)
@@ -133,15 +145,17 @@ class Multitud implements Crowd {
     const side = Math.floor(Math.random() * corners(b))
     const w = new Walker()
     w.dressUp(this.serial++)
+    const fan = !!this.fans && this.walkers.filter((x) => !x.goal).length >= this.neighbors
+    if (fan) w.dressFan(this.fans!)
     w.place(b, side, Math.random())
     const d = Math.hypot(w.x - f.focus.x, w.z - f.focus.z)
     // Most go along the player's street: around the corner nobody sees them.
     const street = this.city.nearestEdge(f.focus.x, f.focus.z)
     if (street && Math.random() < 0.8 && this.city.onEdge(street, w.x, w.z).dist > street.width / 2 + 1) return
-    this.sphere.center.set(w.x, 1, w.z)
-    if (d > REACH || d < 4 || (!anywhere && d < 62 && this.frustum.intersectsSphere(this.sphere))) return
+    if (fan && w.leaving(f.focus)) return
+    if (d > REACH || d < 4 || (!anywhere && d < (fan ? 46 : 62) && this.watched(w))) return
     this.walkers.push(w)
-    if (Math.random() < 0.24) this.linger(w, b, side)
+    if (!fan && Math.random() < 0.24) this.linger(w, b, side)
   }
 
   /** One looks at their phone against the wall, or two stay chatting. */

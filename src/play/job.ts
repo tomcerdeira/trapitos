@@ -1,11 +1,12 @@
 import type { Car, GuideState } from '../cars/types'
 import type { Slot } from '../city/slots'
 import { type Barrio, type CarPlan, type Grade, type Price, type Rng, type Save, comboMult, crashCost, plata, priceFor, resolveTip } from '../rules'
+import type { PriceAsk } from '../hud/types'
 import { type World, near } from './world'
 
 type Phase = 'llega' | 'espera' | 'guiar' | 'pausa' | 'cedido' | 'cobrar' | 'fin'
 export interface JobResult { car: Car; slot: Slot; plan: CarPlan; grade: Grade; kerb: number; price: Price; paid: number; /** Heard the price and left. */ refused?: boolean; /** Another trapito finished it. */ lost?: boolean }
-interface Terms { barrio: Barrio; combo: number; boost: (perfect: boolean) => number; rng: Rng; free?: boolean; keys?: (car: Car, slot: Slot) => void; line?: string; /** Extra smooth talk: they have heard about you. */ fear?: number }
+interface Terms { barrio: Barrio; combo: number; boost: (perfect: boolean) => number; rng: Rng; free?: boolean; keys?: (car: Car, slot: Slot) => void; line?: string; /** Extra smooth talk: they have heard about you. */ fear?: number; /** Is it match time? Then there is a fourth price. */ match?: () => boolean }
 
 const REACH = 13
 const STOP = { back: 0, turn: 0 }
@@ -153,7 +154,7 @@ export class Job {
     await pause(700)
     w.player.gesture('cobrar')
     const boost = terms.boost(grade === 'clavado')
-    const amounts = Object.fromEntries((['voluntad', 'tarifa', 'picante'] as const).map((p) => [p, Math.round((priceFor(terms.barrio, car.plan.spec, p) * comboMult(terms.combo) * boost) / 100) * 100])) as Record<Price, number>
+    const amounts = Object.fromEntries((['voluntad', 'tarifa', 'picante', ...(terms.match?.() ? ['partido' as const] : [])] as const).map((p) => [p, Math.round((priceFor(terms.barrio, car.plan.spec, p) * comboMult(terms.combo) * boost) / 100) * 100])) as PriceAsk['amounts']
     const price = await w.hud.askPrice({ plan: { ...car.plan, line: terms.line ?? car.plan.line }, amounts, seconds: 5 })
     const tip = resolveTip(terms.rng, { barrio: terms.barrio, plan: car.plan, price, grade, combo: terms.combo, labia: w.save.self.labia + (terms.fear ?? 0), boost })
     w.hud.say(car.plan.driver.name, tip.ok ? car.plan.driver.gracias : car.plan.driver.chau, 3)

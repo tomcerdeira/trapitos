@@ -17,9 +17,9 @@ const CEMENTO = pintura('#b5b0a4', 1)
 const BLANCO = pintura('#e9e7df', 0.8)
 const PANTALLA = pintura('#0b0f16', 0.25, 0.1, '#5f86ff', 0.25)
 const VENTANAL = pintura('#8fa3b0', 0.25, 0.2)
-const BANDEJAS: Bandeja[] = [{ d0: 0, y0: 1.6, d1: 10.5, y1: 8.4, filas: 17 }, { d0: 5.4, y0: 10.4, d1: 14, y1: 20.4, filas: 18 }, { d0: 9.4, y0: 22.2, d1: 17.4, y1: 34, filas: 19 }]
+export const BANDEJAS: Bandeja[] = [{ d0: 0, y0: 1.6, d1: 10.5, y1: 8.4, filas: 17 }, { d0: 5.4, y0: 10.4, d1: 14, y1: 20.4, filas: 18 }, { d0: 9.4, y0: 22.2, d1: 17.4, y1: 34, filas: 19 }]
 const COLORES = [AZUL, ORO, AZUL]
-const C = herradura(57, 39, 17)
+export const C = herradura(57, 39, 17)
 const BORDE = 17.8
 /** The yellow stretch of the outer wall, where the ramps are. */
 const [ORO0, ORO1] = [13.4, 23.4]
@@ -214,10 +214,16 @@ function torreta(k: Kit, w: number) {
   }
 }
 
+const manzana = (city: City) => manzanaEn(city, -58.3648, -34.6356)
+/** Center of the pitch and where the stadium faces. */
+export function lugar(city: City): { x: number; z: number; giro: number } {
+  const m = manzana(city)
+  return { x: m.cx + 135, z: m.cz + 322, giro: Math.atan2(-0.895, 0.445) }
+}
+
 export function bombonera(city: City): Hito {
-  const m = manzanaEn(city, -58.3648, -34.6356)
-  const o = { x: m.cx + 135, z: m.cz + 322 }
-  const giro = Math.atan2(-0.895, 0.445)
+  const m = manzana(city)
+  const { giro, ...o } = lugar(city)
   const [c, s] = [Math.cos(giro), Math.sin(giro)]
   const local = ([x, z]: P2): P2 => { const [dx, dz] = [x - o.x, z - o.z]; return [c * dx - s * dz, s * dx + c * dz] }
   const borde = contorno(m).map(local)

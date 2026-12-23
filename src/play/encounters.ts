@@ -40,6 +40,8 @@ export class Encounters {
     const k = this.bag.shift()
     if (k) this.start(k)
   }
+  /** A real one, heard from the stadium. */
+  gol(): void { this.start('gol') }
   private start(k: Kind) {
     const e = this.info(k)
     const { look, sound, hud, rig } = this.w
