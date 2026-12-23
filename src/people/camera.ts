@@ -23,7 +23,6 @@ const PULL = 12
 const EASE = 4
 /** Closer than this, a car or a trunk gets in the way in the frame. */
 const LENS = 1.5
-/** Angle a fight is seen from, so the player does not cover the other one. */
 const BESIDE = 0.55
 const limit = (from: number, to: number, down: number, up: number, dt: number) => (to < from ? Math.max(to, from - down * dt) : Math.min(to, from + up * dt))
 
@@ -150,7 +149,6 @@ class Rig implements CameraRig {
     const goal = new THREE.Vector3(to.x, this.city.groundAt(to.x, to.z), to.z)
     await this.fly(descendTo(this.city, this.snapshot(), this.landing(goal, to.heading), 3.6, to.heading))
   }
-  /** Rises over the block and comes down on a seat that follows the play. */
   watch(seat: Seat): Promise<void> {
     this.seat = seat
     this.orbit = { yaw: 0, pitch: 0 }
@@ -159,7 +157,6 @@ class Rig implements CameraRig {
     this.sit(0, there)
     return this.fly(new Flight(here, there, 4.2, [...this.low(seat.over, here).reverse(), there.pos], this.yaw))
   }
-  /** From the seat back to the player's shoulder. */
   leave(p: Player): Promise<void> {
     this.player = p
     const [here, end] = [this.snapshot(), this.landing(p.pos, p.heading)]
@@ -169,7 +166,6 @@ class Rig implements CameraRig {
   }
   /** Any higher and the city would load around the camera, not around the player. */
   private low(over: THREE.Vector3, end: View) { return descend(this.city, over, end).filter((p) => p.y <= over.y + 1) }
-  /** With dt 0 it snaps into place. */
   private sit(dt: number, out: View) {
     const s = this.seat!
     s.view(out)
@@ -461,7 +457,6 @@ class Rig implements CameraRig {
   }
 }
 
-/** A place to watch from. `over`: point in the air to come and go through; `view` says where it looks right now. */
 export interface Seat { over: THREE.Vector3; view(out: View): void }
 
 /** The point on the box closest to the lens, if it is within LENS and not left behind. */

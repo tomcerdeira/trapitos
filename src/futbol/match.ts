@@ -15,7 +15,6 @@ const SHOT_RANGE = 27
 const CELEBRATE = 6
 const RESTART = 3.2
 const G = 9.8
-/** Meters at which a player has the ball under control. */
 const CONTROL = 1.5
 
 export interface Footballer { x: number; z: number; heading: number; speed: number; team: 0 | 1 | 2; keeper: boolean; joy: boolean; home: Vec2; vmax: number }
@@ -26,16 +25,11 @@ const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 
 export class Match {
   readonly score: [number, number] = [0, 0]
-  /** Eleven, eleven and the referee. */
   readonly people: Footballer[]
   readonly ball = { x: 0, y: 0.11, z: 0 }
-  /** Seconds since the teams came out. */
   age = 0
-  /** 0 to 1: how close the stands are to shouting. */
   heat = 0
-  /** Side that has just scored, while they celebrate. */
   goal: 0 | 1 | null = null
-  /** The final whistle: they walk to the tunnel. */
   over = false
   onGoal: ((team: 0 | 1) => void) | null = null
   private owner: Footballer | null = null
@@ -140,7 +134,6 @@ export class Match {
   }
   private dribble(p: Footballer, dt: number) {
     this.ball.y = Math.max(0.11, this.ball.y - G * dt * 0.5)
-    // It waits for the player: it never slides to the foot on its own.
     if (far(p, this.ball) > CONTROL) return
     const at = { x: p.x + Math.sin(p.heading) * 0.7, z: p.z + Math.cos(p.heading) * 0.7 }
     const k = 1 - Math.exp(-dt * 9)

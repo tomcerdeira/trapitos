@@ -32,7 +32,6 @@ const SETTLE = 1.6
 /** Seconds since the whistle: enters a few meters away, and failing that, is already there. */
 const SHORT = 8.5
 const LIMIT = 12
-/** Meters a car drops with flat tires. */
 const FLAT = 0.065
 const still: GuideState = { progress: 0, kerb: 0, rear: 0, front: 0, angle: 0, bumps: 0, bumped: false, drift: 0 }
 

@@ -3,13 +3,11 @@ import { angleTo } from '../people/solid'
 import type { Npc } from '../people/types'
 import { type Trouble, type World, near } from './world'
 
-/** Meters: from where your hit lands, from where theirs does, and where the other one stops to swing. */
 const REACH = 3
 const THEIRS = 1.95
 const STAND = 1.9
 const TOUCH = 1.35
 const WINDUP = 0.75
-/** Seconds from the button to the rag touching. */
 const FLIGHT = 0.24
 const BACK = { speed: 4.6, seconds: 0.45 }
 const STUCK_SECONDS = 1.6
@@ -22,15 +20,12 @@ export interface Contrincante {
   line: string
   hp: number
   goal: string
-  /** What it says when you lose. */
   lost: string
-  /** The caller goes on using the character. */
   keep?: boolean
 }
 export const jefe = (w: World, at: { x: number; z: number }, level: number): Contrincante =>
   ({ npc: w.crowd.spawn('jefe', at.x, at.z), who: 'El dueño de la cuadra', line: LINES[level % LINES.length], hp: 5 + level, goal: 'Ganale el duelo al jefe', lost: 'A tu barrio' })
 
-/** Trapo duel: dodge or hit right when the other one raises the arm. */
 export class Duel implements Trouble {
   over = false
   private boss: Npc
@@ -43,7 +38,6 @@ export class Duel implements Trouble {
   constructor(private w: World, private foe: Contrincante, private done: (won: boolean) => void) {
     this.boss = foe.npc
     this.hp = foe.hp
-    // One who is already on top of you gives you a second to react.
     this.state = foe.keep ? 'cansado' : 'viene'
     this.boss.mood = 'guardia'
     w.player.guard(true)
@@ -65,7 +59,6 @@ export class Duel implements Trouble {
       return
     }
     if (this.state === 'viene') {
-      // With something in the way it swings from where it could get to.
       if (d > STAND && (d > REACH - 0.5 || this.t < STUCK_SECONDS)) { w.crowd.goTo(boss, w.player.pos, 3.4); return }
       this.go('amaga')
       boss.mood = 'trapazo'
@@ -83,7 +76,6 @@ export class Duel implements Trouble {
     }
   }
 
-  /** The other one gives ground, or steps in with a negative speed. */
   private slip(dt: number, speed: number) {
     const { boss, w } = this
     const d = near(boss, w.player.pos) || 1

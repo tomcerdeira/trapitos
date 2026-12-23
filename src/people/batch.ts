@@ -94,7 +94,6 @@ function materials(b: Baked, flood: { value: number }) {
       diffuseColor.rgb = dye(diffuseColor.rgb, shirt, uMean.x, prendas.r);
       diffuseColor.rgb = dye(diffuseColor.rgb, pants, uMean.y, prendas.g);
       diffuseColor.rgb = dye(diffuseColor.rgb, vHair, uMean.z, prendas.b);`)
-      // Under the floodlights at night, outside the light map of the street.
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * uFlood;')
       // Hair and cap are matte: with the sun head-on the grazing shine turned them gray.
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>

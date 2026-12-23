@@ -41,7 +41,6 @@ export class Encargo implements Trouble {
     w.hud.say('Tu celu', `Llama ${this.call.who}.`, 5)
   }
 
-  /** You take the car of someone who did not pay to the chop shop. */
   static steal(w: World, rng: Rng, barrio: Barrio, car: Car, done: (paid: number, ok: boolean) => void): Encargo | null {
     const to = Encargo.end(w, rng, car)
     if (!to) return null

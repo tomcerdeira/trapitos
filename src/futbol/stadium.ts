@@ -16,7 +16,6 @@ import { type Mood, createFlags, createPapers, createStands } from './tribuna'
 const FANS: Record<Quality, number> = { alta: 15_000, media: 9000, baja: 5000, minima: 3200 }
 const MODELS: readonly FolkName[] = ['m01', 'm08', 'm16']
 const GRASS = 0.27
-/** Beyond this from the camera nobody can tell whether the stands are full. */
 const SEE_FANS = 700
 const SEE_PLAYERS = 190
 const SEAT = { y: 15.5, z: -40.5 }
@@ -27,7 +26,6 @@ const KITS: Record<'home' | 'homeKeeper' | 'away' | 'awayKeeper' | 'referee', Dr
 }
 const kitOf = (p: Footballer) => KITS[p.team === 2 ? 'referee' : p.team ? (p.keeper ? 'awayKeeper' : 'away') : p.keeper ? 'homeKeeper' : 'home']
 
-/** What lives inside the Bombonera on match day: the stands, the players and the ball. Outside match day it costs nothing. */
 export class Stadium implements System, Seat {
   readonly root = new THREE.Group()
   readonly over: THREE.Vector3
@@ -54,7 +52,6 @@ export class Stadium implements System, Seat {
     this.over = new THREE.Vector3(this.at.x, 54, this.at.z)
   }
 
-  /** The gates open and the stands start to fill. */
   gates(quality: Quality): void {
     this.open = true
     this.fill = 0
@@ -70,7 +67,6 @@ export class Stadium implements System, Seat {
     g.fillRect(0, 0, 32, 32)
     g.fillStyle = '#16181d'
     for (const [x, y] of [[4, 6], [20, 4], [12, 16], [26, 18], [5, 26], [19, 27]]) g.fillRect(x, y, 5, 5)
-    // Bigger than a real one: from the stands it has to be seen.
     this.ball = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 8), new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(paint), emissive: '#ffffff', emissiveIntensity: 0.25 }))
     this.ball.castShadow = true
     this.inside.add(this.stands, this.flags, this.papers, this.ball)
@@ -92,7 +88,6 @@ export class Stadium implements System, Seat {
     this.root.visible = false
   }
 
-  /** The body models come from the street crowd, which bakes them bit by bit. */
   private dressRoom(): boolean {
     if (this.batches.length) return true
     const baked = MODELS.map((n) => this.crowd.baked(n))
@@ -102,7 +97,6 @@ export class Stadium implements System, Seat {
     return true
   }
 
-  /** From the boxes, on the side without a stand. */
   view(out: { pos: THREE.Vector3; look: THREE.Vector3; fov: number }): void {
     const b = this.match?.ball ?? { x: 0, y: 0, z: 0 }
     const pos = alMundo(this.at, b.x * 0.42, SEAT.z)
@@ -111,7 +105,6 @@ export class Stadium implements System, Seat {
     out.look.set(look.x, 1.5, look.z)
     out.fov = this.match?.goal != null ? 34 : 40 - Math.max(0, Math.abs(b.x) - 20) * 0.35
   }
-  /** Distance from a point to the center of the pitch. */
   far(p: Vec2): number { return Math.hypot(p.x - this.at.x, p.z - this.at.z) }
 
   update(f: Frame): void {

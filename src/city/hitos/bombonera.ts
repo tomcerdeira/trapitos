@@ -21,7 +21,6 @@ export const BANDEJAS: Bandeja[] = [{ d0: 0, y0: 1.6, d1: 10.5, y1: 8.4, filas: 
 const COLORES = [AZUL, ORO, AZUL]
 export const C = herradura(57, 39, 17)
 const BORDE = 17.8
-/** The yellow stretch of the outer wall, where the ramps are. */
 const [ORO0, ORO1] = [13.4, 23.4]
 const ALERO = 33.2
 const CIMA = 35.4
@@ -30,10 +29,8 @@ const [PZ0, PZ1] = [-53, -44.5]
 
 const en = (p: Paso, d: number, y: number): P3 => [p.x + p.nx * d, y, p.z + p.nz * d]
 const vec = (p: Paso, d: number, y: number) => V(...en(p, d, y))
-/** Columns swell outwards at the height of the ramps. */
 const PANZA: readonly P2[] = [[0.1, 0.25], [ORO0 - 1, 0.25], [16, 1.15], [19.4, 1.5], [ORO1, 0.7], [28, 0.5], [ALERO, 0.9]]
 
-/** One flight of ramp: sloping parapet seen from the street, with its slab. */
 function rampa(k: Kit, i: number, d: number, y0: number, y1: number, alto: number, p: Pintura) {
   for (const j of [0, 1]) {
     const [q, r] = [C[i + j], C[i + j + 1]]
@@ -44,7 +41,6 @@ function rampa(k: Kit, i: number, d: number, y0: number, y1: number, alto: numbe
   }
 }
 
-/** Column that follows the swelling, always square to the wall. */
 function columna(k: Kit, p: Paso) {
   const q = (d: number, y: number, s: number): P3 => [p.x + p.nx * d + p.nz * s * 0.44, y, p.z + p.nz * d - p.nx * s * 0.44]
   for (let j = 1; j < PANZA.length; j++) {
@@ -57,7 +53,6 @@ function columna(k: Kit, p: Paso) {
   }
 }
 
-/** Outer ring: blue base, yellow stretch of crossed ramps, open blue stretch and cornice. */
 function* anillo(k: Kit, fino: boolean): Generator<void> {
   const muro = fino ? 'concrete' : 'liso'
   cinta(k, C, [BORDE, 0.1], [BORDE, ORO0], AZUL_MURO, true, muro)
@@ -84,7 +79,6 @@ function* anillo(k: Kit, fino: boolean): Generator<void> {
   }
 }
 
-/** Street floor: gates, office windows and railings. */
 function* calle(k: Kit): Generator<void> {
   for (let i = 0; i + 1 < C.length; i++) {
     const [p, q] = [C[i], C[i + 1]]
@@ -109,7 +103,6 @@ function* calle(k: Kit): Generator<void> {
   yield
 }
 
-/** Stairways between blocks of seats. */
 function pasillos(k: Kit) {
   for (const [n, b] of BANDEJAS.entries()) for (let i = 3; i < C.length - 2; i += 4) {
     const p = C[i]
@@ -119,11 +112,9 @@ function pasillos(k: Kit) {
   }
 }
 
-/** The "12" painted on the yellow seats of the end stand. */
 function doce(k: Kit) {
   const b = BANDEJAS[1]
   const fila = (b.y1 - b.y0) / b.filas + 0.05
-  // From the pitch: `u` to the right and `v` up the stand, from 0 to 1.
   const punto = (u: number, v: number): P3 => [-57 - (b.d0 + (b.d1 - b.d0) * v), b.y0 + (b.y1 - b.y0) * v + fila, -u]
   const trazo = (u0: number, u1: number, v0: number, v1: number) => k.quad('liso', punto(u0, v0), punto(u1, v0), punto(u1, v1), punto(u0, v1), AZUL_HONDO)
   trazo(-5, -3.2, 0.15, 0.85)
@@ -133,7 +124,6 @@ function doce(k: Kit) {
   trazo(-0.8, 1, 0.27, 0.44)
 }
 
-/** The cut ends of the stand, beside the boxes. */
 function tajos(k: Kit) {
   const perfil: readonly P2[] = [[0, 0.1], [0, 1.6], [5.4, 10.4], [7.6, ORO0], [9.4, 22.2], [10.2, ORO1], [17.2, 34], [17.4, CIMA]]
   for (const [p, s] of [[C[0], -1], [C[C.length - 1], 1]] as const) for (let j = 1; j < perfil.length; j++) {
@@ -144,7 +134,6 @@ function tajos(k: Kit) {
   }
 }
 
-/** Straight side: thin tower of glazed boxes between two stair towers. */
 function* palcos(k: Kit, fino: boolean): Generator<void> {
   const muro = fino ? 'concrete' : 'liso'
   k.tramo(muro, -56, 56, 0.1, PALCOS, PZ0, PZ1, fino ? AZUL_HONDO : AZUL_MURO).tramo('liso', -56, 56, ORO0, 17, PZ0 - 0.15, PZ0 + 1, ORO)
@@ -168,7 +157,6 @@ function* palcos(k: Kit, fino: boolean): Generator<void> {
   yield
 }
 
-/** Corner tower with its shield, facing the crossing. */
 function torre(k: Kit) {
   const d = 17 + BORDE
   k.en(-40 - Math.SQRT1_2 * d, 0, 22 + Math.SQRT1_2 * d, -Math.PI / 4, () => {
@@ -182,7 +170,6 @@ function torre(k: Kit) {
   })
 }
 
-/** Scoreboard over the end stand. */
 function tablero(k: Kit) {
   k.en(-66, 0, -34, Math.PI * 0.32, () => {
     k.tramo('liso', -6, 6, 31, 43, -1.2, 0.8, AZUL).tramo('liso', -4.4, 4.4, 34.6, 41, 0.8, 0.95, PANTALLA, 'Z')
@@ -197,7 +184,6 @@ function luminarias(k: Kit) {
   }
   for (const x of [-67.5, 67.5]) mastil(k, x, PZ0 - 3)
 }
-/** Lattice mast behind the boxes. */
 function mastil(k: Kit, x: number, z: number) {
   const pata = (a: number, y: number) => V(x + Math.sin(a) * 0.9, y, z + Math.cos(a) * 0.9)
   const T = (Math.PI * 2) / 3
@@ -215,7 +201,6 @@ function torreta(k: Kit, w: number) {
 }
 
 const manzana = (city: City) => manzanaEn(city, -58.3648, -34.6356)
-/** Center of the pitch and where the stadium faces. */
 export function lugar(city: City): { x: number; z: number; giro: number } {
   const m = manzana(city)
   return { x: m.cx + 135, z: m.cz + 322, giro: Math.atan2(-0.895, 0.445) }

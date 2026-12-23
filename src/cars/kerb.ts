@@ -55,7 +55,6 @@ export class Kerb {
     if (l) l.splice(l.indexOf(a), 1)
     this.changed = true
   }
-  /** Someone else parked there. */
   take(slot: Slot) {
     const a = this.fill(slot, this.city.edges[slot.edge], true)
     if (!a) return

@@ -10,7 +10,6 @@ import type { Npc, NpcRole } from './types'
 import { casting } from './wardrobe'
 
 const STILL: Record<Npc['mood'], FolkClip> = { camina: 'quieto', corre: 'quieto', quieto: 'quieto', trabaja: 'trabaja', golpe: 'golpe', festeja: 'festeja', habla: 'habla', guardia: 'guardia', trapazo: 'trapazo', cae: 'cae' }
-/** Whole-body moves: no walking on top. */
 const BUSY: readonly Npc['mood'][] = ['golpe', 'trapazo', 'cae']
 export const RADIUS = 0.32
 const ARRIVED = 0.6

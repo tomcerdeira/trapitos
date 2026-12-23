@@ -1,7 +1,6 @@
 import { device, h, text } from './dom'
 import type { Hud } from './types'
 
-/** Inside the stadium: the score, the shout of the goal and the way out. */
 export function createTele(host: HTMLElement): Hud['tele'] {
   let el: HTMLElement | null = null
   let keys: AbortController | null = null

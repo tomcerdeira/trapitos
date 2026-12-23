@@ -17,12 +17,10 @@ import type { Crowd, Npc, NpcRole } from './types'
 import { Walker } from './walkers'
 
 const MAX = 80
-/** Who carries a rag, and which one. */
 const RAGS: Partial<Record<NpcRole, number>> = { rival: 3, jefe: 4 }
 const FAN_SHARE = 0.75
 const REACH = 70
 const ROOM = 26
-/** Pedestrians on an ordinary day. */
 export const CALM = 34
 const SLICE_MS = 2.2
 const SHARE: Record<Quality, number> = { alta: 1, media: 0.62, baja: 0.36, minima: 0.26 }
@@ -133,10 +131,8 @@ class Multitud implements Crowd {
 
   private populate(f: Frame) {
     const want = Math.round(this.target * SHARE[f.quality])
-    // On match day most of the street is fans, also with a small crowd.
     this.neighbors = this.fans ? Math.ceil(want * (1 - FAN_SHARE)) : Infinity
     let others = 0
-    // A fan who already went by makes room for the next one: the stream never dries up.
     this.walkers = this.walkers.filter((w) => { const d = Math.hypot(w.x - f.focus.x, w.z - f.focus.z); return d < REACH + 12 && !(d > 26 && w.leaving(f.focus) && !this.watched(w)) && (!!w.goal || ++others <= this.neighbors || this.watched(w)) })
     if (this.walkers.length > want) this.walkers.length = want
     const empty = this.walkers.length < want * 0.4

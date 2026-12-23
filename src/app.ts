@@ -253,7 +253,6 @@ function openPhoto() {
 }
 
 const PEEK_SECONDS = 24
-/** Seconds left inside the stadium, flights included. null in the street. */
 let peeking: number | null = null
 async function peek() {
   mode = 'vuelo'
@@ -316,7 +315,6 @@ function step(dt: number) {
     else if (before === 'juego' && input.pressed('pausa')) openPause() // the Esc that closes the photo does not open the pause
     ;(shift ?? daily)?.update(f)
   }
-  // The street waits, the match does not.
   if (peeking !== null) {
     peeking -= dt
     shift!.matchday!.update(dt)

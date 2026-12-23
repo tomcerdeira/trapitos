@@ -98,7 +98,6 @@ export function planCar(rng: Rng, tier: number, forced?: CarKind): CarPlan {
   return { spec, color: pick(rng, PAINT), driver, line: pick(rng, driver.lines), slack: 1.5 + rng() * 0.9 }
 }
 
-/** The same car, driven by someone on the way to the match. */
 export const conHincha = (rng: Rng, plan: CarPlan): CarPlan => ({ ...plan, driver: HINCHA, line: pick(rng, HINCHA.lines) })
 
 // ---------- Drivers ----------
@@ -130,7 +129,6 @@ const QUINCE: Driver = { name: 'Chofer de la quinceañera', lines: ['Hay catorce
 const ALIEN: Driver = { name: 'Marciano', lines: ['LLÉVAME CON TU LÍDER. ¿SE PAGA CON QR?', 'BIP. ¿ESTO ES UN LUGAR O UN GARAJE?'], tarifa: 0.9, picante: 0.9, gracias: 'ESTE PLANETA TIENE FUTURO.', chau: 'VOLVEREMOS. CON GRÚA.' }
 const CAMPEON: Driver = { name: 'Chofer del micro', lines: ['Hay cinco millones de personas atrás. Tranquilo.'], tarifa: 1, picante: 0.95, gracias: '¡Dale campeón, dale campeón!', chau: '¡Se nos cae uno del techo!' }
 
-/** `partido` only exists on match day. */
 export type Price = 'voluntad' | 'tarifa' | 'picante' | 'partido'
 export type Grade = 'clavado' | 'bien' | 'lejos' | 'choque'
 
@@ -286,11 +284,9 @@ export interface Save {
   puesta: Puesta
   /** What they carry to offer. */
   cosas: CosaId[]
-  /** Last update whose news were shown. */
   novedad: number
 }
 
-/** Goes up by one with each update that has news to tell (src/hud/novedades.ts). */
 export const NOVEDAD = 1
 
 export const newSave = (): Save => ({

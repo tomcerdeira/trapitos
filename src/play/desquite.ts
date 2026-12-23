@@ -10,7 +10,6 @@ interface Acto { label: string; done: string; taps: number; sound: Parameters<Wo
 const REACH = 3
 const SECONDS = 22
 const WAIT = 1.3
-/** These are not driven away: too long, or not from this planet. */
 const NOT_THESE = ['limo', 'bus', 'ufo', 'flete']
 const ORDER: Venganza[] = ['rayado', 'vidrio', 'gomas', 'auto']
 const ACTOS: Record<Venganza, Acto> = {
@@ -22,7 +21,6 @@ const ACTOS: Record<Venganza, Acto> = {
 const PROMPT: Record<Venganza, string> = { rayado: 'Rayar', vidrio: 'Pegarle al vidrio', gomas: 'Desinflar', auto: 'Subir' }
 const LET_GO = 'Dejarlo ir'
 
-/** What was inside. `value` in multiples of the rate. */
 const LOOT: readonly { text: string; value: number }[] = [
   { text: 'Un estéreo con cable y todo', value: 2.6 },
   { text: 'Un termo de los caros', value: 2 },
@@ -33,7 +31,6 @@ const LOOT: readonly { text: string; value: number }[] = [
   { text: 'Un matafuego vencido', value: 0.5 },
 ]
 
-/** The driver left without paying and the car stayed alone with you. */
 export class Desquite implements Trouble {
   over = false
   private plan: Venganza | null = null

@@ -20,7 +20,6 @@ const LOSES = ['¡Bueno, bueno! ¡Quedátelo!', '¡Me arruinaste el trapo!']
 
 export const wantsRival = (rng: Rng): boolean => rng() < CHANCE
 
-/** Another trapito runs in while you guide a car and wants the job. */
 export class Rival {
   over = false
   private npc: Npc | null = null
@@ -33,7 +32,6 @@ export class Rival {
   }
   get near(): boolean { return this.state === 'viene' || this.state === 'habla' }
 
-  /** `calm`: nothing else is going on. */
   update(dt: number, calm: boolean): void {
     const { w, job, npc } = this
     if (this.state === 'espera') {

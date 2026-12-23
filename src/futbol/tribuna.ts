@@ -3,12 +3,11 @@ import { BANDEJAS, C } from '../city/hitos/bombonera'
 import { shareUniforms } from '../core/uniforms'
 import { type Rng, seeded } from '../rules'
 
-// Thousands of fans: one instanced mesh of simple bodies that the GPU makes jump. They are only seen from afar.
 
 const PITCH = 0.62
 const SHIRTS = [['#0d318f', 0.62], ['#0d318f', 0.12], ['#e2a100', 0.13], ['#e8e4da', 0.07], ['#1b1d24', 0.06]] as const
 const SKIN = ['#c98f6b', '#b57c58', '#e0ac88', '#8d5a3c']
-export interface Mood { /** 0 to 1. */ heat: { value: number }; /** Floodlights, from 0 to 1. */ flood: { value: number }; /** Paper in the air, from 0 to 1. */ paper: { value: number } }
+export interface Mood { heat: { value: number }; flood: { value: number }; paper: { value: number } }
 
 function* seats(rng: Rng): Generator<{ x: number; y: number; z: number; turn: number }> {
   for (const b of BANDEJAS) {
@@ -19,18 +18,15 @@ function* seats(rng: Rng): Generator<{ x: number; y: number; z: number; turn: nu
       const [ax, az, bx, bz] = [p.x + p.nx * d, p.z + p.nz * d, q.x + q.nx * d, q.z + q.nz * d]
       const n = Math.floor(Math.hypot(bx - ax, bz - az) / PITCH)
       for (let j = 0; j < n; j++) {
-        // The stairways stay clear.
         if ((i % 4 === 3 && j < 1) || (i % 4 === 2 && j === n - 1)) continue
         const k = (j + 0.5 + (rng() - 0.5) * 0.5) / n
         yield { x: ax + (bx - ax) * k, y: b.y0 + dy * f, z: az + (bz - az) * k, turn: Math.atan2(-(p.nx + q.nx), -(p.nz + q.nz)) }
       }
     }
   }
-  // The boxes, on the straight side.
   for (const y of [3.05, 5.4, 10, 14.6, 19.2]) for (let x = -54; x < 54; x += 0.9 + rng()) yield { x, y, z: -43, turn: 0 }
 }
 
-/** Legs, chest, head and two arms that only go up when there is a reason. `part`: 0 legs, 1 shirt, 2 skin, 3 arms. */
 function body(): THREE.BufferGeometry {
   const pos: number[] = []
   const part: number[] = []
@@ -62,7 +58,6 @@ uniform float uHeat; uniform float uTime;
 float leap(float phase) { return pow(abs(sin(uTime * 3.6 + phase)), 1.6) * (0.03 + 0.34 * uHeat * uHeat); }
 `
 
-/** Fans in random order: with a lower count the stands are emptier, not half full. */
 export function createStands(count: number, mood: Mood): THREE.InstancedMesh {
   const rng = seeded(1905)
   const all = [...seats(rng)]
@@ -78,7 +73,6 @@ export function createStands(count: number, mood: Mood): THREE.InstancedMesh {
     s.vertexShader = s.vertexShader.replace('void main() {', `attribute float part; attribute vec4 aShirt; attribute vec3 aSkin; varying vec3 vCloth; varying float vBand;${LEAP}\nvoid main() {`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
       float beat = fract(aShirt.a) * 6.2832;
-      // Behind the goal they all jump to the same drum.
       float phase = instanceMatrix[3].x < -50.0 ? beat * 0.12 : beat;
       transformed.y += leap(phase);
       float up = part > 2.5 ? smoothstep(0.35, 0.8, uHeat + fract(aShirt.a * 7.0) * 0.35) : 0.0;
@@ -101,7 +95,6 @@ export function createStands(count: number, mood: Mood): THREE.InstancedMesh {
     let r = rng()
     const k = SHIRTS.findIndex(([, w]) => (r -= w) < 0)
     c.set(SHIRTS[Math.max(0, k)][0]).multiplyScalar(0.8 + rng() * 0.4)
-    // Above 1 the shirt has the yellow band.
     shirt.set([c.r, c.g, c.b, (k === 0 ? 1 : 0) + rng() * 0.99], i * 4)
     c.set(SKIN[Math.floor(rng() * SKIN.length)])
     skin.set([c.r, c.g, c.b], i * 3)
@@ -113,7 +106,6 @@ export function createStands(count: number, mood: Mood): THREE.InstancedMesh {
 }
 
 const FLAGS = 46
-/** Flags waving among the people. */
 export function createFlags(mood: Mood): THREE.InstancedMesh {
   const rng = seeded(1940)
   const all = [...seats(rng)].filter((s) => s.z > -30)
@@ -142,7 +134,6 @@ export function createFlags(mood: Mood): THREE.InstancedMesh {
 }
 
 const PAPERS = 2200
-/** Torn paper thrown from the stands when the teams come out and at each goal. */
 export function createPapers(mood: Mood): THREE.InstancedMesh {
   const rng = seeded(1981)
   const g = new THREE.PlaneGeometry(0.13, 0.08)

@@ -29,13 +29,10 @@ const VALET_PAY = 2.6
 const CALL_EVERY = 55
 const STORY_PAY = 1500
 const PASSERBY_EVERY = 38
-/** Levels of smooth talk that a scratched car is worth. */
 const FEAR = 8
-/** Free spots left on match day: whoever leaves is replaced at once. */
 const SCARCE = 3
 const SQUEEZE_EVERY = 1
 const FREE_EVERY = 3
-/** Meters around you where nobody parks without asking. */
 const ELBOW_ROOM = 14
 const FAN_DRIVERS = 0.7
 const PUMP_WAIT = 28
@@ -58,7 +55,6 @@ export class Shift {
   readonly heat: Heat
   readonly encounters: Encounters
   readonly ventas: Ventas
-  /** Only in La Boca, and never on the first day: there is enough to learn. */
   readonly matchday: Matchday | null
   private squeeze = 0
   private relief = 0
@@ -180,7 +176,6 @@ export class Shift {
     if (what === 'rayado') this.fear = FEAR
     this.parked = this.parked.map((p) => (p.car === car ? { ...p, dano: what, backIn: what === 'gomas' ? PUMP_WAIT : p.backIn } : p))
   }
-  /** The owner comes back and finds what you did. */
   private complain(p: Parked) {
     const { w } = this
     const who = p.car.plan.driver.name
@@ -238,7 +233,6 @@ export class Shift {
     if (this.telling) { void this.story(this.stories.pop()); return }
     this.encargo = Encargo.find(this.w, this.rng, this.home.barrio, (paid) => this.earn(paid))
   }
-  /** On match day the block fills up on its own, and every now and then somebody leaves. */
   private pack(dt: number) {
     if ((this.squeeze -= dt) > 0) return
     this.squeeze = SQUEEZE_EVERY
@@ -257,7 +251,6 @@ export class Shift {
     if (other) this.w.traffic.leave(other)
     else for (const q of this.parked.filter((q) => !q.victim && close(q.slot)).slice(0, 1)) q.backIn = 0
   }
-  /** Between cars there is time for a look at the match. */
   get canPeek(): boolean { return this.matchday?.phase === 'juega' && !this.busy && !this.trouble && this.w.player.mode === 'libre' }
 
   private owners(dt: number) {

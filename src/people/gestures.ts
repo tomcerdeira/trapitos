@@ -74,7 +74,6 @@ function latigazo(t: number): Pose {
   }
 }
 
-/** The other trapito's hit, in seconds: winds the rag up over the head until HIT and lets go. */
 export const TRAPAZO = 1.45
 const HIT = 0.75
 function trapazo(t: number): Pose {
@@ -235,7 +234,6 @@ export const FOLK_POSES = {
     return { spine: [13, -14 + a * 4, a * 2], head: [-9, 14, 0], hip: [a * 0.03, -0.09 + b * 0.012, 0.02], footL: [0.09, 0, 0.17], footR: [-0.1, 0, -0.17], R: { at: [0.5, 0.12 + b * 0.05, 0.4 + a * 0.06], elbow: 52, fingers: [0.1, 0.9, 0.35], palm: [-0.7, 0, 0.5], curl: FIST }, L: { at: [0.1, 0.0 + a * 0.05, 0.6], elbow: 34, fingers: [-0.3, 0.9, 0.5], palm: [-0.6, -0.3, 0.5], curl: OPEN } }
   },
   trapazo: (k: number): Pose => trapazo(k * TRAPAZO),
-  /** Lands sitting on the sidewalk, with the hands behind. */
   cae: (k: number): Pose => {
     const d = ease(k / 0.42)
     const fly = hold(k, 0, 0.12, 0.2, 0.42)

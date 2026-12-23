@@ -26,7 +26,6 @@ export const EN: Record<string, string> = {
   'Sonido: no': 'Sound: off',
   'Te desafiaron: dejá un auto a menos de ': "You've been challenged: park a car closer than ",
 
-  // When they do not pay
   'No te pagó': "They didn't pay you",
   'Rayarle el auto': 'Scratch the car', 'Romper el vidrio y manotear': 'Smash the window and grab', 'Desinflarle las gomas': 'Let the tires down',
   'Llevarte el auto': 'Steal the car', 'Dejarlo ir': 'Let it go',
@@ -40,7 +39,6 @@ export const EN: Record<string, string> = {
   '¡¿Quién me rayó el auto?!': 'Who scratched my car?!', '¡Me rompieron el vidrio! ¡Policía!': 'They smashed my window! Police!',
   'El desarmadero': 'The chop shop', 'Lindo fierro. Vos no viste nada.': "Nice ride. You didn't see anything.",
 
-  // The other trapito
   'Otro trapito': 'Another trapito', 'Te quieren sacar el laburo': 'Someone wants your job',
   'Otro trapito se metió en el medio y dice que este auto es suyo.': 'Another trapito stepped in and says this car is his.',
   'Pelear a trapazos': 'Rag fight', 'Dejárselo': 'Let him have it',

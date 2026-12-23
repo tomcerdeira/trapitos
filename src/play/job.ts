@@ -5,8 +5,8 @@ import type { PriceAsk } from '../hud/types'
 import { type World, near } from './world'
 
 type Phase = 'llega' | 'espera' | 'guiar' | 'pausa' | 'cedido' | 'cobrar' | 'fin'
-export interface JobResult { car: Car; slot: Slot; plan: CarPlan; grade: Grade; kerb: number; price: Price; paid: number; /** Heard the price and left. */ refused?: boolean; /** Another trapito finished it. */ lost?: boolean }
-interface Terms { barrio: Barrio; combo: number; boost: (perfect: boolean) => number; rng: Rng; free?: boolean; keys?: (car: Car, slot: Slot) => void; line?: string; /** Extra smooth talk: they have heard about you. */ fear?: number; /** Is it match time? Then there is a fourth price. */ match?: () => boolean }
+export interface JobResult { car: Car; slot: Slot; plan: CarPlan; grade: Grade; kerb: number; price: Price; paid: number; refused?: boolean; lost?: boolean }
+interface Terms { barrio: Barrio; combo: number; boost: (perfect: boolean) => number; rng: Rng; free?: boolean; keys?: (car: Car, slot: Slot) => void; line?: string; fear?: number; match?: () => boolean }
 
 const REACH = 13
 const STOP = { back: 0, turn: 0 }
@@ -48,7 +48,6 @@ export class Job {
     else if (this.phase === 'cedido') this.watch(dt)
   }
 
-  /** Someone got in the way: the car waits half in. */
   hold(): void {
     const { pos, heading } = this.w.player
     this.spot = { x: pos.x, z: pos.z, heading }
@@ -63,7 +62,6 @@ export class Job {
     player.mode = 'guiar'
     rig.guide(player, this.car, this.slot)
   }
-  /** The other one guides it to the end and keeps the money. */
   give(): void {
     this.phase = 'cedido'
     this.t = 0

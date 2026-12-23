@@ -37,7 +37,6 @@ function aligned(m: THREE.SkinnedMesh, ref: THREE.SkinnedMesh): THREE.BufferGeom
 }
 
 const ARM = /UpperArm|Forearm|Hand|Finger|Thumb/
-/** Standing height of each vertex in meters, 0 on the arms: tells the chest from the sleeve and the knee from the shoe. */
 function heights(g: THREE.BufferGeometry, names: readonly string[], sheet: Sheet, row: number) {
   const { position: p, skinIndex: si, skinWeight: sw } = g.attributes
   const out = new Float32Array(p.count)

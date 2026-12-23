@@ -7,7 +7,6 @@ import type { World } from './world'
 
 type Phase = 'espera' | 'previa' | 'juega' | 'salida' | 'fin'
 
-/** Seconds of work before the first fans show up. All of it fits in a day of 420. */
 const FIRST = 55
 const SPREAD = 55
 const BEFORE = 45
@@ -15,15 +14,12 @@ export const PLAY = 125
 const AFTER = 36
 const PACKED = 76
 const RUSH = 1.65
-/** Everything costs more when the block is full. */
 const DEAR = 1.25
 
-/** Cars that find a spot without you. */
 const ALONE = 2
 const GIVE_UP = 45
 interface Alone { car: Car; slot: Slot; t: number; drift: number }
 
-/** Match day at the Bombonera: the peak hour of the trapito. */
 export class Matchday {
   phase: Phase = 'espera'
   match: Match | null = null
@@ -32,10 +28,8 @@ export class Matchday {
 
   constructor(private w: World, private rng: Rng, private home: { x: number; z: number }, private onGoal: () => void) { this.left = FIRST + rng() * SPREAD }
 
-  /** Fans still need a spot. */
   get rush(): boolean { return this.phase === 'previa' || this.phase === 'juega' }
   get boost(): number { return this.rush ? DEAR : 1 }
-  /** How loud the stadium is, from 0 to 1. */
   get noise(): number { return { espera: 0, previa: 0.55, juega: 0.75 + 0.25 * (this.match?.heat ?? 0), salida: 0.4, fin: 0 }[this.phase] }
   get score(): string | null {
     const m = this.match
@@ -57,7 +51,6 @@ export class Matchday {
     else this.close()
   }
 
-  /** Somebody parks in one of these on their own, and there goes your spot. */
   parkAlone(slots: readonly Slot[]): void {
     if (!slots.length || this.alone.length >= ALONE) return
     const slot = slots[Math.floor(this.rng() * slots.length)]
@@ -120,7 +113,6 @@ export class Matchday {
     crowd.setDensity(PACKED)
     crowd.setFans({ x: stadium.at.x, z: stadium.at.z, away })
   }
-  /** Puts the barrio back as it was, wherever it is. */
   close(): void {
     this.phase = 'fin'
     this.match = null

@@ -26,9 +26,7 @@ export function outfit(name: FolkName, r: Rng): Dress {
 
 const BLUE = dye('#0c2f8c')
 const banded = ([r, g, b, k]: Dye): Dye => [r, g, b, k + 1]
-/** On the way to the stadium: blue jersey with the yellow band; some wear plain yellow. */
 export const fanDress = (r: Rng): Dress => ({ shirt: r() < 0.85 ? banded(BLUE) : dye('#d99a08'), pants: pick(r, PANTS), hair: pick(r, HAIR) })
-/** Football kit: shorts and socks. */
 export const kit = (shirt: string, shorts: string, band = false): Dress => ({ shirt: band ? banded(dye(shirt)) : dye(shirt), pants: banded(dye(shorts)), hair: NO_DYE })
 
 const PLAIN: Dress = { shirt: NO_DYE, pants: NO_DYE, hair: NO_DYE }

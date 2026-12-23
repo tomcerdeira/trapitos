@@ -80,7 +80,6 @@ function burn(s: Slip, f: number, t: number) {
   }
 }
 
-/** Three bills in the hand, four on match day. The ones that depend on the hurry burn; the "any tip" one stays. */
 export function askPrice(host: HTMLElement, q: PriceAsk, input: Input | null): { done: Promise<Price>; finish(p: Price): void; poll(): void } {
   const list = ORDER.filter((p) => q.amounts[p] !== undefined)
   const mid = (list.length - 1) / 2

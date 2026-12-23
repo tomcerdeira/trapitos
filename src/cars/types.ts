@@ -48,9 +48,7 @@ export interface Traffic extends System {
   setDemand(x: number, z: number, n: number): void
   /** Frees spots around so there is gameplay. */
   keepFree(slots: readonly Slot[]): void
-  /** The opposite: cars show up parked there, only where nobody is looking. */
   fill(slots: readonly Slot[]): void
-  /** Multiplies how many cars drive around. 1 is an ordinary day. */
   setRush(k: number): void
   spawnSeeker(plan: CarPlan, slot: Slot): Car
   /** The car answers the whistle: goes to the spot and stays 'listo'. */
@@ -68,7 +66,6 @@ export interface Traffic extends System {
   honk(car: Car): void
   /** Leaves it without a speck of dust. */
   wash(car: Car): void
-  /** Marks it on the side of `from`; `part` 0 to 1 is how far the scratch goes. null fixes the tires. */
   damage(car: Car, what: 'rayado' | 'vidrio' | 'gomas' | null, from: Vec2, part?: number): void
   /** Headlights and lights of this frame for the light map. */
   glows(): Glow[]

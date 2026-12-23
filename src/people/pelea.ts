@@ -9,7 +9,6 @@ const PUFFS = 22
 const PUFF_SECONDS = 0.55
 interface Puff { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number }
 
-/** The other trapito's rag and the dust a hit knocks out. One fighter at a time. */
 export class Pelea {
   readonly root = new THREE.Group()
   private cloth = new Cloth()
@@ -24,7 +23,6 @@ export class Pelea {
 
   constructor() { this.root.add(this.cloth.group, this.dust.points); this.cloth.group.visible = false }
 
-  /** `p`: who holds the rag, null when nobody in view does. */
   update(dt: number, t: number, p: Person | null, level: number, wind: THREE.Vector2) {
     this.cloth.group.visible = !!p
     if (p !== this.held) { this.cloth.reset(); if (p) this.cloth.setLevel(level) }

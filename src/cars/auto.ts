@@ -75,7 +75,6 @@ export class Auto implements Car {
   spin = 0
   steer = 0
   dirt = 0.4
-  /** Scratch from 0 to 1 and broken window, on the `side` 1 left, -1 right. */
   scratch = 0
   broken = false
   side: 1 | -1 = 1

@@ -11,7 +11,6 @@ type Habit = 'pasea' | 'mira' | 'charla'
 export class Walker extends Person {
   habit: Habit = 'pasea'
   dog: { x: number; z: number; heading: number; at: number } | null = null
-  /** Where the fans are heading; `away` when the match is over. */
   goal: (Vec2 & { away: boolean }) | null = null
   private last = -1
   private block: Block | null = null
@@ -43,7 +42,6 @@ export class Walker extends Person {
     else this.set('camina')
   }
 
-  /** Jersey on and straight to the stadium. */
   dressFan(goal: Vec2 & { away: boolean }) {
     this.goal = goal
     this.dress = fanDress(this.rnd)
@@ -52,10 +50,8 @@ export class Walker extends Person {
     this.pace = run ? 3.1 : 1.5 + this.rnd() * 0.6
     this.set(run ? 'corre' : isWoman(this.model) ? 'camina' : 'canchero')
   }
-  /** Lower is better: meters to the stadium, or minus that on the way back. */
   private rank(p: Vec2) { const g = this.goal!; return Math.hypot(p.x - g.x, p.z - g.z) * (g.away ? -1 : 1) }
 
-  /** Walking away from `p`: a fan nobody will see again. */
   leaving(p: Vec2) { return !!this.goal && (this.x - p.x) * Math.sin(this.heading) + (this.z - p.z) * Math.cos(this.heading) > 0 }
 
   /** Places it on the sidewalk, at `at` (0 to 1) of side `side`. */
@@ -99,7 +95,6 @@ export class Walker extends Person {
     this.to = cornerOf(b, this.corner, this.off)
   }
 
-  /** Of the corners at hand, the one closest to the stadium, without turning back. */
   private advance(city: City, b: Block) {
     const n = corners(b)
     const came = this.last

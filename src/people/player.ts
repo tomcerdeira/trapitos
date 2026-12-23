@@ -25,7 +25,6 @@ const SAFE = 0.7
 /** Speed it is thrown off with, and seconds without control. */
 const KNOCK = 3.6
 const STUN = 0.42
-/** Seconds a step in lasts, and how far from the other it stops. */
 const LUNGE = 0.4
 const ARM = 1.45
 const ACCEL = 17
