@@ -4,7 +4,6 @@ import { type Kit, type Pintura, V, pintura } from './kit'
 import type { Clave } from './materiales'
 import { BRONCE, COBRE, HIERRO } from './paleta'
 
-/** Everything faces +z with the front on plane 0 and goes back to -d. */
 export interface Lote { w: number; d: number; h: number }
 interface Piedra { k: Clave; p: Pintura }
 const PIEDRAS: Piedra[] = [
@@ -19,7 +18,6 @@ const VITRAL = pintura('#171d20', 0.12, 0.1)
 const TECHOS = ['#d9d6ce', '#b4b0a7', '#928e86', '#c8bfae', '#a56a52', '#7c8476'].map((c) => pintura(c, 1))
 const uno = <T>(rng: Rng, l: readonly T[]): T => l[Math.floor(rng() * l.length)]
 
-/** Gable roof with its front and back triangles. */
 function tejado(k: Kit, w: number, y: number, alto: number, z0: number, z1: number, p: Pintura, key: Clave = 'liso') {
   const [a, c] = [w / 2, y + alto]
   k.quad(key, [a, y, z1], [a, y, z0], [0, c, z0], [0, c, z1], p).quad(key, [-a, y, z0], [-a, y, z1], [0, c, z1], [0, c, z0], p)
@@ -36,7 +34,6 @@ function urna(k: Kit, x: number, y: number, z: number, h: number, p: Pintura, se
   k.torno('liso', [[0.24, 0], [0.24, 0.1], [0.09, 0.2], [0.13, 0.28], [0.34, 0.6], [0.36, 0.72], [0.2, 0.8], [0.1, 0.92], [0.01, 1]].map(([r, e]) => [r * h, e * h] as const), x, y, z, p, seg, true)
 }
 const CABEZA = new THREE.SphereGeometry(0.115, 8, 6)
-/** Draped statue, 1.75 m; with wings it is an angel. */
 export function estatua(k: Kit, x: number, y: number, z: number, giro: number, p: Pintura, o: { alas?: boolean; escala?: number; brazo?: number } = {}): void {
   const s = o.escala ?? 1
   k.con(new THREE.Matrix4().makeRotationY(giro).scale(V(s, s, s)).setPosition(x, y, z), () => {
@@ -50,7 +47,6 @@ export function estatua(k: Kit, x: number, y: number, z: number, giro: number, p
   })
 }
 
-/** Silhouette of an ordinary vault: slab roof, door and a crown, about 30 triangles. */
 export function boveda(k: Kit, l: Lote, rng: Rng): void {
   const { w, d, h } = l
   const q = uno(rng, PIEDRAS)
@@ -74,7 +70,6 @@ const arcoDe = (w: number, h: number, punta: boolean): THREE.Shape => {
   return s.closePath()
 }
 type Remate = 'recta' | 'arco' | 'punta'
-/** Iron and glass door with stone frame, bars, rails and a cross. */
 function entrada(k: Kit, w: number, y: number, h: number, p: Pintura, metal: Pintura, forma: Remate = 'recta') {
   if (forma === 'recta') {
     k.quad('liso', [-w / 2, y, 0.03], [w / 2, y, 0.03], [w / 2, y + h, 0.03], [-w / 2, y + h, 0.03], VITRAL)
@@ -91,7 +86,6 @@ function entrada(k: Kit, w: number, y: number, h: number, p: Pintura, metal: Pin
   k.caja('liso', 0, y + alto * 0.17, 0.06, w * 0.92, alto * 0.3, 0.04, metal, 'Z')
   cruz(k, 0, y + alto * 0.4, 0.1, 0.55, metal)
 }
-/** Blank bronze plaques and a wreath next to the door. */
 function placas(k: Kit, w: number, rng: Rng) {
   for (const s of [-1, 1]) for (let i = 0; i < 2; i++) if (rng() < 0.7) k.caja('liso', s * w * 0.37, 1.35 + i * 0.55, 0.03, w * 0.13, 0.34, 0.05, BRONCE, 'XxZYy')
   if (rng() < 0.5) k.con(k.giro((rng() < 0.5 ? -1 : 1) * w * 0.37, 2.6, 0.05, 0, Math.PI / 2), () => k.torno('liso', [[0.2, 0], [0.17, 0.05], [0.12, 0.05], [0.09, 0]], 0, 0, 0, VERDIN, 9, true))
@@ -154,7 +148,6 @@ const TIPOS: ((k: Kit, l: Lote, q: Piedra, rng: Rng) => void)[] = [
     for (const x of [-1, 1]) { urna(k, x * w * 0.4, 0.75, -0.3, 0.7, q.p); k.barra('liso', V(x * w * 0.4, 1.1, -0.3), V(x * w * 0.4, 1.1, -d + 0.2), 0.05, HIERRO) }
   },
 ]
-/** Vault to be seen from the avenue. */
 export function bovedaFina(k: Kit, l: Lote, n: number, rng: Rng): void {
   zocalo(k, l.w, l.d)
   const tipo = TIPOS[n % TIPOS.length]
@@ -162,7 +155,6 @@ export function bovedaFina(k: Kit, l: Lote, n: number, rng: Rng): void {
   if (n % TIPOS.length !== 5) placas(k, l.w, rng)
 }
 const CIPRES = ['#4c5a30', '#435229', '#566334'].map((c) => pintura(c, 1))
-/** Cemetery cypress: narrow column with an uneven outline. */
 export function cipres(k: Kit, x: number, z: number, h: number, rng: Rng, fino = true): void {
   const tono = uno(rng, CIPRES)
   if (!fino) { k.torno('liso', [[h * 0.05, 0.6], [h * 0.09, h * 0.3], [h * 0.065, h * 0.7], [0.01, h]], x, 0.18, z, pintura('#28331b', 1), 5, true); return }

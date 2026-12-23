@@ -9,7 +9,6 @@ import { BRONCE, GRANITO, HIERRO } from './paleta'
 import { banco } from './parque'
 import { type Hito, alMundo } from './sitios'
 
-// Avenues, streets and vaults use the frame of the gate: x along the wall, z negative going in.
 const CAL = pintura('#f4f1ea', 0.85)
 const LADRILLO = pintura('#dcc3b2', 1)
 const REMATE = pintura('#cfc8ba', 0.9)
@@ -23,7 +22,6 @@ const ROTONDA = { z: -74, r: 13 }
 const TRANSVERSALES = [-39, -109, -145]
 const [ANCHO, MURO, COLUMNA] = [6.5, 6.2, 5.8]
 
-/** Strokes on a 4 x 6 grid, two digits per point; `|` lifts the pen. */
 const LETRAS: Record<string, string> = {
   A: '002640|1232', C: '453616050110304 1', E: '46060040|0333', I: '2026', N: '00064046', P: '000636454433 03', Q: '103041453616050110|2341', R: '00063645443303|2340', S: '453616050413334241301001', T: '0646|2620', U: '060110304146',
 }
@@ -35,14 +33,12 @@ function inscripcion(k: Kit, texto: string, y: number, z: number, alto: number) 
     for (let i = 1; i < pts.length; i++) k.barra('liso', pts[i - 1], pts[i], 0.05, DORADO, u * 1.1)
   }
 }
-/** Greek Doric column: no base, 20 flutes, wide echinus. */
 function dorica(k: Kit, x: number, y: number, z: number, r: number, h: number) {
   const [n, tope] = [20, h - r * 0.8]
   const en = (i: number, t: number, e: number): [number, number, number] => { const q = r * (1 - 0.2 * t ** 1.4) * e; const a = (i / n) * Math.PI * 2; return [x + Math.sin(a) * q, y + tope * t, z + Math.cos(a) * q] }
   for (const [a, b] of [[0, 0.5], [0.5, 1]]) for (let i = 0; i < n; i++) k.quad('liso', en(i, a, 1), en(i + 0.5, a, 0.91), en(i + 0.5, b, 0.91), en(i, b, 1), CAL).quad('liso', en(i + 0.5, a, 0.91), en(i + 1, a, 1), en(i + 1, b, 1), en(i + 0.5, b, 0.91), CAL)
   k.torno('liso', [[r * 0.82, 0], [r * 0.84, r * 0.1], [r * 1.2, r * 0.42]], x, y + tope, z, CAL, 24, true).caja('liso', x, y + h - r * 0.19, z, r * 2.6, r * 0.38, r * 2.6, CAL)
 }
-/** Bronze emblems of the frieze: disc, crossed torches, wreath, winged hourglass, cross and wings. */
 function emblema(k: Kit, x: number, y: number, z: number, n: number) {
   const tipo = n % 12 === 0 ? 0 : 1 + (n % 5)
   const barra = (ax: number, ay: number, bx: number, by: number, g: number) => k.barra('liso', V(x + ax, y + ay, z + 0.03), V(x + bx, y + by, z + 0.03), 0.06, DORADO, g)
@@ -55,7 +51,6 @@ function emblema(k: Kit, x: number, y: number, z: number, n: number) {
   if (tipo === 4) { barra(0, -0.33, 0, 0.33, 0.11); barra(-0.24, 0.08, 0.24, 0.08, 0.11); disco(0.2, 0.13) }
   if (tipo === 5) { alas(0.12); barra(0, -0.3, 0, 0.26, 0.14); barra(-0.15, -0.3, 0.15, -0.3, 0.07) }
 }
-/** Iron grille between x0 and x1 with a fan over the doorway. */
 function reja(k: Kit, x0: number, x1: number, z: number, y0: number, y1: number, abanico: boolean) {
   const n = Math.round((x1 - x0) / 0.17)
   for (let i = 0; i <= n; i++) k.caja('liso', x0 + ((x1 - x0) * i) / n, (y0 + y1) / 2, z, 0.03, y1 - y0, 0.03, HIERRO, 'XxZz')
@@ -105,7 +100,6 @@ function* portico(k: Kit, fino: boolean): Generator<void> {
   for (const s of [-1, 1]) reja(k, s > 0 ? 4.8 : -5.1, s > 0 ? 5.1 : -4.8, -1.35, 0.4, COLUMNA + 0.3, false)
   yield
 }
-/** White ashlar wings next to the gate, with a blind door on each. */
 function alas(k: Kit, fino: boolean) {
   for (const s of [-1, 1]) {
     const [a, b] = [s * ANCHO, s * 26].sort((p, q) => p - q)
@@ -127,7 +121,6 @@ export function cementerio(city: City): Hito {
   const borde = contorno(m).map(([x, z]): P2 => { const [dx, dz] = [x - o.x, z - o.z]; return [c * dx - s * dz, s * dx + c * dz] })
   const frentes = lados(borde)
   const puerta = frentes.map((l) => ({ l, p: alMundo(o, l.x, l.z) })).filter(({ l }) => l.largo > 60).sort((a, b) => Math.hypot(a.p.x - 3860, a.p.z + 3110) - Math.hypot(b.p.x - 3860, b.p.z + 3110))[0].l
-  /** Meters to the wall in the frame of the gate, negative outside. */
   const libre = (px: number, pz: number) => {
     const { x, z } = alMundo(puerta, px, pz)
     let [hit, cerca] = [false, Infinity]
@@ -140,7 +133,6 @@ export function cementerio(city: City): Hito {
     if (TRANSVERSALES.some((t) => Math.abs(z - t) < 1.4 + r)) return true
     return ax < 84 && Math.abs(ax - dz) / Math.SQRT2 < 1.8 + r
   }
-  /** Rows back to back, with a street every two rows. */
   function* filas(caras: readonly number[], largo: () => number, f: (x: number, z: number, lado: number, w: number) => void): Generator<void> {
     let n = 0
     for (let i = 0; i < 34; i++) for (const lado of [-1, 1]) for (const cara of caras) {

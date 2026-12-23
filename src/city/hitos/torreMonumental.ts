@@ -23,12 +23,9 @@ const PALMA = ['#41522a', '#4d5e30', '#6b6a3c'].map((c) => pintura(c, 0.9))
 const RELOJ = 45.2
 const MURO = { basa: 6.3, atico: 5.95, fuste: 5.1, reloj: 4.4 }
 
-/** The shaft in short pieces: the night light is per vertex. */
 const TRAMOS = [15.6, 17, 18.8, 21, 24, 28, 33, 38.6].flatMap((y, i, l): P2[] => i ? [[l[i - 1], y]] : [])
 
-/** Four equal sides, with +z as the outside. */
 const cuatro = (k: Kit, f: (lado: number) => void) => { for (let q = 0; q < 4; q++) k.en(0, 0, 0, (q * Math.PI) / 2, () => f(q)) }
-/** Square stone band that sticks out `v` from half width `r`. */
 const faja = (k: Kit, r: number, y0: number, y1: number, v: number, p = PIEDRA) => k.tramo('liso', -r - v, r + v, y0, y1, -r - v, r + v, p)
 const enPared = (k: Kit, x: number, y: number, z: number, f: () => void) => k.con(k.giro(x, y, z, 0, Math.PI / 2), f)
 
@@ -46,7 +43,6 @@ function reloj(k: Kit, z: number, fino: boolean) {
   for (let i = 0; i < 60; i++) if (i % 5) palo((i / 60) * Math.PI * 2, 2.13, 2.2, 0.03, 0.125)
   for (let i = 0; i < 12; i++) palo(((i + 0.5) / 12) * Math.PI * 2, 0.98, 1.56, 0.03, 0.12)
 }
-/** White cross window of the brick shaft. */
 function vano(k: Kit, y: number, z: number, luz: ReturnType<typeof vidrio>, w = 1.35, h = 2.3) {
   k.caja('liso', 0, y + h / 2, z + 0.02, w, h, 0.04, luz, 'Z')
   for (const s of [-1, 1]) k.caja('liso', s * (w / 2 + 0.17), y + h / 2, z + 0.08, 0.34, h + 0.5, 0.18, PIEDRA, 'XxZ')
@@ -56,7 +52,6 @@ function vano(k: Kit, y: number, z: number, luz: ReturnType<typeof vidrio>, w = 
 function ovalo(k: Kit, y: number, z: number, a: number, b: number, p: readonly P2[], seg = 22) {
   k.con(new THREE.Matrix4().makeTranslation(0, y, z).multiply(new THREE.Matrix4().makeScale(a, b, 1)).multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2)), () => k.torno('liso', p, 0, 0, 0, PIEDRA, seg, true))
 }
-/** Carved arms: Argentine oval with sun and flags, or British shield with crown and supporters. */
 function escudo(k: Kit, y: number, z: number, britanico: boolean) {
   const palo = (x0: number, y0: number, x1: number, y1: number, g: number, e = 0.16) => k.barra('liso', V(x0, y + y0, z + e), V(x1, y + y1, z + e), 0.2, PIEDRA, g)
   k.tramo('liso', -2.1, 2.1, y - 2.05, y - 1.75, z, z + 0.4, PIEDRA)
@@ -196,7 +191,6 @@ function torre(k: Kit, fino: boolean) {
   faja(k, f, 38.35, 38.75, 0.25); faja(k, f, 38.75, 39.65, 0.35); faja(k, f, 39.65, 40.05, 1.15); faja(k, f, 40.05, 40.4, 1.4)
   k.tramo('liso', -r, r, 40.4, 48.2, -r, r, PIEDRA, 'XxZz'); faja(k, r, 40.4, 40.9, 0.25); faja(k, r, 48, 48.4, 0.3); faja(k, r, 48.4, 48.75, 0.65); faja(k, r, 48.75, 49.05, 0.85)
 }
-/** Tall fan palm: thin trunk, round crown and a skirt of dry leaves. */
 function palmera(k: Kit, x: number, z: number, h: number) {
   k.torno('liso', [[0.42, 0], [0.26, 0.8], [0.2, h * 0.6], [0.24, h]], x, 0.15, z, pintura('#6d5f4c', 1), 9)
   for (let i = 0; i < 54; i++) {

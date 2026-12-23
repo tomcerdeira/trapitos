@@ -14,10 +14,8 @@ const BASE = pintura('#a39e94', 0.6)
 const FRANJA = pintura('#827f7a', 0.4, 0.1, '#ffd8a8', 0.014)
 const PERSIANA = ['#e6e3da', '#d3cfc4', '#bdb8ac', '#f0eee7'].map((c) => pintura(c, 0.8))
 const PISO = 3.35
-/** The prow points to the narrow end of the block: center and turn of the building inside the site. */
 const PROA = { x: 0.3, z: -26, giro: 2.868 }
 
-/** Right half of each outline, from the prow (+z) to the back, and the height where it ends. */
 const NIVELES: { hasta: number; media: P2[] }[] = [
   { hasta: 45, media: [[2.7, 34], [6.2, 31.8], [8, 28], [8, 12.5], [11.5, 12.5], [11.5, -6], [20.5, -6], [20.5, -19], [12, -19], [12, -30]] },
   { hasta: 62, media: [[2.5, 23.5], [5.6, 21.6], [7.2, 18.4], [7.2, 11], [11.5, 11], [11.5, -6], [16, -6], [16, -18], [11, -18], [11, -28]] },
@@ -27,7 +25,6 @@ const NIVELES: { hasta: number; media: P2[] }[] = [
   { hasta: 120, media: [[3, 1.5], [3, -7]] },
 ]
 const contornoDe = (media: readonly P2[]): P2[] => [...[...media].reverse(), ...media.map(([x, z]): P2 => [-x, z])]
-/** Window groups of a side: center, windows and step. */
 function grupos(largo: number): { x: number; n: number; paso: number; pilar: number }[] {
   if (largo < 2.2) return []
   const n = Math.max(1, Math.round(largo / 6.9))
@@ -45,7 +42,6 @@ function abertura(k: Kit, x: number, y: number, w: number, rng: Rng) {
   if (baja < 0.6) k.caja('liso', x, y + h * 0.42, 0.05, 0.06, h * 0.84, 0.04, HUNDIDO, 'XxZ')
   if (rng() < 0.12) k.caja('liso', x + (rng() - 0.5) * 0.3, y - 0.42, 0.42, 0.85, 0.6, 0.42, ACERO, 'XxZYy').caja('liso', x, y - 0.42, 0.64, 0.42, 0.42, 0.02, HIERRO, 'Z')
 }
-/** One side of a volume: recessed wall, full height piers and ribs, and a window per floor. */
 function lienzo(k: Kit, largo: number, y0: number, y1: number, rng: Rng, corona: Pintura) {
   const g = grupos(largo)
   const pisos = Math.floor((y1 - y0 - 0.9) / PISO)
@@ -70,7 +66,6 @@ function planta(k: Kit, l: { largo: number }, i: number, total: number, rng: Rng
     k.caja('liso', x, 2.5, 0.6, 0.07, 3, 0.05, HIERRO, 'XxZ').caja('liso', x, 3.3, 0.6, w, 0.07, 0.05, HIERRO, 'ZYy')
   }
 }
-/** Main door on the flat face of the prow. */
 function acceso(k: Kit) {
   k.en(0, 0, 34.55, 0, () => {
     k.tramo('liso', -2.2, 2.2, 0.15, 5.9, 0, 0.35, pintura('#4b4541', 0.2)).tramo('liso', -1.35, 1.35, 0.3, 4.6, 0.35, 0.37, vidrio(() => 0, 1), 'Z')
@@ -79,7 +74,6 @@ function acceso(k: Kit) {
     k.tramo('liso', -2.7, 2.7, 4.85, 5.15, 0, 2.1, CORONA).tramo('liso', -2.5, 2.5, 4.83, 4.85, 0.3, 2, pintura('#fff2d8', 0.4, 0, '#ffd9a0', 4), 'y').tramo('liso', -2.6, 2.6, 0.1, 0.28, 0, 1.2, GRANITO)
   })
 }
-/** Garden terraces left by each step back. */
 function terrazas(k: Kit, rng: Rng) {
   NIVELES.slice(0, -2).forEach(({ hasta, media }, i) => {
     const arriba = NIVELES[i + 1].media

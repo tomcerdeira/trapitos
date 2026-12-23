@@ -16,7 +16,6 @@ export { torreMonumental } from './torreMonumental'
 
 const GRIS = pintura('#c9c4b8', 1)
 
-// ---------- Palacio Barolo ----------
 const REVOQUE = pintura('#968f87', 1)
 const REMATE = pintura('#aaa59f', 1)
 const MANSARDA = pintura('#2a7059', 0.9)
@@ -42,7 +41,6 @@ function volumenes(k: Kit) {
     .torno('liso', [[1.5, 81.35], [1.1, 82], [0.12, 83], [0.05, 86.4]], EJE.x, 0, EJE.z, REMATE, 8)
 }
 
-/** Floodlight on the model: its stone comes from a texture, so the light multiplies it in the shader. */
 let piedra: THREE.MeshStandardMaterial | null = null
 function iluminar(o: THREE.Mesh) {
   piedra ??= conBrillo((o.material as THREE.MeshStandardMaterial).clone(), 'barolo', (s) => {
