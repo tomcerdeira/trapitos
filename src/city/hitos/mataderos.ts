@@ -31,7 +31,6 @@ const [RETIRO, SAL, AP, ALA, PASO, VANOS, PB, ALTO, ALTO_C] = [24, 3.5, 11.2, 46
 const FONDO_T = -3
 
 const juntas = (k: Kit, x0: number, x1: number, y0: number, y1: number, z: number) => { for (let y = y0; y < y1; y += 0.46) k.quad('liso', [x0, y, z + 0.012], [x1, y, z + 0.012], [x1, y + 0.06, z + 0.012], [x0, y + 0.06, z + 0.012], JUNTA) }
-/** Raised cream ring over an arch of radius `r`. */
 function arquivolta(k: Kit, x: number, y: number, z: number, r: number, g = 0.3, n = 12) {
   const [f, q] = [z + 0.08, r + g]
   const p = (i: number, d: number): [number, number] => [x + Math.cos((i / n) * Math.PI) * d, y + Math.sin((i / n) * Math.PI) * d]
@@ -40,7 +39,6 @@ function arquivolta(k: Kit, x: number, y: number, z: number, r: number, g = 0.3,
     k.quad('liso', [...a, f], [...b, f], [...c, f], [...e, f], CREMA).quad('liso', [...b, f], [...b, z], [...c, z], [...c, f], CREMA)
   }
 }
-/** Arched door or grilled window recessed in the wall, base at `y`. */
 function abertura(k: Kit, x: number, y: number, z: number, w: number, h: number, reja: boolean, luz: Pintura) {
   const p = reja ? luz : PUERTA
   k.quad('liso', [x - w / 2, y, z], [x + w / 2, y, z], [x + w / 2, y + h, z], [x - w / 2, y + h, z], p)
@@ -60,7 +58,6 @@ const antepecho = (k: Kit, x0: number, x1: number, y: number, z: number) => {
 }
 const mensulas = (k: Kit, x0: number, x1: number, y: number, z: number, paso = 0.9) => { for (let x = x0 + paso / 2; x < x1; x += paso) k.caja('liso', x, y, z + 0.14, 0.16, 0.24, 0.28, CREMA, 'XxZy') }
 
-/** Open gallery: eight arches, long balcony, upper floor set back. `s` is the side. */
 function* ala(k: Kit, s: number): Generator<void> {
   const rng = seeded(1900 + s)
   const cx = (s * (AP + ALA)) / 2
@@ -126,7 +123,6 @@ function* pabellon(k: Kit): Generator<void> {
   yield
 }
 
-/** Slim clock tower with a flat top, about 27 m. */
 function torre(k: Kit) {
   const [y0, y1, y2] = [ALTO_C, 16.2, 24.2]
   k.tramo('plaster', -2.7, 2.7, y0, y1, FONDO_T - 2.7, FONDO_T + 2.7, ROSA, 'XxZz').tramo('plaster', -2.3, 2.3, y1, y2 + 0.9, FONDO_T - 2.3, FONDO_T + 2.3, ROSA, 'XxZz')
@@ -192,7 +188,6 @@ function recovaLejos(k: Kit) {
   mastil(k, 0, 25.1, FONDO_T, 7)
 }
 
-/** El Resero: the tired horse walks with its head low, the rider wears a long poncho. */
 function resero(k: Kit) {
   k.caja('concrete', 0, 0.38, 0, 6.6, 0.36, 4, PLINTO).caja('concrete', 0, 1.62, 0, 5.2, 2.2, 2.5, PLINTO).caja('liso', 0, 2.8, 0, 4.7, 0.18, 1.7, PATINA)
   for (const y of [1.25, 1.98]) for (const s of [-1, 1]) k.caja('liso', 0, y, s * 1.25, 5.2, 0.025, 0.012, GRIS, s > 0 ? 'Z' : 'z')

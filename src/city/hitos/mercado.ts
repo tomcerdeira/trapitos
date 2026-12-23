@@ -31,7 +31,6 @@ const TOLDITOS = ['#2f6a4a', '#8c2f28', '#27508f', '#7fa03a', '#c98a2a'].map((c)
 const [MURO, CORNISA, ANCHO] = [5.6, 6.8, 5]
 const [CHAFLAN, LARGO] = [5, 26]
 
-/** Quad that always faces `d`, whatever the order of its corners. */
 function hacia(k: Kit, key: 'liso' | 'chapa' | 'concrete', a: P3, b: P3, c: P3, d: P3, p: Pintura, n: P3): void {
   const [u, v] = [[b[0] - a[0], b[1] - a[1], b[2] - a[2]], [d[0] - a[0], d[1] - a[1], d[2] - a[2]]]
   const e = (u[1] * v[2] - u[2] * v[1]) * n[0] + (u[2] * v[0] - u[0] * v[2]) * n[1] + (u[0] * v[1] - u[1] * v[0]) * n[2]
@@ -39,7 +38,6 @@ function hacia(k: Kit, key: 'liso' | 'chapa' | 'concrete', a: P3, b: P3, c: P3, 
   else k.quad(key, b, a, d, c, p)
 }
 
-// ---------- Street front ----------
 function pilar(k: Kit, x: number, w: number, y1 = MURO): void {
   const n = Math.round((y1 - 1.3) / 0.43)
   k.tramo('concrete', x - w / 2 + 0.02, x + w / 2 - 0.02, 0.1, y1, -0.3, 0.06, JUNTA, 'XxZ').tramo('concrete', x - w / 2 - 0.02, x + w / 2 + 0.02, 0.1, 1.28, -0.3, 0.14, VERDE, 'XxZY')
@@ -51,7 +49,6 @@ function cornisamento(k: Kit, x0: number, x1: number): void {
   k.tramo('concrete', x0, x1, CORNISA, 7.5, -0.5, -0.05, CREMA, 'XxZz').tramo('concrete', x0, x1, 7.5, 7.64, -0.56, 0.04, MOLDURA)
 }
 type Vano = Rubro | 'cerrado' | 'rombo'
-/** Arched bay: shop below, iron fan or blind panel above. */
 function vano(k: Kit, rng: Rng, x: number, w: number, tipo: Vano, con: { toldo?: number; gente?: boolean; leve?: boolean } = {}): void {
   const a = w / 2 - 0.62
   const s = new THREE.Shape([[-w / 2, 0], [w / 2, 0], [w / 2, MURO - 0.1], [-w / 2, MURO - 0.1]].map(([p, q]) => new THREE.Vector2(p, q)))
@@ -77,7 +74,6 @@ function columna(k: Kit, x: number, z: number): void {
   k.torno('concrete', [[0.36, 0], [0.36, 0.16], [0.31, 0.2], [0.31, 1.15]], x, 0.15, z, VERDE, 14).torno('concrete', [[0.31, 1.15], [0.305, 2.4], [0.26, 5.08], [0.3, 5.12], [0.3, 5.18], [0.26, 5.2], [0.26, 5.28], [0.37, 5.36]], x, 0.15, z, SILLAR, 14)
   k.caja('concrete', x, 5.555, z, 0.8, 0.1, 0.8, MOLDURA)
 }
-/** Iron gate: fixed sides, open leaves, solid below and spear tips above. */
 function reja(k: Kit, a: number, z: number): void {
   const barras = (x0: number, x1: number, y0: number, y1: number) => { const n = Math.round((x1 - x0) / 0.15); for (let i = 0; i <= n; i++) { const x = x0 + ((x1 - x0) * i) / n; k.caja('liso', x, (y0 + y1) / 2, 0, 0.028, y1 - y0, 0.028, VERDE, 'XxZz').barra('liso', V(x, y1, 0), V(x, y1 + 0.17, 0), 0.05, VERDE, 0.02) } }
   k.en(0, 0.2, z, 0, () => {
@@ -93,7 +89,6 @@ function reja(k: Kit, a: number, z: number): void {
   })
 }
 const [LUZ, ARRANQUE, REMATE] = [2.35, 7.15, 10.1]
-/** Portal of one arch over Tuscan columns, with the name on the attic. */
 function* portada(k: Kit, fino: boolean): Generator<void> {
   const [key, claro, borde] = fino ? ['concrete', CREMA, MOLDURA] as const : ['liso', CREMA_L, MOLDURA_L] as const
   const s = new THREE.Shape().moveTo(ANCHO, 0).lineTo(ANCHO, REMATE - 6.9).lineTo(-ANCHO, REMATE - 6.9).lineTo(-ANCHO, 0).lineTo(-LUZ, 0).lineTo(-LUZ, ARRANQUE - 6.9).absarc(0, ARRANQUE - 6.9, LUZ, Math.PI, 0, true).lineTo(LUZ, 0).closePath() as THREE.Shape
@@ -135,7 +130,6 @@ function* portada(k: Kit, fino: boolean): Generator<void> {
 }
 const BAZAR: readonly [Vano, number?, boolean?][] = [['verdura', 0, true], ['antiguo'], ['cafe', undefined, true], ['vinos', 2], ['rombo'], ['antiguo'], ['fiambre', 3], ['libros'], ['verdura', 1]]
 const CORTO: readonly [Vano, number?, boolean?][] = [['antiguo'], ['flores', 2], ['cafe'], ['cerrado']]
-/** Whole front of one street: `e` says on which side the corner is. */
 function* frente(k: Kit, rng: Rng, largo: number, e: number, fino: boolean): Generator<void> {
   for (const [desde, hasta, lista, d] of [[ANCHO, largo / 2 - CHAFLAN, BAZAR, e], [ANCHO, LARGO, CORTO, -e]] as const) {
     const w = (hasta - desde) / lista.length
@@ -155,7 +149,6 @@ function* frente(k: Kit, rng: Rng, largo: number, e: number, fino: boolean): Gen
     yield
   }
 }
-/** Chamfered corner with two columns, steps and the date. */
 function esquina(k: Kit, w: number, fino: boolean): void {
   const key = fino ? 'concrete' : 'liso'
   k.tramo(key, -w / 2, w / 2, MURO, 8.1, -3, 0.12, fino ? CREMA : CREMA_L, 'XxZzYy').tramo(key, -w / 2 - 0.2, w / 2 + 0.2, 8.1, 8.35, -3.2, 0.32, fino ? MOLDURA : MOLDURA_L)
@@ -174,10 +167,8 @@ function esquina(k: Kit, w: number, fino: boolean): void {
   })
 }
 
-// ---------- Hall ----------
 const [MEDIO, IMPOSTA, FLECHA] = [5, 7.6, 3.5]
 const curva = (t: number, d = 0): P2 => [Math.cos(t) * (MEDIO - d), IMPOSTA + Math.sin(t) * (FLECHA - d)]
-/** Vault of sheet metal with a glass strip, along -z. */
 function boveda(k: Kit, z0: number, z1: number, fino: boolean): void {
   const n = fino ? 12 : 6
   for (let i = 0; i < n; i++) {
@@ -190,7 +181,6 @@ function boveda(k: Kit, z0: number, z1: number, fino: boolean): void {
   }
   for (const s of [-1, 1]) hacia(k, 'liso', [s * MEDIO, 6.7, z0], [s * MEDIO, IMPOSTA, z0], [s * MEDIO, IMPOSTA, z1], [s * MEDIO, 6.7, z1], CLARABOYA, [s, 0, 0])
 }
-/** Lattice arch on two iron columns. */
 function portico(k: Kit, z: number): void {
   const n = 10
   for (let i = 0; i < n; i++) {
@@ -215,7 +205,6 @@ function puesto(k: Kit, rng: Rng, s: number, z: number, tipo: Rubro, nombre: str
     for (const q of [-1, 1]) k.caja('liso', q * (w / 2), 1.35, 0, 0.12, 2.7, 0.12, VERDE, 'XxZz')
   })
 }
-/** One arm of the cross, seen from its street gate along -z. */
 function* brazo(k: Kit, rng: Rng, centro: number, fondo: number, gente: boolean): Generator<void> {
   const cruce = 10
   k.quad('liso', [-9, 0.2, -6.5], [9, 0.2, -6.5], [9, 0.2, -fondo], [-9, 0.2, -fondo], MOSAICO)
@@ -250,7 +239,6 @@ function* brazo(k: Kit, rng: Rng, centro: number, fondo: number, gente: boolean)
   for (const [n, c] of ['#79acd6', '#f2f2ee', '#79acd6'].entries()) { const p = pintura(c, 0.95); for (const s of [1, -1]) hacia(k, 'liso', [-3.6, 5.1 - n * 0.42, -15], [-1.7, 5.05 - n * 0.42, -15.1], [-1.7, 4.63 - n * 0.42, -15.1], [-3.6, 4.68 - n * 0.42, -15], p, [0, 0, s]) }
 }
 const OCTO = (r: number, i: number): P2 => { const t = (i + 0.5) * (Math.PI / 4); return [Math.sin(t) * r, Math.cos(t) * r] }
-/** Two-step octagonal dome, each step with its glazed band. */
 function cupula(k: Kit, fino: boolean): void {
   const anillo = (r0: number, y0: number, r1: number, y1: number, tipo: 'chapa' | 'vidrio') => {
     for (let i = 0; i < 8; i++) {
@@ -269,7 +257,6 @@ function cupula(k: Kit, fino: boolean): void {
   k.tubo('liso', V(0, 17, 0), V(0, 19, 0), 0.06, HIERRO, 6)
   for (let i = 0; i < 8; i++) { const [x, z] = OCTO(10.4, i); k.caja('liso', x, 3.8, z, 0.26, 7.4, 0.26, HIERRO_GRIS, 'XxZz') }
 }
-/** Octagonal cafe stand under the dome. */
 function* quiosco(k: Kit): Generator<void> {
   const rng = seeded(8)
   k.torno('liso', [[2.3, 0.2], [2.3, 1.25], [2.5, 1.25], [2.5, 1.32], [1.9, 1.32]], 0, 0, 0, VERDE, 8).torno('liso', [[2.75, 3], [2.75, 3.5], [0.5, 4.6], [0.3, 5.1], [0.01, 5.5]], 0, 0, 0, VERDE, 8).torno('liso', [[2.75, 2.98], [0.01, 2.98]], 0, 0, 0, LUZ_FONDO, 8)
@@ -278,7 +265,6 @@ function* quiosco(k: Kit): Generator<void> {
   yield
   for (let i = 0; i < 4; i++) k.en(0, 0, 0, i * (Math.PI / 2) + Math.PI / 8, () => { cartel(k, 'CAFE', 0, 3.1, 2.56, 0.3); if (i % 2) mesaCafe(k, rng, 2.4, 4.9, 0.2, 0) })
 }
-/** Raised roof of one quarter: louvred sides, two slopes and a glass ridge. */
 function cubierta(k: Kit, x0: number, x1: number, z0: number, z1: number, fino: boolean): void {
   const largoX = x1 - x0 > z1 - z0
   const [cx, cz] = [(x0 + x1) / 2, (z0 + z1) / 2]
@@ -295,7 +281,6 @@ function cubierta(k: Kit, x0: number, x1: number, z0: number, z1: number, fino: 
   })
 }
 
-// ---------- Rest of the block ----------
 function ventanal(k: Kit, rng: Rng, x: number, y: number, con: boolean, alero: boolean): void {
   k.quad('liso', [x - 0.58, y, 0.02], [x + 0.58, y, 0.02], [x + 0.58, y + 2.6, 0.02], [x - 0.58, y + 2.6, 0.02], vidrio(rng, 0.45))
   for (const s of [-1, 1]) k.caja('liso', x + s * 0.67, y + 1.35, 0.05, 0.18, 2.7, 0.14, MOLDURA, 'XxZ').caja('liso', x + s * 0.3, y + 1, 0.03, 0.5, 0.06, 0.04, MOLDURA, 'Z')
@@ -305,7 +290,6 @@ function ventanal(k: Kit, rng: Rng, x: number, y: number, con: boolean, alero: b
   k.caja('liso', x, y - 0.14, 0.28, 1.95, 0.16, 0.56, MOLDURA).caja('calado', x, y + 0.42, 0.28, 1.86, 0.9, 0.5, HIERRO, 'XxZ')
   for (const [z, w, d] of [[0.53, 1.9, 0.05], [0.28, 0.05, 0.5]]) k.caja('liso', x + (w < 1 ? 0.93 : 0), y + 0.9, z, w, 0.05, d, HIERRO, 'ZY')
 }
-/** Old house of the district: shops below and tall windows with balconies above. */
 function casona(k: Kit, rng: Rng, x: number, w: number, pisos: number, muro: Pintura, tiendas: number): void {
   const [pb, alto, h0] = [4.3, 3.9, 3.2]
   const h = pb + pisos * alto
@@ -326,7 +310,6 @@ function casona(k: Kit, rng: Rng, x: number, w: number, pisos: number, muro: Pin
   k.tramo('liso', x - w / 2, x + w / 2, pb - 0.3, pb - 0.12, 0, 0.14, MOLDURA, 'ZYy')
   cornisa(k, x - w / 2 + 0.35, x + w / 2 - 0.35, h - 0.35, 0, 0.42, 0.55, MOLDURA)
 }
-/** Doors on Defensa and Estados Unidos: one storey, balustrade and curved pediment. */
 function acceso(k: Kit, rng: Rng, w: number): void {
   k.tramo('concrete', -w / 2, w / 2, 0, 5.6, -11, -0.3, CREMA, 'Xxz').tramo('concrete', -w / 2, w / 2, 3.9, 5.6, -0.3, 0, CREMA, 'XxZ').quad('concrete', [-w / 2, 5.5, 0], [w / 2, 5.5, 0], [w / 2, 5.5, -11], [-w / 2, 5.5, -11], AZOTEA)
   for (const [a, b] of [[-w / 2, -w / 2 + 0.5], [-1.9, -1.25], [1.25, 1.9], [w / 2 - 0.5, w / 2]]) k.tramo('concrete', a, b, 0, 3.9, -0.3, 0, CREMA, 'XxZ').tramo('concrete', a - 0.02, b + 0.02, 0, 1.9, -0.3, 0.02, VERDE, 'XxZ')
@@ -397,7 +380,6 @@ export function mercadoSanTelmo(city: City): Hito {
   }
 }
 const tono = (x: number) => Math.abs(Math.round(x * 0.37)) % CASAS.length
-/** Shop light: strong inside the shopfronts, a soft wash low on the walls. */
 function noche(frentes: ReturnType<typeof lados>, x: number, y: number, z: number): number {
   let d = Infinity
   for (const l of frentes) d = Math.min(d, -((x - l.x) * Math.sin(l.giro) + (z - l.z) * Math.cos(l.giro)))

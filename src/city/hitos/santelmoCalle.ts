@@ -28,13 +28,11 @@ const TRAZOS: Record<string, string> = {
   M: '0006234640', N: '00064046', O: '103041453616050110', P: '00063645443303', Q: '103041453616050110|2240', R: '00063645443303|2340', S: '453616050413334241301001', T: '0646|2620', U: '060110304146', V: '062046', X: '0046|0640', Y: '062346|2320', Z: '06460040',
   1: '152620|1030', 7: '064620', 8: '13040516364544331302011030414233', 9: '01103041453616050413 43',
 }
-/** Half ellipse that faces +z, for lunettes and fan windows. */
 export function medioDisco(k: Kit, x: number, y: number, z: number, rx: number, ry: number, p: Pintura, n = 12): void {
   const o = k.malla('liso')
   const c = k.vert(o, x, y, z, 0, 0, 1, 0, 0, p)
   for (let i = 0; i <= n; i++) { const t = (i / n) * Math.PI; k.vert(o, x + Math.cos(t) * rx, y + Math.sin(t) * ry, z, 0, 0, 1, 0, 0, p); if (i) o.tri(c, c + i, c + i + 1) }
 }
-/** Painted sign letters centered on `x`, baseline at `y`, facing +z. */
 export function cartel(k: Kit, texto: string, x: number, y: number, z: number, alto: number, p: Pintura = LETRA, grueso = 1.15): void {
   const u = alto / 6
   const x0 = x - ((texto.length * 5.5 - 1.5) * u) / 2
@@ -51,11 +49,9 @@ export function cartel(k: Kit, texto: string, x: number, y: number, z: number, a
 }
 export const anchoCartel = (texto: string, alto: number) => ((texto.length * 5.5 - 1.5) * alto) / 6
 
-/** Small round goods without the hidden underside. */
 export function bola(k: Kit, x: number, y: number, z: number, r: number, p: Pintura): void { k.torno('liso', [[r * 0.8, -r * 0.6], [r * 0.85, r * 0.5], [0, r]], x, y, z, p, 5, true) }
 const botella = (k: Kit, x: number, y: number, z: number, p: Pintura) => k.caja('liso', x, y + 0.1, z, 0.075, 0.2, 0.06, p, 'XxZ').quad('liso', [x - 0.03, y + 0.2, z + 0.03], [x + 0.03, y + 0.2, z + 0.03], [x + 0.013, y + 0.32, z + 0.01], [x - 0.013, y + 0.32, z + 0.01], p)
 
-/** Room open toward +z: only the inside faces. */
 export function cuarto(k: Kit, w: number, h: number, d: number, pared: Pintura, piso: Pintura = PISO, cielo: Pintura = CIELO): void {
   const a = w / 2
   k.quad('liso', [-a, 0, -d], [a, 0, -d], [a, h, -d], [-a, h, -d], pared).quad('liso', [-a, 0, 0], [-a, 0, -d], [-a, h, -d], [-a, h, 0], pared).quad('liso', [a, 0, -d], [a, 0, 0], [a, h, 0], [a, h, -d], pared)
@@ -68,7 +64,6 @@ function estantes(k: Kit, x0: number, x1: number, y: readonly number[], z: numbe
   for (const s of [x0, x1]) k.tramo('liso', s - 0.03, s + 0.03, 0, y[y.length - 1] + 0.42, z - 0.16, z + 0.16, p, 'XxZ')
   for (const h of y) { k.tramo('liso', x0, x1, h - 0.03, h, z - 0.16, z + 0.16, p, 'ZYy'); for (let x = x0 + paso * 0.6; x < x1 - paso * 0.3; x += paso) poner(x, h) }
 }
-/** Stepped display of fruit boxes, rising toward the back. */
 export function cajones(k: Kit, rng: Rng, w: number, filas: number, y0: number, z0: number): void {
   const n = Math.max(1, Math.floor(w / 0.78))
   k.tramo('liso', -w / 2, w / 2, 0, y0 - 0.12, z0 - filas * 0.46, z0, PINO, 'XxZ')
@@ -83,7 +78,6 @@ export type Rubro = 'verdura' | 'antiguo' | 'cafe' | 'vinos' | 'fiambre' | 'flor
 export const NOMBRES: Record<Rubro, readonly string[]> = {
   verdura: ['VERDULERIA', 'FRUTAS'], antiguo: ['ANTIGUEDADES', 'ANTICUARIO', 'RELOJES'], cafe: ['CAFE', 'BAR', 'CAFETERIA'], vinos: ['VINOS', 'ALMACEN'], fiambre: ['FIAMBRERIA', 'QUESOS', 'CARNICERIA'], flores: ['FLORES'], libros: ['LIBROS', 'DISCOS'],
 }
-/** Goods of one shop, 2.4 m deep, inside a `cuarto` that opens at z = 0. */
 export function mercaderia(k: Kit, rng: Rng, tipo: Rubro, w: number, h: number, gente = false, leve = false): void {
   const a = w / 2 - 0.15
   const aire = leve ? 1.7 : 1.15
@@ -137,7 +131,6 @@ export function mercaderia(k: Kit, rng: Rng, tipo: Rubro, w: number, h: number, 
 }
 const i3 = (x: number) => Math.round(x * 4) % 3 !== 0
 
-/** Shopfront: room, goods, green frame and name board. The wall opening is at z = 0 and the sill at y = 0. */
 export function local(k: Kit, rng: Rng, tipo: Rubro, w: number, h: number, gente = false, leve = false, nombre = pick(rng, NOMBRES[tipo])): void {
   cuarto(k, w, h, 2.5, tipo === 'fiambre' ? LOZA : pick(rng, PAREDES))
   mercaderia(k, rng, tipo, w, h - 0.45, gente, leve)
@@ -156,7 +149,6 @@ export function cortina(k: Kit, w: number, y0: number, y1: number, p: Pintura = 
   for (let y = y0 + 0.05; y < y1; y += 0.2) k.caja('liso', 0, y, -0.1, w, 0.1, 0.05, p, 'ZYy')
   k.tramo('liso', -w / 2, w / 2, y0, y0 + 0.1, -0.12, -0.04, VERDE)
 }
-/** Slanted awning with scalloped valance; it leaves more than 2.4 m free below. */
 export function toldo(k: Kit, w: number, y: number, z: number, vuelo: number, p: Pintura, faldon: Pintura = FALDON): void {
   const [a, b, f] = [w / 2, y - vuelo * 0.62, z + vuelo]
   k.quad('liso', [-a, b, f], [a, b, f], [a, y, z], [-a, y, z], p).quad('liso', [a, b - 0.02, f], [-a, b - 0.02, f], [-a, y - 0.02, z], [a, y - 0.02, z], p)
@@ -172,7 +164,6 @@ export function silla(k: Kit, x: number, z: number, giro: number): void {
     for (const y of [0.64, 0.82]) k.caja('liso', 0, y, 0.19, 0.38, 0.08, 0.02, MADERA)
   })
 }
-/** Round table with two chairs; `gente` people sit at it. */
 export function mesaCafe(k: Kit, rng: Rng, x: number, z: number, y: number, gente: number, giro: number | false = rng() * 3): void {
   k.en(x, y, z, giro === false ? Math.PI / 2 : giro, () => {
     k.torno('liso', [[0.24, 0], [0.22, 0.03], [0.035, 0.06], [0.035, 0.72], [0.34, 0.73], [0.34, 0.76], [0.01, 0.765]], 0, 0, 0, MADERA, 12)
@@ -188,14 +179,12 @@ export function sentado(k: Kit, rng: Rng): void {
 export function persona(k: Kit, rng: Rng, x: number, y: number, z: number, giro: number, pose: Parameters<typeof figura>[6] = {}, torso = pick(rng, TELAS)): void {
   figura(k, x, y, z, giro, { torso, piernas: pick(rng, TELAS), piel: pick(rng, PIEL), pelo: pick(rng, PELOS) }, pose)
 }
-/** Wall lantern on an iron arm. */
 export function farolMuro(k: Kit, x: number, y: number, z: number): void {
   k.barra('liso', V(x, y + 0.42, z), V(x, y + 0.5, z + 0.42), 0.035, HIERRO).torno('liso', [[0.07, 0], [0.13, 0.3]], x, y, z + 0.42, LAMPARA, 6).torno('liso', [[0.16, 0.3], [0.05, 0.42], [0.01, 0.5]], x, y, z + 0.42, HIERRO, 6)
 }
 
 const LONA = pintura('#cfc8b8', 0.95)
 const CANO = pintura('#7d8486', 0.45, 0.5)
-/** Fair stall: pipe frame, cloth roof and a table with goods, open toward +z. */
 export function puestoFeria(k: Kit, rng: Rng, x: number, z: number, y: number, giro: number, tela: Pintura, mantel: Pintura, tipo: 'antiguo' | 'artesania' | 'comida'): void {
   k.en(x, y, z, giro, () => {
     const [a, b] = [1.35, 0.85]
@@ -215,7 +204,6 @@ export function puestoFeria(k: Kit, rng: Rng, x: number, z: number, y: number, g
   })
 }
 export const FAROL_LUZ = pintura('#fff1d6', 0.4, 0, '#ffd49a', 6)
-/** Green post with two old lanterns. */
 export function farolDoble(k: Kit, x: number, z: number, y: number, giro = 0): void {
   k.en(x, y, z, giro, () => {
     k.torno('liso', [[0.2, 0], [0.19, 0.3], [0.1, 0.42], [0.085, 0.9], [0.055, 1], [0.045, 3.1], [0.08, 3.16], [0.03, 3.6]], 0, 0, 0, HIERRO_VERDE, 9)
@@ -225,7 +213,6 @@ export function farolDoble(k: Kit, x: number, z: number, y: number, giro = 0): v
     }
   })
 }
-/** Row of small bulbs hanging between two points. */
 export function guirnalda(k: Kit, a: THREE.Vector3, b: THREE.Vector3, n: number, cae: number): void {
   let antes = a
   for (let i = 1; i <= n; i++) { const t = i / n; const p = a.clone().lerp(b, t); p.y -= Math.sin(t * Math.PI) * cae; k.barra('liso', antes, p, 0.012, HIERRO); if (i < n) k.torno('liso', [[0.02, -0.1], [0.045, -0.05], [0.015, 0]], p.x, p.y, p.z, LAMPARA, 5); antes = p }

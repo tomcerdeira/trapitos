@@ -6,7 +6,6 @@ import { HIERRO, MADERA } from './paleta'
 import { persona, puestoFeria } from './santelmoCalle'
 
 type Corte = readonly [z: number, y: number, rx: number, ry: number]
-/** Smooth skin through elliptical sections along a spine in the yz plane. */
 function loft(k: Kit, q: readonly Corte[], p: Pintura, seg = 12, x = 0): void {
   const o = k.malla('liso')
   const base = o.nv
@@ -25,7 +24,6 @@ function loft(k: Kit, q: readonly Corte[], p: Pintura, seg = 12, x = 0): void {
   }
 }
 
-/** Horse walking toward +z; `baja` lets the head hang as in the monument. */
 export function caballo(k: Kit, p: Pintura, crin: Pintura, baja: boolean, paso: number, seg = 12): void {
   loft(k, [[-0.86, 1.22, 0.05, 0.08], [-0.78, 1.21, 0.2, 0.25], [-0.55, 1.2, 0.29, 0.34], [-0.15, 1.13, 0.28, 0.32], [0.25, 1.13, 0.28, 0.34], [0.55, 1.17, 0.25, 0.35], [0.74, 1.2, 0.17, 0.26], [0.83, 1.2, 0.05, 0.08]], p, seg)
   const [cuello, cara]: Corte[][] = baja
@@ -71,7 +69,6 @@ export function vaca(k: Kit, rng: Rng, x: number, z: number): void {
 
 const CELESTE = pintura('#7db4dc', 0.9)
 const BLANCO = pintura('#f2f0ea', 0.9)
-/** Light blue and white pennants on a sagging string. */
 export function banderines(k: Kit, a: THREE.Vector3, b: THREE.Vector3, cae: number): void {
   const n = Math.round(a.distanceTo(b) / 0.42)
   const en = (t: number) => { const p = a.clone().lerp(b, t); p.y -= Math.sin(t * Math.PI) * cae; return p }
@@ -104,7 +101,6 @@ function musicos(k: Kit, rng: Rng): void {
   k.en(1.24, 1.02, 0.2, -0.25, () => k.con(k.giro(0, 0, 0, 0, Math.PI / 2), () => k.torno('liso', [[0.17, -0.05], [0.17, 0.05], [0.001, 0.05]], 0.12, 0, 0, MADERA, 12).torno('liso', [[0.13, -0.05], [0.13, 0.05], [0.001, 0.05]], -0.1, 0, 0, MADERA, 12)).barra('liso', V(-0.1, 0, 0.02), V(-0.72, 0.24, 0.02), 0.05, BOTA))
 }
 
-/** Sunday fair on the square, all inside the site: `libre` rejects spots off the block. */
 export function* feria(k: Kit, rng: Rng, y: number, libre: (x: number, z: number) => boolean): Generator<void> {
   for (const [i, x] of PUESTOS.entries()) {
     if (!libre(x, -3)) continue

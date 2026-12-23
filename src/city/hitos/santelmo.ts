@@ -19,7 +19,6 @@ const TELA = { azul: pintura('#2b4a78', 0.95), crema: pintura('#e5dcc6', 0.9), r
 const SOMBRILLAS = [TELA.azul, TELA.azul, TELA.crema, TELA.azul, TELA.roja]
 const ARBOLES: readonly P2[] = [[-22, -13.5], [-8.5, -14.5], [8, -14.5], [21, -14.5], [-21.5, 14], [-9, 14.5], [8.5, 14.5], [22, 13.5]]
 const FAROLES: readonly P2[] = [[-18, -11], [18, -12], [-18, 12], [19, 12]]
-/** Tables: x, z and seated people. */
 const MESAS: readonly (readonly [number, number, number])[] = [
   [-21.5, -7.5, 0], [-17.5, -6.6, 2], [-13.2, -7.4, 0], [-22, -2.6, 1], [-17.6, -1.8, 0], [-13, -2.4, 0], [-21.4, 2.6, 0], [-17.2, 3.2, 0], [-12.8, 2.6, 2], [-20.8, 7.8, 0], [-16.2, 8, 0],
   [13.4, -7.2, 0], [18.2, -7, 1], [22.4, -5.4, 0], [14, -2, 0], [19.4, -1.4, 0],
@@ -44,7 +43,6 @@ function mesa(k: Kit, x: number, z: number, gente: number, tela: typeof ROJA, rn
     k.torno('liso', [[1.62, 2.02], [1.6, 2.2], [0.02, 2.72]], 0, 0, 0, tela, 8).torno('liso', [[0.02, 2.69], [1.58, 2.18], [1.6, 2.02]], 0, 0, 0, tela, 8)
   })
 }
-/** Low brick wall with a white top, with gaps to walk in. */
 function muretes(k: Kit, pts: readonly P2[]): void {
   pts.forEach((a, i) => {
     const b = pts[(i + 1) % pts.length]
@@ -59,7 +57,6 @@ function tango(k: Kit): void {
   figura(k, 0.2, y, 0.4, 1.2, { torso: TELA.negra, piernas: TELAS[7], piel: PIEL[1], pelo: PELOS[0], sombrero: TELAS[7] }, { izq: [0.05, -0.08, 0.5], der: [0.02, -0.26, 0.42], paso: 0.26 })
   figura(k, 0.7, y, 0.55, -1.95, { torso: TELA.roja, piernas: TELAS[7], piel: PIEL[2], pelo: PELOS[1], pollera: TELA.roja }, { izq: [0.02, 0.02, 0.42], der: [0.03, -0.1, 0.46], paso: -0.3 })
 }
-/** Bandoneon player on a chair, with the bellows open over the knees. */
 function bandoneon(k: Kit, x: number, z: number, giro: number): void {
   k.en(x, 0.225, z, giro, () => {
     sillaDirector(k, 0.72, TELA.negra); sentado(k, seeded(4))
