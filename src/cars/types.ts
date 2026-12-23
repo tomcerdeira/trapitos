@@ -64,6 +64,8 @@ export interface Traffic extends System {
   honk(car: Car): void
   /** Leaves it without a speck of dust. */
   wash(car: Car): void
+  /** Marks it on the side of `from`; `part` 0 to 1 is how far the scratch goes. null fixes the tires. */
+  damage(car: Car, what: 'rayado' | 'vidrio' | 'gomas' | null, from: Vec2, part?: number): void
   /** Headlights and lights of this frame for the light map. */
   glows(): Glow[]
   /** Scripted special vehicle: police car, tow truck, bus. */

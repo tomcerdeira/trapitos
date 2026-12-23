@@ -21,6 +21,10 @@ float carNoise(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0
   return mix(mix(mix(carHash(i), carHash(i + vec3(1,0,0)), f.x), mix(carHash(i + vec3(0,1,0)), carHash(i + vec3(1,1,0)), f.x), f.y),
     mix(mix(carHash(i + vec3(0,0,1)), carHash(i + vec3(1,0,1)), f.x), mix(carHash(i + vec3(0,1,1)), carHash(i + vec3(1,1,1)), f.x), f.y), f.z); }
 float carDirt;`
+/** aMisc.z = side * (grime + 2 * (scratch steps + 8 if there is a broken window)). */
+const HARM = /* glsl */ `
+float harm = floor(abs(vMisc.z) * 0.5 + 0.001);
+float harmed = step(0.15, vLocal.x * sign(vMisc.z));`
 
 const COLOR = (livery: Livery) => /* glsl */ `
 vec3 tint = vTint;
@@ -29,8 +33,20 @@ vec3 lens = diffuseColor.rgb;
 diffuseColor.rgb *= vCol * mix(vec3(1.0), tint, vMat.x);
 float low = 1.0 - smoothstep(0.1, 0.72, vLocal.y);
 float grime = carNoise(vLocal * vec3(7.0, 9.0, 5.0)) * 0.6 + carNoise(vLocal * 31.0) * 0.4;
-carDirt = clamp(vMisc.z * (low * (0.35 + grime) + 0.1 * grime), 0.0, 0.85) * (1.0 - step(0.05, vMat.w));
-diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.15, 0.125, 0.1), carDirt);`
+${HARM}
+carDirt = clamp((abs(vMisc.z) - 2.0 * harm) * (low * (0.35 + grime) + 0.1 * grime), 0.0, 0.85) * (1.0 - step(0.05, vMat.w));
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.15, 0.125, 0.1), carDirt);
+float steps = mod(harm, 8.0);
+if (steps > 0.5 && vMat.x > 0.5) {
+  float to = 1.35 - steps * 0.54;
+  float z = vLocal.z;
+  float hand = 0.8 + 0.09 * (carNoise(vec3(z * 1.9, 2.0, 5.0)) - 0.5) + 0.02 * (carNoise(vec3(z * 13.0, 7.0, 1.0)) - 0.5);
+  float press = 0.35 + carNoise(vec3(z * 6.0, 4.0, 9.0));
+  float first = 1.0 - smoothstep(0.0016, 0.0058, abs(vLocal.y - hand) / press);
+  float again = 0.8 * step(abs(z - 0.25), 0.55) * (1.0 - smoothstep(0.001, 0.004, abs(vLocal.y - hand + 0.03 + 0.05 * (z - 0.3)) / press));
+  float cut = harmed * smoothstep(to, to + 0.06, z) * (1.0 - smoothstep(1.2, 1.35, z)) * max(first, again);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.72, 0.71, 0.68), cut);
+}`
 
 const LIGHTS = /* glsl */ `
 float kind = floor(vMat.w * 10.0 + 0.5);
@@ -93,11 +109,25 @@ export const farMaterial = (livery: Livery, map: THREE.Texture | null): THREE.Me
   wire(new THREE.MeshStandardMaterial({ map, side: THREE.DoubleSide }), livery, !!map)
 
 /** Tinted glass: transparent head-on, mirror at a side angle. */
-export function glassMaterial(tint: string, opacity: number): THREE.MeshPhysicalMaterial {
+export function glassMaterial(tint: string, opacity: number, height: number): THREE.MeshPhysicalMaterial {
   const m = new THREE.MeshPhysicalMaterial({ color: tint, roughness: 0.03, metalness: 0, transparent: true, opacity, depthWrite: false, envMapIntensity: 1.25, side: THREE.DoubleSide })
   m.onBeforeCompile = (s) => {
     shareUniforms(s)
-    s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `
+    s.uniforms.uPane = { value: height * 0.77 }
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aMisc; varying vec4 vMisc; varying vec3 vLocal;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLocal = position; vMisc = aMisc;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uPane; varying vec4 vMisc; varying vec3 vLocal;')
+      .replace('#include <opaque_fragment>', `${HARM}
+vec3 face = normalize(cross(dFdx(vLocal), dFdy(vLocal)));
+if (harm > 7.5 && harmed > 0.5 && abs(face.x) > 0.7) {
+  vec2 q = vec2(vLocal.z - 0.2, (vLocal.y - uPane) * 1.25);
+  float ang = atan(q.y, q.x) * 3.0, far = length(q);
+  float jag = 0.27 + 0.1 * abs(fract(ang * 1.7) - 0.5) + 0.12 * abs(fract(ang * 0.6 + 0.3) - 0.5);
+  if (far < jag) discard;
+  float crack = 1.0 - smoothstep(0.0, 0.035 / far, abs(fract(ang * 1.7) - 0.5));
+  diffuseColor.a = mix(diffuseColor.a, 0.85, crack * (1.0 - smoothstep(jag, jag + 0.35, far)));
+  outgoingLight += crack * 0.25 * (1.0 - smoothstep(jag, jag + 0.35, far));
+}
 float edge = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 3.0);
 diffuseColor.a = clamp(mix(diffuseColor.a, 1.0, edge) + dot(reflectedLight.directSpecular, vec3(0.4)), 0.0, 1.0);
 #include <opaque_fragment>`)

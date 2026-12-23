@@ -3,11 +3,13 @@ import type { Slot } from '../city/slots'
 import { type Barrio, type CarPlan, type Grade, type Price, type Rng, type Save, comboMult, crashCost, plata, priceFor, resolveTip } from '../rules'
 import { type World, near } from './world'
 
-type Phase = 'llega' | 'espera' | 'guiar' | 'cobrar' | 'fin'
-export interface JobResult { car: Car; slot: Slot; plan: CarPlan; grade: Grade; kerb: number; price: Price; paid: number }
-interface Terms { barrio: Barrio; combo: number; boost: (perfect: boolean) => number; rng: Rng; free?: boolean; keys?: (car: Car, slot: Slot) => void; line?: string }
+type Phase = 'llega' | 'espera' | 'guiar' | 'pausa' | 'cedido' | 'cobrar' | 'fin'
+export interface JobResult { car: Car; slot: Slot; plan: CarPlan; grade: Grade; kerb: number; price: Price; paid: number; /** Heard the price and left. */ refused?: boolean; /** Another trapito finished it. */ lost?: boolean }
+interface Terms { barrio: Barrio; combo: number; boost: (perfect: boolean) => number; rng: Rng; free?: boolean; keys?: (car: Car, slot: Slot) => void; line?: string; /** Extra smooth talk: they have heard about you. */ fear?: number }
 
 const REACH = 13
+const STOP = { back: 0, turn: 0 }
+const GIVE_UP = 14
 const FAR_ENOUGH = 0.72
 /** Distance to the curb, in meters, that counts as dead on. */
 export const perfectKerb = (trapo: number): number => 0.22 + trapo * 0.04
@@ -30,6 +32,7 @@ export class Job {
   private t = 0
   private lastCall = 0
   private asked = false
+  private spot = { x: 0, z: 0, heading: 0 }
 
   constructor(private w: World, readonly car: Car, readonly slot: Slot, private terms: Terms, private done: (r: JobResult | null) => void) {
     w.traffic.call(car, slot)
@@ -40,6 +43,40 @@ export class Job {
     if (this.phase === 'llega') this.waitCar()
     else if (this.phase === 'espera') this.waitPlayer()
     else if (this.phase === 'guiar') this.steer(dt)
+    else if (this.phase === 'pausa') this.w.traffic.guide(this.car, STOP, dt)
+    else if (this.phase === 'cedido') this.watch(dt)
+  }
+
+  /** Someone got in the way: the car waits half in. */
+  hold(): void {
+    const { pos, heading } = this.w.player
+    this.spot = { x: pos.x, z: pos.z, heading }
+    this.release()
+    this.w.player.mode = 'quieto'
+    this.phase = 'pausa'
+  }
+  resume(): void {
+    const { player, rig } = this.w
+    if (near(player.pos, this.spot) > 2) player.teleport(this.spot.x, this.spot.z, this.spot.heading)
+    this.phase = 'guiar'
+    player.mode = 'guiar'
+    rig.guide(player, this.car, this.slot)
+  }
+  /** The other one guides it to the end and keeps the money. */
+  give(): void {
+    this.phase = 'cedido'
+    this.t = 0
+    this.w.player.mode = 'libre'
+  }
+  private watch(dt: number) {
+    const { traffic, sound } = this.w
+    const g = traffic.guide(this.car, { back: 1, turn: Math.max(-1, Math.min(1, -(this.state?.drift ?? 0) * 2)) }, dt)
+    if (this.state) this.state = { ...this.state, ...g }
+    if (this.t - this.lastCall > 1.1) { this.lastCall = this.t; sound.play('dale', this.car) }
+    if (g.progress < 0.97 && this.t < GIVE_UP) return
+    traffic.park(this.car)
+    sound.play('billete', this.car)
+    this.end({ car: this.car, slot: this.slot, plan: this.car.plan, grade: 'bien', kerb: g.kerb, price: 'voluntad', paid: 0, lost: true })
   }
 
   cancel(): void {
@@ -118,12 +155,12 @@ export class Job {
     const boost = terms.boost(grade === 'clavado')
     const amounts = Object.fromEntries((['voluntad', 'tarifa', 'picante'] as const).map((p) => [p, Math.round((priceFor(terms.barrio, car.plan.spec, p) * comboMult(terms.combo) * boost) / 100) * 100])) as Record<Price, number>
     const price = await w.hud.askPrice({ plan: { ...car.plan, line: terms.line ?? car.plan.line }, amounts, seconds: 5 })
-    const tip = resolveTip(terms.rng, { barrio: terms.barrio, plan: car.plan, price, grade, combo: terms.combo, labia: w.save.self.labia, boost })
+    const tip = resolveTip(terms.rng, { barrio: terms.barrio, plan: car.plan, price, grade, combo: terms.combo, labia: w.save.self.labia + (terms.fear ?? 0), boost })
     w.hud.say(car.plan.driver.name, tip.ok ? car.plan.driver.gracias : car.plan.driver.chau, 3)
     if (tip.ok) { w.hud.shout(`+${plata(tip.amount)}`, 'plata'); w.sound.play('billete') } else w.sound.play('mal')
     w.player.gesture(tip.ok ? (grade === 'clavado' ? 'festejo' : 'charla') : 'bronca')
     this.release()
-    this.end({ ...result, price, paid: tip.amount })
+    this.end({ ...result, price, paid: tip.amount, refused: !tip.ok })
   }
 
   private end(r: JobResult | null) { this.phase = 'fin'; this.done(r) }

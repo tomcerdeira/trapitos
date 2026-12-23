@@ -26,6 +26,31 @@ export const EN: Record<string, string> = {
   'Sonido: no': 'Sound: off',
   'Te desafiaron: dejá un auto a menos de ': "You've been challenged: park a car closer than ",
 
+  // When they do not pay
+  'No te pagó': "They didn't pay you",
+  'Rayarle el auto': 'Scratch the car', 'Romper el vidrio y manotear': 'Smash the window and grab', 'Desinflarle las gomas': 'Let the tires down',
+  'Llevarte el auto': 'Steal the car', 'Dejarlo ir': 'Let it go',
+  'Rayar': 'Scratch', 'Pegarle al vidrio': 'Hit the window', 'Desinflar': 'Let the air out',
+  'De punta a punta': 'End to end', '¡Crash!': 'Crash!', 'Quedó en llanta': 'Flat on the rims',
+  'El próximo te va a pagar más fácil': 'The next driver will pay more easily', 'Cuando vuelva, le cobrás el inflado': 'When they come back, charge them for the air',
+  'Se te pasó la bronca': 'You cooled off', 'No arranca': "It won't start", 'Le cobraste el inflado': 'You charged them for the air',
+  'Un estéreo con cable y todo': 'A stereo, wires and all', 'Un termo de los caros': 'One of those expensive thermoses', 'Las monedas del cenicero': 'The coins in the ashtray',
+  'Una campera de cuero': 'A leather jacket', 'Un celu cargando': 'A phone, still charging', 'Una empanada de ayer': "Yesterday's empanada", 'Un matafuego vencido': 'An expired fire extinguisher',
+  '¡Cuatro gomas bajas! ¿No tenés un inflador, maestro?': "Four flat tires! You wouldn't have a pump, chief?",
+  '¡¿Quién me rayó el auto?!': 'Who scratched my car?!', '¡Me rompieron el vidrio! ¡Policía!': 'They smashed my window! Police!',
+  'El desarmadero': 'The chop shop', 'Lindo fierro. Vos no viste nada.': "Nice ride. You didn't see anything.",
+
+  // The other trapito
+  'Otro trapito': 'Another trapito', 'Te quieren sacar el laburo': 'Someone wants your job',
+  'Otro trapito se metió en el medio y dice que este auto es suyo.': 'Another trapito stepped in and says this car is his.',
+  'Pelear a trapazos': 'Rag fight', 'Dejárselo': 'Let him have it',
+  '¡Vení, que te enseño a usar el trapo!': "Come here, I'll teach you how to use a rag!", 'Te ganó': 'He beat you',
+  'El auto es tuyo': 'The car is yours', 'Terminá de estacionarlo': 'Finish parking it',
+  '¡Pará, pará! ¡Ese auto es mío!': 'Stop, stop! That car is mine!', '¡Eh, pibe! ¡Ese lo vi yo primero!': 'Hey, kid! I saw that one first!', '¡Correte, que de este me encargo yo!': "Move over, I'll handle this one!",
+  'Uh, llegué tarde.': 'Oh, too late.', 'La próxima es mía, eh.': 'The next one is mine, eh.',
+  'Gracias por el laburo, pichón.': 'Thanks for the job, rookie.', 'Andá a aprender y volvé.': 'Go learn and come back.',
+  '¡Bueno, bueno! ¡Quedátelo!': 'OK, OK! Keep it!', '¡Me arruinaste el trapo!': 'You ruined my rag!',
+
   // Play
   'Te buscan': 'Wanted',
   'Celu': 'Phone', 'Mapa': 'Map', 'Foto': 'Photo', 'Pausa': 'Pause',
@@ -448,6 +473,10 @@ export const PATTERNS: [RegExp, (...groups: string[]) => string][] = [
   [/^¿No tenés (.+)\?$/, (thing) => `Got no ${thing}?`],
   [/^Pasale el secador: (\d+)$/, (n) => `Squeegee: ${n}`],
   [/^Ganale el duelo al jefe\. Le quedan (\d+)$/, (n) => `Beat the boss. He has ${n} left`],
+  [/^Echá al otro trapito a trapazos\. Le quedan (\d+)$/, (n) => `Whip the other trapito away. He has ${n} left`],
+  [/^(.+) se fue sin poner un peso\. El auto quedó solo\.$/, (who) => `${who} left without paying a cent. The car is all alone.`],
+  [/^Acercate al auto: (\d+) s$/, (n) => `Go to the car: ${n} s`],
+  [/^(Rayar|Pegarle al vidrio|Desinflar): (\d+)$/, (what, n) => `${what}: ${n}`],
   [/^Discutile a la grúa: (\d+) s$/, (n) => `Argue with the tow truck: ${n} s`],
   [/^Estacionalo en el lugar marcado: (\d+) s$/, (n) => `Park it in the marked spot: ${n} s`],
   [/^Auto (\d+) de (\d+)\. Andá al lugar marcado$/, (a, b) => `Car ${a} of ${b}. Go to the marked spot`],

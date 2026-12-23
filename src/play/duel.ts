@@ -6,19 +6,35 @@ const REACH = 3
 const WINDUP = 0.75
 const LINES = ['Esta cuadra tiene dueño, pichón.', '¿Quién te mandó? ¿Tu vieja?', 'Acá el trapo lo tengo yo.']
 
-/** Trapo duel with the barrio boss: dodge or hit right when he raises his arm. */
+export interface Contrincante {
+  npc: Npc
+  who: string
+  line: string
+  hp: number
+  goal: string
+  /** What it says when you lose. */
+  lost: string
+  /** The caller goes on using the character. */
+  keep?: boolean
+}
+export const jefe = (w: World, at: { x: number; z: number }, level: number): Contrincante =>
+  ({ npc: w.crowd.spawn('jefe', at.x, at.z), who: 'El dueño de la cuadra', line: LINES[level % LINES.length], hp: 5 + level, goal: 'Ganale el duelo al jefe', lost: 'A tu barrio' })
+
+/** Trapo duel: dodge or hit right when the other one raises the arm. */
 export class Duel implements Trouble {
   over = false
   private boss: Npc
   private hp: number
   private mine = 3
-  private state: 'viene' | 'amaga' | 'cansado' | 'tirado' = 'viene'
+  private state: 'viene' | 'amaga' | 'cansado' | 'tirado'
   private t = 0
 
-  constructor(private w: World, at: { x: number; z: number }, level: number, private done: (won: boolean) => void) {
-    this.boss = w.crowd.spawn('jefe', at.x, at.z)
-    this.hp = 5 + level
-    w.hud.say('El dueño de la cuadra', LINES[level % LINES.length], 4)
+  constructor(private w: World, private foe: Contrincante, private done: (won: boolean) => void) {
+    this.boss = foe.npc
+    this.hp = foe.hp
+    // One who is already on top of you gives you a second to react.
+    this.state = foe.keep ? 'cansado' : 'viene'
+    w.hud.say(foe.who, foe.line, 4)
     w.sound.music('tension')
   }
 
@@ -60,12 +76,12 @@ export class Duel implements Trouble {
     this.w.player.hurt(this.boss)
     this.w.rig.punch({ x: pos.x - this.boss.x, z: pos.z - this.boss.z }, 1)
     this.w.sound.play('golpe', this.w.player.pos)
-    this.w.hud.shout(this.mine ? '¡Uh, te dio!' : 'A tu barrio', 'mal', this.mine ? `Aguantás ${this.mine} más` : undefined)
+    this.w.hud.shout(this.mine ? '¡Uh, te dio!' : this.foe.lost, 'mal', this.mine ? `Aguantás ${this.mine} más` : undefined)
     if (!this.mine) this.end(false)
   }
   private end(won: boolean) { this.close(); this.done(won) }
-  close(): void { if (this.over) return; this.over = true; this.w.crowd.remove(this.boss); this.w.sound.music('calle') }
+  close(): void { if (this.over) return; this.over = true; if (!this.foe.keep) this.w.crowd.remove(this.boss); this.w.sound.music('calle') }
   get blips(): Blip[] { return [{ x: this.boss.x, z: this.boss.z, kind: 'jefe' }] }
-  get objective() { return this.state === 'amaga' ? '¡Ahora! Pegale o corréte' : `Ganale el duelo al jefe. Le quedan ${Math.max(0, this.hp)}` }
+  get objective() { return this.state === 'amaga' ? '¡Ahora! Pegale o corréte' : `${this.foe.goal}. Le quedan ${Math.max(0, this.hp)}` }
   get prompts() { return [{ action: 'latigazo' as const, label: 'Trapazo' }] }
 }

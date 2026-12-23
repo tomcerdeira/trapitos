@@ -31,7 +31,9 @@ export interface World {
 }
 
 export interface Cuadra { barrio: Barrio; edge: Edge; slots: Slot[]; x: number; z: number }
-export interface Parked { car: Car; slot: Slot; paid: number; backIn: number; kerb: number; victim: boolean }
+/** What you did to the car of someone who did not pay. */
+export type Dano = 'rayado' | 'vidrio' | 'gomas'
+export interface Parked { car: Car; slot: Slot; paid: number; backIn: number; kerb: number; victim: boolean; dano?: Dano }
 
 /** Something that happens while working: a thief, the tow truck, the yuta, the boss. */
 export interface Trouble {
