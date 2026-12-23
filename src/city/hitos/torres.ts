@@ -3,12 +3,14 @@ import { model } from '../../assets'
 import { seeded } from '../../rules'
 import type { City } from '../city'
 import { contorno, manzanaEn } from '../terrain/lugares'
-import { arqueria, balaustrada, columna, cornisa, encoger, fronton, lados, paneles, ventana } from './fachada'
-import { deUna, type Kit, type P2, V, pintura } from './kit'
-import { BALDOSA, COBRE, GRANITO, HIERRO, HORMIGON, MADERA, MARCO, PASTO, PIZARRA } from './paleta'
+import { balaustrada, columna, cornisa, encoger, lados, paneles, ventana } from './fachada'
+import { type Kit, type P2, V, pintura } from './kit'
+import { BALDOSA, COBRE, GRANITO, HIERRO, MADERA, MARCO, PASTO, PIZARRA } from './paleta'
 import { arboleda, banco, copasLejos, farol, sendero } from './parque'
 import { type Hito, alMundo } from './sitios'
 import { vecinos } from './vecinos'
+
+export { cementerio } from './cementerio'
 
 // ---------- Kavanagh: 120 m of stepped concrete ----------
 const GRIS = pintura('#c9c4b8', 1)
@@ -130,60 +132,6 @@ export function barolo(city: City): Hito {
       if (compartida) compartida.geometry = compartida.geometry.clone() // the detail is freed when moving away
       g.add(o)
       return () => {}
-    },
-  }
-}
-
-// ---------- Recoleta Cemetery ----------
-const BOVEDAS = ['#d5cfc2', '#bdb7aa', '#a8a297', '#e0dbd0', '#8f8a80', '#c9bda6'].map((q) => pintura(q, 0.9))
-export function cementerio(city: City): Hito {
-  const m = manzanaEn(city, -58.3925, -34.5864)
-  const o = { x: m.cx, z: m.cz, giro: 0.98 }
-  const [c, s] = [Math.cos(o.giro), Math.sin(o.giro)]
-  const mundo = contorno(m)
-  const borde = mundo.map(([x, z]): P2 => { const [dx, dz] = [x - o.x, z - o.z]; return [c * dx - s * dz, s * dx + c * dz] })
-  const puerta = lados(borde).map((l) => ({ l, p: alMundo(o, l.x, l.z) })).filter(({ l }) => l.largo > 60).sort((a, b) => Math.hypot(a.p.x - 3860, a.p.z + 3110) - Math.hypot(b.p.x - 3860, b.p.z + 3110))[0].l
-  const adentro = (x: number, z: number, d: number) => { let hit = false; let cerca = Infinity; borde.forEach((a, i) => { const b = borde[(i + 1) % borde.length]; const [ex, ez] = [b[0] - a[0], b[1] - a[1]]; const u = Math.min(1, Math.max(0, ((x - a[0]) * ex + (z - a[1]) * ez) / (ex * ex + ez * ez || 1))); cerca = Math.min(cerca, Math.hypot(x - a[0] - ex * u, z - a[1] - ez * u)); if (a[1] > z !== b[1] > z && x < ((b[0] - a[0]) * (z - a[1])) / (b[1] - a[1]) + a[0]) hit = !hit }); return hit && cerca > d }
-  function* bovedas(k: Kit, paso: number, fino: boolean): Generator<void> {
-    const rng = seeded(1822)
-    let n = 0
-    for (let x = -220; x < 220; x += paso) for (let z = -330; z < 330; z += paso) {
-      const [i, j] = [Math.round(x / paso), Math.round(z / paso)]
-      if (fino && (i % 3 === 0 || j % 9 === 0)) continue
-      if (!adentro(x, z, 6) || Math.hypot(x - puerta.x, z - puerta.z) < 20) continue
-      const [w, d, h, p] = [paso * 0.46, paso * 0.47, 3.4 + rng() * 2.8, BOVEDAS[Math.floor(rng() * BOVEDAS.length)]]
-      k.tramo('liso', x - w, x + w, 0.18, h, z - d, z + d, p)
-      if (!fino) continue
-      k.tramo('liso', x - w - 0.14, x + w + 0.14, h, h + 0.25, z - d - 0.14, z + d + 0.14, p)
-      const r = rng()
-      const lado = i % 3 === 1 ? -1 : 1
-      k.en(x, 0, z, (lado * Math.PI) / 2, () => { k.caja('liso', 0, 1.35, w + 0.03, 1, 2.2, 0.06, HIERRO, 'Z'); if (r < 0.4) fronton(k, 0, h + 0.25, w - 0.5, d * 2, 0.8, 0.7, p) })
-      if (r > 0.75) k.torno('liso', [[w * 0.8, 0], [w * 0.68, w * 0.5], [w * 0.3, w * 0.85], [0.08, w], [0.05, w + 0.7]], x, h + 0.25, z, r > 0.9 ? COBRE : p, 12, true)
-      else if (r > 0.55) k.caja('liso', x, h + 0.9, z, 0.14, 1.3, 0.14, p).caja('liso', x, h + 1.1, z, 0.14, 0.14, 0.62, p)
-      if (++n % 24 === 0) yield
-    }
-  }
-  const muro = (k: Kit, clave: 'plaster' | 'liso') => { for (const l of lados(borde)) k.en(l.x, 0, l.z, l.giro, () => { const p = pintura('#d8d0be', 1); if (l !== puerta) k.tramo(clave, -l.largo / 2, l.largo / 2, 0.1, 4, -0.5, 0, p); else for (const q of [-1, 1]) k.tramo(clave, q > 0 ? 11 : -l.largo / 2, q > 0 ? l.largo / 2 : -11, 0.1, 4, -0.5, 0, p) }) }
-  return {
-    id: 'cementerio', ...o, radio: 190, manzanas: [m],
-    luces: [-7, 7].map((x) => ({ ...alMundo(o, puerta.x + Math.cos(puerta.giro) * x + Math.sin(puerta.giro) * 5, puerta.z - Math.sin(puerta.giro) * x + Math.cos(puerta.giro) * 5), radius: 14, color: '#ffdcae', power: 1 })),
-    lejos(k) { k.piso('liso', borde, 0.18, HORMIGON); muro(k, 'liso'); deUna(bovedas(k, 9.5, false)); k.en(puerta.x, 0, puerta.z, puerta.giro, () => k.tramo('liso', -11, 11, 0.1, 10, -7, 1, MARCO)) },
-    *cerca(k) {
-      k.piso('tiles', borde, 0.18, BALDOSA)
-      muro(k, 'plaster')
-      yield* bovedas(k, 4.3, true)
-      yield
-      k.en(puerta.x, 0, puerta.z, puerta.giro, () => {
-        for (const z of [1.6, -1.8]) for (let i = 0; i < 6; i++) if (z > 0 || i < 1 || i > 4) columna(k, -8.75 + i * 3.5, 0.6, z, 0.56, 7.4, MARCO, 20)
-        k.tramo('concrete', -11, 11, 0.16, 0.6, -7, 2.8, GRANITO).tramo('concrete', -10.6, 10.6, 8, 9.6, -6.8, 2.3, MARCO); cornisa(k, -10.6, 10.6, 9.6, 2.3, 0.6, 0.8, MARCO)
-        arqueria(k, 'plaster', 0, 0.6, -3.4, 3, 6.8, 7.4, 3.4, 0.7, MARCO)
-        for (let i = 0; i < 24; i++) k.caja('liso', -6.9 + i * 0.6, 2.5, -3.7, 0.05, 3.9, 0.05, HIERRO, 'XxZz')
-        for (let i = 0; i < 18; i++) k.caja('liso', -7 + i * 0.82, 8.8, 2.33, 0.4, 0.55, 0.05, HIERRO, 'Z')
-      })
-      yield
-      const rng = seeded(7)
-      for (let i = 0; i < 40; i++) { const [x, z] = [(rng() - 0.5) * 300, (rng() - 0.5) * 500]; if (adentro(x, z, 8)) k.arbol(x, z, 10 + rng() * 4, 'platano') }
-      yield
     },
   }
 }
