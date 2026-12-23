@@ -5,13 +5,14 @@ import { type Trouble, type World, near } from './world'
 
 /** Meters: from where your hit lands, from where theirs does, and where the other one stops to swing. */
 const REACH = 3
-const THEIRS = 2.1
+const THEIRS = 1.95
 const STAND = 1.9
 const TOUCH = 1.35
 const WINDUP = 0.75
 /** Seconds from the button to the rag touching. */
 const FLIGHT = 0.24
 const BACK = { speed: 4.6, seconds: 0.45 }
+const STUCK_SECONDS = 1.6
 const FALL_SECONDS = 1.3
 const LINES = ['Esta cuadra tiene dueño, pichón.', '¿Quién te mandó? ¿Tu vieja?', 'Acá el trapo lo tengo yo.']
 
@@ -64,8 +65,8 @@ export class Duel implements Trouble {
       return
     }
     if (this.state === 'viene') {
-      // With a car in the way it swings from where it could get to.
-      if (d > STAND && (!w.crowd.goTo(boss, w.player.pos, 3.4) || d > REACH - 0.5)) return
+      // With something in the way it swings from where it could get to.
+      if (d > STAND && (d > REACH - 0.5 || this.t < STUCK_SECONDS)) { w.crowd.goTo(boss, w.player.pos, 3.4); return }
       this.go('amaga')
       boss.mood = 'trapazo'
       w.sound.play('whoosh', boss)

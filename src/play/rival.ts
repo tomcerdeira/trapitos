@@ -95,7 +95,7 @@ export class Rival {
     this.state = 'va'
     this.job.resume()
   }
-  private give() { this.job.give(); this.state = 'guia' }
+  private give() { if (this.npc) this.npc.mood = 'camina'; this.job.give(); this.state = 'guia' }
 
   close(): void {
     if (this.over) return
