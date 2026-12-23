@@ -109,6 +109,7 @@ export const EN: Record<string, string> = {
   '¡Llegó el micro de los campeones!': "The champions' bus is here!", 'No lo rayes. Silbale': "Don't scratch it. Whistle",
   'Eso no es un auto': "That's not a car", 'Silbale igual': 'Whistle anyway',
   '¡Hay partido en la Bombonera!': "It's match day at La Bombonera!", 'Llegan autos de todos lados. Hay menos lugares y se paga más': 'Cars come from everywhere. Fewer spots, higher prices',
+  '¡Hay partido en el Monumental!': "It's match day at the Monumental!", 'Adentro del Monumental': 'Inside the Monumental',
   'Empezó el partido': 'Kick-off', 'Terminó el partido': 'Full time', 'Silencio en el barrio': 'The barrio goes quiet',
   'Hay partido: cobrá precio de partido': 'Match day: charge the match price', 'De partido': 'Match price', 'Mirar el partido': 'Watch the match',
   'Volver a la cuadra': 'Back to the block', 'V para volver': 'V to go back', 'Arrastrá para mirar': 'Drag to look around', 'Adentro de la Bombonera': 'Inside La Bombonera',
@@ -493,8 +494,8 @@ export const PATTERNS: [RegExp, (...groups: string[]) => string][] = [
   [/^Llevalo a (.+)$/, (street) => `Take it to ${street}`],
 
   [/^Gol de (.+)$/, (team) => `${team} scores`],
-  [/^(Boca) contra (.+)$/, (a, b) => `${a} vs ${b}`],
-  [/^(Boca \d+ - \d+ Riachuelo(?: · \d+')?)$/, (score) => score],
+  [/^(Boca|River) contra (.+)$/, (a, b) => `${a} vs ${b}`],
+  [/^((?:Boca|River) \d+ - \d+ (?:Riachuelo|Bajo Belgrano)(?: · \d+')?)$/, (score) => score],
 
   // The most open patterns go last: each part is translated on its own.
   [/^(.+?) · (.+)$/, (a, b) => `${a} · ${b}`],

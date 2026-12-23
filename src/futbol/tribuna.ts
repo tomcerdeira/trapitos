@@ -64,6 +64,8 @@ export function createStands(venue: Venue, count: number, mood: Mood): THREE.Ins
   const all = [...seats(venue, rng)]
   for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [all[i], all[j]] = [all[j], all[i]] }
   const n = Math.min(count, all.length)
+  const { pull } = venue
+  if (pull) all.splice(0, all.length, ...all.map((s, i) => ({ s, wait: i / pull(s) })).sort((a, b) => a.wait - b.wait).map(({ s }) => s))
   const g = body()
   const shirt = new Float32Array(n * 4)
   const skin = new Float32Array(n * 3)

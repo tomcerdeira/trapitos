@@ -1,6 +1,7 @@
 import type { City } from '../city/city'
 import * as bombonera from '../city/hitos/bombonera'
 import type { Bandeja, Paso } from '../city/hitos/estadio'
+import * as monumental from '../city/hitos/monumental'
 import type { Dress, Dye } from '../people/batch'
 import { banded, dye, kit } from '../people/wardrobe'
 import type { BarrioId } from '../rules'
@@ -53,5 +54,21 @@ export const VENUES: Partial<Record<BarrioId, Venue>> = {
     shirts: [['#0d318f', 0.62], ['#0d318f', 0.12], ['#e2a100', 0.13], ['#e8e4da', 0.07], ['#1b1d24', 0.06]],
     flag: { cloth: [0.006, 0.03, 0.27], stripe: [0.78, 0.4, 0] },
     confetti: [[0.8, 0.45, 0], [0.02, 0.07, 0.4]],
+  },
+  nunez: {
+    teams: ['River', 'Bajo Belgrano'], hail: '¡Hay partido en el Monumental!', inside: 'Adentro del Monumental',
+    lugar: monumental.lugar, curve: monumental.C, tiers: monumental.BANDEJAS,
+    aisle: (i) => i % 8 === 3,
+    pull: ({ y, z }) => (z < -20 ? 0.2 : 1) * (y < 24 ? 1 : 0.5),
+    seat: { y: 16, z: -50 }, over: 62, papers: { width: 150, z: -34, depth: 90 },
+    kits: {
+      home: kit('#efece4', '#15171b', true), homeKeeper: kit('#d9a514', '#15171b'),
+      away: kit('#4b2a86', '#241640'), awayKeeper: kit('#2f86b8', '#15171b'), referee: REFEREE,
+    },
+    band: { street: [0.55, 0.012, 0.02], stands: [0.5, 0.012, 0.02], slant: 1.1 },
+    fans: [[banded(dye('#efece4')), 0.6], [dye('#b3121d'), 0.28], [dye('#17181c'), 0.12]],
+    shirts: [['#e9e6de', 0.44], ['#b3121d', 0.3], ['#e9e6de', 0.12], ['#17181c', 0.14]],
+    flag: { cloth: [0.8, 0.78, 0.73], stripe: [0.52, 0.012, 0.02] },
+    confetti: [[0.55, 0.012, 0.02], [0.8, 0.12, 0.12]],
   },
 }
