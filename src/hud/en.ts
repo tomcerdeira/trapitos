@@ -116,7 +116,7 @@ export const EN: Record<string, string> = {
   'Novedades': "What's new", 'Cada barrio, su postal': 'Every barrio, its postcard',
   'Trabajá al lado del monumento.': 'Work next to the sights.', 'Ahora tu cuadra está al lado del lugar famoso: el Obelisco, el Puente de la Mujer, el Planetario y más.': 'Your block is now next to the famous spot: the Obelisco, the Puente de la Mujer, the Planetario and more.',
   'Partido en el Monumental.': 'A match at the Monumental.', 'En Núñez también hay día de partido: más autos, menos lugares y precio de partido.': 'Núñez has match day too: more cars, fewer spots and a match price.',
-  'Un Monumental nuevo.': 'A new Monumental.', 'Puertas, rampas y tribunas. Entre auto y auto, miralo desde adentro.': 'Gates, ramps and stands. Between cars, watch it from inside.',
+  'Monumentos nuevos.': 'New landmarks.', 'El Obelisco, el Planetario, el Monumental y muchos más, hechos de nuevo a partir de fotos reales.': 'The Obelisco, the Planetario, the Monumental and many more, rebuilt from real photos.',
   'Bajó un crucero': 'A cruise ship landed', 'Turistas por todos lados: +40%': 'Tourists everywhere: +40%',
   'Arrancó la feria': 'The fair is on', 'Viene un flete cargado y todos pagan +35%': 'A loaded truck is coming and everyone pays +35%',
   'Milonga en la plaza': 'Tango in the square', 'Bailan hasta los semáforos: +45%': 'Even the traffic lights dance: +45%',

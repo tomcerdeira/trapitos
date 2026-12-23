@@ -5,7 +5,7 @@ import type { Sheets } from './sheet'
 const NEWS = [
   ['Trabajá al lado del monumento.', 'Ahora tu cuadra está al lado del lugar famoso: el Obelisco, el Puente de la Mujer, el Planetario y más.'],
   ['Partido en el Monumental.', 'En Núñez también hay día de partido: más autos, menos lugares y precio de partido.'],
-  ['Un Monumental nuevo.', 'Puertas, rampas y tribunas. Entre auto y auto, miralo desde adentro.'],
+  ['Monumentos nuevos.', 'El Obelisco, el Planetario, el Monumental y muchos más, hechos de nuevo a partir de fotos reales.'],
 ] as const
 
 export function showNews(sheets: Sheets, a: { play(): void; close(): void }): void {
