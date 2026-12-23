@@ -28,7 +28,7 @@ import { type Niveles, createPuesto } from './puesto/puesto'
 import { type RopaId, prenda, puedeIr, traba, vestirPara } from './ropa'
 import {
   BARRIOS, type BarrioId, NO_SPOT, SELF_UPS, SPOT_UPS, type SelfUp, type SpotUp,
-  barrioById, dailyAverage, dailyGrid, dailyNumber, plata, rankOf, spotOf, upCost,
+  barrioById, dailyAverage, dailyGrid, dailyNumber, plata, rankOf, spotOf, upCost, NOVEDAD,
 } from './rules'
 import { type CosaId, abierta, cosa } from './ventas'
 import { createSound } from './sound/sound'
@@ -374,6 +374,10 @@ async function warm() {
 }
 await warm()
 hud.loading(1, '')
+if (save.total > 0 && save.novedad < NOVEDAD) {
+  hud.news({ play() { hud.close(); void enter(() => startShift()) }, close: () => hud.close() })
+  world.update({ novedad: NOVEDAD })
+}
 
 let last = performance.now()
 look.renderer.setAnimationLoop((now) => {

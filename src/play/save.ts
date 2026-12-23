@@ -8,7 +8,7 @@ export function loadSave(): Save {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<Save> | null
     const base = newSave()
     if (!raw) return base
-    const save = { ...base, ...raw, self: { ...base.self, ...raw.self } }
+    const save = { ...base, novedad: 0, ...raw, self: { ...base.self, ...raw.self } }
     if (raw.ropa) return save
     // Save from before the clothes: already has what its barrios require.
     const dressed = { ...save, ropa: [...new Set(save.owned.flatMap((b) => VESTIR[b]))] }

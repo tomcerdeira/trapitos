@@ -10,6 +10,7 @@ import { createPhone } from './phone'
 import { createPhoto } from './photo'
 import { createPlay } from './play'
 import { askPrice } from './price'
+import { showNews } from './novedades'
 import { showChoice, showDaily, showDayEnd } from './results'
 import { createSheets } from './sheet'
 import { createSpeech } from './speech'
@@ -114,6 +115,7 @@ export function createHud(root: HTMLElement, city: City, front: Front = createFr
     dayEnd: showDayEnd(sheets),
     daily: showDaily(sheets),
     credits: creditsFrom(sheets, pause),
+    news: (a) => showNews(sheets, a),
     tele,
     photo(on, a) { shooting = on; photo.set(on, a); if (on) speech.hush(); mode() },
     close() {

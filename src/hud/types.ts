@@ -71,6 +71,8 @@ export interface Hud {
   dayEnd(r: { stats: Stats; day: number; money: number; rank: string; card: HTMLCanvasElement }, a: { share(): Promise<string>; tweet(): void; next(): void }): void
   daily(r: { n: number; cms: (number | null)[] | null; card: HTMLCanvasElement | null }, a: { start(): void; share(): Promise<string>; tweet(): void; close(): void }): void
   credits(): void
+  /** What this update brings, for whoever already played. */
+  news(a: { play(): void; close(): void }): void
   /** Inside the stadium: score and way out. null removes it. It can be called every frame. */
   tele(s: { score: string; goal: string | null } | null, leave?: () => void): void
   photo(on: boolean, a: { shoot(): void; close(): void }): void

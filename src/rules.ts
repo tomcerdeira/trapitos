@@ -286,12 +286,17 @@ export interface Save {
   puesta: Puesta
   /** What they carry to offer. */
   cosas: CosaId[]
+  /** Last update whose news were shown. */
+  novedad: number
 }
+
+/** Goes up by one with each update that has news to tell (src/hud/novedades.ts). */
+export const NOVEDAD = 1
 
 export const newSave = (): Save => ({
   money: 0, total: 0, day: 1, best: null,
   self: { trapo: 0, llantas: 0, labia: 0, mate: 0, silbato: 0 },
-  owned: ['boca'], spots: {}, daily: null, muted: false, ropa: [], puesta: {}, cosas: [],
+  owned: ['boca'], spots: {}, daily: null, muted: false, ropa: [], puesta: {}, cosas: [], novedad: NOVEDAD,
 })
 
 export const NO_SPOT: Record<SpotUp, number> = { conos: 0, parlante: 0, chori: 0, perro: 0 }
