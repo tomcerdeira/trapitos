@@ -4,6 +4,7 @@ import { FAR_LEAF, FAR_YARD } from './far'
 import { COMMON, LOD_CUT } from './glsl/common'
 import { FACADE } from './glsl/facade'
 import { ROOM } from './glsl/room'
+import { COPAS } from '../terrain/copas'
 import { FACE, LAYER } from './styles'
 
 type Shader = Parameters<THREE.Material['onBeforeCompile']>[0]
@@ -77,7 +78,7 @@ vec3 sfN=normalize(cross(dFdx(vRel),dFdy(vRel)));
     bool up=sfN.y>.5; float along=abs(sfN.x*c+sfN.z*k), across=abs(sfN.z*c-sfN.x*k); // the front or the side, never a measured heading
     vec2 uv=up?r:vec2(across>along?r.x:r.y,vWp.y); vec3 gx=dFdx(vRel), gy=dFdy(vRel);
     gDx=vec2(length(gx.xz),gx.y); gDy=vec2(length(gy.xz),gy.y); if(up){ gDx=gx.xz; gDy=gy.xz; } gFw=max(length(gDx),length(gDy))*.8+1e-4;
-    if(up&&kind==${FAR_YARD}){ sf.ao=.45; sf.col=yardColor(r,vec2(0.),vRoof.r/150.,seed,sf); }
+    if(up&&kind==${FAR_YARD}){ sf.ao=.45; sf.col=yardColor(r,vec2(0.),vRoof.r/150.,seed,sf); if(vRoof.r>179.) sf.col=copas(sf.col,vWp.xz,.55,length(fwidth(vWp.xz)),.5); }
     else if(up){ float id=floor(r.x/8.66); vec3 h=h32(vec2(id,seed)); int kk=h.x<.5?kind:h.x<.68?1:h.x<.88?0:h.x<.95?3:4;
       vec3 rt=h.x<.5?lin(vRoof.rgb):kk==1?mix(vec3(.38,.13,.07),vec3(.45,.17,.095),h.y):kk==0?vec3(mix(.33,.56,h.y)):kk==3?vec3(.3,.3,.31):vec3(.11,.17,.05);
       sf.col=roofColor(kk,rt*(.8+.4*h.z),r,vec2(0.),seed+id,sf); vec2 q=vec2(fract(r.x/8.66)*8.66,mod(r.y+h.y*9.,13.)); float edge=min(min(q.x,8.66-q.x),min(q.y,13.-q.y)); float fade=1.-smoothstep(2.,6.,gFw); sf.col*=1.-.45*aa(.3-edge)*fade;
@@ -91,7 +92,7 @@ vec3 sfN=normalize(cross(dFdx(vRel),dFdy(vRel)));
 export const farMaterial = (lod: Lod, ring: Ring): THREE.MeshStandardMaterial => base(lod, ring, 'edificios-lejos', (s) => hook(
   s, 'attribute vec4 aWall; attribute vec4 aRoof; varying vec4 vWall; varying vec4 vRoof; varying float vAng; varying vec3 vWp; varying vec3 vRel;',
   'vWall=aWall; vRoof=aRoof; vAng=aRoof.w*3.14159265/256.; vWp=(modelMatrix*vec4(transformed,1.)).xyz; vRel=mat3(modelMatrix)*transformed+(modelMatrix[3].xyz-cameraPosition);',
-  `varying vec4 vWall; varying vec4 vRoof; varying float vAng; varying vec3 vWp; varying vec3 vRel;\n${COMMON}`, FAR_MAIN,
+  `varying vec4 vWall; varying vec4 vRoof; varying float vAng; varying vec3 vWp; varying vec3 vRel;\n${COMMON}\n${COPAS}`, FAR_MAIN,
 ), { flatShading: true }) // no normals in the mesh: they come from the derivatives
 
 /** Shadow that respects the same ring clipping: otherwise the coarse level darkens the fine one. */

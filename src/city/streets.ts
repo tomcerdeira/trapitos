@@ -27,6 +27,8 @@ const RESCAN = 24
 const FLOOR = 1100
 /** From this height up detail is not visible: nothing new is planted. */
 const HIGH = 700
+/** From here up src/city/terrain/calles.ts paints the streets that are still to be built. */
+const AIR = 120
 const GLOW_REACH = 190
 const TREES_MAX = 9000
 const THINGS_MAX = 7000
@@ -64,6 +66,7 @@ class Streamer {
   update(f: Frame) {
     const { x, z } = f.focus
     this.floor.position.set(Math.round(x / 8) * 8, -0.03, Math.round(z / 8) * 8)
+    this.floor.visible = f.altitude < AIR
     if (f.altitude > HIGH) return
     if (REACH[f.quality] !== this.reach) {
       this.reach = REACH[f.quality]
