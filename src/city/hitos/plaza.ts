@@ -87,8 +87,8 @@ export function mata(k: Kit, x: number, z: number, alto: number, hoja: Pintura, 
 export interface Bandera { x: number; y: number; z: number; giro: number; ancho: number; alto: number; tipo: 'argentina' | 'ciudad' }
 const CELESTE = pintura('#74acdf', 0.9, 0, '#74acdf', 0.14)
 const PANO = pintura('#f6f5f0', 0.9, 0, '#f6f0e0', 0.14)
-const SOL = pintura('#e0a526', 0.8)
-const ESCUDO = pintura('#6f8fb0', 0.8)
+const SOL = pintura('#e0a526', 0.8, 0, '#e0a526', 0.14)
+const ESCUDO = pintura('#6f8fb0', 0.8, 0, '#6f8fb0', 0.14)
 const [NS, NT] = [14, 6]
 const [e1, e2] = [new THREE.Vector3(), new THREE.Vector3()]
 
@@ -127,7 +127,7 @@ export function banderaQuieta(k: Kit, f: Bandera, tt = 1.1, ns = 6, nt = 3): voi
 export function banderasVivas(grupo: THREE.Group, banderas: readonly Bandera[]): (tt: number) => void {
   const k = new Kit()
   const m = k.malla('liso')
-  const armar = (tt: number) => { m.nv = m.ni = 0; for (const f of banderas) banderaQuieta(k, f, tt + f.x, NS, NT) }
+  const armar = (tt: number) => { m.nv = m.ni = 0; m.g.fill(0); for (const f of banderas) banderaQuieta(k, f, tt + f.x, NS, NT) }
   armar(0)
   const g = m.geometria()
   g.computeBoundingSphere()
