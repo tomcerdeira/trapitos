@@ -1,3 +1,4 @@
+import type * as THREE from 'three'
 import { type Rng, pick } from '../../rules'
 import { PELOS, PIEL, TELAS, figura } from './figuras'
 import { type Kit, type P2, type Pintura, V, pintura } from './kit'
@@ -190,4 +191,42 @@ export function persona(k: Kit, rng: Rng, x: number, y: number, z: number, giro:
 /** Wall lantern on an iron arm. */
 export function farolMuro(k: Kit, x: number, y: number, z: number): void {
   k.barra('liso', V(x, y + 0.42, z), V(x, y + 0.5, z + 0.42), 0.035, HIERRO).torno('liso', [[0.07, 0], [0.13, 0.3]], x, y, z + 0.42, LAMPARA, 6).torno('liso', [[0.16, 0.3], [0.05, 0.42], [0.01, 0.5]], x, y, z + 0.42, HIERRO, 6)
+}
+
+const LONA = pintura('#cfc8b8', 0.95)
+const CANO = pintura('#7d8486', 0.45, 0.5)
+/** Fair stall: pipe frame, cloth roof and a table with goods, open toward +z. */
+export function puestoFeria(k: Kit, rng: Rng, x: number, z: number, y: number, giro: number, tela: Pintura, mantel: Pintura, tipo: 'antiguo' | 'artesania' | 'comida'): void {
+  k.en(x, y, z, giro, () => {
+    const [a, b] = [1.35, 0.85]
+    for (const s of [-1, 1]) for (const [q, h] of [[-b, 2.15], [b, 2.35]]) k.caja('liso', s * a, h / 2, q, 0.045, h, 0.045, CANO, 'XxZz')
+    const [p, q]: [[number, number, number][], [number, number, number][]] = [[[-a - 0.12, 2.35, b + 0.35], [a + 0.12, 2.35, b + 0.35], [a + 0.12, 2.62, 0], [-a - 0.12, 2.62, 0]], [[a + 0.12, 2.15, -b - 0.1], [-a - 0.12, 2.15, -b - 0.1], [-a - 0.12, 2.62, 0], [a + 0.12, 2.62, 0]]]
+    for (const [c, d, e, f] of [p, q]) { k.quad('liso', c, d, e, f, tela); const g = (v: typeof c): [number, number, number] => [v[0], v[1] - 0.015, v[2]]; k.quad('liso', g(d), g(c), g(f), g(e), tela) }
+    k.caja('liso', 0, 2.24, b + 0.35, 2 * a + 0.24, 0.24, 0.015, tela, 'Zz').quad('liso', [-a, 0, -b], [a, 0, -b], [a, 2.15, -b], [-a, 2.15, -b], mantel).quad('liso', [a, 0, -b - 0.01], [-a, 0, -b - 0.01], [-a, 2.15, -b - 0.01], [a, 2.15, -b - 0.01], LONA)
+    k.tramo('liso', -a, a, 0.02, 0.82, 0.05, 0.75, mantel, 'XxZzY').tramo('liso', -a * 0.95, a * 0.95, 0.82, 1.05, 0.05, 0.3, mantel, 'XxZY')
+    for (let i = 0; i < 16; i++) {
+      const [f, u] = [i % 2, -a + 0.15 + (i * (2 * a - 0.3)) / 15]
+      const [h, w] = [f ? 1.05 : 0.82, f ? 0.17 : 0.52]
+      if (tipo === 'antiguo') { if (i % 5 === 2) k.torno('liso', [[0.05, 0], [0.055, 0.2], [0.02, 0.27], [0.03, 0.34]], u, h, w, pick(rng, [VIDRIOS[2], TELAS[0], LOZA]), 6); else if (i % 3 === 0) k.torno('liso', [[0.04, 0], [0.09, 0.08], [0.04, 0.17]], u, h, w, pick(rng, [ORO, LOZA]), 7); else k.caja('liso', u, h + 0.07, w, 0.13, 0.14, 0.12, pick(rng, LOMOS), 'XxZY') }
+      else if (tipo === 'artesania') { if (i % 3) k.torno('liso', [[0.03, 0], [0.065, 0.05], [0.055, 0.1], [0.035, 0.12]], u, h, w, pick(rng, [FRUTAS[7], LOMOS[4], LOMOS[5], FRUTAS[4]]), 7); else k.caja('liso', u, h + 0.02, w, 0.16, 0.04, 0.22, pick(rng, LOMOS), 'XZY') }
+      else { k.torno('liso', [[0.13, 0], [0.15, 0.03]], u, h, w, LOZA, 8); bola(k, u, h + 0.06, w, 0.085, pick(rng, [FRUTAS[3], FRUTAS[1], LOMOS[5]])) }
+    }
+    for (let i = 0; i < 5; i++) k.caja('liso', -a + 0.3 + i * 0.52, 1.62, -b + 0.03, 0.34, tipo === 'artesania' ? 0.75 : 0.42, 0.02, tipo === 'antiguo' ? (i % 2 ? ORO : LOMOS[i]) : pick(rng, LOMOS), 'Z')
+  })
+}
+export const FAROL_LUZ = pintura('#fff1d6', 0.4, 0, '#ffd49a', 6)
+/** Green post with two old lanterns. */
+export function farolDoble(k: Kit, x: number, z: number, y: number, giro = 0): void {
+  k.en(x, y, z, giro, () => {
+    k.torno('liso', [[0.2, 0], [0.19, 0.3], [0.1, 0.42], [0.085, 0.9], [0.055, 1], [0.045, 3.1], [0.08, 3.16], [0.03, 3.6]], 0, 0, 0, HIERRO_VERDE, 9)
+    for (const s of [-1, 1]) {
+      k.barra('liso', V(0, 3.15, 0), V(s * 0.42, 3.3, 0), 0.04, HIERRO_VERDE).torno('liso', [[0.08, 0], [0.16, 0.34]], s * 0.42, 3.32, 0, FAROL_LUZ, 6).torno('liso', [[0.2, 0.34], [0.07, 0.48], [0.02, 0.6]], s * 0.42, 3.32, 0, HIERRO_VERDE, 6)
+      for (let i = 0; i < 3; i++) { const t = (i / 3) * Math.PI * 2; k.barra('liso', V(s * 0.42 + Math.sin(t) * 0.085, 3.32, Math.cos(t) * 0.085), V(s * 0.42 + Math.sin(t) * 0.17, 3.66, Math.cos(t) * 0.17), 0.018, HIERRO_VERDE) }
+    }
+  })
+}
+/** Row of small bulbs hanging between two points. */
+export function guirnalda(k: Kit, a: THREE.Vector3, b: THREE.Vector3, n: number, cae: number): void {
+  let antes = a
+  for (let i = 1; i <= n; i++) { const t = i / n; const p = a.clone().lerp(b, t); p.y -= Math.sin(t * Math.PI) * cae; k.barra('liso', antes, p, 0.012, HIERRO); if (i < n) k.torno('liso', [[0.02, -0.1], [0.045, -0.05], [0.015, 0]], p.x, p.y, p.z, LAMPARA, 5); antes = p }
 }
