@@ -113,7 +113,7 @@ function showTitle() {
   look.env.weather = 'claro'
   rig.sky(center, 900)
   sound.music('titulo')
-  hud.title(true, save, reto, { play: begin, daily: openDaily, credits: () => hud.credits(), mute: toggleMute })
+  hud.title(true, save, reto, { play: begin, daily: openDaily, credits: () => hud.credits(), updates: () => hud.updates(), mute: toggleMute })
 }
 function begin() {
   const go = () => { count('juega'); void enter(() => startShift()) }
@@ -142,7 +142,7 @@ async function fly(seconds: number, via?: (typeof ARRIVALS)[BarrioId]) {
 async function enter(begin: () => void) {
   if (mode === 'vuelo') return
   mode = 'vuelo'
-  hud.title(false, save, reto, { play() {}, daily() {}, credits() {}, mute() {} })
+  hud.title(false, save, reto, { play() {}, daily() {}, credits() {}, updates() {}, mute() {} })
   begin()
   sound.play('vuelo')
   await fly(7.5, ARRIVALS[here])

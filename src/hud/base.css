@@ -27,7 +27,7 @@
 }
 .hud *, .hud *::before { box-sizing: border-box; }
 .hud [hidden] { display: none !important; }
-:where(.hud) :where(p, h1, h2, ul, dl, dd) { margin: 0; padding: 0; }
+:where(.hud) :where(p, h1, h2, h3, ul, dl, dd) { margin: 0; padding: 0; }
 .hud ul { list-style: none; }
 .hud button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; pointer-events: auto; touch-action: manipulation; }
 .hud button:focus-visible, .hud a:focus-visible, .hud summary:focus-visible { outline: 3px solid var(--oro); outline-offset: 3px; box-shadow: 0 0 0 3px var(--tinta); }

@@ -7,6 +7,7 @@ import { h, show, sized, text } from './dom'
 import { LANG, switchLang } from './idioma'
 import { LOGO, paintLogo } from './logo'
 import type { Hud } from './types'
+import { updateList } from './updates'
 
 export interface Front extends Pick<Hud, 'loading' | 'loadFailed' | 'title'> { hide(): void; readonly shown: boolean }
 
@@ -35,7 +36,8 @@ export function createFront(root: HTMLElement): Front {
   const menu = h('div.menu')
   const el = h('section.front', { 'aria-label': 'Trapitos' },
     h('div.telon'), h('div.sombra'),
-    h('div.bloque', {}, h('h1.lector', {}, 'Trapitos'), marca(), h('div.zona', {}, carga, menu)))
+    h('div.bloque', {}, h('h1.lector', {}, 'Trapitos'), marca(), h('div.zona', {}, carga, menu)),
+    h('aside.lateral', { 'aria-label': 'Novedades' }, h('h2.fina', {}, 'Novedades'), h('div.rollo', { tabindex: 0 }, updateList())))
   const host = h('div.hud', {}, el)
   host.style.zIndex = '20'
   root.append(host)
@@ -88,7 +90,7 @@ export function createFront(root: HTMLElement): Front {
       titled = true
       reveal()
       addEventListener('keydown', (e) => {
-        const busy = (document.activeElement as HTMLElement | null)?.closest('button, a, [role=dialog]')
+        const busy = (document.activeElement as HTMLElement | null)?.closest('button, a, .rollo, [role=dialog]')
         if (progress < 1 || e.repeat || e.metaKey || e.ctrlKey || e.altKey || busy || ['Tab', 'Shift', 'Escape'].includes(e.key) || /^F\d/.test(e.key)) return
         e.preventDefault()
         a.play()
@@ -107,7 +109,7 @@ function titleMenu(save: Save, reto: number | null, a: Parameters<Hud['title']>[
       h('button.btn.lleno.jugar', { type: 'button', onclick: a.play }, 'Jugar'),
       h('button.btn.diario', { type: 'button', onclick: a.daily }, `Desafío del día ${dailyNumber(new Date())}`)),
     h('div.pie', {},
-      h('button', { type: 'button', onclick: a.credits }, 'Créditos'), mute,
+      h('button', { type: 'button', onclick: a.credits }, 'Créditos'), h('button.ver', { type: 'button', onclick: a.updates }, 'Novedades'), mute,
       h('button', { type: 'button', onclick: switchLang }, LANG === 'es' ? 'English' : 'Español'),
       save.total > 0 && h('span', {}, `${rankOf(save.total)}, día ${save.day}`)),
   ]

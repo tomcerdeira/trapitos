@@ -11,6 +11,7 @@ import { createPhoto } from './photo'
 import { createPlay } from './play'
 import { askPrice } from './price'
 import { showNews } from './novedades'
+import { showUpdates } from './updates'
 import { showChoice, showDaily, showDayEnd } from './results'
 import { createSheets } from './sheet'
 import { createSpeech } from './speech'
@@ -116,6 +117,7 @@ export function createHud(root: HTMLElement, city: City, front: Front = createFr
     dayEnd: showDayEnd(sheets),
     daily: showDaily(sheets),
     credits: creditsFrom(sheets, pause),
+    updates: () => showUpdates(sheets),
     news: (a) => showNews(sheets, a),
     welcome: (a) => showWelcome(sheets, a),
     tele,
