@@ -65,7 +65,6 @@ export function sendero(k: Kit, pts: readonly P2[], ancho: number, y = 0.19): vo
   }
 }
 
-/** Path of variable width that follows a line, without gaps at the bends. */
 export function camino(k: Kit, clave: 'tiles' | 'cobble' | 'concrete', pts: readonly P2[], anchos: readonly number[], p: Pintura, y = 0.2): void {
   const lado = pts.map((q, i): [P2, P2] => {
     const [a, b] = [pts[Math.max(0, i - 1)], pts[Math.min(pts.length - 1, i + 1)]]
@@ -83,7 +82,6 @@ const JUNCO = ['#8a8a4e', '#6f7a3f', '#a39a5c'].map((c) => pintura(c, 0.9))
 const NUCLEO = new THREE.IcosahedronGeometry(1, 0)
 const PIEDRA_BASE = new THREE.SphereGeometry(1, 9, 6)
 
-/** Irregular boulder half sunk in the ground. */
 export function roca(k: Kit, x: number, y: number, z: number, r: number, p: Pintura, rng: Rng, clave: 'concrete' | 'liso' = 'concrete'): void {
   const g = PIEDRA_BASE.clone()
   const a = g.getAttribute('position')
@@ -97,7 +95,6 @@ export function roca(k: Kit, x: number, y: number, z: number, r: number, p: Pint
   k.en(x, y + r * h * 0.45, z, rng() * 6, () => k.geo(clave, g, p, 1))
   g.dispose()
 }
-/** Parana pine: bare trunk and umbrella crown of dark tufts. */
 export function* araucaria(k: Kit, x: number, z: number, h: number, rng: Rng, fino: boolean): Generator<void> {
   k.tubo('liso', V(x, 0, z), V(x, h * 0.94, z), 0.42, CORTEZA, fino ? 9 : 5, 0.16)
   const pisos = fino ? 7 : 3
@@ -116,7 +113,6 @@ export function* araucaria(k: Kit, x: number, z: number, h: number, rng: Rng, fi
     if (fino) yield
   }
 }
-/** Tuft of stiff leaves around a dark core. */
 function penacho(k: Kit, x: number, y: number, z: number, r: number, rng: Rng) {
   const o = k.malla('liso')
   k.con(new THREE.Matrix4().makeScale(r * 0.6, r * 0.42, r * 0.6).setPosition(x, y, z), () => k.geo('liso', NUCLEO, OSCURO[2]))
@@ -138,7 +134,6 @@ function hojaLarga(k: Kit, x: number, y: number, z: number, a: number, largo: nu
     k.quad('liso', P(u, -1), P(u, 1), P(v, 1), P(v, -1), p).quad('liso', P(u, 1), P(u, -1), P(v, -1), P(v, 1), p)
   }
 }
-/** Flax bush, or reeds for the edge of the water. */
 export function mata(k: Kit, x: number, z: number, h: number, rng: Rng, junco = false): void {
   const n = junco ? 26 : 30
   const tonos = junco ? JUNCO : HOJA

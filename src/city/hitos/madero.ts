@@ -14,7 +14,6 @@ const OSCURA = pintura('#a87616', 0.6, 0.15)
 const POSTE = pintura('#59615f', 0.45, 0.5)
 const LAMPARA = pintura('#f4f2e6', 0.4, 0, '#ffe2b4', 8)
 
-/** Square lattice beam: four chords and zigzag bracing on each side. */
 function celosia(k: Kit, a: THREE.Vector3, b: THREE.Vector3, w0: number, w1: number, n: number, p: Pintura = GRUA, h0 = w0, h1 = w1) {
   const dir = b.clone().sub(a).normalize()
   const u = (Math.abs(dir.y) > 0.95 ? V(1, 0, 0) : V(0, 0, 1)).cross(dir).normalize()
@@ -28,7 +27,6 @@ function celosia(k: Kit, a: THREE.Vector3, b: THREE.Vector3, w0: number, w1: num
     for (let i = 0; i < n; i++) k.barra('liso', i % 2 ? at(i / n, s, e) : at(i / n, s1, e1), i % 2 ? at((i + 1) / n, s1, e1) : at((i + 1) / n, s, e), G * 0.6, p)
   })
 }
-/** Quay crane with a double-link jib on a tall portal, like the ones kept beside the docks. */
 function guinche(k: Kit, x: number, z: number, giro: number, fino: boolean) {
   const M = 2.3
   k.en(x, 0.15, z, giro, () => {
@@ -70,7 +68,6 @@ function guinche(k: Kit, x: number, z: number, giro: number, fino: boolean) {
     for (const j of [-1, 1]) k.caja('liso', j * M, 0.05, 0, 0.09, 0.12, 14, HIERRO)
   })
 }
-/** Goose-neck lamp of the promenade. */
 function pescante(k: Kit, x: number, z: number) {
   k.torno('liso', [[0.16, 0], [0.15, 0.7], [0.08, 0.8], [0.065, 4.3]], x, 0.15, z, POSTE, 8)
   const p = (t: number) => V(x - 0.8 + Math.cos(t) * 0.8, 4.45 + Math.sin(t) * 0.8, z)

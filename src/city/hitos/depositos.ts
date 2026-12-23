@@ -25,9 +25,7 @@ const PISO = 3.9
 const ALTO = PISO * 4 + 0.9
 const PIEL = 0.32
 const PASO_LUZ = 5.2
-/** Rotation, width and center of each face. The first looks at the water, the second at the avenue. */
 const CARAS = [[Math.PI / 2, LARGO, FONDO / 2, 0], [-Math.PI / 2, LARGO, -FONDO / 2, 0], [0, FONDO, 0, LARGO / 2], [Math.PI, FONDO, 0, -LARGO / 2]] as const
-/** Bays with the old loading doors, one above the other. */
 const CARGAS = new Set([2, 4, 8, 10, 15, 17, 21, 23])
 
 interface Luces { bajo: Cuarto[]; altos: Cuarto[][] }
@@ -37,12 +35,10 @@ function luces(semilla: number, cara: number, ancho: number): Luces {
   const bajo = cuartos(rng, Math.round(ancho / PASO_LUZ), 0)
   return { bajo, altos: [1, 2, 3].map((p) => cuartos(rng, Math.round(ancho / 4), p)) }
 }
-/** Centers of the lit restaurants on the water side, in meters along the building. */
 export const comedores = (semilla: number): number[] => restos(luces(semilla, 0, LARGO).bajo, LARGO)
 
 interface Vano { x: number; y: number; w: number; h: number; f: number }
 const vanoDe = (x: number, y: number, carga: boolean): Vano => (carga ? { x, y: y + 0.12, w: 2.7, h: 2.2, f: 0.62 } : { x, y: y + 1.05, w: 1.35, h: 1.45, f: 0.27 })
-/** Brick skin with a segmental-arched opening and its reveals. */
 function pano(k: Kit, x0: number, x1: number, y0: number, y1: number, v: Vano) {
   const [a, b, t] = [v.x - v.w / 2, v.x + v.w / 2, v.y + v.h]
   const cara = (p: number, q: number, r: number, s: number) => k.quad('brick', [p, r, PIEL], [q, r, PIEL], [q, s, PIEL], [p, s, PIEL], LADRILLO)
@@ -81,7 +77,6 @@ function balcon(k: Kit, x: number, y: number) {
   for (let i = 0; i <= 13; i++) k.caja('liso', x - w + (w * i) / 6.5, y + 0.5, z, 0.025, 1, 0.025, HIERRO, 'Zz')
   for (const s of [-w, w]) { k.barra('liso', V(x + s, y + 1, PIEL), V(x + s, y + 1, z), 0.04, HIERRO); for (let i = 0; i < 4; i++) k.caja('liso', x + s, y + 0.5, PIEL + 0.1 + i * 0.25, 0.025, 1, 0.025, HIERRO, 'Xx') }
 }
-/** Terrace rail: posts and four horizontal pipes. */
 export function baranda(k: Kit, x0: number, x1: number, y: number, z: number, paso = 2): void {
   for (const h of [0.28, 0.52, 0.76]) k.barra('liso', V(x0, y + h, z), V(x1, y + h, z), 0.025, ACERO)
   k.barra('liso', V(x0, y + 1, z), V(x1, y + 1, z), 0.055, ACERO)
@@ -92,7 +87,6 @@ function macetas(k: Kit, x: number, y: number, z: number, rng: Rng) {
   const h = 0.35 + rng() * 0.7
   k.torno('liso', [[0.16, 0], [0.22, 0.36]], x, y, z, MACETA, 7).torno('liso', [[0.1, 0.3], [0.3 + rng() * 0.12, 0.4 + h * 0.45], [0.01, 0.4 + h]], x, y, z, PLANTA, 6, true)
 }
-/** Glazed ground-floor gallery with a terrace on top, and the loggia with its leaning windows. */
 function* galeria(k: Kit, g: number, bajo: readonly Cuarto[], rng: Rng): Generator<void> {
   const L = LARGO / 2
   k.tramo('concrete', -L, L, PISO - 0.4, PISO + 0.1, 0, g + 0.15, LOSA, 'XxZYy')
@@ -132,7 +126,6 @@ function* galeria(k: Kit, g: number, bajo: readonly Cuarto[], rng: Rng): Generat
   baranda(k, -L, L, y + 0.05, v - 0.08)
   yield
 }
-/** Tables on the promenade: umbrellas, awnings over the busy restaurants and planters. */
 function terraza(k: Kit, g: number, fondo: number, bajo: readonly Cuarto[], rng: Rng) {
   const paso = LARGO / bajo.length
   bajo.forEach((a, i) => {
@@ -154,7 +147,6 @@ function terraza(k: Kit, g: number, fondo: number, bajo: readonly Cuarto[], rng:
     if (i % 2) k.caja('liso', x + paso / 2, 0.42, z + 1.2, 1.5, 0.5, 0.5, LOSA).torno('liso', [[0.2, 0], [0.42, 0.35], [0.36, 0.7], [0.02, 0.95]], x + paso / 2 - 0.35, 0.6, z + 1.2, PLANTA, 6, true).torno('liso', [[0.2, 0], [0.4, 0.3], [0.3, 0.6], [0.02, 0.8]], x + paso / 2 + 0.35, 0.6, z + 1.2, PLANTA, 6, true)
   })
 }
-/** Glass attic set back from the parapet, under a low roof. */
 function atico(k: Kit, fino: boolean) {
   const [L, f, y, r] = [LARGO / 2 - 1.6, FONDO / 2 - 1.5, ALTO - 0.5, ALTO + 1.9]
   k.tramo('liso', -f, f, y, r, -L, L, VIDRIO, 'XxZz').tramo('liso', -f - 0.7, f + 0.7, r, r + 0.2, -L - 0.7, L + 0.7, ALERO)
@@ -172,7 +164,6 @@ function atico(k: Kit, fino: boolean) {
   for (let i = 0; i < 6; i++) k.caja('liso', 0.4, h + 0.45, -c + 12 + i * 14.6, 2.2, 0.9, 1.4, CARPINTERIA)
 }
 
-/** Room for the gallery between the wall and the edge of the promenade. */
 const vuelo = (paseo: number) => (paseo >= 8 ? 4.5 : paseo >= 5.5 ? 3 : 0)
 
 export function* deposito(k: Kit, z: number, semilla: number, paseo: number): Generator<void> {

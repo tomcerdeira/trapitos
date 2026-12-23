@@ -38,10 +38,8 @@ const CERRADA = 0.15
 const ABIERTA = 0.72
 const PILETA = 20
 const GIRO = 0.3
-/** The main path and its fan-shaped plaza look at the corner from which the player arrives. */
 const EJE = Math.atan2(-90, 78)
 
-/** Middle skin of the petal, closed: u across (-1..1), v from the hinge to the blunt top. */
 function hoja(u: number, v: number): THREE.Vector3 {
   const punta = Math.max(0, (v - 0.9) / 0.1)
   const x = u * (0.85 + 3.15 * Math.sin((Math.PI * v) / 1.2) ** 0.95) * (1 - 0.1 * punta * punta)
@@ -64,7 +62,6 @@ function* petalo(k: Kit, nu: number, nv: number, fino: boolean): Generator<void>
       const [u, v] = [(i / nu) * 2 - 1, j / nv]
       const n = normal(u, v).multiplyScalar(s)
       const p = hoja(u, v).addScaledVector(n, espesor(u, v))
-      // Sheet metal is never flat: the reflection waves from panel to panel
       const onda = fino ? 0.035 : 0
       const m = V(n.x + onda * Math.sin(p.x * 2.6 + p.y * 1.3), n.y + onda * Math.sin(p.y * 2.1 + p.x * 0.9 + 1), n.z + onda * Math.sin(p.y * 1.7 - p.x * 2.2)).normalize()
       const alto = n.y * Math.cos(ABIERTA) - n.z * Math.sin(ABIERTA) + 0.035 * Math.sin(p.x * 3.1 + p.y) + 0.035 * Math.sin(p.x * 6.3 + 2)
@@ -98,7 +95,6 @@ function* petalo(k: Kit, nu: number, nv: number, fino: boolean): Generator<void>
 }
 const abertura = (a: number, i: number) => { const g = (i / 6) * Math.PI * 2 + GIRO; return new THREE.Matrix4().makeRotationY(g).multiply(new THREE.Matrix4().makeRotationX(a)).setPosition(Math.sin(g) * RADIO, BISAGRA, Math.cos(g) * RADIO) }
 
-/** Round stem and fluted funnel that holds the hinges. */
 function tallo(k: Kit, seg: number) {
   k.torno('liso', [[1.5, 0.4], [1.5, 0.85], [0.7, 0.95], [0.66, 2.7]], 0, 0, 0, ACERO, 24)
   const p = (i: number, t: number): P3 => { const a = (i / seg) * Math.PI * 2; const r = 0.75 + 1.85 * t ** 0.85 + (i % 2 ? -0.09 : 0.09) * (0.35 + t); return [Math.sin(a) * r, 2.6 + t * 2.3, Math.cos(a) * r] }
@@ -120,7 +116,6 @@ function* pileta(k: Kit): Generator<void> {
   for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2; k.en(Math.sin(a) * (PILETA + 0.4), 0.95, Math.cos(a) * (PILETA + 0.4), a, () => k.caja('concrete', 0, 0.09, 0, 1.1, 0.18, 0.5, HORMIGON).caja('liso', 0, 0.1, -0.26, 0.9, 0.1, 0.02, pintura('#dfe6e2', 0.3, 0, '#fff0c8', 3), 'z')) }
   yield
 }
-/** Ring of shrubs against the wall, open where the main path arrives. */
 function* cerco(k: Kit, rng: Rng): Generator<void> {
   const [n, m] = [220, 8]
   const o = k.malla('grass')

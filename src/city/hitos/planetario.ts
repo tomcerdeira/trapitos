@@ -20,7 +20,6 @@ const METEORITO = pintura('#4a3a2f', 0.6, 0.35)
 const PIEDRA = pintura('#a39a8a', 0.95)
 const CELESTE = pintura('#7fb2dd', 0.85)
 const BLANCO = pintura('#f2f1ec', 0.85)
-/** The entrance looks at the corner from which the player arrives. */
 const EJE = Math.PI / 4
 const HEX = 32.4
 const REJA = 27.5
@@ -37,7 +36,6 @@ function* reja(k: Kit, a: P2, b: P2): Generator<void> {
   })
   yield
 }
-/** Bridge railing with its pattern of linked rectangles. */
 function baranda(k: Kit, x: number, z0: number, z1: number) {
   const n = Math.round((z1 - z0) / 1.1)
   const w = (z1 - z0) / n
@@ -66,7 +64,6 @@ function mastil(k: Kit, x: number, z: number) {
     k.quad('liso', a, b, c, d, j === 1 ? BLANCO : CELESTE).quad('liso', b, a, d, c, j === 1 ? BLANCO : CELESTE)
   }
 }
-/** Bridge, hexagonal plaza, fence and what stands around the entrance, with +z towards the visitor. */
 function* entrada(k: Kit, rng: Rng): Generator<void> {
   k.torno('liso', [[15.2, 0.21], [9, 0.21]], 0, 0, 0, PILETA, 48).torno('concrete', [[15.5, 0.17], [15.5, 0.34], [15.2, 0.34], [15.2, 0.2]], 0, 0, 0, HORMIGON, 48)
   k.tramo('tiles', -3.35, 3.35, 0.16, 0.34, 9.4, HEX - 7, PLAZA)

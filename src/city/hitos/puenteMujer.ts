@@ -18,7 +18,6 @@ const TABLAS = ['#5a4a40', '#4f4139', '#63534a', '#473a33', '#57493f', '#6a5b51'
 const OJO = pintura('#a8916c', 0.4, 0, '#ff8f2e', 5)
 const BALIZA = pintura('#b3261a', 0.4, 0, '#ff2a18', 14)
 
-/** West quay, west pier, pivot, east pier and east quay. */
 const [OESTE, PILA_O, PIE, PILA_E, ESTE] = [-90.9, -66, 4, 38, 68.9]
 const CABLES = 19
 const ANCHO = 3.1
@@ -31,17 +30,14 @@ const interpola = (l: readonly P2[], x: number) => {
   const t = Math.max(0, Math.min(1, (x - l[i][0]) / (l[i + 1][0] - l[i][0])))
   return l[i][1] + (l[i + 1][1] - l[i][1]) * t * t * (3 - 2 * t)
 }
-/** The north edge swells to carry the mast, which stands outside the walkway. */
 const NORTE: P2[] = [[-19, ANCHO], [-4.6, 5.6], [3, 6.8], [12, 5.8], [21, 4.3], [33, ANCHO]]
 const norte = (x: number) => (x - PIE < -19 || x - PIE > 33 ? ANCHO : interpola(NORTE, x - PIE))
 
-/** Mast edges from the foot to the tip, in meters from the pivot: lower, ridge and upper, traced from an elevation photo. */
 const FILOS: readonly (readonly [P2, P2, P2])[] = [
   [[-5, 0], [6, 0], [30, 0]], [[-3.3, 0.6], [4.7, 1.05], [20, 0.55]], [[-2.6, 1.4], [3.3, 2.1], [13.6, 1.25]], [[-2.4, 2.3], [1.9, 3.25], [9.2, 2.25]],
   [[-2.7, 3.5], [0.2, 4.7], [5.2, 4.25]], [[-4.2, 5.3], [-1.9, 6.35], [1.2, 6.55]], [[-6.5, 7.4], [-4.7, 8.5], [-2.2, 9]], [[-9.7, 10.5], [-8.1, 11.6], [-5.9, 11.95]],
   [[-13.4, 13.8], [-12, 14.75], [-9.9, 14.95]], [[-20.7, 20.2], [-19.7, 20.95], [-18, 21.1]], [[-26.8, 25.9], [-26, 26.4], [-25.2, 26.5]], [[-34.9, 33.2], [-34.7, 33.6], [-34.5, 33.9]],
 ]
-/** North side of the same stations: upper edge height share, and the z of the north and south edges. */
 const LADOS: readonly (readonly [number, number, number])[] = [[1, -5.4, -3.2], [0.95, -6.2, -3.15], [0.6, -6.6, -3.12], [0.45, -6.7, -3.1], [0.35, -6.65, -3.05], [0.3, -6.45, -3], [0.28, -6.15, -2.95], [0.26, -5.8, -2.88], [0.25, -5.4, -2.8], [0.25, -4.55, -2.65], [0.25, -3.8, -2.55], [0.25, -2.85, -2.45]]
 
 type Filos = Record<'bajo' | 'arista' | 'alto' | 'norteAlto' | 'norteBajo', THREE.Vector3[]>
@@ -82,7 +78,6 @@ function tirantes(k: Kit, f: Filos, fino: boolean) {
   }
 }
 
-/** Cross-section of the deck: parapets, leaning fascias and shallow keel. */
 function* tablero(k: Kit, fino: boolean): Generator<void> {
   const n = fino ? 80 : 24
   const xs = Array.from({ length: n + 1 }, (_, i) => OESTE + ((ESTE - OESTE) * i) / n)
@@ -107,7 +102,6 @@ function junta(k: Kit, xs: number[], a: THREE.Vector3[], b: THREE.Vector3[], x: 
   const t = (x - xs[i]) / (xs[i + 1] - xs[i])
   k.barra('liso', a[i].clone().lerp(a[i + 1], t), b[i].clone().lerp(b[i + 1], t), w, p, 0.012)
 }
-/** Crosswise boards in four runs with their joints in line. */
 function* piso(k: Kit): Generator<void> {
   const rng = seeded(1912)
   const n = Math.floor((ESTE - OESTE) / 0.19)
@@ -161,7 +155,6 @@ function pila(k: Kit, x: number, z: number, r0: number, r1: number, techo: numbe
   k.torno('liso', perfil, x, 0, z, BLANCO, seg)
   if (fino) for (let i = 0; i < 4; i++) k.torno('liso', [[r(NIVEL) + 0.02, 0], [r(NIVEL) + 0.06, 0.05], [r(NIVEL) + 0.02, 0.1]], x, NIVEL + 0.1 + i * 0.2, z, MAREA, seg)
 }
-/** Lone pier where the open span comes to rest, a quarter turn from the west pier. */
 function apoyo(k: Kit, fino: boolean) {
   const z = PIE - PILA_O
   pila(k, PIE, z, 1.25, 1.25, -0.55, fino)
@@ -201,7 +194,6 @@ function* puente(k: Kit, fino: boolean): Generator<void> {
   yield
   extremos(k, fino)
 }
-/** Cold floodlights from the quays: strongest at the foot of the mast, softer on the boards. */
 const foco = (x: number, y: number, z: number, ny: number) => (ny > 0.95 && y < 3.4 ? 0.1 : (0.34 + 0.5 * campana(x, 32)) * (y > 4 ? 1.12 - y * 0.012 : 1) * (ny > 0.1 ? 0.72 : ny < -0.7 ? 0.8 : 1) * (z < -3.4 ? 0.85 : 1))
 const LUZ = '#d6f3df'
 

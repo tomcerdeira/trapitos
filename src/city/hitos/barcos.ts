@@ -11,7 +11,6 @@ const LONA = pintura('#e8e2d0', 0.95)
 const FUNDAS = ['#22478c', '#1f3d6b', '#2f6e63', '#8d2c2a', '#2b5fa8'].map((c) => pintura(c, 0.9))
 
 const [u, v, q] = [V(0, 0, 0), V(0, 0, 0), V(0, 0, 0)]
-/** Band between two edges, smooth along them. Seen from the front, `a` runs to the right with `b` above. */
 export function tira(k: Kit, a: readonly THREE.Vector3[], b: readonly THREE.Vector3[], p: Pintura): void {
   const o = k.malla('liso')
   a.forEach((c, i) => {
@@ -58,7 +57,6 @@ const LINEA = pintura('#26292b', 0.9)
 const BOMBITA = pintura('#fff3d6', 0.4, 0, '#ffc477', 12)
 
 const regala = (t: number) => 6.2 + 2.1 * Math.max(0, t * 2 - 1) ** 2 + 0.5 * (1 - t) ** 3
-/** Hull of the Sarmiento: clipper bow, overhanging counter stern. `t` runs from stern to bow, `y` from the waterline. */
 function costado(t: number, y: number, s: number): THREE.Vector3 {
   const q = Math.max(0, Math.min(1, y / 7)) ** 0.8
   const flota = Math.max(0, 1 - Math.max(0, (t - 0.5) / 0.5) ** 2) ** 0.95 * Math.max(0, 1 - (1 - Math.min(1, t / 0.3)) ** 2.4) ** 0.8
@@ -85,7 +83,6 @@ function tablazon(k: Kit, fino: boolean) {
     for (let i = 0; i < n; i++) k.barra('liso', l[i], l[i + 1], w, p)
   }
 }
-/** Flat disc resting on the side of the hull. */
 function enCostado(k: Kit, t: number, y: number, s: number, rx: number, ry: number, p: Pintura, sale = 0.03) {
   const c = costado(t, y, s)
   const lado = costado(t + 0.01, y, s).sub(costado(t - 0.01, y, s)).normalize().multiplyScalar(-s)
@@ -104,7 +101,6 @@ function enCostado(k: Kit, t: number, y: number, s: number, rx: number, ry: numb
 interface Arbolado { z: number; alto: number; e: number }
 const PALOS: readonly Arbolado[] = [{ z: 20, alto: 48, e: 1 }, { z: -6, alto: 49, e: 1 }, { z: -26, alto: 40, e: 0.78 }]
 const tope = ({ z, alto }: Arbolado) => V(0, alto, z - alto * 0.02)
-/** Mast in three lengths with its fighting top, crosstrees, four yards and shrouds. */
 function palo(k: Kit, a: Arbolado, fino: boolean) {
   const { z, alto, e } = a
   const h = (f: number) => alto * f
@@ -168,7 +164,6 @@ function lancha(k: Kit, x: number, z: number, s: number) {
 const ventilador = (k: Kit, x: number, z: number, h: number) => k.tubo('liso', V(x, 5.2, z), V(x, 5.2 + h, z), 0.24, BLANCO, 8).con(k.giro(x, 5.3 + h, z + 0.12, 0, 1.1), () => { k.torno('liso', [[0.24, -0.35], [0.3, 0], [0.48, 0.42]], 0, 0, 0, BLANCO, 10, true).torno('liso', [[0.01, 0.3], [0.45, 0.4]], 0, 0, 0, PORTA, 10) })
 const PORTA = pintura('#7c2f22', 0.7)
 
-/** Training frigate of 1897, moored at the west quay of Dique 3 with her bow to the bridge. 85 m with three masts and two funnels. */
 export function* fragata(k: Kit, fino: boolean): Generator<void> {
   const desde = k.marca()
   tablazon(k, fino)
@@ -212,7 +207,6 @@ export function* fragata(k: Kit, fino: boolean): Generator<void> {
   bandera(k)
 }
 const luzBarco = (_x: number, y: number) => (y < 6 ? 0.34 : 0.3 * Math.max(0.3, 1 - y / 60))
-/** Strings of bulbs from the jib-boom to the stern over the mastheads, as she is lit at night. */
 function guirnalda(k: Kit, pts: readonly THREE.Vector3[]) {
   for (let j = 0; j < pts.length - 1; j++) {
     const [a, b] = [pts[j], pts[j + 1]]
@@ -226,7 +220,6 @@ function bandera(k: Kit) {
   const at = (u: number, v: number): P3 => [Math.sin(u * 5) * 0.16 * u, 11.3 - v * 1.5 - u * 0.3, -42.95 - u * 2.4 + v * 0.5]
   for (let j = 0; j < 3; j++) for (let i = 0; i < 6; i++) { const q: [P3, P3, P3, P3] = [at(i / 6, (j + 1) / 3), at((i + 1) / 6, (j + 1) / 3), at((i + 1) / 6, j / 3), at(i / 6, j / 3)]; const p = j === 1 ? BLANCO : CELESTE; k.quad('liso', ...q, p).quad('liso', q[1], q[0], q[3], q[2], p) }
 }
-/** Gangway down to the quay on the starboard side. */
 function pasarela(k: Kit) {
   const [a, b] = [V(7.6, 5.5, 4), V(9.5, 2.15, -7)]
   k.barra('liso', a, b, 1.3, MADERA, 0.12).caja('liso', 7, 5.45, 4.4, 1.6, 0.12, 1.6, MADERA)

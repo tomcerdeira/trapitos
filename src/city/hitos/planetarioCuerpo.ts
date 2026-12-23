@@ -32,7 +32,6 @@ const INTERIOR_ALTO = pintura('#1b2529', 0.07, 0.1, '#ffdcb0', 0.6)
 const luz = (color: string, r: number, led: THREE.Color, f: number): Pintura => pintura(color, r, 0, led, f)
 const lerp = THREE.MathUtils.lerp
 
-/** Quad with one paint per corner. */
 function pano(k: Kit, clave: 'liso' | 'concrete', p: readonly [P3, P3, P3, P3], w: readonly [Pintura, Pintura, Pintura, Pintura]) {
   const o = k.malla(clave)
   const n = V(...p[1]).sub(V(...p[0])).cross(V(...p[3]).sub(V(...p[0]))).normalize()
@@ -42,7 +41,6 @@ function pano(k: Kit, clave: 'liso' | 'concrete', p: readonly [P3, P3, P3, P3], 
 
 const COLUMNAS = 180
 const mercator = (e: number) => Math.asinh(Math.tan(e))
-/** Pierced concrete shell: one texture tile covers two courses of six-hole panels. */
 export function* cascara(k: Kit, seg: number, filas: number, p = PANEL): Generator<void> {
   const o = k.malla('liso')
   const mancha = (a: number, e: number) => 0.9 + 0.07 * Math.sin(a * 3 + 1) * Math.sin(e * 4 + a) + 0.07 * Math.sin(a * 41 + Math.sin(a * 13) * 2) * (0.4 + e * 0.5)
@@ -81,7 +79,6 @@ function trama(): THREE.Texture {
   return t
 }
 
-/** The LED system: everything painted with it takes this color, which drifts slowly. */
 const uLed = { value: VIOLETA.clone() }
 const COLORES = ['#c050ff', '#5560ff', '#ff4fd8', '#d8c0ff'].map((c) => new THREE.Color(c))
 const PASO_COLOR = 24
@@ -90,7 +87,6 @@ export function moverLed(t: number): void {
   const n = COLORES.length
   uLed.value.copy(COLORES[Math.floor(q) % n]).lerp(COLORES[(Math.floor(q) + 1) % n], THREE.MathUtils.smoothstep(q % 1, 0.6, 1))
 }
-/** `tenido`: the light also takes the color of the texture. */
 const conLed = (m: THREE.MeshStandardMaterial, tenido: boolean) => conBrillo(m, tenido ? 'led-t' : 'led', (s) => {
   s.uniforms.uLed = uLed
   s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform vec3 uLed;\nvoid main() {').replace('vBrillo * uNight', `vBrillo * uLed * ${tenido ? 'diffuseColor.rgb * ' : ''}uNight`)
@@ -102,7 +98,6 @@ export const materiales = () => (hechos ??= {
 })
 
 const FOCO_LED = new THREE.CircleGeometry(0.15, 7).translate(0, 0, 0.05)
-/** Parts washed by the LEDs: the two bands of the ring, the soffit, the three legs and the points on the dome. */
 export function* iluminado(k: Kit, fino: boolean, led = BLANCA): Generator<void> {
   const seg = fino ? 96 : 32
   const [BANDA, FILO] = [luz('#d8d8d3', 0.5, led, 1.05), luz('#c3c2bc', 0.6, led, 0.55)]
@@ -123,7 +118,6 @@ export function* iluminado(k: Kit, fino: boolean, led = BLANCA): Generator<void>
     if (j % 2) yield
   }
 }
-/** Arched concrete leg along +z: as wide as a side of the hexagon at the top, narrow at the foot. */
 function pata(k: Kit, fino: boolean, led: THREE.Color) {
   const [nt, nu] = fino ? [18, 4] : [6, 1]
   const corte = (t: number) => ({ z: lerp(LADO - 1.4, PIE, t), y: 6.95 * (1 - t ** 1.8), w: 1.75 + 5.5 * (1 - t) ** 2.3, e: 1.05 - 0.3 * t })
@@ -174,7 +168,6 @@ function galeria(k: Kit, i: number, rng: Rng, fino: boolean) {
 }
 
 const borde = (x: number) => 3.1 + Math.max(0, Math.abs(x) - 2.5) * 0.76
-/** Glazed prow in V along +z, with its two stairs behind the glass. */
 function proa(k: Kit, fino: boolean) {
   const conc = fino ? 'concrete' : 'liso'
   const z = LADO - 0.2
@@ -201,7 +194,6 @@ function proa(k: Kit, fino: boolean) {
   for (const y of [3.16, 5.7]) k.caja('liso', 0, y, z + 0.3, 2, 0.09, 0.64, CARPINTERIA)
 }
 
-/** Everything that keeps its own color at night. */
 export function* cuerpo(k: Kit, fino: boolean): Generator<void> {
   const conc = fino ? 'concrete' : 'liso'
   const seg = fino ? 72 : 24
