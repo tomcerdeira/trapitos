@@ -9,7 +9,7 @@ export function createTele(host: HTMLElement): Hud['tele'] {
     if (!s) { keys?.abort(); el?.remove(); el = null; return }
     if (!el) {
       const out = () => leave?.()
-      el = h('section.tele', { 'aria-label': 'Adentro de la Bombonera' }, h('p.tanteador', {}, score), goal,
+      el = h('section.tele', { 'aria-label': s.inside }, h('p.tanteador', {}, score), goal,
         h('div.mandos', {}, h('button.btn', { type: 'button', onclick: out }, 'Volver a la cuadra'), h('span.ayuda', {}, device.touch ? 'Arrastrá para mirar' : 'V para volver')))
       host.append(el)
       keys = new AbortController()

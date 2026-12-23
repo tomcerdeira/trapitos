@@ -39,18 +39,19 @@ function aligned(m: THREE.SkinnedMesh, ref: THREE.SkinnedMesh): THREE.BufferGeom
 const ARM = /UpperArm|Forearm|Hand|Finger|Thumb/
 function heights(g: THREE.BufferGeometry, names: readonly string[], sheet: Sheet, row: number) {
   const { position: p, skinIndex: si, skinWeight: sw } = g.attributes
-  const out = new Float32Array(p.count)
+  const out = new Float32Array(p.count * 2)
   for (let i = 0; i < p.count; i++) {
-    let [y, top, arm] = [0, 0, false]
+    let [side, y, top, arm] = [0, 0, 0, false]
     for (let k = 0; k < 4; k++) {
       const w = sw.getComponent(i, k)
       const b = si.getComponent(i, k)
-      y += w * sheet.height(row, b, p.getX(i), p.getY(i), p.getZ(i))
+      side += w * sheet.place(0, row, b, p.getX(i), p.getY(i), p.getZ(i))
+      y += w * sheet.place(1, row, b, p.getX(i), p.getY(i), p.getZ(i))
       if (w > top) { top = w; arm = ARM.test(names[b]) }
     }
-    out[i] = arm ? 0 : y
+    if (!arm) out.set([y, side], i * 2)
   }
-  g.setAttribute('aHigh', new THREE.BufferAttribute(out, 1))
+  g.setAttribute('aHigh', new THREE.BufferAttribute(out, 2))
 }
 
 class Sheet {
@@ -63,8 +64,9 @@ class Sheet {
     this.data = new Float32Array(this.width * rows * 4)
     this.texture = new THREE.DataTexture(this.data, this.width, rows, THREE.RGBAFormat, THREE.FloatType)
   }
-  height(row: number, bone: number, x: number, y: number, z: number) {
-    const o = (row * this.width + bone * 3 + 1) * 4
+  /** Where a point ends up on one axis: 0 is sideways, 1 is height. */
+  place(axis: 0 | 1, row: number, bone: number, x: number, y: number, z: number) {
+    const o = (row * this.width + bone * 3 + axis) * 4
     return this.data[o] * x + this.data[o + 1] * y + this.data[o + 2] * z + this.data[o + 3]
   }
   write(row: number) {
