@@ -1,35 +1,51 @@
-import { startPark } from './park'
+const urls = import.meta.glob<string>('./*.mp4', { eager: true, query: '?url', import: 'default' })
 
-const film = document.querySelector<HTMLVideoElement>('#film')!
+/** Two seconds each, in the order of the opening film. */
+const SHOTS = [
+  ['16:36', 'La Boca'], ['17:12', 'Mataderos'], ['17:42', 'San Telmo'], ['18:18', 'Palermo'],
+  ['18:48', 'Núñez'], ['19:09', 'Recoleta'], ['20:18', 'Puerto Madero'], ['21:30', 'El Obelisco'],
+] as const
+
+const phone = matchMedia('(max-width: 760px) and (orientation: portrait)').matches
 const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData
-const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+const still = saveData || matchMedia('(prefers-reduced-motion: reduce)').matches
 
-startPark(still)
-
-// The video only downloads when it is on screen.
-if (!saveData && !still) {
-  new IntersectionObserver(([e]) => {
-    if (e.isIntersecting) void film.play().catch(() => {}) // the browser may refuse: the controls are there
-    else film.pause()
-  }, { threshold: 0.4 }).observe(film)
+function load(film: HTMLVideoElement): void {
+  if (film.childElementCount) return
+  const name = film.dataset.film! + (phone && film.id === 'hero' ? '-phone' : '')
+  for (const [file, codecs] of [[`./${name}-av1.mp4`, 'av01.0.08M.08'], [`./${name}.mp4`, 'avc1.640028']]) {
+    const source = document.createElement('source')
+    source.src = urls[file]
+    source.type = `video/mp4; codecs="${codecs}"`
+    film.append(source)
+  }
+  film.load()
 }
 
-const pick = (list: Element[], at: number): void => list.forEach((el, i) => el.classList.toggle('on', i === at))
+if (!still) {
+  const seen = new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) {
+      const film = target as HTMLVideoElement
+      if (!isIntersecting) { film.pause(); continue }
+      load(film)
+      void film.play().catch(() => {}) // the browser may refuse: the still picture stays
+    }
+  }, { threshold: 0.25 })
+  document.querySelectorAll<HTMLVideoElement>('video[data-film]').forEach((film) => seen.observe(film))
+}
 
-// The clothes change with the scroll.
-const wardrobe = document.querySelector<HTMLElement>('#wardrobe')!
-const looks = [...wardrobe.querySelectorAll('picture')], names = [...wardrobe.querySelectorAll('li')]
-addEventListener('scroll', () => {
-  const r = wardrobe.getBoundingClientRect()
-  if (r.bottom < 0 || r.top > innerHeight) return
-  const at = Math.min(looks.length - 1, Math.max(0, Math.floor((-r.top / (r.height - innerHeight)) * looks.length)))
-  pick(looks, at)
-  pick(names, at)
-}, { passive: true })
-
-const barrios = [...document.querySelectorAll('.barrios li')]
-barrios.forEach((li, i) => {
-  for (const type of ['pointerenter', 'focus', 'click']) li.addEventListener(type, () => pick(barrios, i))
+const hero = document.querySelector<HTMLVideoElement>('#hero')!
+const clock = document.querySelector('#clock')!, place = document.querySelector('#place')!
+let shown = 0
+hero.addEventListener('playing', () => {
+  hero.classList.add('on')
+  const tick = (): void => {
+    if (hero.paused) return
+    const at = Math.min(SHOTS.length - 1, Math.floor(hero.currentTime / 2))
+    if (at !== shown) [clock.textContent, place.textContent] = SHOTS[shown = at]
+    requestAnimationFrame(tick)
+  }
+  tick()
 })
 
 document.querySelector('#lang')!.addEventListener('click', () => {

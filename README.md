@@ -64,7 +64,7 @@ TypeScript, [three.js](https://threejs.org) and Vite. There is no game engine an
 | `src/look` | Sky, light, shadows, reflections, rain and post-processing |
 | `src/sound` | Music, voices and street noise, all synthesised in the browser |
 | `src/hud` | Menus and on-screen text |
-| `src/landing` | The landing page: styles, pictures and the video |
+| `src/landing` | The landing page: styles, pictures and films |
 | `scripts` | Offline tools that turn the source models and city data into `public/a` |
 
 The scripts read from `assets-raw/`, which is not in the repo because it is over 1 GB. You only need it to rebuild the assets. The game runs with what is already in `public/`.
