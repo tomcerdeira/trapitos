@@ -27,7 +27,7 @@ export function createPrompts(): Prompts {
   let last = ''
 
   return {
-    glow(a) { for (const [k, el] of buttons) el.classList.toggle('late-ahora', k === a) },
+    glow(a) { for (const [k, el] of [...buttons, ...Object.entries(always)]) el.classList.toggle('late-ahora', k === a) },
     news(n) { for (const a of ['telefono', 'mapa'] as const) for (const el of [fixed[a], always[a]]) el.classList.toggle('hay', !!n?.[a]) },
     pc, thumbs, extras,
     bind(input) {

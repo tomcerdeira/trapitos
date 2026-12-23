@@ -1,0 +1,21 @@
+// Private numbers. Run from the folder linked to Vercel: bun run stats
+import { neon } from '@neondatabase/serverless'
+import { EVENTS } from '../src/events.ts'
+
+const LABEL = {
+  nuevo: 'New players', vuelve: 'Visits by old players', juega: 'Pressed Play', cobra: 'Earned money', 'termina-tutorial': 'Finished the tutorial',
+  'salta-tutorial': 'Skipped the tutorial', 'repite-tutorial': 'Did the tutorial again', vende: 'Bought something to sell', ropa: 'Bought clothes', desafio: 'Did the daily challenge',
+}
+const url = process.env.DATABASE_URL
+if (!url) throw new Error('No DATABASE_URL. Use: bun run stats')
+const sql = neon(url)
+await sql`create table if not exists stats (day date, event text, n integer not null, primary key (day, event))`
+const rows = await sql`select event, sum(n)::int as total,
+    coalesce(sum(n) filter (where day > (now() at time zone 'America/Argentina/Buenos_Aires')::date - 7), 0)::int as week,
+    coalesce(sum(n) filter (where day = (now() at time zone 'America/Argentina/Buenos_Aires')::date), 0)::int as today
+  from stats group by event`
+const by = new Map(rows.map((r) => [r.event, r]))
+console.table(Object.fromEntries(EVENTS.map((e) => {
+  const { total = 0, week = 0, today = 0 } = by.get(e) ?? {}
+  return [LABEL[e] ?? e.replace('dia-', 'Reached day ').replace('barrio-', 'Has barrios: '), { Today: today, '7 days': week, Total: total }]
+})))

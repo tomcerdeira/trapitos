@@ -1,0 +1,7 @@
+/** Steps we count, in the order a player reaches them. The server accepts nothing else. */
+export const EVENTS = [
+  'nuevo', 'vuelve', 'juega', 'cobra', 'termina-tutorial', 'salta-tutorial', 'repite-tutorial',
+  'dia-2', 'dia-3', 'dia-7', 'vende', 'ropa', 'desafio',
+  'barrio-2', 'barrio-3', 'barrio-4', 'barrio-5', 'barrio-6', 'barrio-7', 'barrio-8',
+] as const
+export type EventName = (typeof EVENTS)[number]

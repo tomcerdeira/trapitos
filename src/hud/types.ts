@@ -1,4 +1,4 @@
-import type { Barrio, BarrioId, CarPlan, Price, Save, SelfUp, SpotUp, Stats } from '../rules'
+import type { Barrio, BarrioId, CarPlan, Leccion, Price, Save, SelfUp, SpotUp, Stats } from '../rules'
 import type { RopaId } from '../ropa'
 import type { CosaId } from '../ventas'
 import type { Vec2 } from '../core/types'
@@ -38,8 +38,8 @@ export interface Marker {
 }
 export type Controls = 'teclado' | 'tactil'
 /** `mute` changes the sound and returns whether it ended up muted. `muted` is the state on opening. */
-export interface PauseActions { resume(): void; mute(): boolean; title(): void; credits(): void; muted?: boolean }
-export type LessonId = 'mover' | 'silbar' | 'guiar' | 'frenar' | 'precio' | 'celu' | 'ofrecer'
+export interface PauseActions { resume(): void; mute(): boolean; title(): void; credits(): void; muted?: boolean; tutorial?: { active: boolean; toggle(): void } }
+export type LessonId = 'mover' | 'silbar' | 'guiar' | 'frenar' | 'precio' | Leccion
 export interface PriceAsk { plan: CarPlan; amounts: Record<Exclude<Price, 'partido'>, number> & { partido?: number }; seconds: number }
 export interface OfferAsk { options: { name: string; price: number }[]; seconds: number }
 export type Compra = 'self' | 'spot' | 'ropa' | 'cosa'
@@ -67,11 +67,12 @@ export interface Hud {
   /** Large, short text: "¡Clavado!", "+$4.500". */
   shout(text: string, tone: 'bien' | 'mal' | 'plata' | 'neutro', sub?: string): void
   choice(title: string, text: string, options: string[]): Promise<number>
-  phone(save: Save, barrio: Barrio, a: { buy(group: Compra, id: SelfUp | SpotUp | RopaId | CosaId): void; wear(id: RopaId): void; close(): void }): void
+  phone(save: Save, barrio: Barrio, a: { buy(group: Compra, id: SelfUp | SpotUp | RopaId | CosaId): void; wear(id: RopaId): void; close(): void }, open?: Compra): void
   dayEnd(r: { stats: Stats; day: number; money: number; rank: string; card: HTMLCanvasElement }, a: { share(): Promise<string>; tweet(): void; next(): void }): void
   daily(r: { n: number; cms: (number | null)[] | null; card: HTMLCanvasElement | null }, a: { start(): void; share(): Promise<string>; tweet(): void; close(): void }): void
   credits(): void
   news(a: { play(): void; close(): void }): void
+  welcome(a: { start(): void; skip(): void }): void
   tele(s: { score: string; inside: string; goal: string | null } | null, leave?: () => void): void
   photo(on: boolean, a: { shoot(): void; close(): void }): void
   close(): void

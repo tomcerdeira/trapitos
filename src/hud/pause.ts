@@ -35,6 +35,7 @@ export function createPause(sheets: Sheets): Pause {
         h('dl', {}, ...(keys ? KEYS.map(keyLine) : TOUCHES.map(([l, r]) => line(l, r)))),
         h('dl', {}, h('p.titulito', {}, 'Con un auto entrando'), ...(keys ? GUIDE_KEYS.map(keyLine) : GUIDE_TOUCHES.map(([l, r]) => line(l, r))))),
       h('div.cola', {}, h('button.btn.lleno', { type: 'button', onclick: resume }, 'Seguir'), sound,
+        !!a.tutorial && h('button.btn', { type: 'button', onclick: () => { drop(); a.tutorial!.toggle() } }, a.tutorial.active ? 'Saltar el tutorial' : 'Repetir el tutorial'),
         h('button.btn', { type: 'button', onclick: a.credits }, 'Créditos'),
         h('button.btn', { type: 'button', onclick: () => { drop(); a.title() } }, 'Volver al inicio'))))
   }

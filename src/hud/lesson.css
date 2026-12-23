@@ -5,6 +5,7 @@
 .leccion .cruz { display: grid; grid-template-columns: repeat(3, 28px); gap: 5px; }
 .leccion .cruz .tecla:first-child { grid-column: 2; }
 .leccion .cruz .tecla:nth-child(2) { grid-column: 1; }
+.leccion .fila:empty { display: none; }
 .leccion .fila { display: flex; gap: 6px; }
 .leccion .baja { animation: baja 1.6s ease-in-out infinite; animation-delay: var(--d, 0s); }
 @keyframes baja { 0%, 22%, 100% { background: var(--papel); transform: none; } 8%, 15% { background: var(--oro); transform: translateY(2px); box-shadow: none; } }
@@ -29,7 +30,7 @@
 .leccion.junto-guia p { max-width: 170px; }
 .hud.tactil .leccion.junto-boton { right: calc(var(--der) + 190px); bottom: calc(var(--aba) + 20px); }
 .hud.tactil .leccion.junto-palanca { left: var(--izq); bottom: calc(var(--aba) + 66px); }
-.dedos button.late-ahora { animation: llama 1.3s ease-in-out infinite; }
+.dedos button.late-ahora, .hud.tactil .extras button.late-ahora { animation: llama 1.3s ease-in-out infinite; }
 @keyframes llama { 50% { outline: 5px solid rgba(255, 201, 68, 0.9); outline-offset: 3px; } }
 
 @media (max-width: 700px) and (orientation: portrait) {
