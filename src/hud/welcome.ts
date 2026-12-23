@@ -12,5 +12,5 @@ export function showWelcome(sheets: Sheets, a: { start(): void; skip(): void }):
     h('h2.fina', {}, 'Sos trapito en Buenos Aires'),
     h('ul', {}, ...STEPS.map(([what, how]) => h('li', {}, h('b', {}, what), ' ', h('span', {}, how)))),
     h('p', {}, 'El juego se guarda solo en este navegador.'),
-    h('div.cola', {}, h('button.btn.lleno', { type: 'button', onclick: a.start }, 'Enseñame'), h('button.btn', { type: 'button', onclick: a.skip }, 'Saltar el tutorial'))))
+    h('div.cola', {}, h('button.btn.lleno', { type: 'button', onclick: a.start }, 'Enseñame'), h('button.saltar', { type: 'button', onclick: a.skip }, 'Saltar el tutorial'))))
 }

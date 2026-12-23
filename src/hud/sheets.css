@@ -58,6 +58,8 @@
 .novedades img { display: block; width: calc(100% + 72px); max-width: none; aspect-ratio: 5 / 2; object-fit: cover; margin: -32px -36px 22px; background: var(--esmalte); }
 .novedades li { padding: 10px 0; border-top: 1px solid rgba(14, 16, 25, 0.2); font-size: 16px; line-height: 1.4; }
 .novedades ul { margin-top: 16px; }
+.hud .saltar { flex: 0 0 auto; min-height: 44px; padding: 0 12px; font-size: 14px; color: rgba(14, 16, 25, 0.72); }
+.hud .saltar:hover { text-decoration: underline; }
 
 .foto { position: absolute; inset: 0; }
 .foto .tercios { position: absolute; inset: 0; opacity: 0.55; background:

@@ -16,6 +16,7 @@ import { Job, type JobResult, perfectKerb } from './job'
 import { Matchday } from './matchday'
 import { Rival, wantsRival } from './rival'
 import { Threats } from './threats'
+import { count } from '../stats'
 import { learn, nextLesson, practice, practicing } from './tutorial'
 import { Valet, type ValetResult } from './valet'
 import { Ventas } from './ventas'
@@ -130,6 +131,7 @@ export class Shift {
 
   private whistle(slot: Slot) {
     const { w } = this
+    if (!w.save.total) count('silba')
     w.player.gesture('silbar')
     w.sound.play('silbido', { x: w.player.pos.x, z: w.player.pos.z })
     const special = this.encounters.takeSpecial()

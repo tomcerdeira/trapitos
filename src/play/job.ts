@@ -2,6 +2,7 @@ import type { Car, GuideState } from '../cars/types'
 import type { Slot } from '../city/slots'
 import { type Barrio, type CarPlan, type Grade, type Price, type Rng, type Save, comboMult, crashCost, plata, priceFor, resolveTip } from '../rules'
 import type { PriceAsk } from '../hud/types'
+import { count } from '../stats'
 import { type World, near } from './world'
 
 type Phase = 'llega' | 'espera' | 'guiar' | 'pausa' | 'cedido' | 'cobrar' | 'fin'
@@ -133,6 +134,7 @@ export class Job {
     const { w, car, slot, terms } = this
     const grade = gradeGuide(g, w.save.self)
     this.phase = 'cobrar'
+    if (grade !== 'choque' && !w.save.total) count('estaciona')
     w.player.mode = 'quieto'
     w.player.gesture(grade === 'choque' ? 'bronca' : 'ahi')
     w.sound.engine(null)

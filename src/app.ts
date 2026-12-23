@@ -23,7 +23,7 @@ import { cuadraOf, doorstep } from './play/cuadra'
 import { Daily } from './play/daily'
 import { loadSave, writeSave } from './play/save'
 import { Shift } from './play/shift'
-import { isNew, learn, practicing } from './play/tutorial'
+import { isNew, learn, practicing, skipped } from './play/tutorial'
 import { count, countProgress, countVisit } from './stats'
 import type { World } from './play/world'
 import { type Niveles, createPuesto } from './puesto/puesto'
@@ -123,10 +123,10 @@ function begin() {
 function welcome(then: () => void) {
   hud.welcome({
     start() { hud.close(); then() },
-    skip() { hud.close(); skipTutorial(); then() },
+    skip() { hud.close(); skipTutorial(skipped(save)); then() },
   })
 }
-function skipTutorial() { count('salta-tutorial'); world.update({ tutorial: null }) }
+function skipTutorial(tutorial: ReturnType<typeof skipped> = null) { count('salta-tutorial'); world.update({ tutorial }) }
 function toggleMute() { world.update({ muted: !save.muted }); sound.setMuted(save.muted) }
 
 /** Appears on the barrio's block and comes down from the sky to their shoulder. */
