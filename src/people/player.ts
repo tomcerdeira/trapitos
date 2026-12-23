@@ -25,6 +25,9 @@ const SAFE = 0.7
 /** Speed it is thrown off with, and seconds without control. */
 const KNOCK = 3.6
 const STUN = 0.42
+/** Seconds a step in lasts, and how far from the other it stops. */
+const LUNGE = 0.4
+const ARM = 1.45
 const ACCEL = 17
 const BRAKE = 25
 
@@ -51,6 +54,7 @@ class Trapito implements Player {
   private speedBonus = 1
   private blow: { x: number; z: number; t: number } | null = null
   private target: Vec2 | null = null
+  private aim: { at: Vec2; t: number } | null = null
   private lean = { pitch: 0, roll: 0, turn: 0 }
   private look = { yaw: 0, pitch: 0 }
   private lift: Record<Side, number> = { L: 0, R: 0 }
@@ -116,7 +120,10 @@ class Trapito implements Player {
     this.cloth.reset()
   }
 
+  guard(on: boolean) { this.acting.ready = on }
+  lunge(at: Vec2) { this.aim = { at, t: LUNGE } }
   hurt(from: Vec2) {
+    this.aim = null
     const [dx, dz] = [this.pos.x - from.x, this.pos.z - from.z]
     const l = Math.hypot(dx, dz) || 1
     this.blow = { x: dx / l, z: dz / l, t: 0 }
@@ -140,6 +147,12 @@ class Trapito implements Player {
   /** Requested velocity in world space. */
   private wish(): Vec2 {
     if (this.blow) return { x: 0, z: 0 }
+    if (this.aim) {
+      const [dx, dz] = [this.aim.at.x - this.pos.x, this.aim.at.z - this.pos.z]
+      const d = Math.hypot(dx, dz) || 1
+      const v = Math.min(JOG, Math.max(0, d - ARM) * 7)
+      return { x: (dx / d) * v, z: (dz / d) * v }
+    }
     if (this._mode === 'guiar') return this.toPost()
     if (this._mode !== 'libre' || !this.input.enabled) return { x: 0, z: 0 }
     const { x, y } = this.input.move
@@ -169,6 +182,7 @@ class Trapito implements Player {
 
   private move(dt: number): number {
     if (this.blow && (this.blow.t += dt) > STUN) this.blow = null
+    if (this.aim && (this.aim.t -= dt) < 0) this.aim = null
     const want = this.wish()
     const before = this.speed
     const [dx, dz] = [want.x - this.vel.x, want.z - this.vel.z]
@@ -202,6 +216,7 @@ class Trapito implements Player {
     let goal = this.heading
     let rate = 0
     if (this.blow) rate = 0
+    else if (this.aim) { goal = Math.atan2(this.aim.at.x - this.pos.x, this.aim.at.z - this.pos.z); rate = 20 }
     else if (Math.hypot(want.x, want.z) > 0.1) { goal = Math.atan2(want.x, want.z); rate = 15 - this.speed * 0.9 }
     else if (this.target && this._mode !== 'libre' || this.target && this.speed < 0.2) { goal = Math.atan2(this.target!.x - this.pos.x, this.target!.z - this.pos.z); rate = 7 }
     const diff = angleTo(this.heading, goal)

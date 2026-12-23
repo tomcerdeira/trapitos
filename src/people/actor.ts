@@ -9,8 +9,10 @@ import { type NearBoxes, clearLine, slide } from './solid'
 import type { Npc, NpcRole } from './types'
 import { casting } from './wardrobe'
 
-const STILL: Record<Npc['mood'], FolkClip> = { camina: 'quieto', corre: 'quieto', quieto: 'quieto', trabaja: 'trabaja', golpe: 'golpe', festeja: 'festeja', habla: 'habla' }
-const RADIUS = 0.32
+const STILL: Record<Npc['mood'], FolkClip> = { camina: 'quieto', corre: 'quieto', quieto: 'quieto', trabaja: 'trabaja', golpe: 'golpe', festeja: 'festeja', habla: 'habla', guardia: 'guardia', trapazo: 'trapazo', cae: 'cae' }
+/** Whole-body moves: no walking on top. */
+const BUSY: readonly Npc['mood'][] = ['golpe', 'trapazo', 'cae']
+export const RADIUS = 0.32
 const ARRIVED = 0.6
 /** Meters it looks around to dodge, a bit more each time. */
 const REACH = [9, 17, 30]
@@ -44,7 +46,7 @@ export class Actor extends Person implements Npc {
   }
   get mood() { return this._mood }
   set mood(m: Npc['mood']) {
-    if (m === 'golpe') this.replay()
+    if (BUSY.includes(m)) this.replay()
     this._mood = m
   }
 
@@ -118,7 +120,7 @@ export class Actor extends Person implements Npc {
     this.last = { x: this.x, z: this.z }
     const v = d > 3 ? 0 : d / Math.max(dt, 1e-3)
     this.speed += (v - this.speed) * (1 - Math.exp(-dt * 12))
-    const going = this.speed > 0.35 && this._mood !== 'golpe'
+    const going = this.speed > 0.35 && !BUSY.includes(this._mood)
     this.set(going ? (this.speed > 2.7 ? 'corre' : 'camina') : STILL[this._mood])
     this.root.position.set(this.x, this.y, this.z)
     this.root.rotation.y = this.heading

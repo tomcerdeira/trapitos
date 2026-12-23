@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { FOLK_POSES } from './gestures'
+import { FOLK_POSES, TRAPAZO } from './gestures'
 import { fitClip, measureGait } from './motion'
 import { CH, PoseRig, writePose } from './pose'
 import { Rig, detach } from './rig'
@@ -7,18 +7,20 @@ import { Rig, detach } from './rig'
 // The crowd does not animate skeletons: each character bakes its cycles into a texture (3 texels per bone, one frame per row)
 // and the GPU blends. 45 people cost the same as one.
 
-export type FolkClip = 'camina' | 'canchero' | 'corre' | 'quieto' | 'celular' | 'celularCamina' | 'habla' | 'escucha' | 'perro' | 'trabaja' | 'golpe' | 'festeja'
+export type FolkClip = 'camina' | 'canchero' | 'corre' | 'quieto' | 'celular' | 'celularCamina' | 'habla' | 'escucha' | 'perro' | 'trabaja' | 'golpe' | 'festeja' | 'guardia' | 'trapazo' | 'cae'
 export interface Track { row: number; frames: number; seconds: number; /** Meters per cycle, 0 if not walking. */ stride: number; once: boolean; /** Hand per frame, in character space. */ hands: THREE.Matrix4[] }
 export interface Baked { texture: THREE.DataTexture; tracks: Map<string, Track>; near: THREE.BufferGeometry; far: THREE.BufferGeometry; source: THREE.MeshStandardMaterial }
 
 type PoseName = keyof typeof FOLK_POSES
 interface Recipe { clip: string; frames: number; seconds?: number; pose?: PoseName; /** Freezes the base clip on its first frame. */ still?: boolean; gait?: boolean; once?: boolean; hand?: 'L' | 'R' }
 const RECIPES: Record<FolkClip, Recipe> = {
-  camina: { clip: 'walk', frames: 24, gait: true }, canchero: { clip: 'canchero', frames: 24, gait: true }, corre: { clip: 'run', frames: 20, gait: true },
-  quieto: { clip: 'idle', frames: 84 }, celular: { clip: 'idle', frames: 44, seconds: 5.5, pose: 'celular', still: true, hand: 'R' },
-  celularCamina: { clip: 'walk', frames: 24, pose: 'celular', gait: true, hand: 'R' }, habla: { clip: 'idle', frames: 48, seconds: 4.2, pose: 'habla', still: true }, escucha: { clip: 'idle', frames: 40, seconds: 5, pose: 'escucha', still: true },
-  perro: { clip: 'walk', frames: 24, pose: 'perro', gait: true, hand: 'L' }, trabaja: { clip: 'idle', frames: 44, seconds: 2.6, pose: 'trabaja', still: true }, golpe: { clip: 'idle', frames: 40, seconds: 1.7, pose: 'golpe', still: true, once: true },
-  festeja: { clip: 'festejo', frames: 72 },
+  camina: { clip: 'walk', frames: 24, gait: true, hand: 'R' }, canchero: { clip: 'canchero', frames: 24, gait: true }, corre: { clip: 'run', frames: 20, gait: true, hand: 'R' },
+  quieto: { clip: 'idle', frames: 84, hand: 'R' }, celular: { clip: 'idle', frames: 44, seconds: 5.5, pose: 'celular', still: true, hand: 'R' },
+  celularCamina: { clip: 'walk', frames: 24, pose: 'celular', gait: true, hand: 'R' }, habla: { clip: 'idle', frames: 48, seconds: 4.2, pose: 'habla', still: true, hand: 'R' }, escucha: { clip: 'idle', frames: 40, seconds: 5, pose: 'escucha', still: true },
+  perro: { clip: 'walk', frames: 24, pose: 'perro', gait: true, hand: 'L' }, trabaja: { clip: 'idle', frames: 44, seconds: 2.6, pose: 'trabaja', still: true }, golpe: { clip: 'idle', frames: 40, seconds: 1.7, pose: 'golpe', still: true, once: true, hand: 'R' },
+  festeja: { clip: 'festejo', frames: 72, hand: 'R' },
+  guardia: { clip: 'idle', frames: 24, seconds: 1.1, pose: 'guardia', still: true, hand: 'R' }, trapazo: { clip: 'idle', frames: 48, seconds: TRAPAZO, pose: 'trapazo', still: true, once: true, hand: 'R' },
+  cae: { clip: 'idle', frames: 28, seconds: 0.9, pose: 'cae', still: true, once: true, hand: 'R' },
 }
 
 /** Moves the geometry into the space of the first: each level of detail comes quantized with its own scale. */

@@ -21,6 +21,10 @@ export interface Player extends System {
   face(p: Vec2 | null): void
   /** Got hit from `from`: bends over, steps back and loses control for a moment. */
   hurt(from: Vec2): void
+  /** Hands up, ready to fight. */
+  guard(on: boolean): void
+  /** Turns to `at` and steps in, to hit it. */
+  lunge(at: Vec2): void
   teleport(x: number, z: number, heading: number): void
   /** Trapo and sneakers from 0 to 4 according to upgrades, and the clothes worn. */
   setGear(trapo: number, zapatillas: number, puesta?: Puesta): void
@@ -28,7 +32,7 @@ export interface Player extends System {
 }
 
 export type NpcRole = 'peaton' | 'chorro' | 'rival' | 'policia' | 'conductor' | 'jefe'
-export interface Npc { readonly id: number; role: NpcRole; x: number; z: number; heading: number; readonly root: THREE.Object3D; mood: 'camina' | 'corre' | 'quieto' | 'trabaja' | 'golpe' | 'festeja' | 'habla' }
+export interface Npc { readonly id: number; role: NpcRole; x: number; z: number; heading: number; readonly root: THREE.Object3D; mood: 'camina' | 'corre' | 'quieto' | 'trabaja' | 'golpe' | 'festeja' | 'habla' | 'guardia' | 'trapazo' | 'cae' }
 export interface Crowd extends System {
   /** Pedestrians that walk on their own along the sidewalks around `focus`. */
   setDensity(n: number): void
@@ -41,6 +45,10 @@ export interface Crowd extends System {
   spawn(role: NpcRole, x: number, z: number): Npc
   /** Walks or runs avoiding walls and cars. Returns true on arrival. */
   goTo(npc: Npc, to: Vec2, speed: number): boolean
+  /** Moves a character without walking: it gives ground or steps in. */
+  push(npc: Npc, dx: number, dz: number): void
+  /** Dust that a hit knocks out. */
+  burst(at: Vec2 & { y: number }, dir: Vec2): void
   remove(npc: Npc): void
   setObstacles(near: (x: number, z: number, r: number) => Box[]): void
 }
@@ -64,6 +72,8 @@ export interface CameraRig {
   leave(p: Player): Promise<void>
   /** Camera heading: movement is relative to this. */
   readonly yaw: number
+  /** Someone to keep in frame while following the player: the camera turns to them on its own. */
+  foe: Vec2 | null
   shake(k: number): void
   /** Directional hit (from the hitter to the receiver): the camera gives way to that side and comes back. `k` from 0 to 1. */
   punch(dir: Vec2, k: number): void

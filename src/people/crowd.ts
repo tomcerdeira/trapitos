@@ -3,18 +3,22 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 import { clips, model } from '../assets'
 import type { City } from '../city/city'
 import type { Frame, Quality, Vec2 } from '../core/types'
-import { Actor } from './actor'
+import { U } from '../core/uniforms'
+import { Actor, RADIUS } from './actor'
 import { bakeDog, bakePerson } from './bake'
 import { Batch, type Dress, NO_DYE, type Playing } from './batch'
 import { FOLK, type FolkName, extraClips, folkModel } from './clips'
 import { cornerOf, corners } from './nav'
+import { Pelea } from './pelea'
 import type { Person } from './person'
 import { CrowdProps } from './props'
-import { type NearBoxes, clearSpot, solids } from './solid'
+import { type NearBoxes, clearSpot, slide, solids } from './solid'
 import type { Crowd, Npc, NpcRole } from './types'
 import { Walker } from './walkers'
 
 const MAX = 80
+/** Who carries a rag, and which one. */
+const RAGS: Partial<Record<NpcRole, number>> = { rival: 3, jefe: 4 }
 const FAN_SHARE = 0.75
 const REACH = 70
 const ROOM = 26
@@ -33,6 +37,7 @@ class Multitud implements Crowd {
   private dogs: Batch | null = null
   private dogPlay: Playing = { track: null!, at: 0, prev: null, prevAt: 0, mix: 0 }
   private props = new CrowdProps()
+  private pelea = new Pelea()
   private jobs: Generator<void, void>[] = []
   private target = CALM
   private neighbors = Infinity
@@ -48,7 +53,7 @@ class Multitud implements Crowd {
   private people: Vec2[] = []
 
   constructor(private city: City) {
-    this.root.add(...this.props.meshes)
+    this.root.add(...this.props.meshes, this.pelea.root)
     void this.load()
   }
 
@@ -88,6 +93,8 @@ class Multitud implements Crowd {
     return a
   }
   goTo(npc: Npc, to: Vec2, speed: number): boolean { return npc instanceof Actor && npc.goTo(this.city, to, speed, this.dt, this.near) }
+  push(npc: Npc, dx: number, dz: number) { slide(this.city, npc, dx, dz, RADIUS, this.near(npc.x, npc.z, 3)) }
+  burst(at: Vec2 & { y: number }, dir: Vec2) { this.pelea.burst(at, dir) }
   remove(npc: Npc) {
     this.actors = this.actors.filter((a) => a !== npc)
     npc.root.removeFromParent()
@@ -183,7 +190,9 @@ class Multitud implements Crowd {
     const { x, z } = f.camera.position
     const near = (p: Person) => Math.hypot(p.x - x, p.z - z)
     for (const w of [...this.walkers].sort((a, b) => near(a) - near(b))) if (this.show(w, f) && w.dog) this.showDog(w, w.dog)
-    for (const a of this.actors) this.show(a, f)
+    let armed: Actor | null = null
+    for (const a of this.actors) if (this.show(a, f) && RAGS[a.role]) armed = a
+    this.pelea.update(this.dt, f.t, armed, armed ? RAGS[(armed as Actor).role]! : 0, U.uWind.value)
     for (const b of this.batches.values()) b.flush()
     this.dogs?.flush()
     this.props.flush()

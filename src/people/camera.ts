@@ -23,10 +23,13 @@ const PULL = 12
 const EASE = 4
 /** Closer than this, a car or a trunk gets in the way in the frame. */
 const LENS = 1.5
+/** Angle a fight is seen from, so the player does not cover the other one. */
+const BESIDE = 0.55
 const limit = (from: number, to: number, down: number, up: number, dt: number) => (to < from ? Math.max(to, from - down * dt) : Math.min(to, from + up * dt))
 
 class Rig implements CameraRig {
   yaw = 0
+  foe: Vec2 | null = null
   private pitch = 0.05
   private mode: Mode = 'cielo'
   private view = newView()
@@ -368,7 +371,10 @@ class Rig implements CameraRig {
     const off = this.pivot.x.clone().sub(p.pos)
     if (off.length() > 1.1) this.pivot.x.copy(p.pos).add(off.setLength(1.1))
     this.kick = damp(this.kick, clamp((p.speed - 4.6) / 1.9, 0, 1), 4, dt)
-    if (!this.isFree && this.idle > 1.1 && p.speed > 1) {
+    if (this.foe && !this.isFree && this.idle > 0.6) {
+      this.yaw = angleTo(0, this.yaw + angleTo(this.yaw, Math.atan2(this.foe.x - p.pos.x, this.foe.z - p.pos.z) + this.side * BESIDE) * (1 - Math.exp(-dt * 3.5)))
+      this.pitch = damp(this.pitch, 0.05, 2, dt)
+    } else if (!this.isFree && this.idle > 1.1 && p.speed > 1) {
       const turn = angleTo(this.yaw, p.heading)
       if (Math.abs(turn) < 2.3) this.yaw = angleTo(0, this.yaw + turn * (1 - Math.exp(-dt * 0.32 * p.speed)))
       this.pitch = damp(this.pitch, 0.05, 0.8, dt)
