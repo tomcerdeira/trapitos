@@ -10,9 +10,9 @@ import { type Bandera, banderaQuieta } from './plaza'
 import { type Hito, alMundo } from './sitios'
 
 /** Wall goes on `concrete`, whose map halves the color; moldings are plain and carry the final tone. */
-const MURO = pintura('#ffae9c', 1)
-const ROSA = pintura('#c98b7c', 0.9)
-const ROSA_L = pintura('#d69c8d', 0.85)
+const MURO = pintura('#f2a18f', 1)
+const ROSA = pintura('#be8073', 0.9)
+const ROSA_L = pintura('#cc9184', 0.85)
 const ROSA_O = pintura('#a9685a', 1)
 const LLAGA = pintura('#9c5f50', 1)
 const COBRE = pintura('#7f9380', 0.75, 0.1)
