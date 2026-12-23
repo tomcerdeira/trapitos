@@ -25,12 +25,12 @@ function tejado(k: Kit, w: number, y: number, alto: number, z0: number, z1: numb
   k.quad(key, [a, y, z1], [a, y, z0], [0, c, z0], [0, c, z1], p).quad(key, [-a, y, z0], [-a, y, z1], [0, c, z1], [0, c, z0], p)
   k.quad(key, [-a, y, z1], [a, y, z1], [0, c, z1], [0, c, z1], p).quad(key, [a, y, z0], [-a, y, z0], [0, c, z0], [0, c, z0], p)
 }
-export function cruz(k: Kit, x: number, y: number, z: number, h: number, p: Pintura): void {
+export function cruz(k: Kit, x: number, y: number, z: number, h: number, p: Pintura, key: Clave = 'liso'): void {
   const g = h * 0.13
-  k.caja('liso', x, y + h / 2, z, g, h, g, p, 'XxZzY').caja('liso', x, y + h * 0.68, z, h * 0.56, g, g, p, 'XxZzYy')
+  k.caja(key, x, y + h / 2, z, g, h, g, p, 'XxZz').caja(key, x, y + h * 0.68, z, h * 0.56, g, g, p, 'XxZzYy')
 }
-function cupulita(k: Kit, x: number, y: number, z: number, r: number, p: Pintura, seg: number) {
-  k.torno('liso', [[r, 0], [r * 0.92, r * 0.42], [r * 0.62, r * 0.8], [r * 0.16, r * 0.98], [r * 0.12, r * 1.25], [0.01, r * 1.35]], x, y, z, p, seg, true)
+function cupulita(k: Kit, x: number, y: number, z: number, r: number, p: Pintura, seg: number, key: Clave = 'liso') {
+  k.torno(key, [[r, 0], [r * 0.92, r * 0.42], [r * 0.62, r * 0.8], [r * 0.16, r * 0.98], [r * 0.12, r * 1.25], [0.01, r * 1.35]], x, y, z, p, seg, true)
 }
 function urna(k: Kit, x: number, y: number, z: number, h: number, p: Pintura, seg = 10) {
   k.torno('liso', [[0.24, 0], [0.24, 0.1], [0.09, 0.2], [0.13, 0.28], [0.34, 0.6], [0.36, 0.72], [0.2, 0.8], [0.1, 0.92], [0.01, 1]].map(([r, e]) => [r * h, e * h] as const), x, y, z, p, seg, true)
@@ -58,11 +58,11 @@ export function boveda(k: Kit, l: Lote, rng: Rng): void {
   k.quad('liso', [-w * 0.2, 0.4, 0.02], [w * 0.2, 0.4, 0.02], [w * 0.2, 2.5, 0.02], [-w * 0.2, 2.5, 0.02], rng() < 0.3 ? VERDIN : HIERRO)
   const [y, r] = [h + 0.26, rng()]
   if (r < 0.24) tejado(k, w, y, w * 0.26, -d, 0.2, q.p, q.k)
-  else if (r < 0.33) cupulita(k, 0, y, -d / 2, w * 0.34, rng() < 0.35 ? COBRE : q.p, 8)
-  else if (r < 0.47) cruz(k, 0, y, -0.2, 0.9 + rng() * 0.5, q.p)
+  else if (r < 0.33) cupulita(k, 0, y, -d / 2, w * 0.34, rng() < 0.35 ? COBRE : q.p, 8, 'concrete')
+  else if (r < 0.47) cruz(k, 0, y, -0.2, 0.9 + rng() * 0.5, q.p, 'concrete')
   else if (r < 0.6) k.tramo('liso', -w * 0.22, w * 0.22, y, y + 0.35, -d * 0.7, -d * 0.35, VITRAL, 'XxZzY')
-  else if (r < 0.65) k.torno('liso', [[0.34, 0], [0.22, 2.1], [0.01, 2.5]], 0, y, -d * 0.4, q.p, 4)
-  else if (r < 0.69) k.torno('liso', [[0.36, 0], [0.24, 0.8], [0.27, 1.4], [0.1, 1.6], [0.13, 1.8], [0.01, 1.95]], 0, y, -0.5, MARMOL, 6, true)
+  else if (r < 0.65) k.torno('concrete', [[0.34, 0], [0.22, 2.1], [0.01, 2.5]], 0, y, -d * 0.4, q.p, 4)
+  else if (r < 0.69) k.torno('concrete', [[0.36, 0], [0.24, 0.8], [0.27, 1.4], [0.1, 1.6], [0.13, 1.8], [0.01, 1.95]], 0, y, -0.5, MARMOL, 6, true)
   else if (r < 0.86) k.tramo(q.k, -w * 0.36, w * 0.36, y, y + 0.55, -0.45, 0.05, q.p, 'XxZzY')
 }
 

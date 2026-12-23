@@ -141,9 +141,9 @@ export function cementerio(city: City): Hito {
     return ax < 84 && Math.abs(ax - dz) / Math.SQRT2 < 1.8 + r
   }
   /** Rows back to back, with a street every two rows. */
-  function* filas(largo: () => number, f: (x: number, z: number, lado: number, w: number) => void): Generator<void> {
+  function* filas(caras: readonly number[], largo: () => number, f: (x: number, z: number, lado: number, w: number) => void): Generator<void> {
     let n = 0
-    for (let i = 0; i < 34; i++) for (const lado of [-1, 1]) for (const cara of [0, 1]) {
+    for (let i = 0; i < 34; i++) for (const lado of [-1, 1]) for (const cara of caras) {
       const x = lado * (AVENIDA + i * PASO + FONDO * (cara + 0.5))
       if (Math.abs(x) > 260) continue
       for (let z = -10; z > -215;) {
@@ -189,7 +189,7 @@ export function cementerio(city: City): Hito {
       k.en(puerta.x, 0, puerta.z, puerta.giro, () => {
         const rng = seeded(1822)
         const tonos = ['#aba79e', '#98948c', '#878379', '#726e68', '#a1967f'].map((t) => pintura(t, 1))
-        deUna(filas(() => 11 + rng() * 6, (x, z, _g, w) => k.tramo('liso', x - FONDO / 2, x + FONDO / 2, 0.18, 3.9 + rng() * 1.7, z - w / 2, z + w / 2, tonos[Math.floor(rng() * tonos.length)], 'XxZzY')))
+        deUna(filas([0.5], () => 11 + rng() * 6, (x, z, _g, w) => k.tramo('liso', x - FONDO, x + FONDO, 0.18, 3.9 + rng() * 1.7, z - w / 2, z + w / 2, tonos[Math.floor(rng() * tonos.length)], 'XxZzY')))
         for (const [x, z, h] of arboles) cipres(k, x, z, h, rng, false)
         const luz = k.marca()
         deUna(portico(k, false)); alas(k, false)
@@ -202,7 +202,7 @@ export function cementerio(city: City): Hito {
       yield* muros(k, true)
       const lote = (w: number) => ({ w: w - 0.04, d: FONDO, h: 3.2 + rng() * 2.2 })
       let n = 0
-      yield* k.enPartes(puerta.x, 0, puerta.z, puerta.giro, filas(() => 2.6 + rng() * 2.1, (x, z, g, w) => k.en(x + (g * FONDO) / 2, 0, z, (g * Math.PI) / 2, () => {
+      yield* k.enPartes(puerta.x, 0, puerta.z, puerta.giro, filas([0, 1], () => 2.6 + rng() * 2.1, (x, z, g, w) => k.en(x + (g * FONDO) / 2, 0, z, (g * Math.PI) / 2, () => {
         const visible = Math.abs(x) < 7 ? z > -135 : Math.hypot(x, z - ROTONDA.z) < 25
         if (visible) bovedaFina(k, { ...lote(w), h: 3.7 + rng() * 1.5 }, (n += 1 + Math.floor(rng() * 4)), rng); else boveda(k, lote(w), rng)
       })))

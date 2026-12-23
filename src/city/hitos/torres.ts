@@ -3,14 +3,14 @@ import { model } from '../../assets'
 import { seeded } from '../../rules'
 import type { City } from '../city'
 import { contorno, manzanaEn } from '../terrain/lugares'
-import { balaustrada, columna, cornisa, encoger, lados, paneles, ventana } from './fachada'
-import { type Kit, type P2, V, pintura } from './kit'
-import { BALDOSA, COBRE, GRANITO, HIERRO, MADERA, MARCO, PASTO, PIZARRA } from './paleta'
-import { arboleda, banco, copasLejos, farol, sendero } from './parque'
+import { lados, paneles } from './fachada'
+import { type P2, V, pintura } from './kit'
+import { BALDOSA, GRANITO, HIERRO, PIZARRA } from './paleta'
 import { type Hito, alMundo } from './sitios'
 import { vecinos } from './vecinos'
 
 export { cementerio } from './cementerio'
+export { torreMonumental } from './torreMonumental'
 
 // ---------- Kavanagh: 120 m of stepped concrete ----------
 const GRIS = pintura('#c9c4b8', 1)
@@ -49,56 +49,6 @@ export function kavanagh(city: City): Hito {
       k.tubo('liso', V(0, 120, -1), V(0, 131, -1), 0.14, HIERRO, 8, 0.05)
       yield* k.banoPartes(new Map(), '#ffe0b8', (_x, y) => (y > 78 ? 0.75 : y > 0.3 ? 0.35 * Math.exp(-y / 9) : 0))
       yield* vecinos(k, borde, rng, { fondo: 9, min: 1, max: 3, ancho: 10 })
-    },
-  }
-}
-
-// ---------- Torre Monumental ----------
-const LADRILLO = pintura('#e2a78c', 1)
-const ESFERA = pintura('#f6f2e4', 0.45, 0, '#fff2cf', 3.2)
-const PLAZA = pintura('#697a42', 1)
-export function torreMonumental(city: City): Hito {
-  const m = manzanaEn(city, -58.3739, -34.5923)
-  const o = { x: m.cx, z: m.cz, giro: 0.99 }
-  const [c, s] = [Math.cos(o.giro), Math.sin(o.giro)]
-  const borde = contorno(m).map(([x, z]): P2 => { const [dx, dz] = [x - o.x, z - o.z]; return [c * dx - s * dz, s * dx + c * dz] })
-  const claros: [number, number, number][] = [[0, 0, 22]]
-  const fuste = (k: Kit, fino: boolean) => {
-    const a = fino ? 'brick' : 'liso'
-    const lad = fino ? LADRILLO : pintura('#8d4a37', 0.95)
-    const piedra = fino ? 'concrete' : 'liso'
-    k.caja(piedra, 0, 0.8, 0, 17, 1.4, 17, GRANITO).caja(piedra, 0, 5, 0, 10.6, 7.4, 10.6, MARCO).caja(a, 0, 23.5, 0, 8, 29.8, 8, lad).caja(piedra, 0, 43.4, 0, 9, 10, 9, MARCO).caja(a, 0, 50.4, 0, 6.6, 4.4, 6.6, lad)
-    k.torno('liso', [[5.2, 0], [4.6, 1], [3, 4.4], [2.6, 4.6], [2.4, 6], [0.1, 8.4]], 0, 52.4, 0, COBRE, 8).tubo('liso', V(0, 60, 0), V(0, 64.5, 0), 0.08, HIERRO, 6)
-    for (let q = 0; q < 4; q++) k.en(0, 0, 0, (q * Math.PI) / 2, () => {
-      k.con(k.giro(0, 43.6, 4.5, 0, Math.PI / 2), () => { k.torno('liso', [[2.5, 0], [2.5, 0.22], [2.2, 0.22], [2.2, 0.1]], 0, 0, 0, MARCO, fino ? 36 : 12).torno('liso', [[2.2, 0.11], [0.01, 0.12]], 0, 0, 0, ESFERA, fino ? 36 : 12) })
-      if (!fino) return
-      for (let i = 0; i < 12; i++) { const t = (i / 12) * Math.PI * 2; k.barra('liso', V(Math.sin(t) * 1.75, 43.6 + Math.cos(t) * 1.75, 4.66), V(Math.sin(t) * 2.05, 43.6 + Math.cos(t) * 2.05, 4.66), 0.11, HIERRO, 0.05) }
-      k.barra('liso', V(0, 43.4, 4.7), V(0.65, 44.7, 4.7), 0.14, HIERRO, 0.05).barra('liso', V(0, 43.6, 4.72), V(-0.9, 45.2, 4.72), 0.09, HIERRO, 0.05)
-      cornisa(k, -5.3, 5.3, 8, 5.3, 0.6, 0.9, MARCO); cornisa(k, -4.5, 4.5, 37.6, 4.3, 0.9, 1, MARCO); cornisa(k, -4.5, 4.5, 47.6, 4.5, 0.8, 0.9, MARCO); balaustrada(k, -4.6, 4.6, 48.5, 4.9, MARCO, 1.1)
-      for (const x of [-3.7, 3.7]) k.tramo('concrete', x - 0.45, x + 0.45, 8.7, 37.8, 4, 4.24, MARCO, 'XxZ')
-      for (let y = 12; y < 36; y += 5.6) ventana(k, 0, y, 4, 1.1, 2.8, { fronton: 'recto' })
-      ventana(k, 0, 1.6, 5.3, 2, 4.4, { vidrio: MADERA, fronton: 'triangulo' })
-      for (const x of [-4.2, 4.2]) columna(k, x, 1.5, 5.7, 0.4, 6.6, MARCO)
-      for (const x of [-3.9, -1.3, 1.3, 3.9]) columna(k, x, 38.6, 4.75, 0.26, 9, MARCO, 10)
-      ventana(k, 0, 49.4, 3.3, 1.4, 2.2)
-    })
-  }
-  return {
-    id: 'torre-monumental', ...o, radio: 120, manzanas: [m],
-    luces: [[12, 12], [-12, 12], [12, -12], [-12, -12]].map(([x, z]) => ({ ...alMundo(o, x, z), radius: 16, color: '#ffd7a4', power: 1 })),
-    lejos(k) { k.piso('liso', borde, 0.18, PLAZA); fuste(k, false); k.bano(new Map(), '#ffd9a6', (_x, y) => (y > 1 ? 0.7 : 0)); copasLejos(k, encoger(borde, 8), 70, claros, seeded(1916)) },
-    *cerca(k) {
-      k.piso('grass', encoger(borde, 0.4), 0.18, PASTO)
-      k.caja('tiles', 0, 0.16, 0, 34, 0.12, 34, BALDOSA)
-      sendero(k, [[0, 17], [0, 110]], 7, 0.23); sendero(k, [[0, -17], [0, -110]], 7, 0.23); sendero(k, [[17, 0], [70, 0]], 5, 0.23); sendero(k, [[-17, 0], [-70, 0]], 5, 0.23)
-      yield
-      fuste(k, true)
-      yield* k.banoPartes(new Map(), '#ffd9a6', (_x, y) => (y > 0.4 ? 0.55 + 0.6 * Math.exp(-y / 20) : 0))
-      yield
-      const rng = seeded(1916)
-      arboleda(k, encoger(borde, 6), 85, [...claros, [0, 60, 7], [0, -60, 7], [0, 85, 7], [0, 35, 7], [0, -35, 7], [0, -85, 7]], ['tipa', 'platano', 'jacaranda'], rng)
-      for (const z of [-90, -65, -40, 40, 65, 90]) for (const x of [-4.6, 4.6]) { farol(k, x, z); banco(k, x * 1.1, z + 8, x > 0 ? -Math.PI / 2 : Math.PI / 2) }
-      yield
     },
   }
 }
