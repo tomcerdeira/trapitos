@@ -292,8 +292,7 @@ export const EN: Record<string, string> = {
 
   // Map
   'Mapa de la ciudad': 'City map', 'Volver a la calle': 'Back to the street', 'Tu cuadra': 'Your block', 'Ir': 'Go',
-  'Se entra con: ': 'Dress code: ',
-  'La cuadra es tuya. El viaje es gratis.': 'The block is yours. The trip is free.',
+  'propinas': 'tips', 'Ropa que piden': 'Dress code', 'La tenés': 'Got it', 'Comprar la ropa': 'Buy the clothes', 'Copar la cuadra': 'Take over', 'Entrada': 'Entry fee',
   'Tu primera cuadra. Chapa pintada y turistas perdidos.': 'Your first block. Painted tin and lost tourists.',
   'Feria, empanadas y fletes que no doblan.': "A country fair, empanadas and trucks that won't turn.",
   'Adoquines y anticuarios. Los domingos es un caos.': 'Cobblestones and antique dealers. Sundays are chaos.',
@@ -302,14 +301,10 @@ export const EN: Record<string, string> = {
   'Balcones franceses. La propina viene con mala cara.': 'French balconies. Tips come with a sour face.',
   'Torres, diques y autos que valen más que la cuadra.': 'Towers, docks and cars worth more than the block.',
   'La 9 de Julio. No hay nada más arriba que esto.': '9 de Julio Avenue. There is no higher than this.',
-  'Acá arranca todo: Fiat 147, tachos y chatas.': 'It all starts here: Fiat 147s, cabs and pickups.',
   'Nuevo acá: fletes, largos y lerdos.': 'New here: trucks, long and slow.',
   'Nuevo acá: cuatro por cuatro, pagan la mitad más.': 'New here: SUVs, they pay half again.',
   'Nuevo acá: deportivos, pagan el doble.': 'New here: sports cars, double pay.',
   'Nuevo acá: puede caer el micro de los campeones.': "New here: the champions' bus may show up.",
-  'Los mismos autos, la billetera más gorda.': 'Same cars, fatter wallets.',
-  'Los mismos autos, ocho veces y media la propina.': 'Same cars, eight and a half times the tip.',
-  'La última. Más propina que esta no hay.': "The last one. Tips don't get bigger.",
   'Te sacaron a trapazos': 'Whipped out of there', 'Revancha': 'Rematch', 'Volver a mi barrio': 'Back to my barrio',
 
   // Pause
@@ -478,9 +473,8 @@ export const PATTERNS: [RegExp, (...groups: string[]) => string][] = [
   [/^Copar por (\$[\d.]+)$/, (money) => `Take over for ${money}`],
   [/^Falta ropa, (\$[\d.]+)$/, (money) => `Need clothes, ${money}`],
   [/^Cerrada, (\$[\d.]+)$/, (money) => `Locked, ${money}`],
-  [/^(Te falta .+?\.)( La ropa se compra en el celu\.)? Las propinas valen ([\d.,]+) veces más\.$/,
-    (need, buy, n) => `${need}${buy} Tips are worth ${dot(n)} times more.`],
-  [/^Pagás la entrada y le ganás al jefe\. Las propinas valen ([\d.,]+) veces más\.$/, (n) => `Pay the fee and beat the boss. Tips are worth ${dot(n)} times more.`],
+  [/^x([\d.,]+)$/, (n) => `x${dot(n)}`],
+  [/^Te faltan (\$[\d.]+)$/, (money) => `${money} short`],
   [/^Te falta (.+)\.$/, (list) => `You still need ${list}.`],
   [/^Ya podés copar (.+)$/, (b) => `You can take over ${b}`],
   [/^Para (.+?): (Te falta .+)$/, (b, need) => `For ${b}: ${need}`],

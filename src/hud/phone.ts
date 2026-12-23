@@ -3,6 +3,7 @@ import { type Barrio, SELF_EFFECT, SELF_UPS, SPOT_EFFECT, SPOT_UPS, type Save, t
 import { type Prenda, ROPA, VESTIR, juntar } from '../ropa'
 import { COSAS, type Cosa, abierta } from '../ventas'
 import { h } from './dom'
+import { pic, placeUrl } from './pics'
 import type { Sheets } from './sheet'
 import type { Hud } from './types'
 
@@ -10,10 +11,6 @@ type Actions = Parameters<Hud['phone']>[2]
 type Shop = 'ropa' | 'cosa' | 'self' | 'spot'
 interface Button { text: string; what?: string; soft?: boolean; onclick?: () => void }
 interface Item { id: string; name: string; tag: string; note: string; pic: string; button: Button; where?: string; levels?: { names: string[]; at: number } }
-
-const PICS = import.meta.glob<string>('./celu/*.webp', { eager: true, query: '?url', import: 'default' })
-const PLACES = import.meta.glob<string>('../landing/{boca,mataderos,santelmo,palermo,nunez,recoleta,madero,obelisco}.webp', { eager: true, query: '?url', import: 'default' })
-const pic = (id: string) => h('img', { src: PICS[`./celu/${id}.webp`], alt: '', decoding: 'sync', draggable: 'false' })
 
 const SHOPS: Record<Shop, { name: string; pic: string; intro?: string }> = {
   ropa: { name: 'Ropa', pic: 'app-ropa', intro: 'Cada barrio pide su ropa. Cada prenda suma 3% de propina.' },
@@ -130,7 +127,7 @@ export function createPhone(sheets: Sheets): Hud['phone'] {
 
     const had = document.activeElement?.closest<HTMLElement>('.celu [data-id]')?.dataset.id
     const phone = h('section.hoja.celu', {}, h('div.estado', { 'aria-hidden': 'true' }, h('span', {}, `Día ${save.day}`), h('span', {}, barrio.name)), shop ? inside(shop) : home())
-    if (!shop) phone.style.backgroundImage = `url("${PLACES[`../landing/${barrio.id}.webp`]}")`
+    if (!shop) phone.style.backgroundImage = `url("${placeUrl(barrio.id)}")`
     sheets.show({ kind: 'celu', label: shop ? SHOPS[shop].name : 'Celu', side: true, onEsc: a.close, toggle: 'Tab', onKey: sideways }, phone)
     // What was bought cannot be bought again: the focus stays on its picture.
     if (had && document.activeElement === phone) (phone.querySelector<HTMLElement>(`[data-id="ver-${had}"]`) ?? phone.querySelector<HTMLElement>('[data-id="volver"]'))?.focus({ preventScroll: true })

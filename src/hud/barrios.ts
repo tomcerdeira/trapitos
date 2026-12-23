@@ -1,8 +1,9 @@
 import './barrios.css'
 import { BARRIOS, type BarrioId, type Save, barrioById, plata } from '../rules'
-import { VESTIR, falta, nombres, puedeIr, traba } from '../ropa'
+import { type RopaId, VESTIR, falta, prenda, puedeIr } from '../ropa'
 import { NEW_HERE } from './news'
 import { clamp, h, text } from './dom'
+import { pic, placeUrl } from './pics'
 import type { Hud } from './types'
 
 type Actions = NonNullable<Parameters<Hud['cityMap']>[1]>
@@ -35,17 +36,33 @@ export function createBarrioMap(): BarrioMap {
     return puedeIr(save, id) ? `Copar por ${plata(b.cost)}` : save.money >= b.cost ? `Falta ropa, ${plata(b.cost)}` : `Cerrada, ${plata(b.cost)}`
   }
 
+  const garment = (save: Save, id: RopaId) => {
+    const own = save.ropa.includes(id)
+    const { name, cost } = prenda(id)
+    return h('li', {}, h('button', { type: 'button', class: own ? 'prenda tiene' : 'prenda', onclick: () => actions?.shop(selected) },
+      h('span.cuadro', {}, pic(id)), h('b', {}, own ? 'La tenés' : plata(cost)), h('span.lector', {}, name)))
+  }
+
   const detail = (save: Save) => {
     const b = barrioById(selected)
     const own = save.owned.includes(b.id)
-    const block = traba(save, b.id)
-    const dress = VESTIR[b.id].length > 0 && h('p.vestir', {}, 'Se entra con: ', ...VESTIR[b.id].map((r) => h('span', { class: save.ropa.includes(r) ? 'tiene' : '' }, nombres([r]))))
-    const deal = own ? 'La cuadra es tuya. El viaje es gratis.'
-      : block ? `${block}${falta(save, b.id).length ? ' La ropa se compra en el celu.' : ''} Las propinas valen ${b.mult.toLocaleString('es-AR')} veces más.`
-      : `Pagás la entrada y le ganás al jefe. Las propinas valen ${b.mult.toLocaleString('es-AR')} veces más.`
+    const naked = falta(save, b.id).length > 0
+    const short = b.cost - save.money
+    const main = own ? h('button.btn.lleno.ir', { type: 'button', onclick: () => actions?.travel(b.id) }, 'Ir')
+      : naked ? h('button.btn.lleno.ir', { type: 'button', onclick: () => actions?.shop(b.id) }, 'Comprar la ropa')
+      : h('button.btn.lleno.ir', { type: 'button', disabled: short > 0, onclick: () => actions?.travel(b.id) }, short > 0 ? `Te faltan ${plata(short)}` : 'Copar la cuadra')
+    const fill = h('i')
+    fill.style.width = `${clamp(save.money / Math.max(1, b.cost), 0, 1) * 100}%`
     foot.replaceChildren(
-      h('div', { 'aria-live': 'polite' }, h('h2.fina', {}, b.name), h('p', {}, b.blurb), h('p.nuevo', {}, NEW_HERE[b.id]), dress, h('p.trato', {}, deal)),
-      h('button.btn.lleno.ir', { type: 'button', disabled: !!block, onclick: () => actions?.travel(b.id) }, own ? 'Ir' : `Copar por ${plata(b.cost)}`))
+      h('img.postal', { src: placeUrl(b.id), alt: '', draggable: 'false' }),
+      h('div.datos', {},
+        h('div', { 'aria-live': 'polite' }, h('h2.fina', {}, b.name), h('p', {}, NEW_HERE[b.id] ?? b.blurb)),
+        h('div.fichas', {},
+          h('div.multi', {}, h('b.fina', {}, `x${b.mult.toLocaleString('es-AR')}`), h('span', {}, 'propinas')),
+          !own && VESTIR[b.id].length > 0 && h('ul', { 'aria-label': 'Ropa que piden' }, ...VESTIR[b.id].map((r) => garment(save, r))))),
+      h('div.pagar', {},
+        !own && h('div.entrada', {}, h('span', {}, 'Entrada'), h('b', {}, plata(b.cost)), h('div.tira', { 'aria-hidden': 'true' }, fill)),
+        main))
   }
 
   const measure = () => {
@@ -85,7 +102,7 @@ export function createBarrioMap(): BarrioMap {
     open(save, a) {
       const fresh = el.hidden
       actions = a
-      if (fresh) selected = save.owned.at(-1) ?? 'boca'
+      if (fresh) selected = a.at ?? save.owned.at(-1) ?? 'boca'
       text(cash, plata(save.money))
       el.hidden = false
       labels.replaceChildren()
@@ -108,16 +125,17 @@ export function createBarrioMap(): BarrioMap {
       labels.append(...tags.map((t) => t.el))
       detail(save)
       measure()
-      if (fresh) foot.querySelector('button')?.focus({ preventScroll: true })
+      if (fresh) foot.querySelector<HTMLElement>('.ir')?.focus({ preventScroll: true })
     },
     place(at) {
       if (el.hidden) return
       const done: Tag[] = []
       for (const t of tags) {
         const raw = at(t.id)
-        // Out of frame the label sticks to the edge: otherwise you could not travel to that barrio.
-        const p = raw.visible ? raw : { x: clamp(raw.x, 8, area.w - 8), y: clamp(raw.y, area.top, area.bottom) }
-        t.stem.style.visibility = t.tip.style.visibility = raw.visible ? 'visible' : 'hidden'
+        // Out of frame or behind the panel the label sticks to the edge: otherwise you could not travel to that barrio.
+        const seen = raw.visible && raw.y < area.bottom
+        const p = seen ? raw : { x: clamp(raw.x, 8, area.w - 8), y: clamp(raw.y, area.top, area.bottom) }
+        t.stem.style.visibility = t.tip.style.visibility = seen ? 'visible' : 'hidden'
         const q = settle(t, p.x, p.y, done)
         t.x = q.x; t.y = q.y; t.dx = q.x - p.x; t.dy = q.y - p.y
         done.push(t)

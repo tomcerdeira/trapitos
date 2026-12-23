@@ -195,13 +195,15 @@ async function showDaily(n: number, cms: (number | null)[]) {
 
 // ---------- Map and phone ----------
 
+/** Barrio on the map that asked for clothes: closing the phone goes back to it. */
+let shopping: BarrioId | null = null
 function openMap() {
   if (daily || player.mode !== 'libre') return
   if (shift?.lesson === 'mapa') world.update(learn(save, 'mapa'))
   mode = 'mapa'
-  sound.play('whoosh')
-  rig.sky(center, 2600)
-  hud.cityMap(save, { select: () => sound.play('uiTap'), travel: (id) => void travel(id), close: closeMap })
+  if (!shopping) { sound.play('whoosh'); rig.sky(center, 2600) }
+  hud.cityMap(save, { select: () => sound.play('uiTap'), travel: (id) => void travel(id), shop: (id) => { hud.cityMap(save, null); shopping = id; openPhone() }, close: closeMap, at: shopping ?? undefined })
+  shopping = null
 }
 function closeMap() { hud.cityMap(save, null); void rig.dive(player, 3).then(() => { rig.follow(player); mode = 'juego' }) }
 async function travel(id: BarrioId) {
@@ -231,6 +233,7 @@ function openPhone() {
   const lesson = mode === 'juego' ? shift!.lesson : null // buying reopens the phone
   const taught = lesson === 'celu' || lesson === 'ropa' ? lesson : null
   if (taught) world.update(learn(save, taught))
+  const from = mode
   mode = 'panel'
   const b = barrioById(here)
   hud.phone(save, b, {
@@ -266,9 +269,9 @@ function openPhone() {
       openPhone()
     },
     map() { hud.close(); openMap() },
-    photo() { hud.close(); openPhoto() },
-    close() { hud.close(); mode = 'juego' },
-  }, taught === 'celu' ? 'cosa' : taught ?? undefined)
+    photo() { hud.close(); shopping = null; openPhoto() },
+    close() { hud.close(); if (shopping) openMap(); else mode = 'juego' },
+  }, from === 'mapa' ? 'ropa' : taught === 'celu' ? 'cosa' : taught ?? undefined)
 }
 function openPhoto() {
   mode = 'panel'
