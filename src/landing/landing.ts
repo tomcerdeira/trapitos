@@ -6,13 +6,13 @@ const SHOTS = [
   ['18:48', 'Núñez'], ['19:09', 'Recoleta'], ['20:18', 'Puerto Madero'], ['21:30', 'El Obelisco'],
 ] as const
 
-const phone = matchMedia('(max-width: 760px) and (orientation: portrait)').matches
+const phone = matchMedia('(max-width: 760px) and (orientation: portrait)')
 const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData
 const still = saveData || matchMedia('(prefers-reduced-motion: reduce)').matches
 
 function load(film: HTMLVideoElement): void {
   if (film.childElementCount) return
-  const name = film.dataset.film! + (phone && film.id === 'hero' ? '-phone' : '')
+  const name = film.dataset.film! + (phone.matches && film.id === 'hero' ? '-phone' : '')
   for (const [file, codecs] of [[`./${name}-av1.mp4`, 'av01.0.08M.08'], [`./${name}.mp4`, 'avc1.640028']]) {
     const source = document.createElement('source')
     source.src = urls[file]
@@ -36,16 +36,25 @@ if (!still) {
 
 const hero = document.querySelector<HTMLVideoElement>('#hero')!
 const clock = document.querySelector('#clock')!, place = document.querySelector('#place')!
-let shown = 0
+let shown = 0, frame = 0
 hero.addEventListener('playing', () => {
   hero.classList.add('on')
   const tick = (): void => {
     if (hero.paused) return
     const at = Math.min(SHOTS.length - 1, Math.floor(hero.currentTime / 2))
     if (at !== shown) [clock.textContent, place.textContent] = SHOTS[shown = at]
-    requestAnimationFrame(tick)
+    frame = requestAnimationFrame(tick)
   }
+  cancelAnimationFrame(frame)
   tick()
+})
+
+phone.addEventListener('change', () => {
+  if (still) return
+  hero.classList.remove('on')
+  hero.replaceChildren()
+  load(hero)
+  void hero.play().catch(() => {}) // the still picture stays
 })
 
 document.querySelector('#lang')!.addEventListener('click', () => {
