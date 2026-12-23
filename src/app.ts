@@ -55,9 +55,9 @@ const hud = createHud(ui, city, front)
 hud.mount(input)
 report = () => hud.loading((got.map + got.street) * 0.3, got.street < 1 ? 'Estacionando los autos' : 'Despertando a Buenos Aires')
 report()
-await street.catch(hud.loadFailed)
+await Promise.all([street, document.fonts.ready]).catch(hud.loadFailed) // the car signs are drawn with the font
 const traffic = createTraffic(city) // about a second of work, while the textures download
-await Promise.all([map, document.fonts.ready]).catch(hud.loadFailed)
+await map.catch(hud.loadFailed)
 
 const look = createLook(canvas, scene, camera)
 const hitos = createHitos(city)

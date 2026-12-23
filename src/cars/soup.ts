@@ -87,7 +87,7 @@ export class Soup {
       const [a, b, c] = [to[this.index[i]], to[this.index[i + 1]], to[this.index[i + 2]]]
       if (same(a, b) || same(b, c) || same(a, c)) continue
       const [low, high] = [Math.min(a, b, c), Math.max(a, b, c)]
-      const face = (low * 65536 + (a + b + c - low - high)) * 65536 + high
+      const face = (low * 131072 + (a + b + c - low - high)) * 131072 + high
       if (seen.has(face)) continue
       seen.add(face)
       out.index.push(a, b, c)

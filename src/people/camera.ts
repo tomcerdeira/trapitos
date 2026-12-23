@@ -21,8 +21,8 @@ const hand = (t: number, k: number) => Math.sin(t * 0.83 + k) * 0.5 + Math.sin(t
 const PIVOT = 1.5
 const PULL = 12
 const EASE = 4
-/** Closer than this, a car or a trunk gets in the way in the frame. */
 const HURRY = 3
+/** Closer than this, a car or a trunk gets in the way in the frame. */
 const LENS = 1.5
 const BESIDE = 0.55
 const limit = (from: number, to: number, down: number, up: number, dt: number) => (to < from ? Math.max(to, from - down * dt) : Math.min(to, from + up * dt))
