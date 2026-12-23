@@ -2,7 +2,6 @@ import type { Car } from '../cars/types'
 import type { Blip, HudState } from '../hud/types'
 import type { Npc } from '../people/types'
 import { type Rng, pick, plata } from '../rules'
-import { pause } from './job'
 import { type Dano, type Trouble, type World, near } from './world'
 
 type Venganza = Dano | 'auto'
@@ -10,6 +9,7 @@ interface Acto { label: string; done: string; taps: number; sound: Parameters<Wo
 
 const REACH = 3
 const SECONDS = 22
+const WAIT = 1.3
 /** These are not driven away: too long, or not from this planet. */
 const NOT_THESE = ['limo', 'bus', 'ufo', 'flete']
 const ORDER: Venganza[] = ['rayado', 'vidrio', 'gomas', 'auto']
@@ -38,21 +38,19 @@ export class Desquite implements Trouble {
   over = false
   private plan: Venganza | null = null
   private left = SECONDS
+  private wait = WAIT
   private taps = 0
   private owner: Npc
 
   constructor(private w: World, private rng: Rng, readonly car: Car, private rate: number, private done: (what: Venganza, money: number, heat: number) => void) {
     const h = car.heading
     this.owner = w.crowd.spawn('conductor', car.x + Math.cos(h) * 1.6, car.z - Math.sin(h) * 1.6)
-    void this.ask()
+    w.player.mode = 'quieto'
+    w.player.face(car)
   }
 
   private async ask() {
     const { w, car } = this
-    w.player.mode = 'quieto'
-    w.player.face(car)
-    await pause(1300)
-    if (this.over) return
     const list = ORDER.filter((v) => v !== 'auto' || !NOT_THESE.includes(car.plan.spec.kind))
     const i = await w.hud.choice('No te pagó', `${car.plan.driver.name} se fue sin poner un peso. El auto quedó solo.`, [...list.map((v) => ACTOS[v].label), LET_GO])
     if (this.over) return
@@ -65,6 +63,8 @@ export class Desquite implements Trouble {
   update(dt: number): void {
     const { w, car, plan } = this
     this.stroll()
+    // Game time, not a timer: the menu must not open over the pause.
+    if (this.wait > 0 && (this.wait -= dt) <= 0) void this.ask()
     if (!plan) return
     if ((this.left -= dt) < 0 || car.state !== 'estacionado') { w.hud.shout('Se te pasó la bronca', 'neutro'); return this.close() }
     if (!this.reach() || !w.input.pressed('usar')) return

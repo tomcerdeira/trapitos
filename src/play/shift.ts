@@ -116,6 +116,8 @@ export class Shift {
       barrio: this.home.barrio, combo: this.combo, boost: (p) => this.boost(p), rng: this.rng,
       keys: valet ? (c, s) => this.takeKeys(c, s) : undefined,
     }, (r) => this.settle(r))
+    this.rival?.close()
+    this.rival = null
     if (!valet && !special && this.stats.parked && wantsRival(this.rng)) this.rival = new Rival(w, this.rng, this.job, this.level, (d) => { this.duel = d })
   }
 
@@ -139,7 +141,7 @@ export class Shift {
 
   private settle(r: JobResult | null) {
     this.job = null
-    if (!r) return
+    if (!r || this.gone) return
     if (r.lost) { this.parked.push({ car: r.car, slot: r.slot, paid: 0, backIn: 60 + this.rng() * 60, kerb: r.kerb, victim: false }); return }
     this.fear = 0
     if (r.price === 'picante') this.heat.add(r.paid > 0 ? 0.3 : 0.55)
@@ -212,6 +214,7 @@ export class Shift {
     if (paid) w.sound.play(paid > 0 ? 'billete' : 'mal')
   }
   private errand(dt: number) {
+    if (this.desquite) return
     if (this.encargo) { this.encargo.update(dt); if (this.encargo?.over) this.encargo = null; return }
     if (this.busy || this.heat.stars || this.threats.current || this.stats.parked < 2 || (this.ring -= dt) > 0) return
     this.ring = CALL_EVERY
