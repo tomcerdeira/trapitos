@@ -9,7 +9,7 @@
 .celu .estado span { width: 110px; white-space: nowrap; }
 .celu .estado span:last-child { text-align: right; }
 .celu:has(.inicio) .estado { visibility: hidden; }
-.celu h2 { font-size: 34px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+.hoja.celu h2 { font-size: 34px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
 .celu img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
 .celu.entra .adentro { animation: celu-entra 0.26s cubic-bezier(0.2, 0.9, 0.3, 1); }
 .celu.vuelve .adentro, .celu.vuelve .inicio { animation: celu-vuelve 0.22s cubic-bezier(0.2, 0.9, 0.3, 1); }
@@ -47,7 +47,7 @@
 .hud .celu .redondo:hover { background: #e9e4da; }
 .adentro .saldo { font-size: 20px; font-weight: 800; letter-spacing: -0.01em; }
 .adentro .lista, .adentro .producto { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 4px 20px max(26px, env(safe-area-inset-bottom)); }
-.adentro p { margin: 6px 0 0; font-size: 15px; line-height: 1.4; color: #55524c; }
+.celu .adentro p { margin: 6px 0 0; font-size: 15px; line-height: 1.4; color: #55524c; }
 .adentro ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 24px 14px; margin-top: 18px; }
 .adentro ul li { display: flex; flex-direction: column; min-width: 0; }
 .hud .celu .ficha { flex: 1; display: flex; flex-direction: column; width: 100%; text-align: left; border-radius: 24px; }
@@ -55,6 +55,7 @@
 .celu .cuadro { position: relative; display: block; aspect-ratio: 1; border-radius: 24px; overflow: hidden; background: linear-gradient(#fffefb, #e4ddd0); }
 .ficha .cuadro img { transition: transform 0.2s; }
 .ficha:hover .cuadro img { transform: scale(1.04); }
+.ficha small { display: block; margin: 3px 4px 0; font-size: 13px; line-height: 1.3; color: #55524c; }
 .ficha em { position: absolute; left: 9px; top: 9px; padding: 4px 10px; border-radius: 12px; background: rgba(14, 16, 25, 0.78); color: #fff; font-size: 12.5px; font-style: normal; font-weight: 700; }
 .celu .nivel { display: flex; gap: 4px; margin: 8px 4px 0; }
 .celu .nivel i { flex: 1; height: 4px; border-radius: 2px; background: #d5cfc3; }
@@ -72,10 +73,10 @@
 .producto .cuadro { border-radius: 32px; }
 .producto > .cuadro { aspect-ratio: 1.14; }
 .producto > .cuadro img { object-fit: cover; }
-.producto h2 { margin-top: 18px; }
+.hoja.celu .producto h2 { margin-top: 18px; }
 .producto > em { display: block; margin-top: 4px; font-size: 15px; font-style: normal; font-weight: 700; color: #1c7a50; }
-.producto > p { font-size: 17px; }
-.producto .donde { font-weight: 650; color: var(--tinta); }
+.celu .producto > p { font-size: 17px; }
+.celu .producto .donde { font-weight: 650; color: var(--tinta); }
 .producto .escalera { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 18px 0 0; padding: 0; list-style: none; }
 .escalera li { font-size: 12.5px; font-weight: 650; line-height: 1.2; text-align: center; color: #625e56; }
 .escalera .cuadro { margin-bottom: 6px; border-radius: 16px; }
@@ -91,7 +92,11 @@
   .inicio { padding: max(34px, calc(env(safe-area-inset-top) + 14px)) 20px max(20px, env(safe-area-inset-bottom)); }
   .adentro .barra { padding-top: max(14px, env(safe-area-inset-top)); }
 }
-@media (max-height: 460px) and (min-width: 600px) {
+@media (max-height: 700px) {
+  .inicio { gap: 14px; }
+  .inicio .reloj b { font-size: 52px; }
+}
+@media (max-height: 580px) and (min-width: 600px) {
   .hoja.celu { --redondo: 30px; width: min(640px, 100%); height: calc(100dvh - 34px); max-height: none; }
   .celu::before, .celu .estado { display: none; }
   .inicio { display: grid; grid-template: auto 1fr auto / 1fr 1.7fr; gap: 12px 20px; padding: 18px 20px; }
@@ -104,6 +109,6 @@
   .adentro ul { grid-template-columns: repeat(4, 1fr); }
   .adentro .producto { display: grid; grid-template-columns: 200px 1fr; gap: 0 22px; align-content: start; }
   .producto > .cuadro { grid-row: 1 / 9; width: 200px; aspect-ratio: 1; } .producto > :not(.cuadro) { grid-column: 2; }
-  .producto h2 { margin-top: 0; font-size: 28px; }
+  .hoja.celu .producto h2 { margin-top: 0; font-size: 28px; }
   .celu .pie { padding: 6px 20px 16px; } .hud .celu .pie .compra { min-height: 48px; }
 }

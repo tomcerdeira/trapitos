@@ -69,7 +69,7 @@ const buyButton = ({ id, name, button: b }: Item) => h(b.soft ? 'button.compra.s
 const levelBar = ({ levels: l }: Item) => l ? h('div.nivel', { role: 'img', 'aria-label': `Nivel ${l.at} de ${l.names.length}` }, ...l.names.map((_, i) => h('i', { class: i < l.at ? 'on' : '' }))) : null
 
 const tile = (item: Item, open: () => void) => h('li', {},
-  h('button.ficha', { type: 'button', 'data-id': `ver-${item.id}`, onclick: open }, h('span.cuadro', {}, pic(item.pic), item.tag && !item.levels ? h('em', {}, item.tag) : null), h('b', {}, item.name)),
+  h('button.ficha', { type: 'button', 'data-id': `ver-${item.id}`, onclick: open }, h('span.cuadro', {}, pic(item.pic), item.tag && !item.levels ? h('em', {}, item.tag) : null), h('b', {}, item.name), item.where ? h('small', {}, item.where) : null),
   levelBar(item), buyButton(item))
 
 const product = (item: Item) => h('div.producto', { 'data-scroll': true },
@@ -96,7 +96,7 @@ export function createPhone(sheets: Sheets): Hud['phone'] {
       body.classList.add(focus ? 'vuelve' : 'entra')
       const now = body.querySelector('[data-scroll]')
       if (now) now.scrollTop = focus ? scrolls[`${to}/${item}`] ?? 0 : 0
-      body.querySelector<HTMLElement>(`[data-id="${focus}"]`)?.focus({ preventScroll: true })
+      body.querySelector<HTMLElement>(focus ? `[data-id="${focus}"]` : item ? '.pie button:not(:disabled)' : '.ficha')?.focus({ preventScroll: true })
     }
 
     const app = (id: string, name: string, image: string, onclick: () => void) => h('button.app', { type: 'button', 'data-id': `app-${id}`, onclick }, h('span', { class: `icono i-${id}` }, pic(image)), name)
