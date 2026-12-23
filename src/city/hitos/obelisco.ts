@@ -8,10 +8,10 @@ import { FOCO, GRANITO, HIERRO, PASTO } from './paleta'
 import { type Bandera, banderaQuieta, banderasVivas, cerco, inscripcion, mastil, mata, mitad } from './plaza'
 import type { Hito } from './sitios'
 
-const TONO = '#fdfdfb'
+const TONO = '#c9c1b0'
 const CAL = pintura(TONO, 0.95)
 const CAL_LEJOS = pintura(new THREE.Color(TONO).multiplyScalar(0.97), 0.95)
-const JUNTA = pintura('#d3cec2', 1)
+const JUNTA = pintura('#aea795', 1)
 const JUNTA_FUERTE = pintura('#8d877b', 1)
 const GRABADO = pintura('#5f594f', 1)
 const HUECO = pintura('#26241f', 0.9)
@@ -32,7 +32,7 @@ const medio = (y: number) => BASE + ((HOMBRO - BASE) * (y - SUELO)) / (ALTO - SU
 const hilada = (i: number) => SUELO + ((ALTO - SUELO) * i) / HILADAS
 const cuatro = (k: Kit, f: (q: number) => void) => { for (let q = 0; q < 4; q++) k.en(0, 0, 0, (q * Math.PI) / 2, () => f(q)) }
 const cara = (e: number) => (x: number, y: number): P3 => [x, y, medio(y) + e]
-const luzFuste = (_x: number, y: number, _z: number, ny: number) => (ny > 0.2 ? 0.16 : 0.95 + 0.55 * Math.exp(-y / 9) - y / 260)
+const luzFuste = (_x: number, y: number, _z: number, ny: number) => (ny > 0.2 ? 0.16 : 1.3 + 0.7 * Math.exp(-y / 9) - y / 200)
 const luzLetras = (_x: number, y: number) => 0.9 * Math.exp(-y / 3.5)
 const LUZ = '#fff0cd'
 
