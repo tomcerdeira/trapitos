@@ -79,14 +79,16 @@ export function banderines(k: Kit, a: THREE.Vector3, b: THREE.Vector3, cae: numb
     const [p, q, m] = [en(i / n), en((i + 0.8) / n), en((i + 0.4) / n)]
     const c = i % 2 ? BLANCO : CELESTE
     k.barra('liso', p, en((i + 1) / n), 0.012, HIERRO)
-    k.quad('liso', [m.x, m.y - 0.36, m.z], [m.x, m.y - 0.36, m.z], [q.x, q.y, q.z], [p.x, p.y, p.z], c).quad('liso', [m.x, m.y - 0.36, m.z], [m.x, m.y - 0.36, m.z], [p.x, p.y, p.z], [q.x, q.y, q.z], c)
+const [u, v, w]: [number, number, number][] = [[p.x, p.y, p.z], [m.x, m.y - 0.36, m.z], [q.x, q.y, q.z]]
+    k.quad('liso', u, v, v, w, c).quad('liso', w, v, v, u, c)
   }
 }
 
 const [NEGRO, CUERO, BOTA, ROJO] = ['#1d1a19', '#6b4426', '#2a1c14', '#9c2f26'].map((c) => pintura(c, 0.85))
 const MANTA = pintura('#c4642a', 0.95)
-const TECHOS = ['#7c2a26', '#e6dfd0', '#7c2a26', '#2f4d6e'].map((c) => pintura(c, 0.95))
-const MANTELES = ['#8f3a2c', '#c9b48a', '#3c5a48', '#b0a088'].map((c) => pintura(c, 0.95))
+export const PUESTOS = [-42, -37.4, -28.4, -23.8, -19.2, 19.2, 23.8, 28.4, 37.4, 42]
+export const TECHOS = ['#7c2a26', '#e6dfd0', '#7c2a26', '#2f4d6e'].map((c) => pintura(c, 0.95))
+export const MANTELES = ['#8f3a2c', '#c9b48a', '#3c5a48', '#b0a088'].map((c) => pintura(c, 0.95))
 
 function pareja(k: Kit): void {
   const panuelo = (x: number, y: number, z: number) => k.quad('liso', [x - 0.16, y - 0.3, z], [x + 0.12, y - 0.26, z], [x + 0.14, y, z], [x - 0.02, y + 0.02, z], BLANCO).quad('liso', [x + 0.12, y - 0.26, z], [x - 0.16, y - 0.3, z], [x - 0.02, y + 0.02, z], [x + 0.14, y, z], BLANCO)
@@ -104,7 +106,7 @@ function musicos(k: Kit, rng: Rng): void {
 
 /** Sunday fair on the square, all inside the site: `libre` rejects spots off the block. */
 export function* feria(k: Kit, rng: Rng, y: number, libre: (x: number, z: number) => boolean): Generator<void> {
-  for (const [i, x] of [-42, -37.4, -28.4, -23.8, -19.2, 19.2, 23.8, 28.4, 37.4, 42].entries()) {
+  for (const [i, x] of PUESTOS.entries()) {
     if (!libre(x, -3)) continue
     puestoFeria(k, rng, x, -4.6, y, 0, TECHOS[i % 4], MANTELES[i % 4], i % 3 === 1 ? 'comida' : 'artesania')
     if (i % 2) persona(k, rng, x + 0.7, y, -5, 0.1, { izq: [-0.1, -0.4, 0.3], der: [0.1, -0.4, 0.3] })

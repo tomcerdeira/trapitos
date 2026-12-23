@@ -4,7 +4,7 @@ import type { City } from '../city'
 import { contorno, manzanaEn } from '../terrain/lugares'
 import { arqueria, balaustrada, cornisa, encoger, lados, ventana } from './fachada'
 import { deUna, type Kit, type P2, type Pintura, V, pintura } from './kit'
-import { adentro, banderines, caballo, feria, jinete, vaca } from './mataderosFeria'
+import { MANTELES, PUESTOS, TECHOS, adentro, banderines, caballo, feria, jinete, vaca } from './mataderosFeria'
 import { HIERRO, HIERRO_VERDE, MADERA, MARCO, vidrio } from './paleta'
 import { banco } from './parque'
 import { cartel, colgante, farolDoble, medioDisco } from './santelmoCalle'
@@ -263,6 +263,7 @@ export function mataderos(city: City): Hito {
       k.bano(desde, '#ffb878', noche)
       deUna(corrales(k, atras, false))
       k.caja('liso', 0, 1.45, -9, 5.2, 2.5, 2.5, pintura('#a9a397', 1)).caja('liso', -0.4, 4.3, -9, 2.3, 0.9, 0.75, PATINA).caja('liso', -0.4, 5.3, -9, 0.9, 1.3, 0.8, PATINA).caja('liso', 1.1, 4.5, -9, 1.2, 0.5, 0.35, PATINA)
+      for (const [i, x] of PUESTOS.entries()) if (adentro(borde, x, -3, 0.6)) k.caja('liso', x, 2.45, -4.5, 2.9, 0.35, 2.1, TECHOS[i % 4]).caja('liso', x, 0.55, -4.2, 2.7, 0.75, 0.7, MANTELES[i % 4], 'XxZz')
       for (const x of [-1.2, 0.4]) k.caja('liso', x, 3.3, -9, 0.3, 1.2, 0.5, PATINA, 'XxZz')
     },
     *cerca(k) {
