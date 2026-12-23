@@ -3,6 +3,7 @@ import type { Frame, System, Vec2 } from '../core/types'
 import type { Puesta } from '../ropa'
 import type { Box, Car } from '../cars/types'
 import type { Baked } from './bake'
+import type { Dye } from './batch'
 import type { Seat } from './camera'
 import type { FolkName } from './clips'
 import type { Slot } from '../city/slots'
@@ -31,11 +32,13 @@ export interface Player extends System {
 
 export type NpcRole = 'peaton' | 'chorro' | 'rival' | 'policia' | 'conductor' | 'jefe'
 export interface Npc { readonly id: number; role: NpcRole; x: number; z: number; heading: number; readonly root: THREE.Object3D; mood: 'camina' | 'corre' | 'quieto' | 'trabaja' | 'golpe' | 'festeja' | 'habla' | 'guardia' | 'trapazo' | 'cae' }
+/** Where the fans walk to, or away from, and the shirts they wear with their weight. */
+export type FanGoal = Vec2 & { away: boolean; shirts: readonly (readonly [Dye, number])[] }
 export interface Crowd extends System {
   /** Pedestrians that walk on their own along the sidewalks around `focus`. */
   setDensity(n: number): void
   positions(): Vec2[]
-  setFans(goal: (Vec2 & { away: boolean }) | null): void
+  setFans(goal: FanGoal | null): void
   baked(name: FolkName): Baked | null
   /** A character controlled by the game. */
   spawn(role: NpcRole, x: number, z: number): Npc

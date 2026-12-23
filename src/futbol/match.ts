@@ -3,7 +3,6 @@ import type { Rng } from '../rules'
 
 // The game on the pitch, in stadium coordinates: x is the long axis, the home side attacks toward +x.
 
-export const TEAMS = ['Boca', 'Riachuelo'] as const
 const L = 52.5
 const W = 34
 /** Shirt by shirt, for the side that attacks toward +x. The keeper goes first. */

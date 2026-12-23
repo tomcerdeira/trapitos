@@ -2,6 +2,7 @@ import type { Vec2 } from '../core/types'
 import type { Block, City } from '../city/city'
 import { cornerOf, corners, crossing } from './nav'
 import { Person } from './person'
+import type { FanGoal } from './types'
 import { type NearBoxes, around, pushBoxes } from './solid'
 import { anyone, fanDress, isWoman, outfit } from './wardrobe'
 
@@ -11,7 +12,7 @@ type Habit = 'pasea' | 'mira' | 'charla'
 export class Walker extends Person {
   habit: Habit = 'pasea'
   dog: { x: number; z: number; heading: number; at: number } | null = null
-  goal: (Vec2 & { away: boolean }) | null = null
+  goal: FanGoal | null = null
   private last = -1
   private block: Block | null = null
   private corner = 0
@@ -42,9 +43,9 @@ export class Walker extends Person {
     else this.set('camina')
   }
 
-  dressFan(goal: Vec2 & { away: boolean }) {
+  dressFan(goal: FanGoal) {
     this.goal = goal
-    this.dress = fanDress(this.rnd)
+    this.dress = fanDress(this.rnd, goal.shirts)
     this.dog = null
     const run = !goal.away && this.rnd() < 0.16
     this.pace = run ? 3.1 : 1.5 + this.rnd() * 0.6

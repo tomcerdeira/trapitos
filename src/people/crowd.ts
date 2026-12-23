@@ -13,7 +13,7 @@ import { Pelea } from './pelea'
 import type { Person } from './person'
 import { CrowdProps } from './props'
 import { type NearBoxes, clearSpot, slide, solids } from './solid'
-import type { Crowd, Npc, NpcRole } from './types'
+import type { Crowd, FanGoal, Npc, NpcRole } from './types'
 import { Walker } from './walkers'
 
 const MAX = 80
@@ -39,7 +39,7 @@ class Multitud implements Crowd {
   private jobs: Generator<void, void>[] = []
   private target = CALM
   private neighbors = Infinity
-  private fans: (Vec2 & { away: boolean }) | null = null
+  private fans: FanGoal | null = null
   private near: NearBoxes = (x, z, r) => solids.near(x, z, r)
   private dt = 1 / 60
   private turn = 0
@@ -79,7 +79,7 @@ class Multitud implements Crowd {
   // ---------- Contract ----------
 
   setDensity(n: number) { this.target = Math.max(0, Math.min(MAX, Math.round(n))) }
-  setFans(goal: (Vec2 & { away: boolean }) | null) { this.fans = goal }
+  setFans(goal: FanGoal | null) { this.fans = goal }
   baked(name: FolkName) { return this.batches.get(name)?.baked ?? null }
   positions(): Vec2[] { return this.people }
   spawn(role: NpcRole, x: number, z: number): Npc {

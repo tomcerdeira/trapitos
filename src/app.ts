@@ -318,8 +318,8 @@ function step(dt: number) {
   if (peeking !== null) {
     peeking -= dt
     shift!.matchday!.update(dt)
-    const { score, match } = shift!.matchday!
-    if (mode === 'cancha' && score) hud.tele({ score, goal: match!.goal === null ? null : match!.goal ? 'Gol de Riachuelo' : '¡GOOOOL!' }, () => void leavePeek())
+    const { score, match, venue, rivalGoal } = shift!.matchday!
+    if (mode === 'cancha' && score) hud.tele({ score, inside: venue.inside, goal: match!.goal === null ? null : match!.goal ? rivalGoal : '¡GOOOOL!' }, () => void leavePeek())
     if (peeking < 0) void leavePeek()
   }
   rig.update(f, input.look)

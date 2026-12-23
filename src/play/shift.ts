@@ -1,6 +1,7 @@
 import type { Car } from '../cars/types'
 import type { Slot } from '../city/slots'
 import type { Frame } from '../core/types'
+import { VENUES } from '../futbol/venues'
 import type { Blip, HudState, LessonId } from '../hud/types'
 import { BARRIOS, CARDS, type Card, GOALS, GOAL_VENTA, NO_SPOT, type Goal, type Rng, type Stats, choriIncome, conHincha, crashCost, emptyStats, goalBonus, pick, planCar, plata, priceFor, seeded, shuffled } from '../rules'
 import { PRENDA_BONUS, falta, puedeIr, prenda, traba } from '../ropa'
@@ -76,7 +77,8 @@ export class Shift {
     this.heat = new Heat(w, (part) => { const cut = Math.round((Math.max(0, this.stats.earned) * part) / 100) * 100; this.earn(-cut); return cut })
     this.encounters = new Encounters(w, this.rng, level, w.save.day === 1, SABOR[home.barrio.id].sorpresa)
     this.ventas = new Ventas(w, this.rng, home.barrio, () => this.boost(false), (paid) => { if (paid > 0) this.stats.sold++; this.earn(paid); this.reached() })
-    this.matchday = home.barrio.id === 'boca' && w.save.day > 1 ? new Matchday(w, this.rng, home, () => this.encounters.gol()) : null
+    const venue = VENUES[home.barrio.id]
+    this.matchday = venue && w.save.day > 1 ? new Matchday(w, this.rng, venue, home, () => this.encounters.gol()) : null
     this.passers = shuffled(this.rng, SABOR[home.barrio.id].vereda)
     this.goal = w.save.day === 1 ? GOALS[0] : pick(this.rng, w.save.cosas.length ? [...GOALS, GOAL_VENTA] : GOALS)
     w.look.env.hours = DAY_START

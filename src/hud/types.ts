@@ -72,7 +72,7 @@ export interface Hud {
   daily(r: { n: number; cms: (number | null)[] | null; card: HTMLCanvasElement | null }, a: { start(): void; share(): Promise<string>; tweet(): void; close(): void }): void
   credits(): void
   news(a: { play(): void; close(): void }): void
-  tele(s: { score: string; goal: string | null } | null, leave?: () => void): void
+  tele(s: { score: string; inside: string; goal: string | null } | null, leave?: () => void): void
   photo(on: boolean, a: { shoot(): void; close(): void }): void
   close(): void
   readonly open: boolean
