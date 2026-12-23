@@ -1,86 +1,18 @@
-import { Shape, Vector2 } from 'three'
 import { seeded } from '../../rules'
 import type { City } from '../city'
-import { contorno, manzanaEn } from '../terrain/lugares'
+import { manzanaRecta } from './clasico'
 import { arqueria, balaustrada, columna, cornisa, cupula, fronton, paneles, ventana } from './fachada'
-import { deUna, type Kit, type P2, type Pintura, V, pintura } from './kit'
+import { deUna, type Kit, type Pintura, V, pintura } from './kit'
 import { BALDOSA, BRONCE, COBRE, GRANITO, HIERRO, MADERA, MARCO, PASTO, PIZARRA, vidrio } from './paleta'
 import { farol } from './parque'
 import { type Hito, alMundo } from './sitios'
 
-/** Local frame of a nearly rectangular block: x along the front, +z toward the front street. */
-export function manzanaRecta(city: City, lon: number, lat: number, haciaX: number, haciaZ: number) {
-  const m = manzanaEn(city, lon, lat)
-  const p = contorno(m)
-  const mejor = p.map((a, i) => { const b = p[(i + 1) % p.length]; const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return { l, nx: (b[1] - a[1]) / l, nz: -(b[0] - a[0]) / l } }).filter((q) => q.l > 25).sort((a, b) => b.nx * haciaX + b.nz * haciaZ - (a.nx * haciaX + a.nz * haciaZ))[0]
-  const o = { x: m.cx, z: m.cz, giro: Math.atan2(mejor.nx, mejor.nz) }
-  const [c, s] = [Math.cos(o.giro), Math.sin(o.giro)]
-  const borde = p.map(([x, z]): P2 => { const [dx, dz] = [x - o.x, z - o.z]; return [c * dx - s * dz, s * dx + c * dz] })
-  const min = (i: 0 | 1, signo: number) => borde.filter((q) => q[i] * signo > 0).map((q) => Math.abs(q[i])).sort((a, b) => a - b)[0]
-  return { m, o, borde, ancho: Math.min(min(0, 1), min(0, -1)) * 2, fondo: Math.min(min(1, 1), min(1, -1)) * 2 }
-}
+export { teatroColon } from './colon'
+export { manzanaRecta }
+
 const alPie = (f: number) => (_x: number, y: number, _z: number, ny: number) => (y > 0.4 && ny < 0.8 ? f * (0.55 + 0.6 * Math.exp(-y / 16)) : 0)
 const bano = (k: Kit, luz: string, f: number) => k.bano(new Map(), luz, alPie(f))
 const banoPartes = (k: Kit, luz: string, f = 0.95) => k.banoPartes(new Map(), luz, alPie(f))
-
-// ---------- Teatro Colón ----------
-const CREMA = pintura('#d9c6a0', 1)
-const CREMA_L = pintura('#e8dbbd', 0.85)
-export function teatroColon(city: City): Hito {
-  const { m, o, borde, ancho: w, fondo: d } = manzanaRecta(city, -58.3831, -34.6011, 0.3, -1)
-  const [hw, hd] = [d / 2 - 1.2, w / 2 - 1.2] // the short front faces Libertad
-  const h = 22
-  const cuerpo = (k: Kit, clave: 'plaster' | 'liso') => {
-    k.tramo(clave, -hw, hw, 0.1, h, -hd, hd, CREMA, 'XxZz').tramo('liso', -hw, hw, h, h + 0.05, -hd, hd, PIZARRA, 'Y')
-    k.tramo(clave, -hw + 9, hw - 9, h, h + 6, -hd + 24, hd - 16, CREMA)
-    const [x, z0, z1, y] = [hw - 8, -hd + 23, hd - 15, h + 6]
-    k.quad('liso', [x, y, z1], [x, y, z0], [0, y + 6, z0], [0, y + 6, z1], PIZARRA).quad('liso', [-x, y, z0], [-x, y, z1], [0, y + 6, z1], [0, y + 6, z0], PIZARRA)
-    k.quad('liso', [-x, y, z1], [x, y, z1], [0, y + 6, z1], [0, y + 6, z1], CREMA_L).quad('liso', [x, y, z0], [-x, y, z0], [0, y + 6, z0], [0, y + 6, z0], CREMA_L)
-    k.tramo(clave, -hw + 6, hw - 6, h, h + 14, -hd + 4, -hd + 24, CREMA)
-  }
-  const giro = o.giro + Math.PI / 2
-  const lugar = { ...o, giro }
-  return {
-    id: 'teatro-colon', ...lugar, radio: 65, manzanas: [m],
-    luces: [[-20, hd + 3], [0, hd + 3], [20, hd + 3], [hw + 3, 0], [-hw - 3, 0], [hw + 3, -30], [-hw - 3, -30]].map(([x, z]) => ({ ...alMundo(lugar, x, z), radius: 14, color: '#ffcf96', power: 1 })),
-    lejos(k) { k.en(0, 0, 0, -Math.PI / 2, () => k.piso('liso', borde, 0.18, GRANITO)); cuerpo(k, 'liso'); for (const y of [2, 9.4, 16.2]) k.tramo('liso', -hw - 0.05, hw + 0.05, y, y + 3.6, -hd - 0.05, hd + 0.05, pintura('#5d5244', 0.6, 0, '#ffbf78', 0.3), 'XxZz'); bano(k, '#ffd9a4', 0.6) },
-    *cerca(k) {
-      const rng = seeded(1908)
-      k.en(0, 0, 0, -Math.PI / 2, () => k.piso('tiles', borde, 0.18, BALDOSA))
-      cuerpo(k, 'plaster')
-      yield
-      for (const [g, ww, z] of [[0, hw * 2, hd], [Math.PI, hw * 2, hd], [Math.PI / 2, hd * 2, hw], [-Math.PI / 2, hd * 2, hw]]) {
-        yield* k.enPartes(0, 0, 0, g, (function* () {
-          const n = Math.round(ww / 4.7)
-          const paso = ww / n
-          cornisa(k, -ww / 2, ww / 2, 7, z, 0.6, 0.8, CREMA_L); cornisa(k, -ww / 2, ww / 2, h - 1.4, z, 1.2, 1.6, CREMA_L)
-          balaustrada(k, -ww / 2, ww / 2, h + 0.2, z + 0.1, CREMA_L, 1.2)
-          yield
-          for (let i = 0; i < n; i++) {
-            const x = -ww / 2 + paso * (i + 0.5)
-            ventana(k, x, 1.1, z, 1.9, 4, { vidrio: vidrio(rng, 0.7), fronton: 'arco' })
-            ventana(k, x, 8.7, z, 1.8, 4.2, { vidrio: vidrio(rng, 0.7), fronton: i % 2 ? 'triangulo' : 'arco', reja: HIERRO })
-            ventana(k, x, 15.9, z, 1.7, 2.8, { vidrio: vidrio(rng, 0.5), fronton: 'recto' })
-            yield
-          }
-          for (let i = 0; i <= n; i++) { const x = -ww / 2 + paso * i; for (const [y, a] of [[7.9, 6.6], [14.8, 5.6]]) k.caja('plaster', x, y + a / 2, z + 0.12, 0.72, a, 0.3, CREMA_L, 'XxZ').caja('liso', x, y + a - 0.25, z + 0.2, 1, 0.5, 0.5, CREMA_L); k.tramo('plaster', x - 0.55, x + 0.55, 0.2, 7, z, z + 0.22, CREMA, 'XxZ'); if (i % 4 === 3) yield }
-          for (let y = 0.8; y < 7; y += 0.62) k.tramo('liso', -ww / 2, ww / 2, y, y + 0.05, z, z + 0.03, GRANITO, 'Z')
-        })())
-        yield
-      }
-      for (let i = 0; i < 6; i++) columna(k, -12.5 + i * 5, 7.9, hd + 1.3, 0.5, 12, CREMA_L)
-      k.tramo('concrete', -14.5, 14.5, 6.6, 7.9, hd, hd + 2.4, CREMA_L); cornisa(k, -14.5, 14.5, 19.9, hd + 2, 0.7, 1.2, CREMA_L)
-      fronton(k, 0, 21.1, hd + 0.6, 29, 4.4, 1.6, CREMA_L)
-      for (let i = 0; i < 7; i++) k.tramo('concrete', -13 - i * 0.3, 13 + i * 0.3, 0.18, 1.2 - i * 0.15, hd, hd + 1.3 + i * 0.36, CREMA_L)
-      k.recorte('liso', marquesina(), 0.2, 0, 5.4, hd + 1, HIERRO)
-      paneles(k, -hw + 10, hw - 10, hd - 16, [h + 1.6], 1.6, 2.6, 4, rng, { fronton: 'recto' })
-      yield* banoPartes(k, '#ffd9a4')
-      yield
-    },
-  }
-}
-const marquesina = () => fronton2(9, 0.9)
-function fronton2(w: number, h: number) { return new Shape([new Vector2(-w / 2, 0), new Vector2(w / 2, 0), new Vector2(w / 2 - 0.4, h * 0.5), new Vector2(0, h), new Vector2(-w / 2 + 0.4, h * 0.5)]) }
 
 // ---------- Congreso ----------
 const MARMOL = pintura('#dcd8cc', 1)
