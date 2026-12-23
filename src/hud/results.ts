@@ -1,6 +1,7 @@
 import { CREDITS, MIT } from '../credits'
 import { dailyAverage, plata } from '../rules'
 import { animate, calm, h, text } from './dom'
+import { metaLine } from './meta'
 import type { Sheets } from './sheet'
 import type { Hud } from './types'
 
@@ -17,13 +18,15 @@ export const showDayEnd = (sheets: Sheets): Hud['dayEnd'] => (r, a) => {
   const won = h('b.ganado.fina', {}, plata(0))
   const lines: [string, string][] = [
     ['Autos', String(stats.parked)], ['Clavados', String(stats.perfect)], ['Choques', String(stats.crashes)],
-    ['Ventas', String(stats.sold)], ['Mejor racha', String(stats.maxCombo)], ['El más cerca', Number.isFinite(stats.best) ? `${stats.best} cm` : 'Ninguno'], ['En el bolsillo', plata(r.money)],
+    ['Ventas', String(stats.sold)], ['Mejor racha', String(stats.maxCombo)], ['El más cerca', Number.isFinite(stats.best) ? `${stats.best} cm` : 'Ninguno'], ...(r.helpers ? [['Tus ayudantes', `+${plata(r.helpers)}`] as [string, string]] : []), ['En el bolsillo', plata(r.money)],
   ]
+  const aim = metaLine()
+  aim.set(r.meta)
   const rows = lines.map(([k, v]) => h('div', {}, h('dt', {}, k), h('dd.fina', {}, v)))
   const stamp = h('span.sello.fina', {}, r.rank)
   sheets.show({ kind: 'cierre', label: `Fin del día ${r.day}` }, h('section.hoja.cierre', {},
     h('div.tarjeta', {}, r.card),
-    h('div', {}, h('h2.fina', {}, stats.earned > 0 ? `Día ${r.day}. Te llevaste` : `Día ${r.day}. Ni para el bondi`), won, h('dl', {}, ...rows), stamp),
+    h('div', {}, h('h2.fina', {}, stats.earned > 0 ? `Día ${r.day}. Te llevaste` : `Día ${r.day}. Ni para el bondi`), won, aim.el, r.known && h('p.vuelve', {}, 'Mañana vuelve alguien que te conoce.'), h('dl', {}, ...rows), stamp),
     h('div.cola', {}, h('button.btn.lleno', { type: 'button', onclick: a.next }, 'Mañana será otro día'), ...shareButtons(a))))
   const steps = rows.length + 1
   animate(calm.matches ? 1 : 2100, (f) => {

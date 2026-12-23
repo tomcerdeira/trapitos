@@ -1,5 +1,5 @@
 import './barrios.css'
-import { BARRIOS, type BarrioId, type Save, barrioById, plata } from '../rules'
+import { BARRIOS, type BarrioId, type Save, barrioById, canHire, helperCost, helperPay, plata } from '../rules'
 import { type RopaId, VESTIR, falta, prenda, puedeIr } from '../ropa'
 import { NEW_HERE } from './news'
 import { clamp, h, text } from './dom'
@@ -32,7 +32,7 @@ export function createBarrioMap(): BarrioMap {
 
   const state = (save: Save, id: BarrioId) => {
     const b = barrioById(id)
-    if (save.owned.includes(id)) return 'Tu cuadra'
+    if (save.owned.includes(id)) return save.ayudantes.includes(id) ? 'Con ayudante' : 'Tu cuadra'
     return puedeIr(save, id) ? `Copar por ${plata(b.cost)}` : save.money >= b.cost ? `Falta ropa, ${plata(b.cost)}` : `Cerrada, ${plata(b.cost)}`
   }
 
@@ -62,6 +62,8 @@ export function createBarrioMap(): BarrioMap {
           !own && VESTIR[b.id].length > 0 && h('ul', { 'aria-label': 'Ropa que piden' }, ...VESTIR[b.id].map((r) => garment(save, r))))),
       h('div.pagar', {},
         !own && h('div.entrada', {}, h('span', {}, 'Entrada'), h('b', {}, plata(b.cost)), h('div.tira', { 'aria-hidden': 'true' }, fill)),
+        save.ayudantes.includes(b.id) && h('p.ayuda', {}, `Tu ayudante gana ${plata(helperPay(b))} por día cuando trabajás en otro barrio.`),
+        canHire(save, b.id) && h('button.btn.ayuda', { type: 'button', disabled: save.money < helperCost(b), onclick: () => actions?.hire(b.id) }, h('b', {}, `Contratar ayudante: ${plata(helperCost(b))}`), h('span', {}, `Gana ${plata(helperPay(b))} por día cuando no estás`)),
         main))
   }
 
@@ -125,7 +127,7 @@ export function createBarrioMap(): BarrioMap {
       labels.append(...tags.map((t) => t.el))
       detail(save)
       measure()
-      if (fresh) foot.querySelector<HTMLElement>('.ir')?.focus({ preventScroll: true })
+      if (fresh || document.activeElement === document.body) foot.querySelector<HTMLElement>('.ir')?.focus({ preventScroll: true })
     },
     place(at) {
       if (el.hidden) return

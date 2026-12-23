@@ -9,6 +9,7 @@ import { createMinimap } from './minimap'
 import { type Prompts, createPrompts } from './prompts'
 import { createTrip } from './trip'
 import type { Hud, HudState } from './types'
+import { metaLine } from './meta'
 
 const PLAQUE_MS = 3800
 const SETTLE_MS = 500
@@ -58,6 +59,7 @@ function createPlaque() {
 
 export function createPlay(city: City): Play {
   const total = h('b.total.fina')
+  const aim = metaLine()
   const today = h('span.hoy')
   const streak = h('b.racha.fina', { hidden: true })
   const lamps = [h('i'), h('i'), h('i')]
@@ -72,7 +74,7 @@ export function createPlay(city: City): Play {
   const trip = createTrip()
   const count = counter(total)
   const el = h('div.juego.fuera', {},
-    markers.el, h('div.plata', {}, total, today, streak, heat), goal, trip.el,
+    markers.el, h('div.plata', {}, total, aim.el, today, streak, heat), goal, trip.el,
     map.el, h('div.lugar', {}, clock, plaque.el), prompts.extras, prompts.pc, prompts.thumbs, guide.el)
   let last: Partial<HudState> = {}
 
@@ -107,6 +109,7 @@ export function createPlay(city: City): Play {
         text(goal, s.objective ?? '')
         replay(goal, 'nuevo')
       }
+      aim.set(s.meta ?? null)
       text(clock, clockText(s.hours))
       map.hours(s.hours)
       plaque.set(s.street, s.barrio)

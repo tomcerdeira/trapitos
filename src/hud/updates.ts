@@ -5,6 +5,7 @@ const PICS = import.meta.glob<string>('./updates/*.webp', { eager: true, query: 
 
 /** Newest first. Each update adds one entry here and its picture in src/hud/updates (640x300). */
 const UPDATES: readonly { pic: string; name: string; what: readonly string[] }[] = [
+  { pic: 'ayudantes', name: 'Tu primer día y tus ayudantes', what: ['El primer día es más corto y siempre trae una sorpresa.', 'Tu próximo barrio está siempre a la vista, debajo de la plata.', 'Los que manejan se acuerdan de vos, para bien o para mal.', 'Contratá ayudantes en el mapa. Trabajan tus otros barrios.'] },
   { pic: 'celu', name: 'Celu y mapa nuevos', what: ['El celu ahora tiene apps y fotos de todo lo que comprás.', 'El mapa muestra la foto de cada barrio y la ropa que pide.', 'La ciudad se ve mucho mejor desde arriba.', 'Pistas para tu primer auto, aunque saltees el tutorial.'] },
   { pic: 'tutorial', name: 'Aprendé a estacionar', what: ['Un tutorial corto te acompaña en los dos primeros autos.', 'Lo podés repetir desde la pausa.'] },
   { pic: 'monumentos', name: 'Cada barrio, su postal', what: ['Trabajás al lado del lugar famoso de cada barrio.', 'Monumentos hechos de nuevo a partir de fotos reales.', 'Día de partido en el Monumental.'] },

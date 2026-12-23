@@ -16,6 +16,8 @@ const ALL: Record<Exclude<Kind, 'barrio'>, Encounter> = {
   ufo: { title: 'Eso no es un auto', sub: 'Silbale igual', seconds: 90, car: 'ufo' },
 }
 
+const QUIET = 30
+
 /** Surprises of the day. The flying saucer always falls at night. */
 export class Encounters {
   private on = new Map<Kind, number>()
@@ -27,7 +29,8 @@ export class Encounters {
 
   constructor(private w: World, private rng: Rng, level: number, firstDay: boolean, private local: Sorpresa) {
     this.next = firstDay ? 75 : 40
-    this.bag = firstDay ? ['gol', 'lluvia', 'limo'] : (['lluvia', 'gol', 'apagon', 'dolar', 'filmando', 'limo', ...(level > 3 ? ['campeones'] : [])] as Kind[]).sort(() => rng() - 0.5)
+    this.night = firstDay // the first night belongs to the limousine
+    this.bag = firstDay ? ['gol', 'lluvia'] : (['lluvia', 'gol', 'apagon', 'dolar', 'filmando', 'limo', ...(level > 3 ? ['campeones'] : [])] as Kind[]).sort(() => rng() - 0.5)
     this.bag.unshift('barrio') // the barrio's own comes first
   }
 
@@ -41,6 +44,8 @@ export class Encounters {
     if (k) this.start(k)
   }
   gol(): void { this.start('gol') }
+  /** Waits for the whistle as long as it takes. */
+  limo(): void { this.start('limo'); this.on.set('limo', Infinity); this.next = Math.max(this.next, QUIET) }
   private start(k: Kind) {
     const e = this.info(k)
     const { look, sound, hud, rig } = this.w

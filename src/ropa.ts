@@ -1,5 +1,5 @@
 // Trapito clothes and what each barrio requires. No three or DOM.
-import { type BarrioId, type Save, barrioById, plata } from './rules'
+import { BARRIOS, type BarrioId, type Save, barrioById, plata } from './rules'
 
 export type Zona = 'torso' | 'piernas' | 'pies' | 'cabeza' | 'cara'
 export type RopaId = 'jean' | 'boina' | 'chaleco' | 'camisa' | 'anteojos' | 'camiseta' | 'gorra' | 'pantalon' | 'zapatos' | 'saco' | 'luces'
@@ -47,4 +47,13 @@ export function traba(s: Save, id: BarrioId): string | null {
   const short = barrioById(id).cost - s.money
   const ropa = falta(s, id)
   return `Te falta ${juntar([...ropa.map((r) => prenda(r).name.toLowerCase()), ...(short > 0 ? [plata(short)] : [])])}.`
+}
+
+export interface Meta { text: string; k: number }
+/** The next barrio and how far it is. null: they are all yours. */
+export function meta(s: Save): Meta | null {
+  const b = BARRIOS.find((x) => !s.owned.includes(x.id))
+  if (!b) return null
+  if (s.money < b.cost) return { text: `${b.name}: ${plata(s.money)} de ${plata(b.cost)}`, k: s.money / b.cost }
+  return { text: puedeIr(s, b.id) ? `Ya podés copar ${b.name}` : `Para ${b.name}: ${traba(s, b.id)}`, k: 1 }
 }

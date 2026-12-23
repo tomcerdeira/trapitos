@@ -3,8 +3,8 @@ import type { Slot } from '../city/slots'
 import type { Frame } from '../core/types'
 import { VENUES } from '../futbol/venues'
 import type { Blip, HudState, LessonId } from '../hud/types'
-import { BARRIOS, CARDS, type Card, GOALS, GOAL_VENTA, NO_SPOT, type Goal, type Rng, type Stats, choriIncome, conHincha, crashCost, emptyStats, goalBonus, isOpen, pick, planCar, plata, priceFor, seeded, shuffled } from '../rules'
-import { PRENDA_BONUS, falta, puedeIr, prenda, traba } from '../ropa'
+import { BARRIOS, CARDS, type Card, type CarPlan, type Conocido, GOALS, GOAL_VENTA, NO_SPOT, type Goal, type Rng, type Stats, choriIncome, conHincha, crashCost, emptyStats, goalBonus, helperCost, canHire, isOpen, pick, planCar, planVuelta, plata, priceFor, recordar, seeded, shuffled } from '../rules'
+import { PRENDA_BONUS, falta, meta, puedeIr, prenda } from '../ropa'
 import { SABOR } from '../sabor'
 import { COSAS, abierta } from '../ventas'
 import { Desquite } from './desquite'
@@ -26,6 +26,16 @@ const CALL_RANGE = 26
 const DAY_START = 16.5
 const DAY_HOURS = 7.5
 const DAY_SECONDS = 420
+const FIRST_DAY_SECONDS = 180
+/** The clock stops here if the day runs late. */
+const MIDNIGHT = 0.999
+/** The first day's sure moment: a limousine after this many cars, or at this second. */
+const TREAT_CARS = 3
+const TREAT_AT = 95
+const TREAT_WAIT = 120
+/** How the drivers who remember you behave. `fear`: like levels of sweet talk. */
+const BACK = { bien: { pay: 1.5, fear: 4 }, mal: { pay: 0.7, fear: -5 } }
+const BACK_AGAIN = 0.2
 const FREE_SLOTS = 5
 const WHIP_PAUSE = 0.55
 const VALET_PAY = 2.6
@@ -79,18 +89,27 @@ export class Shift {
   private gone = false
   private whip = 0
   private savedFor = 0
+  private readonly seconds: number
+  private treat: 'espera' | 'llega' | null
+  private known: readonly Conocido[]
+  private greeted: boolean
 
   constructor(private w: World, readonly home: Cuadra, private level: number, private over: () => void) {
+    const firstDay = w.save.day === 1
+    this.seconds = firstDay ? FIRST_DAY_SECONDS : DAY_SECONDS
+    this.treat = firstDay ? 'espera' : null
+    this.known = shuffled(Math.random, w.save.conocidos)
+    this.greeted = !this.known.length
     this.rng = seeded(w.save.day * 977 + home.edge.id)
     this.threats = new Threats(w, this.rng, (d) => this.earn(d), () => this.spot.perro > 0)
     this.heat = new Heat(w, (part) => { const cut = Math.round((Math.max(0, this.stats.earned) * part) / 100) * 100; this.earn(-cut); return cut })
-    this.encounters = new Encounters(w, this.rng, level, w.save.day === 1, SABOR[home.barrio.id].sorpresa)
+    this.encounters = new Encounters(w, this.rng, level, firstDay, SABOR[home.barrio.id].sorpresa)
     this.ventas = new Ventas(w, this.rng, home.barrio, () => this.boost(false), (paid) => { if (paid > 0) { this.stats.sold++; w.update(learn(w.save, 'ofrecer')) } this.earn(paid); this.reached() })
     const venue = VENUES[home.barrio.id]
     this.matchday = venue && w.save.day > 1 ? new Matchday(w, this.rng, venue, home, () => this.encounters.gol()) : null
     this.passers = shuffled(this.rng, SABOR[home.barrio.id].vereda)
     const all = shuffled(this.rng, w.save.cosas.length ? [...GOALS, GOAL_VENTA] : GOALS)
-    this.goals = w.save.day === 1 ? [GOALS[0], ...all] : all
+    this.goals = firstDay ? [GOALS[0], ...all] : all
     this.goal = this.goals[0]
     w.look.env.hours = DAY_START
     this.stories = [...shuffled(this.rng, CARDS), SABOR[home.barrio.id].historia]
@@ -135,22 +154,37 @@ export class Shift {
     w.player.gesture('silbar')
     w.sound.play('silbido', { x: w.player.pos.x, z: w.player.pos.z })
     const special = this.encounters.takeSpecial()
-    const seek = special ? undefined : w.traffic.cars.filter((c) => c.state === 'busca').sort((a, b) => near(a, slot) - near(b, slot))[0]
-    const car = seek && near(seek, slot) < 90 ? seek : w.traffic.spawnSeeker(planCar(this.rng, Math.min(3, this.level), special ?? undefined), slot)
+    const first = practicing(w.save)
+    const back = special || first || this.matchday?.rush ? null : this.comeBack()
+    const mood = back && BACK[back.bien ? 'bien' : 'mal']
+    const seek = special || back ? undefined : w.traffic.cars.filter((c) => c.state === 'busca').sort((a, b) => near(a, slot) - near(b, slot))[0]
+    const car = seek && near(seek, slot) < 90 ? seek : w.traffic.spawnSeeker(back ? planVuelta(this.rng, back) : planCar(this.rng, Math.min(3, this.level), special ?? undefined), slot)
     const fan = !special && !!this.matchday?.rush && car.plan.spec.kind !== 'taxi' && this.rng() < FAN_DRIVERS
     if (fan) car.plan = conHincha(this.rng, car.plan)
-    const first = practicing(w.save)
-    const valet = !first && this.stats.parked > 1 && wantsValet(this.rng, car.plan.spec.kind)
-    const line = !special && !fan && this.rng() < 0.55 ? pick(this.rng, SABOR[this.home.barrio.id].llegan) : undefined
+    const valet = !first && !back && this.stats.parked > 1 && wantsValet(this.rng, car.plan.spec.kind)
+    const line = !special && !fan && !back && this.rng() < 0.55 ? pick(this.rng, SABOR[this.home.barrio.id].llegan) : undefined
     this.job = new Job(w, car, slot, {
-      line, fear: this.fear, match: () => !!this.matchday?.rush,
-      barrio: this.home.barrio, combo: this.combo, boost: (p) => this.boost(p), rng: this.rng, seconds: first ? PRACTICE_PRICE_SECONDS : undefined,
+      line, fear: this.fear + (mood?.fear ?? 0), match: () => !!this.matchday?.rush,
+      barrio: this.home.barrio, combo: this.combo, boost: (p) => this.boost(p) * (mood?.pay ?? 1), rng: this.rng, seconds: first ? PRACTICE_PRICE_SECONDS : undefined, gift: !!special && !!this.treat,
       keys: valet ? (c, s) => this.takeKeys(c, s) : undefined,
     }, (r) => this.settle(r))
     this.rival?.close()
     this.rival = null
     if (!first && !valet && !special && this.stats.parked && wantsRival(this.rng)) this.rival = new Rival(w, this.rng, this.job, this.level, (d) => { this.duel = d })
   }
+
+  /** Someone from an earlier day. The first free chance of the day is always theirs. */
+  private comeBack(): Conocido | null {
+    const [who, ...rest] = this.known
+    if (!who || (this.greeted && this.rng() > BACK_AGAIN)) return null
+    this.greeted = true
+    this.known = rest
+    this.w.update({ conocidos: this.w.save.conocidos.filter((c) => c !== who) })
+    if (who.bien) this.w.hud.shout('¡Te conoce!', 'bien', 'Le cuidaste bien el auto. Paga más')
+    else this.w.hud.shout('¡Tiene bronca!', 'mal', 'La otra vez le arruinaste el auto')
+    return who
+  }
+  private remember(plan: CarPlan, well: boolean) { this.w.update({ conocidos: recordar(this.w.save.conocidos, plan, well) }) }
 
   private takeKeys(car: Car, slot: Slot) {
     this.job = null
@@ -172,7 +206,9 @@ export class Shift {
 
   private settle(r: JobResult | null) {
     this.job = null
-    if (!r || this.gone) return
+    if (this.gone) return
+    if (this.treat === 'llega' && !this.encounters.special) { if (r) this.treat = null; else this.encounters.limo() }
+    if (!r) return
     if (r.lost) { this.parked.push({ car: r.car, slot: r.slot, paid: 0, backIn: 60 + this.rng() * 60, kerb: r.kerb, victim: false }); return }
     this.fear = 0
     if (r.price === 'picante' || r.price === 'partido') this.heat.add(r.paid > 0 ? 0.3 : 0.55)
@@ -183,7 +219,7 @@ export class Shift {
   }
   private avenge(car: Car, what: Dano | 'auto', money: number, heat: number) {
     this.earn(money)
-    if (what !== 'auto') this.heat.add(heat)
+    if (what !== 'auto') { this.heat.add(heat); this.remember(car.plan, false) }
     else {
       const trip = Encargo.steal(this.w, this.rng, this.home.barrio, car, (paid) => this.earn(paid))
       if (!trip) { this.w.hud.shout('No arranca', 'mal'); return }
@@ -223,6 +259,8 @@ export class Shift {
     else s.best = Math.min(s.best, cm)
     s.maxCombo = Math.max(s.maxCombo, this.combo)
     if (r.price === 'picante' && r.paid > 0) s.picantes++
+    if (r.grade === 'choque' || !stays) this.remember(r.plan, false)
+    else if (r.paid > 0 && r.grade !== 'lejos') this.remember(r.plan, true)
     this.earn(r.paid + choriIncome(this.home.barrio, this.spot.chori))
     if (stays) this.parked.push({ car: r.car, slot: r.slot, paid: Math.max(0, r.paid), backIn: 60 + this.rng() * 60, kerb: r.kerb, victim: false })
     this.reached()
@@ -249,7 +287,7 @@ export class Shift {
     if (paid) w.sound.play(paid > 0 ? 'billete' : 'mal')
   }
   private errand(dt: number) {
-    if (this.desquite || (this.matchday?.rush && !this.encargo)) return
+    if (this.desquite || this.treat === 'llega' || (this.matchday?.rush && !this.encargo)) return
     if (this.encargo) { this.encargo.update(dt); if (this.encargo?.over) this.encargo = null; return }
     if (this.busy || this.heat.stars || this.threats.current || this.stats.parked < 2 || (this.ring -= dt) > 0) return
     this.ring = CALL_EVERY
@@ -303,7 +341,7 @@ export class Shift {
     const whipped = this.swing(f.dt)
     if (this.duel) { this.duel.update(f.dt, whipped); return }
     this.t += f.dt
-    w.look.env.hours = (DAY_START + (this.t / DAY_SECONDS) * DAY_HOURS) % 24
+    w.look.env.hours = (DAY_START + Math.min(MIDNIGHT, this.t / this.seconds) * DAY_HOURS) % 24
     w.traffic.setDemand(this.home.x, this.home.z, this.free().length ? (this.matchday?.rush ? 4 : 2) : 0)
     this.matchday?.update(f.dt)
     const rush = !!this.matchday?.rush
@@ -323,12 +361,14 @@ export class Shift {
     this.owners(f.dt)
     const handsFull = this.job?.phase === 'guiar' || this.job?.phase === 'cobrar' || !!this.valet || !!this.encargo || !!this.rival?.near || !!this.desquite || this.ventas.busy
     this.ventas.update(f.dt, !this.busy && !this.trouble)
+    if (this.treat === 'espera' && !handsFull && !this.job && !this.trouble && !practicing(w.save) && (this.stats.parked >= TREAT_CARS || (this.stats.parked && this.t > TREAT_AT))) { this.treat = 'llega'; this.encounters.limo() }
     this.passerby(f.dt, handsFull || !!this.job || !!this.trouble)
     this.encounters.update(f.dt, handsFull || !!this.matchday?.rush)
     this.threats.update(f.dt, this.parked, 2500 * this.home.barrio.mult, handsFull || this.heat.stars > 0, whipped)
     this.heat.update(f.dt)
     if (this.lesson === 'guardado' && (this.savedFor += f.dt) > SAVED_SECONDS) w.update(learn(w.save, 'guardado'))
-    if (!this.ended && this.t > DAY_SECONDS && !this.busy && !this.heat.stars) { this.ended = true; this.over() }
+    const over = this.t > this.seconds + (this.treat ? TREAT_WAIT : 0)
+    if (!this.ended && over && !this.busy && !this.heat.stars) { this.ended = true; this.over() }
   }
 
   /** Someone from the barrio passes by and throws out a line. */
@@ -375,22 +415,17 @@ export class Shift {
     if (this.job?.phase === 'espera') return 'Acercate al lugar para guiarlo'
     if (this.job || this.ventas.busy) return null
     if (this.matchday?.objective) return this.matchday.objective
+    if (this.treat === 'llega') return slot ? 'Silbale a la limusina' : 'Andá hasta un lugar libre'
     if (this.stats.parked < 2) return slot ? 'Silbale a un auto' : 'Andá hasta un lugar libre'
     const { goal } = this
-    return goal ? `${goal.text}${goal.of > 1 ? ` (${goal.count(this.stats)}/${goal.of})` : ''}: ${plata(goalBonus(this.home.barrio, this.met))}` : this.dream()
-  }
-  /** Without a daily objective, aim for the next barrio. */
-  private dream() {
-    const { save } = this.w
-    const b = BARRIOS.find((x) => !save.owned.includes(x.id))
-    return b ? puedeIr(save, b.id) ? `Ya podés copar ${b.name}` : `Para ${b.name}: ${traba(save, b.id)}` : null
+    return goal ? `${goal.text}${goal.of > 1 ? ` (${goal.count(this.stats)}/${goal.of})` : ''}: ${plata(goalBonus(this.home.barrio, this.met))}` : null
   }
   private get news() {
     const { save } = this.w
     const b = BARRIOS.find((x) => !save.owned.includes(x.id))
     return {
       telefono: COSAS.some((c) => !save.cosas.includes(c.id) && abierta(save, c) && save.money >= c.cost) || (!!b && falta(save, b.id).some((r) => save.money >= prenda(r).cost)),
-      mapa: !!b && puedeIr(save, b.id),
+      mapa: (!!b && puedeIr(save, b.id)) || BARRIOS.some((x) => canHire(save, x.id) && save.money >= helperCost(x)),
     }
   }
 
@@ -406,7 +441,7 @@ export class Shift {
     const e = w.city.nearestEdge(w.player.pos.x, w.player.pos.z)
     const g = this.job?.phase === 'guiar' ? this.job.state : null
     return {
-      money: w.save.money, today: this.stats.earned, hours: w.look.env.hours, heat: this.heat.stars, street: e ? w.streetName(e) : '', barrio: this.home.barrio.name, combo: this.combo, news: this.news, trip: this.encargo?.trip,
+      money: w.save.money, today: this.stats.earned, hours: w.look.env.hours, heat: this.heat.stars, street: e ? w.streetName(e) : '', barrio: this.home.barrio.name, combo: this.combo, meta: meta(w.save), news: this.news, trip: this.encargo?.trip,
       prompts: this.prompts(slot), objective: this.objective(slot), guide: g ? { ...g, perfect: perfectKerb(w.save.self.trapo) } : null,
     }
   }
