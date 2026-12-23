@@ -1,3 +1,4 @@
+import type * as THREE from 'three'
 import { type Kit, type P3, type Pintura, V, pintura } from './kit'
 import { ACERO, HIERRO, MADERA } from './paleta'
 
@@ -8,6 +9,20 @@ const NEGRO = pintura('#1b1d1f', 0.6)
 const VIDRIO = pintura('#141b20', 0.08, 0.2, '#ffd6a0', 0.6)
 const VELA = pintura('#f6f3ea', 0.9)
 const LONA = pintura('#e8e2d0', 0.95)
+
+const [u, v, q] = [V(0, 0, 0), V(0, 0, 0), V(0, 0, 0)]
+/** Band between two edges, smooth along them. Seen from the front, `a` runs to the right with `b` above. */
+export function tira(k: Kit, a: readonly THREE.Vector3[], b: readonly THREE.Vector3[], p: Pintura): void {
+  const o = k.malla('liso')
+  a.forEach((c, i) => {
+    const [i0, i1] = [Math.max(0, i - 1), Math.min(a.length - 1, i + 1)]
+    q.crossVectors(u.subVectors(a[i1], a[i0]).add(v.subVectors(b[i1], b[i0])), v.subVectors(b[i], c)).normalize()
+    if (!q.lengthSq()) q.crossVectors(u, v.subVectors(b[i ? i - 1 : 1], a[i ? i - 1 : 1])).normalize()
+    const n = k.vert(o, c.x, c.y, c.z, q.x, q.y, q.z, 0, 0, p)
+    k.vert(o, b[i].x, b[i].y, b[i].z, q.x, q.y, q.z, 0, 0, p)
+    if (i) { o.tri(n - 2, n, n + 1); o.tri(n - 2, n + 1, n - 1) }
+  })
+}
 
 /** Frame-built hull, bow toward +z. `y` is the waterline. */
 export function casco(k: Kit, L: number, B: number, alto: number, calado: number, p: Pintura, fondo: Pintura = BORDO, n = 16): void {
