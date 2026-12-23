@@ -13,7 +13,7 @@ const CARPINTERIA = pintura('#e4e2da', 0.5)
 const MARCO_RESTO = pintura('#4d4043', 0.45, 0.2)
 const TECHO = pintura('#8d8f8c', 0.7, 0.2)
 const ALERO = pintura('#e7e4da', 0.6)
-const INCLINADO = [pintura('#36424b', 0.09, 0.12, '#ffc182', 0.03), pintura('#36424b', 0.09, 0.12)]
+const INCLINADO = [pintura('#2b2f31', 0.28, 0, '#ffc182', 0.03), pintura('#2b2f31', 0.28, 0)]
 const TOLDOS = ['#8f2f27', '#e6dfcc', '#2f4a3c', '#33475f'].map((c) => pintura(c, 0.9))
 const LONA = pintura('#efe8d8', 0.9)
 const MESA = pintura('#5b4030', 0.6)
