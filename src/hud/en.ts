@@ -498,5 +498,6 @@ export const PATTERNS: [RegExp, (...groups: string[]) => string][] = [
 
   // The most open patterns go last: each part is translated on its own.
   [/^(.+?) · (.+)$/, (a, b) => `${a} · ${b}`],
+  [/^(.+) (\(\d+\/\d+\))$/, (goal, count) => `${goal} ${count}`],
   [/^(.+): (\$[\d.]+)$/, (goal, money) => `${goal}: ${money}`],
 ]
