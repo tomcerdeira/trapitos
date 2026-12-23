@@ -197,7 +197,7 @@ async function showDaily(n: number, cms: (number | null)[]) {
 
 function openMap() {
   if (daily || player.mode !== 'libre') return
-  world.update(learn(save, 'mapa'))
+  if (shift?.lesson === 'mapa') world.update(learn(save, 'mapa'))
   mode = 'mapa'
   sound.play('whoosh')
   rig.sky(center, 2600)
@@ -228,7 +228,7 @@ function conquer(id: BarrioId) {
 }
 function openPhone() {
   if (daily || player.mode !== 'libre') return
-  const { lesson } = shift!
+  const lesson = mode === 'juego' ? shift!.lesson : null // buying reopens the phone
   const taught = lesson === 'celu' || lesson === 'ropa' ? lesson : null
   if (taught) world.update(learn(save, taught))
   mode = 'panel'
