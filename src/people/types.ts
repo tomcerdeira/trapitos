@@ -61,6 +61,8 @@ export interface CameraRig {
   sky(center: Vec2, altitude: number): void
   /** Flies from where it is to behind the player, without a cut. With `via` it first passes by that place, at `y` meters of height. Resolves on arrival. */
   dive(p: Player, seconds: number, via?: Vec2 & { y: number }): Promise<void>
+  /** The flight in progress goes faster. */
+  hurry(): void
   /** Rises, crosses the city and descends at another point. `mid` is called at the highest point. */
   travel(p: Player, to: Vec2 & { heading: number }, mid: () => void): Promise<void>
   watch(seat: Seat): Promise<void>

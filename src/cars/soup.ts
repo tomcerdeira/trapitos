@@ -56,20 +56,24 @@ export class Soup {
   /** Shrinks the mesh by snapping vertices to a grid. `seams` respects the texture seams. */
   coarse(cell: number, seams: boolean): Soup {
     const out = new Soup()
-    const spots = new Map<string, [number, number, number]>()
-    const verts = new Map<string, number>()
+    const spots = new Map<number, number>()
+    const [kinds, verts] = [new Map<number, number>(), new Map<number, number>()]
+    const at: number[] = [] // vertex that sets the position of each spot
+    const id = (m: Map<number, number>, k: number) => { const old = m.get(k); if (old !== undefined) return old; m.set(k, m.size); return m.size - 1 }
     const to: number[] = []
     for (let i = 0; i < this.pos.length / 3; i++) {
-      const [x, y, z] = [this.pos[i * 3], this.pos[i * 3 + 1], this.pos[i * 3 + 2]]
-      const spot = `${Math.round(x / cell)},${Math.round(y / cell)},${Math.round(z / cell)}`
-      if (!spots.has(spot)) spots.set(spot, [x, y, z])
-      const n = [this.nor[i * 3], this.nor[i * 3 + 1], this.nor[i * 3 + 2]].map((q) => Math.round(q * 1.4)).join()
-      const key = `${spot}|${n}|${this.mat[i * 4]},${this.mat[i * 4 + 3]},${this.col[i * 3] >> 5}|${seams ? `${Math.round(this.uv[i * 2] * 24)},${Math.round(this.uv[i * 2 + 1] * 24)}` : ''}`
+      const grid = (q: number) => Math.round(q / cell) + 4096
+      const tilt = (q: number) => Math.round(q * 1.4) + 1
+      const spot = id(spots, (grid(this.pos[i * 3]) * 8192 + grid(this.pos[i * 3 + 1])) * 8192 + grid(this.pos[i * 3 + 2]))
+      if (spot === at.length) at.push(i)
+      const normal = (tilt(this.nor[i * 3]) * 3 + tilt(this.nor[i * 3 + 1])) * 3 + tilt(this.nor[i * 3 + 2])
+      let key = id(kinds, (((spot * 27 + normal) * 256 + this.mat[i * 4]) * 256 + this.mat[i * 4 + 3]) * 8 + (this.col[i * 3] >> 5))
+      if (seams) key = (key * 4096 + Math.round(this.uv[i * 2] * 24) + 2048) * 4096 + Math.round(this.uv[i * 2 + 1] * 24) + 2048
       let k = verts.get(key)
       if (k === undefined) {
         k = out.pos.length / 3
         verts.set(key, k)
-        out.pos.push(...spots.get(spot)!)
+        out.pos.push(...this.pos.slice(at[spot] * 3, at[spot] * 3 + 3))
         out.nor.push(...this.nor.slice(i * 3, i * 3 + 3))
         out.uv.push(...this.uv.slice(i * 2, i * 2 + 2))
         out.col.push(...this.col.slice(i * 3, i * 3 + 3))
@@ -77,14 +81,15 @@ export class Soup {
       }
       to.push(k)
     }
-    const seen = new Set<string>()
+    const seen = new Set<number>()
     const same = (a: number, b: number) => [0, 1, 2].every((k) => out.pos[a * 3 + k] === out.pos[b * 3 + k])
     for (let i = 0; i < this.index.length; i += 3) {
       const [a, b, c] = [to[this.index[i]], to[this.index[i + 1]], to[this.index[i + 2]]]
       if (same(a, b) || same(b, c) || same(a, c)) continue
-      const id = [a, b, c].sort((p, q) => p - q).join()
-      if (seen.has(id)) continue
-      seen.add(id)
+      const [low, high] = [Math.min(a, b, c), Math.max(a, b, c)]
+      const face = (low * 65536 + (a + b + c - low - high)) * 65536 + high
+      if (seen.has(face)) continue
+      seen.add(face)
       out.index.push(a, b, c)
     }
     return out
