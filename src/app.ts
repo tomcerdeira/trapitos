@@ -23,6 +23,8 @@ import { cuadraOf, doorstep } from './play/cuadra'
 import { Daily } from './play/daily'
 import { loadSave, writeSave } from './play/save'
 import { Shift } from './play/shift'
+import { isNew, learn, practicing } from './play/tutorial'
+import { count, countProgress, countVisit } from './stats'
 import type { World } from './play/world'
 import { type Niveles, createPuesto } from './puesto/puesto'
 import { type RopaId, prenda, puedeIr, traba, vestirPara } from './ropa'
@@ -82,7 +84,7 @@ const world: World = {
   peek: () => void peek(),
   bark() { puesto.bark(); sound.play('ladrido', puesto.dogAt() ?? player.pos) },
   get save() { return save },
-  update(patch) { save = { ...save, ...patch }; writeSave(save) },
+  update(patch) { save = { ...save, ...patch }; writeSave(save); countProgress(save) },
 }
 
 type Mode = 'titulo' | 'vuelo' | 'juego' | 'mapa' | 'panel' | 'cancha'
@@ -111,8 +113,20 @@ function showTitle() {
   look.env.weather = 'claro'
   rig.sky(center, 900)
   sound.music('titulo')
-  hud.title(true, save, reto, { play: () => void enter(() => startShift()), daily: openDaily, credits: () => hud.credits(), mute: toggleMute })
+  hud.title(true, save, reto, { play: begin, daily: openDaily, credits: () => hud.credits(), mute: toggleMute })
 }
+function begin() {
+  const go = () => { count('juega'); void enter(() => startShift()) }
+  if (isNew(save)) welcome(go)
+  else go()
+}
+function welcome(then: () => void) {
+  hud.welcome({
+    start() { hud.close(); then() },
+    skip() { hud.close(); skipTutorial(); then() },
+  })
+}
+function skipTutorial() { count('salta-tutorial'); world.update({ tutorial: null }) }
 function toggleMute() { world.update({ muted: !save.muted }); sound.setMuted(save.muted) }
 
 /** Appears on the barrio's block and comes down from the sky to their shoulder. */
@@ -183,6 +197,7 @@ async function showDaily(n: number, cms: (number | null)[]) {
 
 function openMap() {
   if (daily || player.mode !== 'libre') return
+  world.update(learn(save, 'mapa'))
   mode = 'mapa'
   sound.play('whoosh')
   rig.sky(center, 2600)
@@ -213,6 +228,9 @@ function conquer(id: BarrioId) {
 }
 function openPhone() {
   if (daily || player.mode !== 'libre') return
+  const { lesson } = shift!
+  const taught = lesson === 'celu' || lesson === 'ropa' ? lesson : null
+  if (taught) world.update(learn(save, taught))
   mode = 'panel'
   const b = barrioById(here)
   hud.phone(save, b, {
@@ -248,7 +266,7 @@ function openPhone() {
       openPhone()
     },
     close() { hud.close(); mode = 'juego' },
-  })
+  }, taught === 'celu' ? 'cosa' : taught ?? undefined)
 }
 function openPhoto() {
   mode = 'panel'
@@ -286,6 +304,16 @@ function openPause() {
   hud.pause({
     muted: save.muted, credits: () => hud.credits(), mute() { toggleMute(); return save.muted },
     resume() { hud.pause(null); mode = 'juego' },
+    tutorial: daily ? undefined : {
+      active: practicing(save),
+      toggle() {
+        const back = () => { mode = 'juego' }
+        if (practicing(save)) { skipTutorial(); return back() }
+        count('repite-tutorial')
+        world.update({ tutorial: { autos: 0, vistas: [] } })
+        welcome(back)
+      },
+    },
     title() {
       hud.pause(null)
       shift?.quit()
@@ -381,9 +409,10 @@ async function warm() {
   await look.prepare((k) => hud.loading(0.95 + k * 0.05, 'Prendiendo los faroles'))
 }
 await warm()
+countVisit(save)
 hud.loading(1, '')
 if (save.total > 0 && save.novedad < NOVEDAD) {
-  hud.news({ play() { hud.close(); void enter(() => startShift()) }, close: () => hud.close() })
+  hud.news({ play() { hud.close(); begin() }, close: () => hud.close() })
   world.update({ novedad: NOVEDAD })
 }
 

@@ -16,6 +16,7 @@ import { createSheets } from './sheet'
 import { createSpeech } from './speech'
 import { createTele } from './tele'
 import type { Hud } from './types'
+import { showWelcome } from './welcome'
 
 /** `front` allows showing the loading screen before the city exists: createFront(root), then pass it here. */
 export function createHud(root: HTMLElement, city: City, front: Front = createFront(root)): Hud {
@@ -116,6 +117,7 @@ export function createHud(root: HTMLElement, city: City, front: Front = createFr
     daily: showDaily(sheets),
     credits: creditsFrom(sheets, pause),
     news: (a) => showNews(sheets, a),
+    welcome: (a) => showWelcome(sheets, a),
     tele,
     photo(on, a) { shooting = on; photo.set(on, a); if (on) speech.hush(); mode() },
     close() {

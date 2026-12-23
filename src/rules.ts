@@ -272,6 +272,9 @@ export const dailyGrid = (cms: (number | null)[]) =>
 
 // ---------- Saved game ----------
 
+/** Lessons that come after learning to park. */
+export type Leccion = 'guardado' | 'celu' | 'ofrecer' | 'ropa' | 'mapa'
+export interface Tutorial { autos: number; vistas: readonly Leccion[] }
 export interface Save {
   money: number
   total: number
@@ -288,6 +291,8 @@ export interface Save {
   /** What they carry to offer. */
   cosas: CosaId[]
   novedad: number
+  /** null: skipped or not needed. */
+  tutorial: Tutorial | null
 }
 
 export const NOVEDAD = 2
@@ -295,7 +300,7 @@ export const NOVEDAD = 2
 export const newSave = (): Save => ({
   money: 0, total: 0, day: 1, best: null,
   self: { trapo: 0, llantas: 0, labia: 0, mate: 0, silbato: 0 },
-  owned: ['boca'], spots: {}, daily: null, muted: false, ropa: [], puesta: {}, cosas: [], novedad: NOVEDAD,
+  owned: ['boca'], spots: {}, daily: null, muted: false, ropa: [], puesta: {}, cosas: [], novedad: NOVEDAD, tutorial: { autos: 0, vistas: [] },
 })
 
 export const NO_SPOT: Record<SpotUp, number> = { conos: 0, parlante: 0, chori: 0, perro: 0 }

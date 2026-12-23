@@ -1,0 +1,54 @@
+import { type EventName, EVENTS } from './events'
+import { finished } from './play/tutorial'
+import type { Save } from './rules'
+
+const KEY = 'trapitos-cuenta'
+interface Sent { day: string; events: readonly EventName[] }
+
+const today = () => new Date().toDateString()
+
+/** null: no storage. Then nothing is counted, or each visit would count again. */
+function load(): Sent | null {
+  try {
+    const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<Sent> | null
+    return { day: typeof raw?.day === 'string' ? raw.day : '', events: Array.isArray(raw?.events) ? raw.events : [] }
+  } catch (e) { console.warn('No se cuenta nada', e); return null }
+}
+let sent = load()
+
+function send(events: readonly EventName[], keep: Sent) {
+  try { localStorage.setItem(KEY, JSON.stringify(keep)) } catch (e) { console.warn('No se cuenta nada', e); sent = null; return }
+  sent = keep
+  if (events.length && import.meta.env.PROD) navigator.sendBeacon('/api/stats', JSON.stringify(events))
+}
+
+const reached = (s: Save): EventName[] => EVENTS.filter((e) => {
+  const [what, n] = e.split('-')
+  switch (what) {
+    case 'cobra': return s.total > 0
+    case 'termina': return finished(s)
+    case 'dia': return s.day >= Number(n)
+    case 'barrio': return s.owned.length >= Number(n)
+    case 'vende': return s.cosas.length > 0
+    case 'ropa': return s.ropa.length > 0
+    case 'desafio': return s.daily !== null
+    default: return false
+  }
+})
+
+/** One visit per day. What an old save had already done is noted, not counted. */
+export function countVisit(s: Save): void {
+  if (!sent || sent.day === today()) return
+  const first = !sent.day
+  const fresh = first && s.total === 0 && s.day === 1
+  send([fresh ? 'nuevo' : 'vuelve'], { day: today(), events: first ? [...reached(s), ...(fresh ? [] : ['juega' as const])] : sent.events })
+}
+
+export function countProgress(s: Save): void { count(...reached(s)) }
+
+/** Each step counts once per browser. No name, no id: only the step leaves the browser. */
+export function count(...events: EventName[]): void {
+  if (!sent) return
+  const fresh = events.filter((e) => !sent!.events.includes(e))
+  if (fresh.length) send(fresh, { ...sent, events: [...sent.events, ...fresh] })
+}

@@ -6,7 +6,7 @@ import { type World, near } from './world'
 
 type Phase = 'llega' | 'espera' | 'guiar' | 'pausa' | 'cedido' | 'cobrar' | 'fin'
 export interface JobResult { car: Car; slot: Slot; plan: CarPlan; grade: Grade; kerb: number; price: Price; paid: number; refused?: boolean; lost?: boolean }
-interface Terms { barrio: Barrio; combo: number; boost: (perfect: boolean) => number; rng: Rng; free?: boolean; keys?: (car: Car, slot: Slot) => void; line?: string; fear?: number; match?: () => boolean }
+interface Terms { barrio: Barrio; combo: number; boost: (perfect: boolean) => number; rng: Rng; free?: boolean; keys?: (car: Car, slot: Slot) => void; line?: string; fear?: number; match?: () => boolean; seconds?: number }
 
 const REACH = 13
 const STOP = { back: 0, turn: 0 }
@@ -153,7 +153,7 @@ export class Job {
     w.player.gesture('cobrar')
     const boost = terms.boost(grade === 'clavado')
     const amounts = Object.fromEntries((['voluntad', 'tarifa', 'picante', ...(terms.match?.() ? ['partido' as const] : [])] as const).map((p) => [p, Math.round((priceFor(terms.barrio, car.plan.spec, p) * comboMult(terms.combo) * boost) / 100) * 100])) as PriceAsk['amounts']
-    const price = await w.hud.askPrice({ plan: { ...car.plan, line: terms.line ?? car.plan.line }, amounts, seconds: 5 })
+    const price = await w.hud.askPrice({ plan: { ...car.plan, line: terms.line ?? car.plan.line }, amounts, seconds: terms.seconds ?? 5 })
     const tip = resolveTip(terms.rng, { barrio: terms.barrio, plan: car.plan, price, grade, combo: terms.combo, labia: w.save.self.labia + (terms.fear ?? 0), boost })
     w.hud.say(car.plan.driver.name, tip.ok ? car.plan.driver.gracias : car.plan.driver.chau, 3)
     if (tip.ok) { w.hud.shout(`+${plata(tip.amount)}`, 'plata'); w.sound.play('billete') } else w.sound.play('mal')

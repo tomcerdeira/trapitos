@@ -41,7 +41,8 @@ function goods(c: Cosa, save: Save, a: Actions) {
 
 export function createPhone(sheets: Sheets): Hud['phone'] {
   let tab: Tab = 'ropa'
-  const render = (save: Save, barrio: Barrio, a: Actions) => {
+  const render = (save: Save, barrio: Barrio, a: Actions, open?: Tab) => {
+    tab = open ?? tab
     const spot = spotOf(save, barrio.id)
     const own = save.owned.includes(barrio.id)
     const solapa = ([t, label]: [Tab, string]) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(tab === t), 'data-id': `tab-${t}`, onclick: () => { tab = t; render(save, barrio, a) } }, label)
