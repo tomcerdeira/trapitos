@@ -9,7 +9,6 @@ const START: Record<BarrioId, [number, number]> = {
   boca: [6375.31, 2712.66], santelmo: [5586, 461], palermo: [2161, -4992], nunez: [-1542, -7881],
   recoleta: [3586, -3643], madero: [6400, -707], mataderos: [-6308, 4712], obelisco: [4811, -1433],
 }
-/** Half of the longest block: farther spots are not yours. */
 const REACH = 100
 
 export function cuadraOf(city: City, barrio: Barrio): Cuadra {

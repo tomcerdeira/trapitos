@@ -35,6 +35,7 @@ const SCARCE = 3
 const SQUEEZE_EVERY = 1
 const FREE_EVERY = 3
 const ELBOW_ROOM = 14
+const BOSS_AT = 16
 const FAN_DRIVERS = 0.7
 const PUMP_WAIT = 28
 const PUMP_PAY = 1.5
@@ -88,8 +89,12 @@ export class Shift {
 
   /** The barrio boss defends the block before you can work. */
   challenge(done: (won: boolean) => void): void {
-    const p = this.w.city.pointOn(this.home.edge, this.home.edge.length * 0.5 + 16, 0)
-    this.duel = new Duel(this.w, jefe(this.w, p, this.level), (won) => { this.duel = null; done(won) })
+    const { city, player } = this.w
+    const { edge } = this.home
+    const { t } = city.onEdge(edge, player.pos.x, player.pos.z)
+    const ahead = edge.dx * Math.sin(player.heading) + edge.dz * Math.cos(player.heading) < 0 ? -1 : 1
+    const fits = t + ahead * BOSS_AT > 0 && t + ahead * BOSS_AT < edge.length
+    this.duel = new Duel(this.w, jefe(this.w, city.pointOn(edge, t + (fits ? ahead : -ahead) * BOSS_AT, 0), this.level), (won) => { this.duel = null; done(won) })
   }
 
   private free() { return this.home.slots.filter((s) => this.w.traffic.isFree(s)) }
