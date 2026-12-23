@@ -325,7 +325,7 @@ export function congreso(city: City): Hito {
       k.bano(new Map(), LUZ, f)
       k.caja('liso', 0, 39.2, F - 9, 6.4, 2.4, 5, PATINA).tubo('liso', V(0, 39, F - 11.6), V(0, 43.6, F - 11.6), 0.6, PATINA, 5, 0.2)
       for (const [a, b] of frente) k.tubo('liso', V((a + b) / 2, A1 + 1, F - 2.2), V((a + b) / 2, A1 + 7, F - 2.2), 0.9, PATINA, 5, 0.2)
-      const tapar = (x: number, z: number, base = true) => { for (const [y, w, h] of [...(base ? [[1.7, 2.8, 2.3]] : []), [6.4, 1.8, 4.7], [13.9, 1.4, 2.2]]) { const v = vidrio(rng); k.quad('liso', [x - w / 2, y, z + 0.06], [x + w / 2, y, z + 0.06], [x + w / 2, y + h, z + 0.06], [x - w / 2, y + h, z + 0.06], v) } }
+      const tapar = (x: number, z: number, base = true) => { for (const [y, w, h] of [...(base ? [[1.7, 2.8, 2.3]] : []), [6.4, 1.8, 4.7], [13.9, 1.4, 2.2]]) { const v = vidrio(rng); k.quad('liso', [x - w / 2, y, z + 0.35], [x + w / 2, y, z + 0.35], [x + w / 2, y + h, z + 0.35], [x - w / 2, y + h, z + 0.35], v) } }
       for (const [a, b] of frente) for (const x of [-5, 0, 5]) tapar((a + b) / 2 + x, F)
       for (const s of [-1, 1]) for (let i = 0; i < 5; i++) tapar(s * (CW + (PX - CW) * ((i + 0.5) / 5)), F - 6, false)
       for (const x of [-9.2, -4.6, 0, 4.6, 9.2]) tapar(x, F - 1, false)

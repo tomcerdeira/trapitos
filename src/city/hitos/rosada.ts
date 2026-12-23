@@ -285,10 +285,11 @@ export function casaRosada(city: City): Hito {
       k.tramo('liso', CX - CW - 0.8, CX + CW + 0.8, HC - 1.4, HC + 0.1, ZF - 17.8, ZC + 0.8, ROSA_L)
       for (const s of [-1, 1]) k.quad('liso', [CX - 5, HC, ZC - s * 0.4 + 0.2], [CX + 5, HC, ZC - s * 0.4 + 0.2], [CX + 1.6, HC + 3.7, ZC], [CX - 1.6, HC + 3.7, ZC], ROSA)
       k.bano(new Map(), LUZ, f)
-      const tapar = (x: number, y: number, z: number, w: number, h: number, v = vidrio(rng)) => k.quad('liso', [x - w / 2, y, z + 0.06], [x + w / 2, y, z + 0.06], [x + w / 2, y + h, z + 0.06], [x - w / 2, y + h, z + 0.06], v)
+      const tapar = (x: number, y: number, z: number, w: number, h: number, v = vidrio(rng)) => k.quad('liso', [x - w / 2, y, z + 0.35], [x + w / 2, y, z + 0.35], [x + w / 2, y + h, z + 0.35], [x - w / 2, y + h, z + 0.35], v)
       const q = LUZ_ARCO / 2
       tapar(CX, 0.1, ZC, LUZ_ARCO, ARRANQUE, ROSA_O)
-      for (let i = 0; i < 8; i++) { const at = (j: number): [number, number, number] => [CX + Math.cos((j / 8) * Math.PI) * q, ARRANQUE + Math.sin((j / 8) * Math.PI) * q, ZC + 0.06]; k.quad('liso', [CX, ARRANQUE, ZC + 0.06], at(i), at(i + 1), at(i + 1), ROSA_O) }
+      for (const [a, b] of LOGIAS) { const n = Math.round((b - a) / 2.85); for (let i = 0; i < n; i++) tapar(a + ((b - a) * (i + 0.5)) / n, 9.1, ZF - 3, ((b - a) / n) * 0.78, 5.1, ROSA_O) }
+      for (let i = 0; i < 8; i++) { const at = (j: number): [number, number, number] => [CX + Math.cos((j / 8) * Math.PI) * q, ARRANQUE + Math.sin((j / 8) * Math.PI) * q, ZC + 0.35]; k.quad('liso', [CX, ARRANQUE, ZC + 0.35], at(i), at(i + 1), at(i + 1), ROSA_O) }
       for (const s of [-1, 1]) { for (const [x, w] of [[7.95, 1.35], [14.4, 2.1]]) { tapar(CX + s * x, 1.6, ZC, w, 4.4); tapar(CX + s * x, 9, ZC, w, 4.7) } tapar(CX + s * 13.3, 17.6, ZC, 4.4, 3.4, ROSA_O) }
       tapar(CX, 17.6, ZC, 9.6, 3.7, ROSA_O)
       for (const [c, r] of PABELLONES) for (const i of [-1, 0, 1]) { tapar(c + i * r * 0.46, 1.1, ZF + 1, 2.1, 4.9, ROBLE); tapar(c + i * r * 0.46, 8.6, ZF + 1, 2, 5.2, PERSIANA) }

@@ -256,7 +256,7 @@ export function teatroColon(city: City): Hito {
       masa(k, 'liso')
       for (const [y, a, v] of [[H1 - 0.7, 0.7, 0.5], [H2 - 1.1, 1.2, 1.2], [H3 - 0.9, 1.8, 0.4]]) k.tramo('liso', -HW - v, HW + v, y, y + a, Z0 - v, Z1 + v, PIEDRA)
       k.bano(new Map(), LUZ, f)
-      const tapar = (x: number, y: number, z: number, w: number, h: number) => { const v = vidrio(rng); k.quad('liso', [x - w / 2, y, z + 0.06], [x + w / 2, y, z + 0.06], [x + w / 2, y + h, z + 0.06], [x - w / 2, y + h, z + 0.06], v) }
+      const tapar = (x: number, y: number, z: number, w: number, h: number) => { const v = vidrio(rng); k.quad('liso', [x - w / 2, y, z + 0.35], [x + w / 2, y, z + 0.35], [x + w / 2, y + h, z + 0.35], [x - w / 2, y + h, z + 0.35], v) }
       for (const [g, c, w, z, n, arcos] of caras) k.en(0, 0, c, g, () => { for (let i = 0; i < n; i++) { const x = -w + ((w * 2) / n) * (i + 0.5); tapar(x, 0.4, z, 2.4, 4.6); if (arcos.includes(i)) tapar(x, 9.2, z, 2.4, 7); else { tapar(x, 9.4, z, 1.7, 3.6); tapar(x, 14.9, z, 1.2, 1.3); tapar(x, 20.9, z, 1.1, 1.3) } } })
       for (const x of [-22.8, -13.4, -5.3, 0, 5.3, 13.4, 22.8]) { tapar(x, 1.1, Z1, 2.6, 5); tapar(x, 9.3, Z1, 2.5, 6.4) }
       for (const [z, g] of [[Z1, 0], [-Z0, Math.PI]] as const) k.en(0, 0, 0, g, () => { k.quad('liso', [-9, 5.2, z + 4.6], [9, 5.2, z + 4.6], [9, 7.7, z], [-9, 7.7, z], VERDE_AGUA); tapar(0, 33, g ? -SALA.z0 : SALA.z1, 5, 2.4) })
