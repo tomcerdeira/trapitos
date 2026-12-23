@@ -62,7 +62,7 @@ export function planetario(city: City): Hito {
   const o = { x: m.cx + 30, z: m.cz + 5 }
   const borde = contorno(m).map(([x, z]): P2 => [x - o.x, z - o.z])
   const lago = mancha(-34, 58, 44, 27, 0.75)
-  const claros: [number, number, number][] = [[0, 0, 24], [-34, 58, 46], [-16, 34, 30]]
+  const claros: [number, number, number][] = [[0, 0, 24], [-34, 58, 46], [-16, 34, 30], [28, 27, 16], [46, 45, 16], [62, 61, 16]]
   return {
     id: 'planetario', x: o.x, z: o.z, giro: 0, radio: 150, manzanas: [m],
     luces: [[0, 14], [13, -8], [-13, -8], [0, 0]].map(([x, z]) => ({ x: o.x + x, z: o.z + z, radius: 20, color: '#a79bff', power: 1.1 })),

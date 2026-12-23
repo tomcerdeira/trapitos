@@ -70,7 +70,7 @@ export function floralis(city: City): Hito {
   const m = manzanaEn(city, -58.3939, -34.5816)
   const o = { x: 3676, z: -3722 }
   const borde = contorno(m).map(([x, z]): P2 => [x - o.x, z - o.z])
-  const claros: [number, number, number][] = [[0, 0, 42]]
+  const claros: [number, number, number][] = [[0, 0, 42], [-38, 48, 16], [-52, 66, 16], [-62, 79, 14]]
   return {
     id: 'floralis', x: o.x, z: o.z, giro: 0, radio: 130, manzanas: [m],
     luces: [[0, 0], [16, 0], [-16, 0], [0, 17], [0, -17]].map(([x, z]) => ({ x: o.x + x, z: o.z + z, radius: 18, color: '#ff8f7a', power: 1 })),
