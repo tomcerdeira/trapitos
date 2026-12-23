@@ -13,8 +13,8 @@ const GRIS = pintura('#c0bdb4', 1)
 const MEMBRANA = pintura('#f1f0ea', 0.55)
 const SOMBRA = pintura('#4a4d50', 0.8)
 const N = 96
-const C = ovalo(62, 44, 0.72, N)
-const BANDEJAS: Bandeja[] = [{ d0: 0, y0: 1, d1: 20, y1: 11, filas: 24 }, { d0: 17, y0: 13.5, d1: 31, y1: 23, filas: 18 }, { d0: 28, y0: 25.5, d1: 45, y1: 39, filas: 22 }]
+export const C = ovalo(62, 44, 0.72, N)
+export const BANDEJAS: Bandeja[] = [{ d0: 0, y0: 1, d1: 20, y1: 11, filas: 24 }, { d0: 17, y0: 13.5, d1: 31, y1: 23, filas: 18 }, { d0: 28, y0: 25.5, d1: 45, y1: 39, filas: 22 }]
 const AFUERA = 47
 const TECHO = 46
 
@@ -54,10 +54,15 @@ function* techo(k: Kit, fino: boolean): Generator<void> {
   }
 }
 
+const manzana = (city: City) => manzanaEn(city, -58.4498, -34.5453)
+export function lugar(city: City): { x: number; z: number; giro: number } {
+  const m = manzana(city)
+  return { x: m.cx - 48, z: m.cz - 28, giro: -0.577 }
+}
+
 export function monumental(city: City): Hito {
-  const m = manzanaEn(city, -58.4498, -34.5453)
-  const giro = -0.577
-  const o = { x: m.cx - 48, z: m.cz - 28 }
+  const m = manzana(city)
+  const { giro, ...o } = lugar(city)
   const [c, s] = [Math.cos(giro), Math.sin(giro)]
   const borde = contorno(m).map(([x, z]): P2 => { const [dx, dz] = [x - o.x, z - o.z]; return [c * dx - s * dz, s * dx + c * dz] })
   return {
