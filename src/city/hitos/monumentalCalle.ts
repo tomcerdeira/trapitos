@@ -7,11 +7,11 @@ import { ACERO, FOCO, HIERRO, HORMIGON, PASTO, VIDRIO, vidrio } from './paleta'
 export const BLANCO = pintura('#e8e6e0', 0.8)
 export const ROJO = pintura('#c3202a', 0.62)
 export const GRIS = pintura('#c0bdb4', 1)
-export const ROJO_LUZ = pintura('#d0222c', 0.5, 0, '#ff1c14', 1.3)
+export const ROJO_LUZ = pintura('#d0222c', 0.5, 0, '#ff0a0c', 1.4)
 const LETRA = pintura('#f6f4ee', 0.6, 0, '#fff4e2', 2.4)
 const FONDO_MURO = pintura('#c4beb2', 1)
 const GALVANIZADO = pintura('#9aa0a2', 0.5, 0.4)
-const HUECO = pintura('#24272a', 0.9, 0, '#ffb670', 0.28)
+const HUECO = pintura('#24272a', 0.9, 0, '#ffb060', 0.09)
 const LAMPARA = pintura('#fff6e4', 0.5, 0, '#ffd89a', 7)
 const SENDA = pintura('#a8332f', 1)
 const JUNTA = pintura('#8b8780', 1)
@@ -59,6 +59,7 @@ export function* galerias(k: Kit): Generator<void> {
   const rng = seeded(1938)
   for (const y of PISOS) {
     cinta(k, C, [AFUERA, y], [FONDO, y], GRIS, false, 'concrete')
+    cinta(k, C, [FONDO, y + 0.4], [AFUERA, y + 0.4], GRIS, false, 'concrete')
     yield
   }
   cinta(k, C, [AFUERA, CORONA[0]], [FONDO, CORONA[0]], GRIS, false, 'concrete')
@@ -102,7 +103,7 @@ export function* fachada(k: Kit): Generator<void> {
     enTramo(k, i, AFUERA, (l) => {
       const [y0, y1] = CORONA
       degrade(k, 'concrete', [-l / 2, y0, 0], [l / 2, y0, 0], [l / 2, y1, 0], [-l / 2, y1, 0], tono(ROJO, 0.86 + rng() * 0.1), tono(ROJO, 0.95 + rng() * 0.1))
-      for (const x of [-l / 2, 0]) k.caja('concrete', x, (y0 + y1) / 2, 0.06, 0.14, y1 - y0, 0.14, ROJO, 'XxZ')
+      k.caja('concrete', -l / 2, (y0 + y1) / 2, 0.06, 0.16, y1 - y0, 0.14, ROJO, 'XxZ')
       k.caja('concrete', 0, y0 - 0.1, 0.1, l + 0.1, 0.3, 0.5, BLANCO, 'Zy').caja('liso', 0, y0 - 0.32, 0.22, l, 0.1, 0.1, ROJO_LUZ, 'Zy').caja('liso', 0, y1 + 0.05, 0.05, l + 0.1, 0.16, 0.36, BLANCO, 'Z')
     })
     if (i % 2 === 0 && !TORRES.includes(i)) {
@@ -238,12 +239,12 @@ export function* hall(k: Kit, fino: boolean): Generator<void> {
     const rng = seeded(9)
     for (let i = 0; i < 9; i++) {
       const x = -17.6 + i * 4.4
-      k.tramo('liso', x - 1.5, x + 1.5, 0.3, 1.1, -0.2, 0.9, BLANCO).tramo('liso', x - 1.5, x + 1.5, 1.1, 3.6, -0.95, -0.8, pintura('#3a2f28', 0.6, 0, '#ffd9a4', 1.1), 'Z')
+      k.tramo('liso', x - 1.5, x + 1.5, 0.3, 1.1, -0.2, 0.9, BLANCO).tramo('liso', x - 1.5, x + 1.5, 1.1, 3.6, -0.95, -0.8, pintura('#3a2f28', 0.6, 0, '#ffc98c', 0.45), 'Z')
       for (let j = 0; j < 3; j += 2) k.torno('liso', [[0.16, 0], [0.05, 0.12], [0.05, 0.35], [0.2 + rng() * 0.08, 0.75], [0.16, 0.95]], x - 0.9 + j * 0.9, 1.1, 0.35, ORO, 7, true)
       k.caja('liso', x, H - 0.1, 2.6, 0.3, 0.1, 5.4, LAMPARA, 'XxZzy')
       if (i % 3 === 2) yield
     }
-    for (let i = 0; i <= 20; i++) { const x = -W + i * 2.1; k.caja('liso', x, H / 2, Z, i % 5 ? 0.09 : 0.24, H, 0.22, i % 5 ? HIERRO : BLANCO, 'XxZz'); if (i < 20) k.caja('liso', x + 1.05, 7.15, Z, 2, 2.3, 0.06, i % 3 ? VIDRIO : vidrio(rng, 1), 'Zz') }
+    for (let i = 0; i <= 20; i++) { const [x, y0] = [-W + i * 2.1, i % 5 || i % 20 === 0 ? 0.1 : 4.2]; k.tramo('liso', x - 0.05, x + 0.05, y0, H, Z - 0.11, Z + 0.11, HIERRO, 'XxZz'); if (i < 20) k.caja('liso', x + 1.05, 7.15, Z, 2, 2.3, 0.06, i % 3 ? VIDRIO : vidrio(rng, 1), 'Zz') }
     for (const y of [3.3, 6]) k.caja('liso', 0, y, Z, W * 2, 0.14, 0.2, HIERRO, 'ZzYy')
     yield
     for (const x of [-10.5, 0, 10.5]) {
@@ -278,6 +279,7 @@ function* reja(k: Kit, borde: readonly P2[]): Generator<void> {
     const w = l.largo / n
     const cerrado = Array.from({ length: n }, (_, i) => { const x = -l.largo / 2 + w * (i + 0.5); return !abierto(l.x + Math.cos(l.giro) * x, l.z - Math.sin(l.giro) * x) })
     k.en(l.x, 0, l.z, l.giro, () => {
+      k.tramo('concrete', -l.largo / 2 - 0.8, l.largo / 2 + 0.8, 0.05, 0.22, 0.4, 0.85, GRIS, 'ZzY')
       let desde = 0
       for (let i = 0; i <= n; i++) {
         const x = -l.largo / 2 + w * i

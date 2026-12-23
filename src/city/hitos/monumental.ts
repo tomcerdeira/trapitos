@@ -11,8 +11,8 @@ import type { Hito } from './sitios'
 export { C }
 export const BANDEJAS: Bandeja[] = [{ d0: 0, y0: 1, d1: 20, y1: 11, filas: 24 }, { d0: 17, y0: 13.5, d1: 31, y1: 23, filas: 18 }, { d0: 28, y0: 25.5, d1: 45, y1: 39, filas: 22 }]
 const MEMBRANA = pintura('#f1f0ea', 0.55)
-const SOMBRA = pintura('#8f8a80', 0.9, 0, '#ff9a40', 0.05)
-const BOCA = pintura('#1d1f21', 0.9, 0, '#ffc07a', 0.35)
+const SOMBRA = pintura('#8f8a80', 0.9, 0, '#ff9a40', 0.08)
+const BOCA = pintura('#1d1f21', 0.9, 0, '#ffb060', 0.12)
 const PANTALLA = pintura('#0b0f16', 0.25, 0.1, '#5f86ff', 0.25)
 const CIFRA = pintura('#dfe6ee', 0.5, 0, '#ffffff', 3)
 const CARTELES = ['#c3202a', '#e8e6e0', '#1d2126', '#d8b23c', '#2f6b45', '#2d5f9a'].map((c) => pintura(c, 0.5, 0, c, 0.8))
@@ -144,7 +144,7 @@ export function monumental(city: City): Hito {
       k.bano(luz, '#fff1de', () => 0.12)
     },
     *cerca(k) {
-      k.piso('concrete', encoger(borde, 0.4), 0.18, GRIS)
+      k.piso('concrete', encoger(borde, 0.02), 0.18, GRIS)
       cancha(k, 0.25, true, 8, 8)
       yield
       for (const [i, b] of BANDEJAS.entries()) {
