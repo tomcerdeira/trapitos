@@ -209,7 +209,7 @@ export function puenteDeLaMujer(city: City): Hito {
   const m = manzanaEn(city, -58.365, -34.6086)
   const o = { x: m.cx + 5, z: m.cz - 66, giro: GIRO }
   const muelle = (z: number) => 68.2 - z * 0.01125
-  const barco = (k: Kit, fino: boolean) => k.en(-82.6, NIVEL, 126, Math.PI, () => fragata(k, fino))
+  const barco = (k: Kit, fino: boolean) => k.enPartes(-82.4, NIVEL, 126, Math.PI, fragata(k, fino))
   return {
     id: 'puente-mujer', ...o, radio: 95, hundido: true, manzanas: [m],
     luces: [[-70, 0], [-40, 0], [-9, 0], [25, 0], [60, 0]].map(([x, z]) => ({ ...alMundo(o, x, z), radius: 16, color: '#dfe8ff', power: 0.9 })),
@@ -217,7 +217,7 @@ export function puenteDeLaMujer(city: City): Hito {
       deUna(puente(k, false))
       k.bano(new Map(), LUZ, foco)
       apoyo(k, false)
-      barco(k, false)
+      deUna(barco(k, false))
     },
     *cerca(k) {
       yield* puente(k, true)
@@ -225,7 +225,7 @@ export function puenteDeLaMujer(city: City): Hito {
       yield* k.banoPartes(new Map(), LUZ, foco)
       apoyo(k, true)
       yield
-      barco(k, true)
+      yield* barco(k, true)
       yield
       const rng = seeded(2001)
       for (let i = 0; i < 8; i++) {
