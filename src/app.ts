@@ -23,7 +23,7 @@ import { cuadraOf, doorstep } from './play/cuadra'
 import { Daily } from './play/daily'
 import { loadSave, writeSave } from './play/save'
 import { Shift } from './play/shift'
-import { isNew, learn, practicing } from './play/tutorial'
+import { isNew, learn, practicing, skipped } from './play/tutorial'
 import { count, countProgress, countVisit } from './stats'
 import type { World } from './play/world'
 import { type Niveles, createPuesto } from './puesto/puesto'
@@ -113,7 +113,7 @@ function showTitle() {
   look.env.weather = 'claro'
   rig.sky(center, 900)
   sound.music('titulo')
-  hud.title(true, save, reto, { play: begin, daily: openDaily, credits: () => hud.credits(), mute: toggleMute })
+  hud.title(true, save, reto, { play: begin, daily: openDaily, credits: () => hud.credits(), updates: () => hud.updates(), mute: toggleMute })
 }
 function begin() {
   const go = () => { count('juega'); void enter(() => startShift()) }
@@ -123,10 +123,10 @@ function begin() {
 function welcome(then: () => void) {
   hud.welcome({
     start() { hud.close(); then() },
-    skip() { hud.close(); skipTutorial(); then() },
+    skip() { hud.close(); skipTutorial(skipped(save)); then() },
   })
 }
-function skipTutorial() { count('salta-tutorial'); world.update({ tutorial: null }) }
+function skipTutorial(tutorial: ReturnType<typeof skipped> = null) { count('salta-tutorial'); world.update({ tutorial }) }
 function toggleMute() { world.update({ muted: !save.muted }); sound.setMuted(save.muted) }
 
 /** Appears on the barrio's block and comes down from the sky to their shoulder. */
@@ -142,7 +142,7 @@ async function fly(seconds: number, via?: (typeof ARRIVALS)[BarrioId]) {
 async function enter(begin: () => void) {
   if (mode === 'vuelo') return
   mode = 'vuelo'
-  hud.title(false, save, reto, { play() {}, daily() {}, credits() {}, mute() {} })
+  hud.title(false, save, reto, { play() {}, daily() {}, credits() {}, updates() {}, mute() {} })
   begin()
   sound.play('vuelo')
   await fly(7.5, ARRIVALS[here])
@@ -195,13 +195,15 @@ async function showDaily(n: number, cms: (number | null)[]) {
 
 // ---------- Map and phone ----------
 
+/** Barrio on the map that asked for clothes: closing the phone goes back to it. */
+let shopping: BarrioId | null = null
 function openMap() {
   if (daily || player.mode !== 'libre') return
   if (shift?.lesson === 'mapa') world.update(learn(save, 'mapa'))
   mode = 'mapa'
-  sound.play('whoosh')
-  rig.sky(center, 2600)
-  hud.cityMap(save, { select: () => sound.play('uiTap'), travel: (id) => void travel(id), close: closeMap })
+  if (!shopping) { sound.play('whoosh'); rig.sky(center, 2600) }
+  hud.cityMap(save, { select: () => sound.play('uiTap'), travel: (id) => void travel(id), shop: (id) => { hud.cityMap(save, null); shopping = id; openPhone() }, close: closeMap, at: shopping ?? undefined })
+  shopping = null
 }
 function closeMap() { hud.cityMap(save, null); void rig.dive(player, 3).then(() => { rig.follow(player); mode = 'juego' }) }
 async function travel(id: BarrioId) {
@@ -231,6 +233,7 @@ function openPhone() {
   const lesson = mode === 'juego' ? shift!.lesson : null // buying reopens the phone
   const taught = lesson === 'celu' || lesson === 'ropa' ? lesson : null
   if (taught) world.update(learn(save, taught))
+  const from = mode
   mode = 'panel'
   const b = barrioById(here)
   hud.phone(save, b, {
@@ -265,15 +268,17 @@ function openPhone() {
       sound.play('ropa')
       openPhone()
     },
-    close() { hud.close(); mode = 'juego' },
-  }, taught === 'celu' ? 'cosa' : taught ?? undefined)
+    map() { hud.close(); openMap() },
+    photo() { hud.close(); openPhoto() },
+    close() { hud.close(); if (shopping) openMap(); else mode = 'juego' },
+  }, from === 'mapa' ? 'ropa' : taught === 'celu' ? 'cosa' : taught ?? undefined)
 }
 function openPhoto() {
   mode = 'panel'
   rig.free(true)
   hud.photo(true, {
     shoot: () => void look.capture().then((b) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'trapitos.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000) }),
-    close() { hud.photo(false, { shoot() {}, close() {} }); rig.free(false); rig.follow(player); mode = 'juego' },
+    close() { hud.photo(false, { shoot() {}, close() {} }); rig.free(false); if (shopping) return openMap(); rig.follow(player); mode = 'juego' },
   })
 }
 

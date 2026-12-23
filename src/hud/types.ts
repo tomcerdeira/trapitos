@@ -57,8 +57,9 @@ export interface Hud {
   lesson(id: LessonId | null): void
   loading(f: number, text: string): void
   loadFailed(e: unknown): void
-  title(on: boolean, save: Save, reto: number | null, a: { play(): void; daily(): void; credits(): void; mute(): void }): void
-  cityMap(save: Save, a: { select(id: BarrioId): void; travel(id: BarrioId): void; close(): void } | null): void
+  title(on: boolean, save: Save, reto: number | null, a: { play(): void; daily(): void; credits(): void; updates(): void; mute(): void }): void
+  /** `shop` opens the clothes on the phone; `at` is the barrio selected when it opens. */
+  cityMap(save: Save, a: { select(id: BarrioId): void; travel(id: BarrioId): void; shop(id: BarrioId): void; close(): void; at?: BarrioId } | null): void
   placeBarrios(at: (id: BarrioId) => { x: number; y: number; visible: boolean }): void
   askPrice(q: PriceAsk): Promise<Price>
   /** Chosen index, or null if nothing was offered. */
@@ -67,10 +68,11 @@ export interface Hud {
   /** Large, short text: "¡Clavado!", "+$4.500". */
   shout(text: string, tone: 'bien' | 'mal' | 'plata' | 'neutro', sub?: string): void
   choice(title: string, text: string, options: string[]): Promise<number>
-  phone(save: Save, barrio: Barrio, a: { buy(group: Compra, id: SelfUp | SpotUp | RopaId | CosaId): void; wear(id: RopaId): void; close(): void }, open?: Compra): void
+  phone(save: Save, barrio: Barrio, a: { buy(group: Compra, id: SelfUp | SpotUp | RopaId | CosaId): void; wear(id: RopaId): void; map(): void; photo(): void; close(): void }, open?: Compra): void
   dayEnd(r: { stats: Stats; day: number; money: number; rank: string; card: HTMLCanvasElement }, a: { share(): Promise<string>; tweet(): void; next(): void }): void
   daily(r: { n: number; cms: (number | null)[] | null; card: HTMLCanvasElement | null }, a: { start(): void; share(): Promise<string>; tweet(): void; close(): void }): void
   credits(): void
+  updates(): void
   news(a: { play(): void; close(): void }): void
   welcome(a: { start(): void; skip(): void }): void
   tele(s: { score: string; inside: string; goal: string | null } | null, leave?: () => void): void

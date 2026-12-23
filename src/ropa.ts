@@ -38,7 +38,6 @@ export const PRENDA_BONUS = 0.03
 export const falta = (s: Save, id: BarrioId): RopaId[] => VESTIR[id].filter((r) => !s.ropa.includes(r))
 /** "Boina y Jean" */
 export const juntar = (list: readonly string[]): string => list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} y ${list.at(-1)}`
-export const nombres = (ids: readonly RopaId[]): string => juntar(ids.map((r) => prenda(r).name.toLowerCase()))
 export const puedeIr = (s: Save, id: BarrioId): boolean => s.owned.includes(id) || (s.money >= barrioById(id).cost && !falta(s, id).length)
 /** What is worn plus the clothes the barrio requires, if owned. */
 export const vestirPara = (s: Save, id: BarrioId): Puesta => ({ ...s.puesta, ...Object.fromEntries(VESTIR[id].filter((r) => s.ropa.includes(r)).map((r) => [prenda(r).zona, r])) })

@@ -4,6 +4,7 @@ import { shareUniforms } from '../../core/uniforms'
 import { seeded } from '../../rules'
 import type { City } from '../city'
 import { CIUDAD, NORTE_OESTE, SUR, SUR_LEJOS } from './costa'
+import { COPAS, declarar } from './copas'
 import { contorno, diques } from './lugares'
 import { texturaManchas } from './ondas'
 
@@ -22,8 +23,15 @@ export function crearSueloCiudad(city: City): THREE.Mesh {
     s.uniforms.manchas = { value: texturaManchas() }
     s.vertexShader = s.vertexShader.replace('void main() {', 'varying vec2 vSuelo;\nvoid main() {').replace('#include <project_vertex>', MUNDO)
     s.fragmentShader = s.fragmentShader
-      .replace('void main() {', 'varying vec2 vSuelo;\nuniform sampler2D manchas;\nvoid main() {')
-      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= 0.8 + 0.42 * texture2D(manchas, vSuelo * 0.0031).r;')
+      .replace('void main() {', `varying vec2 vSuelo;\nuniform sampler2D manchas;\n${declarar(s.fragmentShader, 'vec3', 'uSunDir')}${COPAS}void main() {`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        diffuseColor.rgb *= 0.8 + 0.42 * texture2D(manchas, vSuelo * 0.0031).r;
+        float aire = smoothstep(450.0, 900.0, cameraPosition.y);
+        if (aire > 0.0) {
+          float verde = smoothstep(0.36, 0.52, texture2D(manchas, vSuelo * 0.0061).g);
+          vec3 baldio = mix(vec3(0.21, 0.2, 0.175), vec3(0.1, 0.125, 0.045), verde) * (0.7 + 0.6 * texture2D(manchas, vSuelo * 0.031).b);
+          diffuseColor.rgb = mix(diffuseColor.rgb, copas(baldio, vSuelo, 0.12 + 0.4 * verde, length(fwidth(vSuelo)), 0.5), aire);
+        }`)
   }
   m.customProgramCacheKey = () => 'suelo-ciudad'
   const g = forma(CIUDAD, diques(city).map(contorno))

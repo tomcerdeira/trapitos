@@ -13,7 +13,13 @@ export const isNew = (s: Save): boolean => s.tutorial?.autos === 0
 
 export const learn = (s: Save, id: Leccion): Partial<Save> =>
   s.tutorial && !s.tutorial.vistas.includes(id) ? { tutorial: { ...s.tutorial, vistas: [...s.tutorial.vistas, id] } } : {}
-export const practice = (s: Save): Partial<Save> => (practicing(s) ? { tutorial: { ...s.tutorial!, autos: s.tutorial!.autos + 1 } } : {})
+/** Whoever skips still gets the street hints for their first car, and nothing after it. */
+export const skipped = (s: Save): Tutorial | null => (s.total > 0 ? null : { autos: PRACTICE - 1, vistas: [...AFTER] })
+const skipping = (s: Save): boolean => practicing(s) && AFTER.every((id) => s.tutorial!.vistas.includes(id))
+export const practice = (s: Save): Partial<Save> => {
+  if (!practicing(s)) return {}
+  return { tutorial: skipping(s) ? null : { ...s.tutorial!, autos: s.tutorial!.autos + 1 } }
+}
 
 /** Saves from before the tutorial: whoever has taken a barrio already knows it all. */
 export const inherited = (total: number, owned: number): Tutorial | null => (owned > 1 ? null : { autos: total > 0 ? PRACTICE : 0, vistas: [] })

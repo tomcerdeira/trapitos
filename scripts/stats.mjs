@@ -3,7 +3,8 @@ import { neon } from '@neondatabase/serverless'
 import { EVENTS } from '../src/events.ts'
 
 const LABEL = {
-  nuevo: 'New players', vuelve: 'Visits by old players', juega: 'Pressed Play', cobra: 'Earned money', 'termina-tutorial': 'Finished the tutorial',
+  nuevo: 'New players', celular: '  on a phone or tablet', compu: '  on a computer', vuelve: 'Visits by old players',
+  juega: 'Pressed Play', silba: 'Whistled at a car', estaciona: 'Parked a car', cobra: 'Earned money', 'termina-tutorial': 'Finished the tutorial',
   'salta-tutorial': 'Skipped the tutorial', 'repite-tutorial': 'Did the tutorial again', vende: 'Bought something to sell', ropa: 'Bought clothes', desafio: 'Did the daily challenge',
 }
 const url = process.env.DATABASE_URL

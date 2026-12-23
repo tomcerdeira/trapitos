@@ -1,68 +1,136 @@
+import './phone.css'
 import { type Barrio, SELF_EFFECT, SELF_UPS, SPOT_EFFECT, SPOT_UPS, type Save, type SelfUp, type Upgrade, barrioById, plata, spotOf, upCost } from '../rules'
 import { type Prenda, ROPA, VESTIR, juntar } from '../ropa'
 import { COSAS, type Cosa, abierta } from '../ventas'
 import { h } from './dom'
+import { pic, placeUrl } from './pics'
 import type { Sheets } from './sheet'
 import type { Hud } from './types'
 
 type Actions = Parameters<Hud['phone']>[2]
-type Tab = 'ropa' | 'cosa' | 'self' | 'spot'
-const TABS: [Tab, string][] = [['ropa', 'Ropa'], ['cosa', 'Para ofrecer'], ['self', 'Mañas'], ['spot', 'Cuadra']]
+type Shop = 'ropa' | 'cosa' | 'self' | 'spot'
+interface Button { text: string; what?: string; soft?: boolean; onclick?: () => void }
+interface Item { id: string; name: string; tag: string; note: string; pic: string; button: Button; where?: string; levels?: { names: string[]; at: number } }
+
+const SHOPS: Record<Shop, { name: string; pic: string; intro?: string }> = {
+  ropa: { name: 'Ropa', pic: 'app-ropa', intro: 'Cada barrio pide su ropa. Cada prenda suma 3% de propina.' },
+  cosa: { name: 'Para ofrecer', pic: 'chupetines', intro: 'Se compra una vez. Después ofrecés con la E a quien estaciona o espera en la calle.' },
+  self: { name: 'Mañas', pic: 'mate-2' },
+  spot: { name: 'Cuadra', pic: 'conos-1' },
+}
 /** What you have before buying the first upgrade. */
 const FIRST: Partial<Record<SelfUp, string>> = { trapo: 'Trapo roto', llantas: 'Alpargatas' }
 
-const item = (id: string, name: string, tag: string, note: string, button: HTMLElement, extra: HTMLElement | false = false) => {
-  button.dataset.id = id
-  return h('li', {}, h('div', {}, h('b', {}, name), h('em', {}, tag), h('p', {}, note), extra), button)
-}
-const buyButton = (cost: number, money: number, what: string, onclick: () => void) => h('button.compra', { type: 'button', disabled: money < cost, onclick }, h('b', {}, plata(cost)), what)
+const price = (cost: number, money: number, what: string, buy: () => void): Button => ({ text: plata(cost), what, onclick: money < cost ? undefined : buy })
 
-function upgrade(u: Upgrade<string>, level: number, cost: number, money: number, effect: string, buy: () => void) {
-  const max = level >= u.levels.length
-  const button = max ? h('button.compra', { type: 'button', disabled: true }, 'Al máximo') : buyButton(cost, money, u.levels[level], buy)
-  return item(u.id, u.name, level ? u.levels[level - 1] : FIRST[u.id as SelfUp] ?? 'Sin mejora', effect, button,
-    h('div.nivel', { role: 'img', 'aria-label': `Nivel ${level} de ${u.levels.length}` }, ...u.levels.map((_, i) => h('i', { class: i < level ? 'on' : '' }))))
+function upgrade(u: Upgrade<string>, at: number, cost: number, money: number, note: string, buy: () => void): Item {
+  const names = u.levels
+  const max = at >= names.length
+  return {
+    id: u.id, name: u.name, note, tag: at ? names[at - 1] : FIRST[u.id as SelfUp] ?? 'Sin mejora', levels: { names, at },
+    pic: levelPic(u.id, names.length, Math.min(at + 1, names.length)),
+    button: max ? { text: 'Al máximo' } : price(cost, money, names[at], buy),
+  }
 }
-function clothes(r: Prenda, save: Save, a: Actions) {
+const levelPic = (id: string, of: number, n: number) => of > 1 ? `${id}-${n}` : id
+
+function garment(r: Prenda, save: Save, a: Actions): Item {
   const own = save.ropa.includes(r.id)
   const on = save.puesta[r.zona] === r.id
   const where = Object.entries(VESTIR).filter(([, list]) => list.includes(r.id)).map(([id]) => barrioById(id as Barrio['id']).name)
-  const button = own ? h('button.compra.suave', { type: 'button', onclick: () => a.wear(r.id) }, on ? 'Sacarse' : 'Ponerse') : buyButton(r.cost, save.money, 'Comprar', () => a.buy('ropa', r.id))
-  return item(r.id, r.name, on ? 'Puesta' : own ? 'En el bolso' : '', r.note, button, h('p.donde', {}, `La piden en ${juntar(where)}.`))
+  return {
+    id: r.id, name: r.name, note: r.note, pic: r.id, tag: on ? 'Puesta' : own ? 'En el bolso' : '', where: `La piden en ${juntar(where)}.`,
+    button: own ? { text: on ? 'Sacarse' : 'Ponerse', soft: true, onclick: () => a.wear(r.id) } : price(r.cost, save.money, 'Comprar', () => a.buy('ropa', r.id)),
+  }
 }
-function goods(c: Cosa, save: Save, a: Actions) {
+function goods(c: Cosa, save: Save, a: Actions): Item {
   const own = save.cosas.includes(c.id)
-  const open = abierta(save, c)
-  const button = own ? h('button.compra', { type: 'button', disabled: true }, 'La llevás')
-    : open ? buyButton(c.cost, save.money, 'Comprar', () => a.buy('cosa', c.id))
-    : h('button.compra', { type: 'button', disabled: true }, `Con ${c.barrios} barrios`)
-  return item(c.id, c.name, own ? 'En la bandeja' : '', c.note, button)
+  return {
+    id: c.id, name: c.name, note: c.note, pic: c.id, tag: own ? 'En la bandeja' : '',
+    button: own ? { text: 'La llevás' } : abierta(save, c) ? price(c.cost, save.money, 'Comprar', () => a.buy('cosa', c.id)) : { text: `Con ${c.barrios} barrios` },
+  }
 }
 
+function stock(shop: Shop, save: Save, barrio: Barrio, a: Actions): Item[] {
+  const spot = spotOf(save, barrio.id)
+  const self = (ids: SelfUp[]) => SELF_UPS.filter((u) => ids.includes(u.id)).map((u) => upgrade(u, save.self[u.id], upCost(u, save.self[u.id]), save.money, SELF_EFFECT[u.id], () => a.buy('self', u.id)))
+  if (shop === 'ropa') return [...self(['trapo', 'llantas']), ...ROPA.map((r) => garment(r, save, a))]
+  if (shop === 'cosa') return COSAS.map((c) => goods(c, save, a))
+  if (shop === 'self') return self(['labia', 'mate', 'silbato'])
+  if (!save.owned.includes(barrio.id)) return []
+  return SPOT_UPS.map((u) => upgrade(u, spot[u.id], upCost(u, spot[u.id], barrio.mult), save.money, SPOT_EFFECT[u.id], () => a.buy('spot', u.id)))
+}
+
+const buyButton = ({ id, name, button: b }: Item) => h(b.soft ? 'button.compra.suave' : 'button.compra', { type: 'button', disabled: !b.onclick, 'data-id': id, ...(b.onclick && { onclick: b.onclick }) },
+  h('b', {}, b.text), b.what ? h('span', {}, b.what) : null, h('span.lector', {}, name))
+const levelBar = ({ levels: l }: Item) => l ? h('div.nivel', { role: 'img', 'aria-label': `Nivel ${l.at} de ${l.names.length}` }, ...l.names.map((_, i) => h('i', { class: i < l.at ? 'on' : '' }))) : null
+
+const tile = (item: Item, open: () => void) => h('li', {},
+  h('button.ficha', { type: 'button', 'data-id': `ver-${item.id}`, onclick: open }, h('span.cuadro', {}, pic(item.pic), item.tag && !item.levels ? h('em', {}, item.tag) : null), h('b', {}, item.name), item.where ? h('small', {}, item.where) : null),
+  levelBar(item), buyButton(item))
+
+const product = (item: Item) => h('div.producto', { 'data-scroll': true },
+  h('div.cuadro', {}, pic(item.pic)),
+  h('h2', {}, item.name), item.tag ? h('em', {}, item.tag) : null, h('p', {}, item.note), item.where ? h('p.donde', {}, item.where) : null,
+  item.levels && item.levels.names.length > 1 ? h('ol.escalera', { 'aria-label': `Nivel ${item.levels.at} de ${item.levels.names.length}` }, ...item.levels.names.map((name, i) => h('li', { class: i < item.levels!.at ? 'on' : '' }, h('span.cuadro', {}, pic(levelPic(item.id, item.levels!.names.length, i + 1))), h('span', {}, name)))) : null)
+
 export function createPhone(sheets: Sheets): Hud['phone'] {
-  let tab: Tab = 'ropa'
-  const render = (save: Save, barrio: Barrio, a: Actions, open?: Tab) => {
-    tab = open ?? tab
-    const spot = spotOf(save, barrio.id)
-    const own = save.owned.includes(barrio.id)
-    const solapa = ([t, label]: [Tab, string]) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(tab === t), 'data-id': `tab-${t}`, onclick: () => { tab = t; render(save, barrio, a) } }, label)
-    const self = (ids: SelfUp[]) => SELF_UPS.filter((u) => ids.includes(u.id)).map((u) => upgrade(u, save.self[u.id], upCost(u, save.self[u.id]), save.money, SELF_EFFECT[u.id], () => a.buy('self', u.id)))
-    const rows: Record<Tab, () => HTMLElement[]> = {
-      ropa: () => [...self(['trapo', 'llantas']), ...ROPA.map((r) => clothes(r, save, a))],
-      cosa: () => COSAS.map((c) => goods(c, save, a)),
-      self: () => self(['labia', 'mate', 'silbato']),
-      spot: () => SPOT_UPS.map((u) => upgrade(u, spot[u.id], upCost(u, spot[u.id], barrio.mult), save.money, SPOT_EFFECT[u.id], () => a.buy('spot', u.id))),
+  let shop: Shop | null = null
+  let seen: string | null = null
+  let scrolls: Record<string, number> = {}
+
+  const render = (save: Save, barrio: Barrio, given: Actions, open?: Shop) => {
+    if (open) [shop, seen] = [open, null]
+    const leave = (then: () => void) => () => { [shop, seen, scrolls] = [null, null, {}]; then() }
+    const a = { ...given, close: leave(given.close), map: leave(given.map), photo: leave(given.photo) }
+    /** `focus`: what was pressed to get here, when going back. */
+    const go = (to: Shop | null, item: string | null, focus = '') => {
+      const list = document.querySelector('.celu [data-scroll]')
+      scrolls = { ...scrolls, [`${shop}/${seen}`]: list?.scrollTop ?? 0 }
+      ;[shop, seen] = [to, item]
+      render(save, barrio, given)
+      const body = document.querySelector<HTMLElement>('.celu')!
+      body.classList.add(focus ? 'vuelve' : 'entra')
+      const now = body.querySelector('[data-scroll]')
+      if (now) now.scrollTop = focus ? scrolls[`${to}/${item}`] ?? 0 : 0
+      body.querySelector<HTMLElement>(focus ? `[data-id="${focus}"]` : item ? '.pie button:not(:disabled)' : '.ficha')?.focus({ preventScroll: true })
     }
-    const intro: Partial<Record<Tab, string>> = { ropa: 'Cada barrio pide su ropa. Cada prenda suma 3% de propina.', cosa: 'Se compra una vez. Después ofrecés con la E a quien estaciona o espera en la calle.' }
-    const list = tab === 'spot' && !own
-      ? h('p.vacio.lista', {}, 'Primero tenés que copar esta cuadra.')
-      : h('ul.lista', { 'data-scroll': true }, ...(intro[tab] ? [h('li.intro', {}, intro[tab]!)] : []), ...rows[tab]())
-    sheets.show({ kind: `celu-${tab}`, label: 'Celu', side: true, onEsc: a.close, toggle: 'Tab' }, h('section.hoja.celu', {},
-      h('div.estado', { 'aria-hidden': 'true' }, h('span', {}, barrio.name), h('span', {}, `Día ${save.day}`)),
-      h('div.cabeza', {}, h('h2.fina', {}, 'Kiosco'), h('b.fina', {}, plata(save.money))),
-      h('div.solapas', { role: 'tablist' }, ...TABS.map(solapa)),
-      list,
-      h('button.btn.cierra', { type: 'button', onclick: a.close }, 'Guardar el celu')))
+
+    const app = (id: string, name: string, image: string, onclick: () => void) => h('button.app', { type: 'button', 'data-id': `app-${id}`, onclick }, h('span', { class: `icono i-${id}` }, pic(image)), name)
+    const home = () => h('div.inicio', {},
+      h('div.reloj', {}, h('span', {}, barrio.name), h('b', {}, `Día ${save.day}`)),
+      h('div.billetera', {}, h('span', {}, 'Billetera'), h('b', {}, plata(save.money))),
+      h('div.apps', {}, ...(Object.keys(SHOPS) as Shop[]).map((s) => app(s, SHOPS[s].name, SHOPS[s].pic, () => go(s, null)))),
+      h('div.apps.muelle', {}, app('mapa', 'Mapa', 'app-mapa', a.map), app('foto', 'Foto', 'app-camara', a.photo)),
+      h('button.btn.cierra', { type: 'button', onclick: a.close }, 'Guardar el celu'))
+
+    const inside = (s: Shop) => {
+      const items = stock(s, save, barrio, a)
+      const item = items.find((i) => i.id === seen)
+      const { name, intro, pic: image } = SHOPS[s]
+      return h('div.adentro', {},
+        h('div.barra', {},
+          h('button.redondo', { type: 'button', 'aria-label': 'Volver', 'data-id': 'volver', onclick: () => item ? go(s, null, `ver-${item.id}`) : go(null, null, `app-${s}`) }, '‹'),
+          h('b.saldo', {}, plata(save.money)),
+          h('button.redondo', { type: 'button', 'aria-label': 'Guardar el celu', 'data-id': 'cerrar', onclick: a.close }, '×')),
+        item ? product(item) : h('div.lista', { 'data-scroll': true }, h('h2', {}, name), intro ? h('p', {}, intro) : null,
+          items.length ? h('ul', {}, ...items.map((i) => tile(i, () => go(s, i.id)))) : h('div.vacio', {}, pic(image), h('p', {}, 'Primero tenés que copar esta cuadra.'))),
+        item ? h('div.pie', {}, buyButton(item)) : null)
+    }
+
+    const sideways = (key: string) => {
+      const step = key === 'ArrowLeft' ? -1 : key === 'ArrowRight' ? 1 : 0
+      const here = document.activeElement
+      const alike = [...document.querySelectorAll<HTMLButtonElement>(`.celu button.${here instanceof HTMLButtonElement ? here.classList[0] : shop ? 'ficha' : 'app'}:not(:disabled)`)]
+      if (step) alike[Math.max(0, alike.findIndex((b) => b === here) + step)]?.focus()
+    }
+
+    const had = document.activeElement?.closest<HTMLElement>('.celu [data-id]')?.dataset.id
+    const phone = h('section.hoja.celu', {}, h('div.estado', { 'aria-hidden': 'true' }, h('span', {}, `Día ${save.day}`), h('span', {}, barrio.name)), shop ? inside(shop) : home())
+    if (!shop) phone.style.backgroundImage = `url("${placeUrl(barrio.id)}")`
+    sheets.show({ kind: 'celu', label: shop ? SHOPS[shop].name : 'Celu', side: true, onEsc: a.close, toggle: 'Tab', onKey: sideways }, phone)
+    // What was bought cannot be bought again: the focus stays on its picture.
+    if (had && document.activeElement === phone) (phone.querySelector<HTMLElement>(`[data-id="ver-${had}"]`) ?? phone.querySelector<HTMLElement>('[data-id="volver"]'))?.focus({ preventScroll: true })
   }
   return render
 }

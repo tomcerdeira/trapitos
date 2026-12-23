@@ -1,0 +1,24 @@
+import { h } from './dom'
+import type { Sheets } from './sheet'
+
+const PICS = import.meta.glob<string>('./updates/*.webp', { eager: true, query: '?url', import: 'default' })
+
+/** Newest first. Each update adds one entry here and its picture in src/hud/updates (640x300). */
+const UPDATES: readonly { pic: string; name: string; what: readonly string[] }[] = [
+  { pic: 'celu', name: 'Celu y mapa nuevos', what: ['El celu ahora tiene apps y fotos de todo lo que comprás.', 'El mapa muestra la foto de cada barrio y la ropa que pide.', 'La ciudad se ve mucho mejor desde arriba.', 'Pistas para tu primer auto, aunque saltees el tutorial.'] },
+  { pic: 'tutorial', name: 'Aprendé a estacionar', what: ['Un tutorial corto te acompaña en los dos primeros autos.', 'Lo podés repetir desde la pausa.'] },
+  { pic: 'monumentos', name: 'Cada barrio, su postal', what: ['Trabajás al lado del lugar famoso de cada barrio.', 'Monumentos hechos de nuevo a partir de fotos reales.', 'Día de partido en el Monumental.'] },
+  { pic: 'partido', name: 'Partido en la Bombonera', what: ['Día de partido: más autos, menos lugares y precio de partido.', 'Podés mirar el partido adentro de la cancha.', 'Si no te pagan, elegís qué hacer.', 'Peleas a trapazos con otros trapitos.'] },
+  { pic: 'inicio', name: 'Salió Trapitos', what: ['Ocho barrios de Buenos Aires para copar.', 'Ropa para cada barrio y cosas para venderles a los que manejan.', 'Música propia en cada barrio.'] },
+]
+
+export const updateList = (): HTMLElement => h('ul.cambios', {}, ...UPDATES.map((u) => h('li', {},
+  h('img', { src: PICS[`./updates/${u.pic}.webp`], alt: '', width: 640, height: 300 }),
+  h('h3.fina', {}, u.name),
+  ...u.what.map((w) => h('p', {}, w)))))
+
+export function showUpdates(sheets: Sheets): void {
+  sheets.show({ kind: 'cambios', label: 'Novedades', onEsc: sheets.close }, h('section.hoja', {},
+    h('h2.fina', {}, 'Novedades'), updateList(),
+    h('div.cola', {}, h('button.btn.lleno', { type: 'button', onclick: sheets.close }, 'Cerrar'))))
+}

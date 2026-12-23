@@ -15,29 +15,6 @@
 .hoja .btn:not(.lleno) .tecla { background: var(--tinta); color: var(--papel); }
 
 .fondo.lado { justify-items: end; padding: 24px 4vw; background: linear-gradient(270deg, rgba(8, 9, 18, 0.7), rgba(8, 9, 18, 0.12) 70%); }
-.celu { place-self: center end; display: flex; flex-direction: column; width: min(410px, 100%); height: min(780px, calc(100dvh - 48px)); padding: 0; overflow: hidden; background: #11131d; color: #fff; border-radius: 40px; box-shadow: 0 0 0 9px #05060a, 0 0 0 10.5px #4b4e5a, 0 30px 80px rgba(0, 0, 0, 0.6); }
-.celu .estado { display: flex; justify-content: space-between; padding: 15px 28px 0; font-size: 13px; font-weight: 700; }
-.celu .cabeza { display: flex; align-items: baseline; justify-content: space-between; padding: 16px 24px 0; }
-.celu .cabeza h2 { font-size: 38px; }
-.celu .cabeza b { font-size: 30px; color: var(--oro); }
-.celu .solapas { display: flex; gap: 22px; padding: 6px 24px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.16); }
-.celu .solapas button { min-width: 44px; min-height: 46px; font-size: 15px; font-weight: 700; color: #c5c8d3; border-bottom: 3px solid transparent; }
-.celu .solapas button[aria-selected='true'] { color: #fff; border-color: var(--oro); }
-.celu .lista { flex: 1; overflow: auto; overscroll-behavior: contain; padding: 0 24px; }
-.celu .lista li { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; align-items: center; padding: 16px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.11); }
-.celu .lista b { font-size: 17px; font-weight: 750; }
-.celu .lista em { margin-left: 8px; font-size: 14px; font-style: normal; color: #c5c8d3; }
-.celu .lista p { margin: 2px 0 0; font-size: 14px; line-height: 1.35; color: #d8dae2; }
-.celu .nivel { display: flex; gap: 4px; margin-top: 9px; }
-.celu .nivel i { width: 22px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.22); }
-.celu .nivel i.on { background: var(--oro); }
-.hud .celu .compra { min-width: 104px; min-height: 52px; padding: 7px 12px; border-radius: 4px; background: var(--oro); color: var(--tinta); font-size: 13px; font-weight: 650; line-height: 1.2; }
-.celu .compra b { display: block; font-size: 23px; font-stretch: 62%; font-weight: 900; line-height: 1.05; }
-.hud .celu .compra:hover:not(:disabled) { filter: brightness(1.1); }
-.hud .celu .compra:disabled { background: transparent; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.3); color: #c5c8d3; cursor: default; }
-.celu .vacio { padding: 26px 0; font-size: 16px; }
-.celu .cierra { margin: 12px 24px 24px; }
-.hud .celu .btn:not(.lleno) { background: rgba(255, 255, 255, 0.12); box-shadow: none; color: #fff; }
 
 .cierre { width: min(1120px, 100%); display: grid; grid-template-columns: 1.45fr 1fr; gap: 0 38px; padding: 34px 38px 0; }
 .cierre .tarjeta { align-self: center; transform: rotate(-1.4deg); }
@@ -81,6 +58,8 @@
 .novedades img { display: block; width: calc(100% + 72px); max-width: none; aspect-ratio: 5 / 2; object-fit: cover; margin: -32px -36px 22px; background: var(--esmalte); }
 .novedades li { padding: 10px 0; border-top: 1px solid rgba(14, 16, 25, 0.2); font-size: 16px; line-height: 1.4; }
 .novedades ul { margin-top: 16px; }
+.hud .saltar { flex: 0 0 auto; min-height: 44px; padding: 0 12px; font-size: 14px; color: rgba(14, 16, 25, 0.72); }
+.hud .saltar:hover { text-decoration: underline; }
 
 .foto { position: absolute; inset: 0; }
 .foto .tercios { position: absolute; inset: 0; opacity: 0.55; background:
@@ -108,10 +87,6 @@
   .hoja h2 { font-size: 38px; }
   .novedades img { width: calc(100% + 40px); margin: -26px -20px 18px; }
   .hoja .cola { margin: 18px -20px 0; padding: 12px 20px max(18px, env(safe-area-inset-bottom)); }
-  .celu { width: 100%; height: 94dvh; padding: 0; border-radius: 26px 26px 0 0; box-shadow: none; }
-  .celu .estado { display: none; }
-  .celu .lista em { display: block; margin: 0; }
-  .celu .cabeza { padding-top: 24px; }
   .cierre { grid-template-columns: 1fr; padding: 26px 20px 0; }
   .cierre .tarjeta { order: 2; margin-top: 20px; }
   .cierre .cola { order: 3; margin: 18px -20px 0; padding: 12px 20px max(18px, env(safe-area-inset-bottom)); }
@@ -130,8 +105,6 @@
   .hoja { place-self: center; max-height: calc(100dvh - 20px); padding: 18px 24px 0; border-radius: 6px; }
   .hoja h2 { font-size: 32px; }
   .hoja .cola { margin: 10px -24px 0; padding: 8px 24px 14px; }
-  .celu { place-self: center end; height: calc(100dvh - 38px); padding: 0; border-radius: 24px; }
-  .celu .estado { display: none; } .celu .cabeza { padding-top: 12px; } .celu .cierra { margin: 8px 24px 12px; }
   .pausa .controles { grid-template-columns: 1fr 1fr; margin-top: 8px; gap: 0 28px; }
   .pausa dl div, .pausa .titulito { min-height: 28px; font-size: 13px; padding-top: 0; }
   .hud .pausa .tecla { height: 21px; min-width: 21px; font-size: 11px; }
@@ -141,8 +114,3 @@
   .cierre dl { margin-top: 6px; } .cierre dl div { padding: 1px 0; font-size: 14px; } .cierre dd { font-size: 20px; }
   .cierre .sello { margin-top: 6px; font-size: 17px; padding: 3px 10px 4px; }
 }
-
-.celu .solapas button { min-width: 0; white-space: nowrap; }
-.celu .lista .intro { display: block; padding: 12px 0; font-size: 14px; color: #c5c8d3; }
-.celu .lista .donde { margin-top: 5px; font-size: 13px; color: var(--oro); }
-.hud .celu .compra.suave { background: rgba(255, 255, 255, 0.14); color: #fff; font-size: 15px; font-weight: 700; }

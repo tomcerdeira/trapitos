@@ -34,6 +34,7 @@ export function createSheets(host: HTMLElement, changed: () => void): Sheets {
       return
     }
     if (!e.repeat) o.onKey?.(e.key)
+    else if (e.key === 'Enter') e.preventDefault() // a held key does not buy twice
   }
 
   return {

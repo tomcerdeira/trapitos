@@ -35,8 +35,9 @@ function crearAgua(quieta: boolean): THREE.MeshStandardMaterial {
         float riachuelo = smoothstep(7900.0, 7350.0, vAgua.x) * smoothstep(1500.0, 2150.0, vAgua.z);
         float dique = smoothstep(6900.0, 6750.0, vAgua.x) * smoothstep(-2500.0, -2200.0, vAgua.z) * smoothstep(1500.0, 1300.0, vAgua.z);
         calma = max(riachuelo, dique);
+        float aire = smoothstep(450.0, 900.0, cameraPosition.y);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.040, 0.043, 0.031) * (0.7 + 0.6 * cerca.b), riachuelo * 0.92);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.082, 0.078, 0.054) * (0.8 + 0.4 * cerca.b), dique * 0.85);`}`)
+        diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.082, 0.078, 0.054), vec3(0.15, 0.115, 0.05), aire) * (0.8 + 0.4 * cerca.b), dique * 0.85);`}`)
       .replace('#include <normal_fragment_maps>', `
         float dist = length(vViewPosition);
         vec2 q = vAgua.xz;

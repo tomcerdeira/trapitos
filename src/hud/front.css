@@ -29,6 +29,28 @@
 .front .pie button:hover { text-decoration-color: var(--oro); }
 .front .pie span { opacity: 0.92; }
 
+.front .lateral { position: absolute; right: max(5vw, env(safe-area-inset-right)); bottom: 7vh; width: min(27vw, 340px); max-height: 74vh; display: flex; flex-direction: column; opacity: 0; visibility: hidden; transition: opacity 0.5s, visibility 0.5s; text-shadow: var(--sombra); }
+.front.lista .lateral { opacity: 1; visibility: visible; transition-delay: 0.25s; }
+.front.fuera .lateral { visibility: hidden; }
+.front .lateral::before { content: ""; position: absolute; inset: -40vh -10vw -10vh -8vw; z-index: -1; background: linear-gradient(270deg, rgba(10, 10, 20, 0.74) 30%, transparent); }
+.front .lateral h2 { font-size: 30px; }
+.front .rollo { min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: none; pointer-events: auto; padding: 14px 0 40px; -webkit-mask: linear-gradient(transparent, #000 14px, #000 calc(100% - 48px), transparent); mask: linear-gradient(transparent, #000 14px, #000 calc(100% - 48px), transparent); }
+.front .rollo:focus-visible { outline: 3px solid var(--oro); }
+.front.fuera .rollo { pointer-events: none; }
+.front .pie .ver { display: none; }
+.cambios li + li { margin-top: 26px; }
+.cambios img { display: block; width: 100%; height: auto; border-radius: 4px; }
+.cambios h3 { font-size: 24px; margin: 12px 0 6px; }
+.cambios p, .hoja .cambios p { margin-top: 4px; font-size: 15px; line-height: 1.4; }
+.hoja .cambios { margin-top: 18px; }
+
+@media (max-width: 900px), (max-height: 460px) {
+  .front .lateral { display: none; }
+  .front .pie .ver { display: block; }
+}
+@media (max-height: 460px) {
+  .cambios img { aspect-ratio: 4; object-fit: cover; }
+}
 @media (max-width: 700px) and (orientation: portrait) {
   .front .sombra { background: linear-gradient(0deg, rgba(10, 10, 20, 0.78) 0%, rgba(10, 10, 20, 0.1) 46%, transparent 62%); }
   .front .bloque { left: 20px; right: 20px; width: auto; top: max(9vh, env(safe-area-inset-top)); bottom: max(16px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; justify-content: space-between; }
