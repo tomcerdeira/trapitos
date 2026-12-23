@@ -37,9 +37,7 @@ export const tono = (p: Pintura, f: number): Pintura => ({ ...p, c: p.c.clone().
 const TONOS = Array.from({ length: 9 }, (_, i) => tono(BLANCO, 0.66 + i * 0.045))
 const alguno = (rng: Rng, a: number, b: number) => TONOS[a + Math.floor(rng() * (b - a + 1))]
 export const punto = (i: number, d: number, y: number) => { const p = C[(i + N) % N]; return V(p.x + p.nx * d, y, p.z + p.nz * d) }
-/** Frame of node `i`: +x follows the ring and +z looks outward. */
 export function enNodo(k: Kit, i: number, d: number, f: () => void) { const p = C[i]; k.en(p.x + p.nx * d, 0, p.z + p.nz * d, Math.atan2(p.nx, p.nz), f) }
-/** Frame of the stretch between nodes `i` and `i + 1`, which measures `l`. */
 export function enTramo(k: Kit, i: number, d: number, f: (l: number) => void) {
   const [a, b] = [punto(i, d, 0), punto(i + 1, d, 0)]
   k.en((a.x + b.x) / 2, 0, (a.z + b.z) / 2, Math.atan2(a.z - b.z, b.x - a.x), () => f(a.distanceTo(b)))
@@ -53,8 +51,6 @@ function rampa(k: Kit, i: number, n: number, y0: number, y1: number) {
     k.quad('concrete', q(j, 46.03, 0.85), q(j + 1, 46.03, 0.85), q(j + 1, 46.03, 1.1), q(j, 46.03, 1.1), ROJO)
   }
 }
-
-/** Concourses: back walls with doors and stalls, ceilings with beams and lamps, ramps. */
 export function* galerias(k: Kit): Generator<void> {
   const rng = seeded(1938)
   for (const y of PISOS) {
@@ -80,8 +76,6 @@ export function* galerias(k: Kit): Generator<void> {
   }
   for (const t of TORRES) for (let f = 0; f < 3; f++) { rampa(k, f % 2 ? (t + 6) % N : (t + 2) % N, 4, f % 2 ? PISOS[f + 1] + 0.4 : PISOS[f] + 0.4, f % 2 ? PISOS[f] + 0.4 : PISOS[f + 1] + 0.4); if (f === 2) yield }
 }
-
-/** Parapets with joints and rain stains, rails, inclined pillars and red crown. */
 export function* fachada(k: Kit): Generator<void> {
   const rng = seeded(1978)
   for (const y of PISOS) for (let i = 0; i < N; i++) {
@@ -114,8 +108,6 @@ export function* fachada(k: Kit): Generator<void> {
     if (i % 8 === 7) yield
   }
 }
-
-/** Red board over the crown with the stadium's name. */
 export function marquesinas(k: Kit, fino: boolean) {
   for (const i of MARQUESINAS) enNodo(k, i, AFUERA, () => {
     k.tramo('liso', -14.5, 14.5, 35.4, 40.4, -1.6, 2.1, ROJO).tramo('liso', -14.7, 14.7, 40.4, 40.65, -1.6, 2.3, BLANCO).tramo('liso', -14.7, 14.7, 35.15, 35.4, -1.6, 2.3, BLANCO)
@@ -124,7 +116,6 @@ export function marquesinas(k: Kit, fino: boolean) {
 }
 
 const VUELTAS = [0.2, ...PISOS.map((y) => y + 0.42)]
-/** Spiral ramp towers, joined to each concourse by a bridge. */
 export function* torres(k: Kit, fino: boolean): Generator<void> {
   const [seg, r0, r1, key] = [fino ? 14 : 9, 1.3, 5.6, fino ? 'concrete' : 'liso'] as const
   for (const i of TORRES) {
@@ -203,8 +194,6 @@ function ciego(k: Kit, l: number, t: number, rng: Rng) {
     k.quad('concrete', [-x, 3.6, 0.16], [x - 1.6, 1.3, 0.16], [x, 1.3, 0.16], [x, 2.4, 0.16], ROJO).quad('concrete', [-x, 3.6, 0.16], [x, 2.4, 0.16], [-x + 1.6, 4.9, 0.16], [-x, 4.9, 0.16], ROJO)
   }
 }
-
-/** Ground floor: gates, ticket windows, doors and shutters. */
 export function* planta(k: Kit): Generator<void> {
   const rng = seeded(1901)
   let n = 1
@@ -221,8 +210,6 @@ export function* planta(k: Kit): Generator<void> {
     if (i % 2) yield
   }
 }
-
-/** Glazed hall over the avenue, with the museum inside and the big sign on its roof. */
 export function* hall(k: Kit, fino: boolean): Generator<void> {
   const [W, Z, H] = [21, 7.6, 8.4]
   const partes = function* (): Generator<void> {
@@ -296,8 +283,6 @@ function* reja(k: Kit, borde: readonly P2[]): Generator<void> {
     yield
   }
 }
-
-/** Paving, fence, lamps, flags, planters and trees. */
 export function* vereda(k: Kit, borde: readonly P2[]): Generator<void> {
   cinta(k, C, [51.6, 0.25], [53.2, 0.25], SENDA, false, 'concrete')
   for (let i = 0; i < N; i += 4) enNodo(k, i, 0, () => k.tramo('concrete', -0.2, 0.2, 0.24, 0.25, 53.2, 61, SENDA, 'Y'))
@@ -321,7 +306,6 @@ export function* vereda(k: Kit, borde: readonly P2[]): Generator<void> {
 
 const [AX, AZ, AL, AA] = [190, -58, 88, 56]
 const CANCHAS = [152, 171, 190, 209]
-/** Club grounds on the empty side of the block: training pitch and clay courts. */
 export function* predio(k: Kit, fino: boolean): Generator<void> {
   const [x0, x1, z0, z1] = [AX - AL / 2, AX + AL / 2, AZ - AA / 2, AZ + AA / 2]
   k.tramo(fino ? 'grass' : 'liso', x0 - 3, x1 + 3, 0.17, 0.26, z0 - 3, z1 + 3, fino ? tono(PASTO, 0.85) : pintura('#57823a', 1), 'Y')

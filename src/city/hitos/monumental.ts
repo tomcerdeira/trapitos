@@ -17,11 +17,7 @@ const PANTALLA = pintura('#0b0f16', 0.25, 0.1, '#5f86ff', 0.25)
 const CIFRA = pintura('#dfe6ee', 0.5, 0, '#ffffff', 3)
 const CARTELES = ['#c3202a', '#e8e6e0', '#1d2126', '#d8b23c', '#2f6b45', '#2d5f9a'].map((c) => pintura(c, 0.5, 0, c, 0.8))
 const N = C.length - 1
-
-/** A white tier crossed by red diagonals between two red ones. */
 const asiento = (b: number) => (f: number, t: number): Pintura => (b === 1 ? ((t * 3 + f) % 24 < 10 ? ROJO : BLANCO) : f % 11 === 9 ? BLANCO : ROJO)
-
-/** Cantilevered ring roof with truss and ring of lights. */
 function* techo(k: Kit, fino: boolean): Generator<void> {
   const [d0, d1] = [16, AFUERA + 1.5]
   cinta(k, C, [d1, TECHO + 1.4], [d0, TECHO - 1.6], (i) => (fino && i % 4 === 0 ? BLANCO : MEMBRANA), true)
@@ -47,8 +43,6 @@ function pasillos(k: Kit) {
     k.quad('liso', [0.55, b.y0 + s, b.d0], [-0.55, b.y0 + s, b.d0], [-0.55, b.y1 + s, b.d1], [0.55, b.y1 + s, b.d1], GRIS)
   })
 }
-
-/** Back wall of a tier, seen from the pitch: tunnel mouths on the aisles and glass boxes between them. */
 function* fondo(k: Kit, d: number, y0: number, y1: number, palcos: boolean): Generator<void> {
   const rng = seeded(d)
   cinta(k, C, [d, y0], [d, y1], BLANCO, false, 'concrete')
@@ -72,15 +66,12 @@ function pantallas(k: Kit, fino: boolean) {
   for (const i of [24, 72]) enNodo(k, i, 18.2, () => k.en(0, 0, 0, Math.PI, () => {
     k.tramo('liso', -9.5, 9.5, 35.6, 43.8, -1, 0, HIERRO).tramo('liso', -9.1, 9.1, 36, 43.4, 0, 0.1, PANTALLA, 'Z')
     if (!fino) return
-    letrero(k, 'MONUMENTAL', 0, 41.4, 0.16, 1.1, CIFRA)
-    letrero(k, '0', -4.4, 37.1, 0.16, 3, CIFRA)
-    letrero(k, '0', 4.4, 37.1, 0.16, 3, CIFRA)
-    k.tramo('liso', -9.1, 9.1, 36, 36.35, 0.1, 0.18, ROJO_LUZ, 'ZY').tramo('liso', -0.6, 0.6, 38.4, 38.8, 0.1, 0.16, CIFRA, 'Z')
+    letrero(k, 'MONUMENTAL', 0, 39, 0.16, 1.4, CIFRA)
+    k.tramo('liso', -9.1, 9.1, 36, 36.35, 0.1, 0.18, ROJO_LUZ, 'ZY')
     for (const x of [-7, 7]) k.barra('liso', V(x, 43.8, -0.5), V(x, 45.6, -2.4), 0.25, ACERO)
   }))
 }
 
-/** Ad boards, benches and the players' tunnel around the pitch. */
 function campo(k: Kit) {
   const cartel = (x: number, z: number, giro: number, n: number) => k.en(x, 0, z, giro, () => { for (let i = 0; i < n; i++) k.caja('liso', (i - (n - 1) / 2) * 5, 0.75, 0, 4.94, 0.95, 0.14, CARTELES[(i * 5 + (giro ? 2 : 0)) % CARTELES.length]) })
   cartel(0, 38.6, Math.PI, 15)
