@@ -1,6 +1,7 @@
+import * as THREE from 'three'
 import type { Species } from '../streets/zone'
 import type { Rng } from '../../rules'
-import { type Kit, type P2, V, pintura } from './kit'
+import { type Kit, type P2, type Pintura, V, pintura } from './kit'
 import { GRANITO, HIERRO_VERDE, MADERA } from './paleta'
 
 const FAROL = pintura('#fff4de', 0.4, 0, '#ffd49a', 7)
@@ -62,4 +63,92 @@ export function sendero(k: Kit, pts: readonly P2[], ancho: number, y = 0.19): vo
     const [nx, nz] = [(-(b[1] - a[1]) / l) * ancho * 0.5, ((b[0] - a[0]) / l) * ancho * 0.5]
     k.quad('tiles', [a[0] + nx, y, a[1] + nz], [b[0] + nx, y, b[1] + nz], [b[0] - nx, y, b[1] - nz], [a[0] - nx, y, a[1] - nz], GRANITO)
   }
+}
+
+/** Path of variable width that follows a line, without gaps at the bends. */
+export function camino(k: Kit, clave: 'tiles' | 'cobble' | 'concrete', pts: readonly P2[], anchos: readonly number[], p: Pintura, y = 0.2): void {
+  const lado = pts.map((q, i): [P2, P2] => {
+    const [a, b] = [pts[Math.max(0, i - 1)], pts[Math.min(pts.length - 1, i + 1)]]
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
+    const w = (anchos[i] ?? anchos[anchos.length - 1]) / 2
+    const [nx, nz] = [(-(b[1] - a[1]) / l) * w, ((b[0] - a[0]) / l) * w]
+    return [[q[0] + nx, q[1] + nz], [q[0] - nx, q[1] - nz]]
+  })
+  k.piso(clave, [...lado.map((q) => q[0]), ...lado.map((q) => q[1]).reverse()], y, p)
+}
+const OSCURO = ['#34452a', '#3d5030', '#28361f'].map((c) => pintura(c, 0.95))
+const CORTEZA = pintura('#5b4c3e', 1)
+const HOJA = ['#4d6334', '#5b7040', '#3f5429'].map((c) => pintura(c, 0.7))
+const JUNCO = ['#8a8a4e', '#6f7a3f', '#a39a5c'].map((c) => pintura(c, 0.9))
+const BOLA = new THREE.IcosahedronGeometry(1, 1)
+const NUCLEO = new THREE.IcosahedronGeometry(1, 0)
+const PIEDRA_BASE = new THREE.SphereGeometry(1, 9, 6)
+
+/** Irregular boulder half sunk in the ground. */
+export function roca(k: Kit, x: number, y: number, z: number, r: number, p: Pintura, rng: Rng, clave: 'concrete' | 'liso' = 'concrete'): void {
+  const g = PIEDRA_BASE.clone()
+  const a = g.getAttribute('position')
+  const [f, h] = [rng() * 9, 0.55 + rng() * 0.3]
+  for (let i = 0; i < a.count; i++) {
+    const [u, v, w] = [a.getX(i), a.getY(i), a.getZ(i)]
+    const q = r * (1 + 0.2 * Math.sin(u * 3 + f) + 0.16 * Math.sin(w * 4 + f * 2) + 0.12 * Math.sin(v * 5 + f) + 0.07 * Math.sin(u * 11 + w * 9 + f))
+    a.setXYZ(i, u * q * 1.25, v * q * h, w * q)
+  }
+  g.computeVertexNormals()
+  k.en(x, y + r * h * 0.45, z, rng() * 6, () => k.geo(clave, g, p, 1))
+  g.dispose()
+}
+/** Parana pine: bare trunk and umbrella crown of dark tufts. */
+export function araucaria(k: Kit, x: number, z: number, h: number, rng: Rng, fino: boolean): void {
+  k.tubo('liso', V(x, 0, z), V(x, h * 0.94, z), 0.42, CORTEZA, fino ? 9 : 5, 0.16)
+  const pisos = fino ? 7 : 3
+  for (let j = 0; j < pisos; j++) {
+    const t = j / (pisos - 1)
+    const [y, r] = [h * (0.5 + 0.42 * t), h * (0.3 - 0.17 * t * t)]
+    const n = fino ? 8 - Math.floor(t * 3) : 4
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + j * 0.7 + rng() * 0.4
+      const q = r * (0.75 + rng() * 0.35)
+      const [px, pz] = [x + Math.sin(a) * q, z + Math.cos(a) * q]
+      if (fino) k.tubo('liso', V(x, y - 0.4, z), V(px, y + 0.5, pz), 0.12, CORTEZA, 4, 0.05)
+      if (!fino) { k.con(new THREE.Matrix4().makeScale(2.5, 1.7, 2.5).setPosition(px, y + 0.9, pz), () => k.geo('liso', BOLA, OSCURO[i % 3])); continue }
+      for (let s = 0; s < 4; s++) penacho(k, px + (s ? rng() - 0.5 : 0) * 2.6, y + 0.4 + rng() * 0.9, pz + (s ? rng() - 0.5 : 0) * 2.6, 0.75 + rng() * 0.5, rng)
+    }
+  }
+}
+/** Tuft of stiff leaves around a dark core. */
+function penacho(k: Kit, x: number, y: number, z: number, r: number, rng: Rng) {
+  const o = k.malla('liso')
+  k.con(new THREE.Matrix4().makeScale(r * 0.6, r * 0.42, r * 0.6).setPosition(x, y, z), () => k.geo('liso', NUCLEO, OSCURO[2]))
+  for (let i = 0; i < 12; i++) {
+    const [a, e] = [i * 2.4 + rng(), -0.25 + (i / 12) * 1.7]
+    const n = V(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e))
+    const [c, d] = [Math.cos(a) * 0.2 * r, -Math.sin(a) * 0.2 * r]
+    const p = OSCURO[i % 3]
+    const v = [[n.x * 0.3 * r + c, n.y * 0.25 * r, n.z * 0.3 * r + d], [n.x * 0.3 * r - c, n.y * 0.25 * r, n.z * 0.3 * r - d], [n.x * r * 1.15, n.y * r * 0.85, n.z * r * 1.15]].map((q) => k.vert(o, x + q[0], y + q[1], z + q[2], n.x * 0.6, n.y * 0.6 + 0.5, n.z * 0.6, 0, 0, p))
+    o.tri(v[0], v[1], v[2]); o.tri(v[0], v[2], v[1])
+  }
+}
+function hojaLarga(k: Kit, x: number, y: number, z: number, a: number, largo: number, sube: number, cae: number, w: number, p: Pintura, n = 4) {
+  const q = (i: number) => { const t = i / n; return { r: largo * t * (1 - 0.15 * t), y: y + sube * t - cae * t * t, w: w * (1 - t * 0.92) * (i ? 1 : 0.6) } }
+  const [s, c] = [Math.sin(a), Math.cos(a)]
+  for (let i = 0; i < n; i++) {
+    const [u, v] = [q(i), q(i + 1)]
+    const P = (e: { r: number; y: number; w: number }, l: number): [number, number, number] => [x + s * e.r + c * e.w * l, e.y, z + c * e.r - s * e.w * l]
+    k.quad('liso', P(u, -1), P(u, 1), P(v, 1), P(v, -1), p).quad('liso', P(u, 1), P(u, -1), P(v, -1), P(v, 1), p)
+  }
+}
+/** Flax bush, or reeds for the edge of the water. */
+export function mata(k: Kit, x: number, z: number, h: number, rng: Rng, junco = false): void {
+  const n = junco ? 26 : 30
+  const tonos = junco ? JUNCO : HOJA
+  for (let i = 0; i < n; i++) {
+    const a = rng() * Math.PI * 2
+    const r = junco ? rng() * 1.8 : 0.1
+    hojaLarga(k, x + Math.sin(a * 3) * r, 0.15, z + Math.cos(a * 5) * r, a, junco ? 0.3 : h * (0.4 + rng() * 0.5), h * (1 + rng() * 0.5), junco ? 0 : h * 0.5, junco ? 0.03 : 0.12, tonos[Math.floor(rng() * 3)], junco ? 1 : 2)
+  }
+}
+export function palmera(k: Kit, x: number, z: number, h: number, rng: Rng): void {
+  k.tubo('liso', V(x, 0, z), V(x + 0.3, h, z), 0.24, CORTEZA, 9, 0.17)
+  for (let i = 0; i < 26; i++) hojaLarga(k, x + 0.3, h - 0.1, z, i * 2.4, 2.8 + rng(), 2.4 - (i / 26) * 2.6, 2.6 + rng(), 0.32, HOJA[i % 3], 5)
 }
