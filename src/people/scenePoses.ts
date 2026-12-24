@@ -29,6 +29,14 @@ const steps = (step: number, lift: number): Pick<Pose, 'footL' | 'footR'> => ({
   footL: [0, 0.1 * Math.max(0, lift), step * 0.18], footR: [0, 0.1 * Math.max(0, -lift), -step * 0.18],
 })
 
+function fuelle(k: number): Pose {
+  const hand = (phase: number): ArmPose => ({
+    at: [0.4 + 0.21 * wave(k), -0.43, 0.49], elbow: 45, fingers: [0, 0, 1],
+    curl: [0.3, 0.38 + 0.32 * wave(phase), 0.38 - 0.31 * wave(phase), 0.36 + 0.28 * wave(phase + 0.24), 0.48],
+  })
+  return { head: [12 + 5 * wave(2 * k), 0, 0], R: hand(4 * k), L: hand(3 * k + 0.25) }
+}
+
 export const SCENE_POSES = {
   tango(k: number): Pose {
     const step = wave(k)
@@ -64,12 +72,9 @@ export const SCENE_POSES = {
       R: fist([0.17 - 0.03 * bite, 1.2 + 0.31 * bite, 0.36 - 0.15 * bite], [1, 0.12, 0.1], { elbow: 30, curl: [0.5, 0.62, 0.64, 0.66, 0.7] }, [-0.2, 0.25, 1]),
     }
   },
-  fuelle(k: number): Pose {
-    const hand = (phase: number): ArmPose => ({
-      at: [0.4 + 0.21 * wave(k), -0.43, 0.49], elbow: 45, fingers: [0, 0, 1],
-      curl: [0.3, 0.38 + 0.32 * wave(phase), 0.38 - 0.31 * wave(phase), 0.36 + 0.28 * wave(phase + 0.24), 0.48],
-    })
-    return { head: [12 + 5 * wave(2 * k), 0, 0], R: hand(4 * k), L: hand(3 * k + 0.25) }
+  fuelle,
+  fuelleSentado(k: number): Pose {
+    return { ...fuelle(k), hip: [0, -0.43, 0], spine: [5 + 3 * wave(k), 0, 0], footL: [0.03, 0.02 * Math.max(0, wave(k * 2)), 0.42], footR: [-0.03, 0, 0.36] }
   },
   contrabajo(k: number): Pose {
     const pluck = wave(k * 4), slide = wave(k)
@@ -166,6 +171,42 @@ export const SCENE_POSES = {
       spine: [20, 0, 0], head: [16, 5 * scan, 0], hip: [0, -0.05, -0.05], footL: [0.04, 0, 0.1],
       R: fist([0.06 + 0.05 * scan, 1.5, 0.34], [-0.25, 1, 0.25], { elbow: 40 }),
       L: reach([0.16, 1.02, 0.1], [-0.5, -0.4, 0.7], [-0.2, 0, -1], { elbow: 44, curl: RELAX }),
+    }
+  },
+  zamba(k: number): Pose {
+    const sway = wave(k), step = wave(k * 2)
+    return {
+      hip: [0.03 * sway, -0.02, 0], spine: [-4, 5 * sway, 3 * sway], head: [-4, 6 * sway, -4],
+      footL: [0, 0.05 * Math.max(0, wave(k * 2 + 0.25)), 0.09 * step], footR: [0, 0.05 * Math.max(0, -wave(k * 2 + 0.25)), -0.09 * step],
+      R: fist([0.4 + 0.09 * sway, 1.86 + 0.03 * step, 0.14], [-0.2, 1, 0.1], { elbow: 60 }),
+      L: { at: [0.4, -0.6, 0.02], elbow: 58, fingers: [-0.75, -0.5, 0.45], palm: [-0.5, 0.2, -0.8], curl: RELAX },
+    }
+  },
+  /** The drum hangs in front with its skin up and to the right: see `bombo` in the market. */
+  bombo(k: number): Pose {
+    const lift = Math.max(0, wave(k * 3)), tap = Math.max(0, wave(k * 3 + 0.5))
+    const hand: V3 = [0.4 + 0.07 * lift, 1.3 + 0.1 * lift, 0.24]
+    return {
+      hip: [0.02 * wave(k), -0.01, 0], spine: [2, 0, 2 * wave(k)], head: [7 + 4 * lift, -10, 0], footL: [0.05, 0, 0.04], footR: [-0.04, 0, 0],
+      R: fist(hand, [-0.17, -0.14 - 0.05 * lift, 0.12], { elbow: 48 }, [-0.4, 0, 1]),
+      L: reach([0.16, 1.15 + 0.03 * tap, 0.35], [-0.55, 0.35, 0.75], [-0.5, -0.85, 0], { elbow: 46, curl: RELAX }),
+    }
+  },
+  guitarra(k: number): Pose {
+    const strum = wave(k * 4), slide = Math.max(0, wave(k))
+    return {
+      hip: [0.015 * wave(k), 0, 0], spine: [4, 4, 0], head: [12, 14 - 6 * slide, 3 * wave(k)], footL: [0.05, 0, 0.09], footR: [-0.04, 0, 0],
+      R: reach([0.03, 1.04 + 0.035 * strum, 0.29], [-0.75, -0.5, 0.15], [0.05, 0, -1], { elbow: 48, curl: [0.3, 0.4, 0.42, 0.45, 0.5] }),
+      L: reach([0.42 - 0.07 * slide, 1.17 - 0.02 * slide, 0.2], [-0.1, 0.6, 0.8], [-0.1, 0.75, -0.6], { elbow: 40, curl: [0.4, 0.62, 0.66, 0.68, 0.7] }),
+    }
+  },
+  /** On the horse of the market: the feet land in its stirrups. */
+  monta(k: number): Pose {
+    const breath = wave(k)
+    return {
+      hip: [0, -0.02, 0], spine: [2 + breath, 0, 0], head: [-2, 12 * breath, 0], footL: [0.25, 0.08, 0.17], footR: [-0.25, 0.08, 0.17],
+      L: fist([0.02, 1.09 + 0.004 * breath, 0.36], [-0.3, 1, 0.1], { elbow: 30 }, [-0.4, 0, 1]),
+      R: reach([0.24, 1, 0.24], [-0.25, -0.35, 0.9], [-0.2, -1, -0.1], { elbow: 34, curl: RELAX }),
     }
   },
 }

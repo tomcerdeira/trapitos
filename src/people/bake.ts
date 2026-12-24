@@ -14,8 +14,9 @@ import { hairMask } from './tinte'
 export type SocialClip = keyof typeof SOCIAL_POSES
 export type FolkClip = 'camina' | 'canchero' | 'corre' | 'quieto' | 'celular' | 'celularCamina' | 'habla' | 'escucha' | 'perro' | 'trabaja' | 'golpe' | 'festeja' | 'guardia' | 'trapazo' | 'cae' | 'dobla' | NoviaClip | keyof typeof STREET_POSES
 export type NoviaClip = 'jarra' | 'reclama' | 'senala' | 'brazos' | 'dolida' | 'pide' | 'cielo' | 'huele' | 'abraza'
+const HATTED = ['quieto', 'habla', 'escucha', 'aplaude']
 const EXPRESSION: Partial<Record<FolkClip, number>> = {
-  saludoMano: 1, apreton: 0.7, chocaCinco: 1, festeja: 1, aplaude: 0.85, burla: 1, hincha: 1, tango: 0.6,
+  saludoMano: 1, apreton: 0.7, chocaCinco: 1, festeja: 1, aplaude: 0.85, burla: 1, hincha: 1, tango: 0.6, zamba: 0.7, guitarra: 0.4, bombo: 0.6,
   habla: 0.35, escucha: 0.2, canchero: 0.4, huele: 1, abraza: 1, foto: 1,
   jarra: -0.8, reclama: -1, senala: -1, brazos: -0.8, dolida: -1, pide: -0.65, cielo: -0.8,
   golpe: -1, cae: -1, guardia: -0.75, trapazo: -1, apurado: -0.35,
@@ -31,7 +32,7 @@ const RECIPES: Record<Exclude<FolkClip, NoviaClip>, Recipe> = {
   ...Object.fromEntries(social.map(pose => {
     const gait = pose === 'correa' || pose === 'bandeja'
     const greeting = pose === 'apreton' ? GESTURES.saludoMano : pose === 'chocaCinco' ? GESTURES.chocaCinco : null
-    const frames = greeting || gait || pose === 'tango' || pose === 'fuelle' || pose === 'contrabajo' ? 16 : 12
+    const frames = greeting || gait || pose === 'tango' || pose === 'fuelle' || pose === 'fuelleSentado' || pose === 'contrabajo' ? 16 : 12
     return [pose, { clip: gait ? 'walk' : 'idle', pose, seconds: greeting?.dur ?? 2, once: !!greeting, frames, still: !gait, gait, hand: 'R' }]
   })) as Record<SocialClip, Recipe>,
   mayor: { clip: 'walk', frames: 20, pose: 'mayor', gait: true },
@@ -154,8 +155,8 @@ export function* bakePerson(scene: THREE.Group, clips: ReadonlyMap<string, THREE
     const track: Track = {
       expression: EXPRESSION[name as FolkClip], speaking: name === 'habla' || name === 'reclama' || name === 'microfono',
       row, frames: r.frames, seconds: r.seconds ?? clip.duration, stride, once: !!r.once, hands: [],
-      chest: novia || model === 'policia' || SUITED.includes(model) ? [] : undefined,
-      head: novia || model === 'rival' || name in SOCIAL_POSES ? [] : undefined,
+      chest: novia || model === 'policia' || model === 'f01' || SUITED.includes(model) ? [] : undefined,
+      head: novia || model === 'rival' || name in SOCIAL_POSES || HATTED.includes(name) ? [] : undefined,
     }
     let sink: number | null = null
     rig.save()

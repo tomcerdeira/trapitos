@@ -3,7 +3,8 @@ import type { Carne } from '../../puesto/perro/huesos'
 import { campo } from '../../puesto/perro/piel'
 import { letra } from '../../puesto/pincel'
 import { type Rng, pick } from '../../rules'
-import { PELOS, PIEL } from './figuras'
+import { type Papel, type Vestuario, citar } from './elenco'
+import { PELOS } from './figuras'
 import { type Kit, type P2, type P3, type Pintura, V, pintura } from './kit'
 import { HIERRO, HIERRO_VERDE, MADERA } from './paleta'
 
@@ -89,7 +90,7 @@ export function mercaderia(k: Kit, rng: Rng, tipo: Rubro, w: number, h: number, 
     cajones(k, rng, w - 0.3, leve ? 2 : 3, 0.55, -0.12)
     for (let i = 0; i < 5; i++) { const x = -a + (i + 0.5) * a * 0.4; for (let j = 0; j < (leve ? 0 : 3); j++) bola(k, x, h - 0.5 - j * 0.13, -0.5, 0.065, i % 2 ? LOZA : FRUTAS[4]) }
     estantes(k, -a, a, [1.55, 1.95], -2.1, PINO, (x, y) => bola(k, x, y + 0.1, -2.1, 0.1, pick(rng, i3(x) ? FRUTAS : [HOJA])), 0.24 * aire)
-    if (gente) persona(k, rng, a * 0.45, 0, -1.85, 0.2, { izq: [-0.06, -0.3, 0.38], der: [0.05, -0.35, 0.34] })
+    if (gente) persona(k, rng, a * 0.45, 0, -1.85, 0.2, { papel: 'vende', izq: [-0.06, -0.3, 0.38], der: [0.05, -0.35, 0.34] })
   } else if (tipo === 'antiguo') {
     estantes(k, -a, a, [0.95, 1.4, 1.85], -2.1, MADERA, (x, y) => { const q = rng(); if (q < 0.45) k.torno('liso', [[0.05, 0], [0.1, 0.1], [0.045, 0.2], [0.07, 0.27]], x, y, -2.08, q < 0.2 ? LOZA : ORO, 7); else if (q < 0.7) k.caja('liso', x, y + 0.11, -2.08, 0.17, 0.22, 0.14, pick(rng, LOMOS), 'XxZY'); else botella(k, x, y, -2.05, pick(rng, VIDRIOS)) }, 0.27 * aire)
     k.caja('liso', -a * 0.35, 0.72, -0.75, a * 1.1, 0.05, 0.6, MADERA)
@@ -116,7 +117,7 @@ export function mercaderia(k: Kit, rng: Rng, tipo: Rubro, w: number, h: number, 
     for (let x = -a + 0.25; x < a; x += 0.42) k.torno('liso', [[0.15, 0], [0.15, 0.11], [0.001, 0.12]], x, 0.86, -0.45, pick(rng, [FRUTAS[3], FRUTAS[6], LOZA]), 9)
     for (let x = -a + 0.15; x < a; x += 0.21) { const l = 0.3 + rng() * 0.35; k.tubo('liso', V(x, h - 0.45 - l, -1), V(x, h - 0.45, -1), 0.045, pick(rng, [FRUTAS[4], LOMOS[0], FRUTAS[7]]), 6, 0.035) }
     k.tramo('liso', -a, a, h - 0.45, h - 0.42, -1.02, -0.98, HIERRO)
-    if (gente) persona(k, rng, -a * 0.2, 0, -1.5, 0, { izq: [0.06, -0.3, 0.36], der: [-0.04, -0.34, 0.34] }, LOZA)
+    if (gente) persona(k, rng, -a * 0.2, 0, -1.5, 0, { papel: 'vende', izq: [0.06, -0.3, 0.36], der: [-0.04, -0.34, 0.34] }, LOZA)
     colgante(k, a * 0.4, h, -0.7, h - 0.7)
   } else if (tipo === 'flores') {
     for (let i = 0; i < 9; i++) {
@@ -185,7 +186,7 @@ export function mesaCafe(k: Kit, rng: Rng, x: number, z: number, y: number, gent
   })
 }
 export function sentado(k: Kit, rng: Rng): void {
-  k.en(0, -0.42, 0.72, Math.PI, () => persona(k, rng, 0, 0, 0, 0, { izq: [0.04, -0.42, 0.31], der: [-0.05, -0.36, 0.33], sentado: true, mira: rng() * 0.6 - 0.3 }))
+  k.en(0, 0, 0.72, Math.PI, () => persona(k, rng, 0, 0, 0, 0, { papel: 'mesa', izq: [0.04, -0.42, 0.31], der: [-0.05, -0.36, 0.33], sentado: true, mira: rng() * 0.6 - 0.3 }))
 }
 export function farolMuro(k: Kit, x: number, y: number, z: number): void {
   k.barra('liso', V(x, y + 0.42, z), V(x, y + 0.5, z + 0.42), 0.035, HIERRO).torno('liso', [[0.07, 0], [0.13, 0.3]], x, y, z + 0.42, LAMPARA, 6).torno('liso', [[0.16, 0.3], [0.05, 0.42], [0.01, 0.5]], x, y, z + 0.42, HIERRO, 6)
@@ -299,28 +300,21 @@ function melena(nombre: Pelo): P3[][] {
     return [0, 1, 2].map((e) => p[e] + (q[e] - p[e]) * (nombre === 'suelto' && alto < 0.1 ? 1 : crece) + [Math.sin(a), 0, Math.cos(a)][e] * 0.0022 - (e === 1 ? raya : 0)) as unknown as P3
   }))
 }
-function mano(k: Kit, s: number, p: Pintura): void {
+function mano(k: Kit, s: number, p: Pintura, dedos: boolean): void {
   const palma = [[-0.03, 0.019, 0.016, 0], [-0.012, 0.025, 0.017, 0], [0.012, 0.034, 0.016, 0.001], [0.034, 0.036, 0.013, 0], [0.044, 0.03, 0.006, -0.002]] as const
   tela(k, palma.map(([z, a, b, y]) => Array.from({ length: 7 }, (_, j): P3 => { const t = ((j % 6) / 6) * Math.PI * 2; return [Math.cos(t) * a, y + Math.sin(t) * b, z] })), p)
+  if (!dedos) return
   const dedo = (nudos: readonly Nudo[]) => manga(k, nudos, (i) => tono(p, i > 1 ? 1.05 : 0.95), 4)
   for (const d of [-1.5, -0.5, 0.5, 1.5]) { const l = 1 - Math.abs(d - 0.3) * 0.12; dedo([[V(d * 0.0175, 0.002, 0.03), 0.0095], [V(d * 0.018, -0.002, 0.03 + 0.036 * l), 0.0092], [V(d * 0.0175, -0.022, 0.03 + 0.048 * l), 0.0082], [V(d * 0.0165, -0.042, 0.03 + 0.036 * l), 0.0045]]) }
   dedo([[V(s * -0.022, -0.004, -0.012), 0.012], [V(s * -0.038, -0.014, 0.014), 0.0115], [V(s * -0.036, -0.026, 0.044), 0.0055]])
 }
 
-export interface Ropa { torso: Pintura; piernas: Pintura; piel: Pintura; pelo: Pintura; pollera?: Pintura; sombrero?: Pintura; delantal?: Pintura; panuelo?: Pintura; chaleco?: Pintura; bota?: Pintura; peinado?: Pelo; barba?: boolean; poncho?: Pintura; gorro?: Pintura; bronce?: boolean }
-export interface Postura { izq?: P3; der?: P3; paso?: number; inclina?: number; soloTorso?: boolean; sentado?: boolean; mira?: number }
+export interface Ropa extends Vestuario { piel: Pintura; bota?: Pintura; bronce?: boolean }
+/** `aparte` draws what only this figure has: its own legs, a scarf in the hand. */
+export interface Postura { papel?: Papel; izq?: P3; der?: P3; paso?: number; soloTorso?: boolean; sentado?: boolean; mira?: number; aparte?: (k: Kit) => void }
+/** Close to the skin of the people that take their place. */
+export const PIEL = ['#c98f6b', '#c08662', '#d09a78', '#b98260'].map((c) => pintura(c, 0.62))
 
-function pegar(k: Kit, g: THREE.BufferGeometry, color: (x: number, y: number, z: number) => Pintura): void {
-  const o = k.malla('liso')
-  const [p, n] = [g.getAttribute('position'), g.getAttribute('normal')]
-  const base = o.nv
-  for (let i = 0; i < p.count; i++) k.vert(o, p.getX(i), p.getY(i), p.getZ(i), n.getX(i), n.getY(i), n.getZ(i), 0, 0, color(p.getX(i), p.getY(i), p.getZ(i)))
-  for (let i = 0; i < g.index!.count; i += 3) o.tri(base + g.index!.getX(i), base + g.index!.getX(i + 1), base + g.index!.getX(i + 2))
-}
-const LABIO = pintura('#9a4a40', 0.5)
-const GLOBO = new THREE.SphereGeometry(0.0122, 8, 5).rotateX(Math.PI / 2)
-const OJO = pintura('#e9e2d8', 0.25)
-const IRIS = pintura('#1d120c', 0.12)
 let craneo: P3[][] | null = null
 const melenas: Partial<Record<Pelo, P3[][]>> = {}
 function cabeza(k: Kit, r: Ropa): void {
@@ -328,24 +322,11 @@ function cabeza(k: Kit, r: Ropa): void {
   const piel = tono(r.piel, 0.96)
   craneo ??= caraFilas.map((alto) => CARA.map((a) => rayo(CRANEO, 0.028, a, alto)))
   const filas = craneo
-  tela(k, filas, (i, j) => {
-    const [x, y, z] = filas[i][j]
-    if (r.bronce) return piel
-    const boca = suave(0.0095 - Math.abs(y - 0.047), 0, 0.004) * suave(0.027 - Math.abs(x), 0, 0.01) * suave(z, 0.075, 0.085)
-    const sombra = r.barba ? suave(0.075 - y + Math.abs(x) * 0.5, 0, 0.02) * suave(z + Math.abs(x) * 0.6, 0.03, 0.05) * suave(y, -0.005, 0.012) : 0
-    const rubor = suave(0.03 - Math.hypot(Math.abs(x) - 0.045, y - 0.085), 0, 0.03) * 0.16
-    return mezcla(mezcla(mezcla(piel, r.pelo, sombra * 0.6), LABIO, boca * (peinado === 'corto' ? 0.45 : 0.75)), LABIO, rubor)
-  })
+  tela(k, filas, piel)
   const pelos = melenas[peinado] ??= melena(peinado)
   tela(k, pelos, (i, j) => (r.bronce ? piel : mezcla(tono(r.pelo, 0.88 + 0.2 * Math.sin(j * 2.6 + i * 0.7)), piel, i || peinado === 'suelto' ? 0 : 0.45)))
   if (peinado !== 'suelto') for (const s of [-1, 1]) k.con(k.giro(s * 0.0745, 0.1, -0.012, s * 0.35, -0.12), () => tela(k, [[-0.031, 0.006, 0.004], [-0.022, 0.011, 0.008], [0, 0.013, 0.013], [0.018, 0.014, 0.016], [0.029, 0.01, 0.01], [0.032, 0.001, 0.001]].map(([y, a, b]) => anillo(s * (0.004 + y * 0.08), y, 0, a * 0.62, b, 6)), tono(r.piel, 0.9)))
   if (peinado === 'rodete') k.con(k.giro(0, 0.13, -0.128, 0, -1.2), () => tela(k, [[-0.03, 0.02], [-0.018, 0.036], [0.004, 0.041], [0.024, 0.032], [0.034, 0.001]].map(([y, q], i) => anillo(0, y, 0, q, q, 12, (a) => 1 + 0.05 * Math.sin(a * 5 + i))), (i, j) => tono(r.pelo, 0.9 + 0.15 * Math.sin(j * 2 + i * 2))))
-  if (r.bronce) return
-  for (const s of [-1, 1]) {
-    k.con(k.giro(s * 0.0305, 0.1105, 0.0735, s * 0.12, 0.06), () => pegar(k, GLOBO, (_, __, z) => (z > 0.0098 ? IRIS : OJO)))
-    tela(k, [0, 1, 2].map((i) => Array.from({ length: 6 }, (_, j): P3 => { const [a, t] = [((j - 2.5) / 2.5) * 1.15, i * 0.38 + 0.3]; return [s * 0.0305 + Math.sin(a) * 0.0145, 0.1105 + Math.sin(t) * 0.0145 * Math.cos(a * 0.8), 0.0735 + Math.cos(a) * Math.cos(t) * 0.0142] })), tono(r.piel, 0.86))
-    tela(k, [0, 1].map((i) => Array.from({ length: 6 }, (_, j): P3 => { const u = s > 0 ? j / 5 : 1 - j / 5; return [s * (0.013 + u * 0.036), 0.1335 + Math.sin(u * 2.4) * 0.005 + i * (0.0075 - u * 0.004), 0.092 - u * u * 0.025 - i * 0.002] })), tono(r.pelo, 0.9))
-  }
 }
 const ALA = [[0.108, 0.026], [0.15, 0.012], [0.186, 0.004], [0.19, 0.008], [0.186, 0.012], [0.15, 0.02], [0.104, 0.034], [0.099, 0.1], [0.082, 0.128], [0.04, 0.132], [0.001, 0.12]] as const
 function sombreros(k: Kit, r: Ropa): void {
@@ -382,7 +363,7 @@ function brazoVestido(k: Kit, s: number, destino: P3, r: Ropa, vuelto: boolean):
   const dorso = cuelga ? V(s, 0, 0.35) : V(s * 0.45, 0.9, 0.1)
   dorso.addScaledVector(dedos, -dorso.dot(dedos)).normalize()
   const m = new THREE.Matrix4().makeBasis(dorso.clone().cross(dedos), dorso, dedos).setPosition(muneca.clone().addScaledVector(dedos, 0.055))
-  k.con(m, () => mano(k, s, r.piel))
+  k.con(m, () => mano(k, s, r.piel, !!r.bronce))
 }
 const SUELA = pintura('#15110f', 0.7)
 const CUERO_ZAPATO = pintura('#2a1d16', 0.42)
@@ -426,25 +407,7 @@ function torso(k: Kit, r: Ropa, q: Postura): void {
   const metida = !!r.pollera || !!r.chaleco || !!r.bota
   tela(k, BUSTO.slice(metida ? 2 : q.sentado ? 1 : 0).map(([y, rx, rz, z], i) => anillo(0, y, z, rx, rz, 14, pliegue(y, i))), (i, j) => tono(r.torso, 0.95 + 0.07 * Math.sin(i * 1.4 + j * 0.9)))
   if (!r.pollera) tela(k, [q.sentado ? [0.885, 0.13, 0.1] : [0.79, 0.1, 0.08], [q.sentado ? 0.9 : 0.84, 0.168, 0.118], [0.92, 0.172, 0.12], [0.955, 0.168, 0.118]].map(([y, rx, rz]) => anillo(0, y, 0, rx, rz, 16)), r.piernas)
-  if (r.bronce) return
-  for (const s of [-1, 1]) {
-    const cuello = tono(r.torso, 1.08)
-    tela(k, [0, 1, 2].map((i) => Array.from({ length: 6 }, (_, j): P3 => {
-      const a = (s > 0 ? j : j - 5) * 0.629
-      const q = [0.07, 0.069, 0.09][i]
-      return [Math.sin(a) * q, [1.484, 1.516, 1.476 - Math.max(0, Math.cos(a)) * 0.026][i], -0.02 + Math.cos(a) * (q + (i === 2 ? 0.012 : 0))]
-    })), cuello, cuello)
-  }
-  const tira = r.chaleco ?? r.torso
-  if (!r.delantal && !r.poncho) {
-    tela(k, Array.from({ length: 7 }, (_, i) => { const y = 0.92 + i * 0.087; return [-0.014, 0.014].map((x): P3 => [x, y, frente(y, x) + 0.007]) }), tono(tira, 0.86))
-    for (let i = 0; i < 5; i++) { const y = 0.99 + i * 0.1; k.con(k.giro(0, y, frente(y, 0) + 0.009, 0, Math.PI / 2), () => k.torno('liso', [[0.0065, 0], [0.005, 0.003], [0.0001, 0.003]], 0, 0, 0, LOZA, 7)) }
-  }
   if (r.chaleco) chaleco(k, r.chaleco)
-  if (metida && !r.pollera) {
-    tela(k, [0.925, 0.96].map((y) => anillo(0, y, 0.002, 0.186, 0.134, 18)), tono(r.bota ?? FONDO, 0.8))
-    k.con(k.giro(0, 0.942, 0.135, 0, Math.PI / 2), () => k.torno('liso', [[0.032, 0], [0.028, 0.006], [0.0001, 0.007]], 0, 0, 0, PLATA, 12))
-  }
 }
 function chaleco(k: Kit, p: Pintura): void {
   const filas = BUSTO.slice(1, 9).map(([y, rx, rz, z]) => Array.from({ length: 21 }, (_, j): P3 => {
@@ -478,22 +441,24 @@ function panuelo(k: Kit, p: Pintura): void {
   tela(k, [[1.468, 0.088], [1.49, 0.09], [1.512, 0.078]].map(([y, q], i) => anillo(0, y, -0.012, q, q * 1.02, 16, (a) => 1 + 0.05 * Math.sin(a * 6 + i))), p)
   for (const s of [-1, 1]) tela(k, [0, 1, 2, 3].map((i) => [-1, 0, 1].map((j): P3 => [s * 0.012 + s * (3 - i) * 0.013 + j * (0.009 + (3 - i) * 0.008), 1.36 + i * 0.036, 0.1 - (i > 2 ? 0.014 : 0) + (j ? 0 : 0.01)])), p, tono(p, 0.7))
 }
-/** Whole person in one skin per part: 1.72 m tall, feet at the origin, front +z. */
+function cuerpo(k: Kit, r: Ropa, q: Postura, mira: number): void {
+  if (!q.soloTorso) piernas(k, r, q)
+  torso(k, r, q)
+  if (r.pollera) pollera(k, r.pollera, q.paso && Math.abs(q.paso) > 0.1 ? 1.35 : 1)
+  if (r.delantal) delantal(k, r.delantal)
+  if (r.panuelo) panuelo(k, r.panuelo)
+  k.con(k.giro(0, 1.5, 0.008, mira, 0.05), () => { cabeza(k, r); sombreros(k, r) })
+  const vuelto = !!r.delantal
+  brazoVestido(k, -1, q.izq ?? [-0.06, -0.56, 0.05], r, vuelto)
+  brazoVestido(k, 1, q.der ?? [0.06, -0.56, 0.05], r, vuelto)
+  if (r.poncho) poncho(k, r.poncho, r.bronce ? r.poncho : CORDERO)
+  q.aparte?.(k)
+}
+/** Whole person in one skin per part: 1.72 m tall, feet at the origin, front +z. Near the camera the cast takes over. */
 export function gente(k: Kit, x: number, y: number, z: number, giro: number, r: Ropa, q: Postura = {}): void {
-  const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(q.inclina ?? 0, giro, 0, 'YXZ')).setPosition(x, y, z)
   const mira = q.mira ?? Math.sin(x * 12.7 + z * 7.1) * 0.3
-  k.con(m, () => {
-    if (!q.soloTorso) piernas(k, r, q)
-    torso(k, r, q)
-    if (r.pollera) pollera(k, r.pollera, q.paso && Math.abs(q.paso) > 0.1 ? 1.35 : 1)
-    if (r.delantal) delantal(k, r.delantal)
-    if (r.panuelo) panuelo(k, r.panuelo)
-    k.con(k.giro(0, 1.5, 0.008, mira, 0.05), () => { cabeza(k, r); sombreros(k, r) })
-    const vuelto = !!r.delantal
-    brazoVestido(k, -1, q.izq ?? [-0.06, -0.56, 0.05], r, vuelto)
-    brazoVestido(k, 1, q.der ?? [0.06, -0.56, 0.05], r, vuelto)
-    if (r.poncho) poncho(k, r.poncho, r.bronce ? r.poncho : CORDERO)
-  })
+  const dibujar = (en: Kit) => { en.con(new THREE.Matrix4().makeTranslation(0, q.sentado ? -0.42 : 0, 0), () => cuerpo(en, r, q, mira)) }
+  k.en(x, y, z, giro, () => { if (r.bronce || !citar(k, q.papel ?? 'compra', r, dibujar)) dibujar(k) })
 }
 const CANO = pintura('#8b9092', 0.42, 0.65)
 export const PLATA = pintura('#c9c8c3', 0.26, 0.92)
@@ -711,9 +676,9 @@ function feriante(k: Kit, rng: Rng, cocina: boolean, x: number) {
   const mujer = rng() < 0.45
   const camisa = pick(rng, cocina ? [LOZA, CAMISAS[0]] : CAMISAS)
   gente(k, x, 0, -0.32, rng() * 0.5 - 0.25, {
-    piel: pick(rng, PIEL), pelo: pick(rng, PELOS), piernas: pick(rng, PANTALONES), torso: camisa, peinado: mujer ? 'rodete' : 'corto', barba: !mujer && rng() < 0.5,
+    piel: pick(rng, PIEL), pelo: pick(rng, PELOS), piernas: pick(rng, PANTALONES), torso: camisa, peinado: mujer ? 'rodete' : 'corto', mayor: !mujer && rng() < 0.5,
     delantal: cocina ? LOZA : pick(rng, DELANTALES), sombrero: cocina || mujer ? undefined : pick(rng, FIELTROS), gorro: cocina ? LOZA : undefined, panuelo: !cocina && rng() < 0.6 ? pick(rng, TAPAS) : undefined,
-  }, { izq: [0.05, -0.33, 0.33], der: [-0.02, -0.29, 0.35], paso: 0.03 })
+  }, { papel: 'vende', izq: [0.05, -0.33, 0.33], der: [-0.02, -0.29, 0.35], paso: 0.03 })
 }
 const CAMISAS = ['#c9c2b2', '#7f93a3', '#5b6a58', '#8c5a48', '#3f4a5c', '#b8a47e'].map((c) => pintura(c, 0.88))
 const PANTALONES = ['#2b3240', '#3a3a3c', '#5d5140', '#27221f', '#46505c'].map((c) => pintura(c, 0.92))
@@ -721,7 +686,7 @@ const DELANTALES = ['#5a4030', '#39463c', '#33404f', '#7d6a4c'].map((c) => pintu
 const FIELTROS = ['#3a2c22', '#1f1c1b', '#7a6248', '#4d4a42'].map((c) => pintura(c, 0.95))
 export function persona(k: Kit, rng: Rng, x: number, y: number, z: number, giro: number, pose: Postura = {}, torso = pick(rng, CAMISAS)): void {
   const mujer = rng() < 0.45
-  gente(k, x, y, z, giro, { torso, piernas: pick(rng, PANTALONES), piel: pick(rng, PIEL), pelo: pick(rng, PELOS), peinado: mujer ? (rng() < 0.5 ? 'suelto' : 'rodete') : 'corto', barba: !mujer && rng() < 0.35 }, pose)
+  gente(k, x, y, z, giro, { torso, piernas: pick(rng, PANTALONES), piel: pick(rng, PIEL), pelo: pick(rng, PELOS), peinado: mujer ? (rng() < 0.5 ? 'suelto' : 'rodete') : 'corto', mayor: !mujer && rng() < 0.35 }, pose)
 }
 
 function mesaAntiguo(k: Kit, rng: Rng, gira: number): void {

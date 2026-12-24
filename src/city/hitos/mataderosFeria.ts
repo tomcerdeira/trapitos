@@ -1,9 +1,9 @@
 import * as THREE from 'three'
 import { type Rng, pick } from '../../rules'
-import { PELOS, PIEL, TELAS } from './figuras'
+import { PELOS, TELAS } from './figuras'
 import { type Kit, type P2, type P3, type Pintura, V, pintura } from './kit'
 import { HIERRO, MADERA } from './paleta'
-import { type Color, PLATA, type Ropa, calzado, dosHuesos, gente, manga, persona, puestoFeria, tela, tono } from './santelmoCalle'
+import { type Color, PIEL, PLATA, type Ropa, calzado, dosHuesos, gente, manga, persona, puestoFeria, tela, tono } from './santelmoCalle'
 
 type Corte = readonly [z: number, y: number, rx: number, ry: number]
 function corte(q: readonly Corte[], i: number, seg: number, x: number, holgura = 0): P3[] {
@@ -97,15 +97,22 @@ function recado(k: Kit, manta: Pintura, cojinillo: Pintura, bronce: boolean): vo
 interface Gaucho { poncho: Pintura; bombacha: Pintura; bota: Pintura; piel: Pintura; sombrero: Pintura; cuero: Pintura }
 const ESTRIBO = new THREE.TorusGeometry(0.062, 0.008, 5, 14)
 const LAZO = new THREE.TorusGeometry(0.17, 0.012, 5, 18)
+/** Legs around the horse, in the space of the rider. */
+function montadas(k: Kit, g: Gaucho): void {
+  k.en(0, -0.66, 0.04, 0, () => {
+    for (const s of [-1, 1]) {
+      const [cadera, rodilla, tobillo] = [V(s * 0.1, 1.56, -0.03), V(s * 0.37, 1.25, 0.26), V(s * 0.385, 0.8, 0.13)]
+      manga(k, dosHuesos(cadera, rodilla, rodilla.clone().lerp(tobillo, 0.42), [0.11, 0.125, 0.128, 0.12, 0.112, 0.108, 0.098, 0.066]), (i, j) => tono(g.bombacha, 0.95 + 0.07 * Math.sin(i * 2 + j * 1.7)), 9, 0.06)
+      manga(k, [[rodilla.clone().lerp(tobillo, 0.24), 0.082], [rodilla.clone().lerp(tobillo, 0.3), 0.08], [rodilla.clone().lerp(tobillo, 0.7), 0.057], [V(s * 0.385, 0.83, 0.135), 0.045], [V(s * 0.385, 0.75, 0.14), 0.045]], g.bota, 9, 0.03)
+      calzado(k, s * 0.39, 0.7, 0.14, s * 0.15, g.bota)
+    }
+  })
+}
 export function jinete(k: Kit, g: Gaucho, baja: boolean): void {
   const bronce = g.poncho === g.piel
   recado(k, bronce ? g.cuero : ROJO, g.cuero, bronce)
-  gente(k, 0, 0.66, -0.04, 0, { torso: bronce ? g.poncho : BLANCO, piernas: g.bombacha, bota: g.bota, piel: g.piel, pelo: bronce ? g.piel : PELOS[0], sombrero: g.sombrero, poncho: g.poncho, panuelo: bronce ? undefined : ROJO, bronce }, { izq: [0.13, -0.33, 0.4], der: [-0.15, -0.31, 0.37], soloTorso: true, mira: 0.15 })
+  gente(k, 0, 0.66, -0.04, 0, { torso: bronce ? g.poncho : BLANCO, piernas: g.bombacha, bota: g.bota, piel: g.piel, pelo: bronce ? g.piel : PELOS[0], sombrero: g.sombrero, poncho: g.poncho, panuelo: bronce ? undefined : ROJO, mayor: true, bronce }, { papel: 'jinete', izq: [0.13, -0.33, 0.4], der: [-0.15, -0.31, 0.37], soloTorso: true, mira: 0.15, aparte: (en) => montadas(en, g) })
   for (const s of [-1, 1]) {
-    const [cadera, rodilla, tobillo] = [V(s * 0.1, 1.56, -0.03), V(s * 0.37, 1.25, 0.26), V(s * 0.385, 0.8, 0.13)]
-    manga(k, dosHuesos(cadera, rodilla, rodilla.clone().lerp(tobillo, 0.42), [0.11, 0.125, 0.128, 0.12, 0.112, 0.108, 0.098, 0.066]), (i, j) => tono(g.bombacha, 0.95 + 0.07 * Math.sin(i * 2 + j * 1.7)), 9, 0.06)
-    manga(k, [[rodilla.clone().lerp(tobillo, 0.24), 0.082], [rodilla.clone().lerp(tobillo, 0.3), 0.08], [rodilla.clone().lerp(tobillo, 0.7), 0.057], [V(s * 0.385, 0.83, 0.135), 0.045], [V(s * 0.385, 0.75, 0.14), 0.045]], g.bota, 9, 0.03)
-    calzado(k, s * 0.39, 0.7, 0.14, s * 0.15, g.bota)
     k.en(s * 0.395, 0.745, 0.25, 0, () => k.geo('liso', ESTRIBO, bronce ? g.cuero : PLATA))
     const freno = baja ? V(s * 0.056, 0.86, 1.56) : V(s * 0.056, 1.6, 1.4)
     correa(k, [V(s * 0.05, 1.73, 0.36), V(s * 0.11, baja ? 1.6 : 1.58, 0.85), freno], 0.007, bronce ? g.cuero : MANEADOR)
@@ -145,19 +152,18 @@ export const PUESTOS = [-42, -37.4, -28.4, -23.8, -19.2, 19.2, 23.8, 28.4, 37.4,
 export const TECHOS = ['#7c2a26', '#e6dfd0', '#7c2a26', '#2f4d6e'].map((c) => pintura(c, 0.95))
 export const MANTELES = ['#8f3a2c', '#c9b48a', '#3c5a48', '#b0a088'].map((c) => pintura(c, 0.95))
 
-function bailarin(k: Kit, x: number, giro: number, r: Ropa, alza: P3, otra: P3): void {
-  gente(k, x, 0, 0, giro, r, { der: alza, izq: otra, paso: 0.16, mira: 0.15 })
-  k.en(x, 0, 0, giro, () => {
-    const [a, b, c] = [0.19 + alza[0], 1.4 + alza[1], alza[2] + 0.03]
-    tela(k, [0, 1, 2, 3, 4].map((i) => [-2, -1, 0, 1, 2].map((j): P3 => { const cae = 1 - i / 4; return [a + j * (0.012 + 0.058 * cae) + 0.09 * cae * cae, b - 0.3 * cae + 0.018 * j * cae, c + 0.035 * Math.sin(j * 1.9 + i) * cae] })), BLANCO, tono(BLANCO, 0.85))
-  })
+const ALZA: P3 = [0.1, 0.42, 0.2]
+function panuelito(k: Kit): void {
+  tela(k, [0, 1].map((i) => [-1, 0, 1].map((j): P3 => [-0.19 - ALZA[0] + j * (0.07 - 0.05 * i), 1.52 + 0.28 * i, ALZA[2] + 0.03])), BLANCO, BLANCO)
 }
+/** They turn around the point halfway between them. */
 function pareja(k: Kit): void {
-  bailarin(k, -0.75, Math.PI / 2 - 0.3, { torso: BLANCO, piernas: NEGRO, bota: BOTA, chaleco: CUERO, panuelo: ROJO, piel: PIEL[1], pelo: PELOS[0], sombrero: NEGRO, barba: true }, [0.1, 0.42, 0.2], [-0.02, -0.38, -0.12])
-  bailarin(k, 0.75, -Math.PI / 2 - 0.3, { torso: BLANCO, piernas: ROJO, piel: PIEL[2], pelo: PELOS[1], pollera: tono(ROJO, 0.7), peinado: 'rodete' }, [0.1, 0.42, 0.2], [-0.2, -0.46, 0.1])
+  const baila = (giro: number, r: Ropa) => k.en(0, 0, 0, giro, () => gente(k, 0, 0, -0.75, 0, r, { papel: 'zamba', izq: ALZA, der: [0.02, -0.38, -0.12], paso: 0.12, mira: 0, aparte: panuelito }))
+  baila(Math.PI / 2 - 0.2, { torso: BLANCO, piernas: NEGRO, bota: BOTA, chaleco: CUERO, panuelo: ROJO, piel: PIEL[1], pelo: PELOS[0], sombrero: NEGRO })
+  baila(-Math.PI / 2 - 0.2, { torso: BLANCO, piernas: tono(ROJO, 0.5), piel: PIEL[2], pelo: PELOS[1], pollera: tono(ROJO, 0.7), peinado: 'rodete' })
 }
 function bombo(k: Kit): void {
-  k.con(new THREE.Matrix4().makeRotationZ(-0.95).setPosition(0.06, 1.02, 0.33), () => {
+  k.con(new THREE.Matrix4().makeRotationZ(0.95).setPosition(-0.06, 1.02, 0.33), () => {
     k.torno('liso', [[0.185, -0.2], [0.19, 0], [0.185, 0.2]], 0, 0, 0, CUERO, 18, true)
     for (const s of [-1, 1]) {
       k.torno('liso', [[0.198, s * 0.17 - 0.02], [0.204, s * 0.17 - 0.016], [0.204, s * 0.17 + 0.016], [0.198, s * 0.17 + 0.02]], 0, 0, 0, tono(MADERA, 1.3), 18)
@@ -166,8 +172,7 @@ function bombo(k: Kit): void {
     const nudo = (i: number) => { const a = (i / 16) * Math.PI * 2; return V(Math.sin(a) * 0.2, i % 2 ? 0.16 : -0.16, Math.cos(a) * 0.2) }
     for (let i = 0; i < 16; i++) k.barra('liso', nudo(i), nudo(i + 1), 0.007, PARCHE)
   })
-  correa(k, [V(-0.09, 1.16, 0.2), V(-0.15, 1.34, 0.12), V(-0.1, 1.49, 0), V(0.06, 1.4, -0.12), V(0.17, 1.1, -0.1), V(0.2, 0.98, 0.16)], 0.013, MANEADOR)
-  for (const [a, b] of [[V(-0.16, 1.13, 0.4), V(0.12, 1.24, 0.34)], [V(0.4, 1.12, 0.32), V(0.2, 1.17, 0.36)]]) k.tubo('liso', a, b, 0.009, PINO, 6, 0.011).geo('liso', new THREE.SphereGeometry(0.022, 7, 5).translate(b.x, b.y, b.z), PARCHE)
+  correa(k, [V(0.09, 1.16, 0.2), V(0.15, 1.34, 0.17), V(0.1, 1.5, 0), V(-0.06, 1.42, -0.17), V(-0.17, 1.1, -0.15), V(-0.2, 0.98, 0.16)], 0.013, MANEADOR)
 }
 const CAJA_GUITARRA: readonly P2[] = [[-0.24, 0.001], [-0.234, 0.06], [-0.212, 0.115], [-0.18, 0.153], [-0.13, 0.178], [-0.08, 0.166], [-0.03, 0.132], [0.02, 0.116], [0.07, 0.123], [0.12, 0.137], [0.17, 0.128], [0.2, 0.098], [0.215, 0.05], [0.218, 0.001]]
 function guitarra(k: Kit): void {
@@ -184,12 +189,11 @@ function guitarra(k: Kit): void {
   for (let i = 0; i < 6; i++) k.barra('liso', V(-0.128, (i - 2.5) * 0.0095, 0.062), V(0.6, (i - 2.5) * 0.0075, 0.06), 0.0016, PLATA)
 }
 const [PARCHE, ABETO] = [pintura('#d8c8a6', 0.85), pintura('#c08a4a', 0.35)]
-const PINO = pintura('#a87d4c', 0.9)
 function musicos(k: Kit): void {
-  gente(k, 0, 0, 0, 0, { torso: BLANCO, piernas: NEGRO, bota: BOTA, chaleco: CUERO, panuelo: ROJO, piel: PIEL[2], pelo: PELOS[0], sombrero: NEGRO }, { izq: [0.02, -0.27, 0.4], der: [0.21, -0.28, 0.32], mira: 0.2 })
+  gente(k, 0, 0, 0, 0, { torso: BLANCO, piernas: NEGRO, bota: BOTA, chaleco: CUERO, panuelo: ROJO, piel: PIEL[2], pelo: PELOS[0], sombrero: NEGRO }, { papel: 'bombo', izq: [0.21, -0.12, 0.28], der: [-0.02, -0.25, 0.34], mira: -0.2 })
   bombo(k)
   k.en(1.3, 0, 0, -0.25, () => {
-    gente(k, 0, 0, 0, 0, { torso: LANA, piernas: TELAS[2], bota: BOTA, panuelo: BLANCO, piel: PIEL[1], pelo: PELOS[1], barba: true, sombrero: CUERO }, { izq: [0.12, -0.32, 0.29], der: [0.24, -0.2, 0.22], paso: 0.1, mira: 0.35 })
+    gente(k, 0, 0, 0, 0, { torso: LANA, piernas: TELAS[2], bota: BOTA, panuelo: BLANCO, piel: PIEL[1], pelo: PELOS[1], mayor: true, sombrero: CUERO }, { papel: 'guitarra', izq: [0.12, -0.32, 0.29], der: [0.24, -0.2, 0.22], paso: 0.1, mira: 0.35 })
     k.con(new THREE.Matrix4().makeRotationZ(0.3).setPosition(-0.07, 1.04, 0.19), () => guitarra(k))
     correa(k, [V(0.17, 1.14, 0.17), V(0.14, 1.35, 0.15), V(0.1, 1.48, 0.06), V(0.02, 1.47, -0.1), V(-0.13, 1.25, -0.14), V(-0.2, 1.05, -0.06), V(-0.27, 0.98, 0.12)], 0.012, BOTA)
   })
@@ -204,12 +208,13 @@ export function* feria(k: Kit, rng: Rng, y: number, libre: (x: number, z: number
   }
   k.en(9.5, y, -6, -0.3, () => pareja(k))
   k.en(14, y, -8.6, -0.5, () => musicos(k))
-  for (const [x, z, a] of [[6.6, -3.6, 2.3], [11.6, -3, 3.5]]) persona(k, rng, x, y, z, a)
+  for (const [x, z, a] of [[6.6, -3.6, 2.3], [11.6, -3, 3.5]]) persona(k, rng, x, y, z, a, { papel: 'mira' })
   yield
   k.en(-9.6, y, -5.4, 0.7, () => { caballo(k, PELAJES[1], NEGRO, false, 0.8); jinete(k, { poncho: MANTA, bombacha: NEGRO, bota: BOTA, piel: PIEL[1], sombrero: NEGRO, cuero: CARETA }, false) })
-  k.en(-14.2, y, -8.4, -0.5, () => { caballo(k, PELAJES[2], NEGRO, false, 0.2); recado(k, MANTA, CARETA, false) })
-  gente(k, -14.35, y, -6.8, 0.3, { torso: CARETA, piernas: TELAS[2], bota: BOTA, chaleco: NEGRO, panuelo: ROJO, piel: PIEL[0], pelo: PELOS[0], sombrero: NEGRO, barba: true }, { izq: [-0.15, -0.2, 0.15] })
-  correa(k, [V(-14.63, y + 1.2, -6.58), V(-14.8, y + 1.18, -6.82), V(-14.91, y + 1.44, -7.08)], 0.009, CUERO)
+  k.en(-14.2, y, -8.4, -0.5, () => { caballo(k, PELAJES[2], NEGRO, false, 0.2); recado(k, MANTA, CARETA, false)
+    for (const s of [-1, 1]) correa(k, [V(s * 0.056, 1.6, 1.4), V(s * 0.12, 1.47, 0.9), V(s * 0.13, 1.5, 0.55), V(s * 0.04, 1.6, 0.24)], 0.007, MANEADOR)
+  })
+  gente(k, -14.35, y, -6.8, 0.3, { torso: CARETA, piernas: TELAS[2], bota: BOTA, chaleco: NEGRO, panuelo: ROJO, piel: PIEL[0], pelo: PELOS[0], sombrero: NEGRO, mayor: true }, { papel: 'peon' })
   yield
 }
 export const adentro = (pts: readonly P2[], x: number, z: number, margen: number): boolean =>

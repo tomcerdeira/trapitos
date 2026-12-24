@@ -4,6 +4,7 @@ import { loadCity, loadMap, loadStreet } from './assets'
 import { createTraffic } from './cars/traffic'
 import { createBuildings } from './city/buildings'
 import { toMeters } from './city/city'
+import { createElenco } from './city/hitos/elenco'
 import { createHitos } from './city/hitos'
 import { createStreets } from './city/streets'
 import { createStreetLife } from './city/streetLife'
@@ -78,7 +79,7 @@ const crowd = createCrowd(city, streets.shelters)
 traffic.dressWith((name) => crowd.baked(name))
 const puesto = createPuesto(city, crowd, player)
 const stadium = new Stadium(city, crowd)
-const systems = [terrain, hitos, streets, buildings, traffic, crowd, player, puesto, stadium]
+const systems = [terrain, hitos, streets, buildings, traffic, crowd, player, puesto, stadium, createElenco(crowd)]
 for (const s of systems) scene.add(s.root)
 for (const s of [player, crowd, rig]) s.setObstacles((x, z, r) => [...traffic.boxesNear(x, z, r), ...streets.solids(x, z, r), ...puesto.boxes(x, z, r)])
 traffic.onHonk = (c) => sound.play(c.plan.spec.kind === 'bus' ? 'bocinaBondi' : 'bocina', c)
