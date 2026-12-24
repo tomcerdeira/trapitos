@@ -217,3 +217,33 @@ export function ladrido(i: number): Onda[] {
   if (chico) guau(0.4, 0.95, 521)
   return terminar([o], 0.003, 0.05)
 }
+
+export function chamuyo(nivel: number): Onda[] {
+  const r = azar(601 + nivel * 3)
+  return terminar([filtrar(jerga(r, 3 + nivel * 2, [128, 122, 116, 108][nivel - 1], 0.075, { semilla: 601 + nivel, aspereza: 0.35, aire: 0.9, escala: 0.97 }), 'lp', 3600, 0.7)], 0.006, 0.08)
+}
+export const placer = (): Onda => filtrar(hablar([v('a', 0.42, 0.55)], [[0, 150], [0.25, 138], [1, 98]], { semilla: 631, escala: 0.98, aspereza: 0.3, aire: 2.6 }), 'lp', 2600)
+export const radiollamada = (): Onda => jerga(azar(641), 9, 132, 0.062, { semilla: 641, aspereza: 0.8 })
+
+const coro = (voces: number, dur: number, semilla: number, cantar: (r: Rng, tm: Partial<Timbre>, sube: number) => Onda): Onda[] => {
+  const r = azar(semilla), izq = vacia(dur), der = vacia(dur)
+  for (let i = 0; i < voces; i++) {
+    const mujer = i % 3 === 0, pan = r(), x = cantar(r, { semilla: semilla + i + 1, escala: mujer ? 1.16 : entre(r, 0.93, 1.05), aspereza: entre(r, 0.4, 1) }, mujer ? 2 : 1), t = r() * 0.07, a = entre(r, 0.5, 1)
+    sumar(izq, x, t, a * Math.cos(pan * 1.57))
+    sumar(der, x, t, a * Math.sin(pan * 1.57))
+  }
+  return terminar([izq, der], 0.01, 0.12)
+}
+const CANTITOS = [[[57, 0.3], [57, 0.15], [60, 0.3], [62, 0.45], [60, 0.3], [57, 0.75]], [[62, 0.3], [62, 0.15], [60, 0.3], [57, 0.45], [55, 0.3], [57, 0.8]]] as const
+export const cantito = (i: number): Onda[] => coro(7, 2.6, 651 + i * 20, (r, tm, sube) => {
+  const o = vacia(2.5)
+  let t = 0
+  for (const [m, d] of CANTITOS[i]) { const f = 440 * 2 ** ((m - 69) / 12) * sube * entre(r, 0.985, 1.015); sumar(o, gritar([L, v('o', d - 0.09)], [[0, f * 0.95], [0.2, f], [1, f * 0.98]], tm), t, 0.8); t += d }
+  return o
+})
+export const risas = (i: number): Onda[] => coro(5, 1.9, 701 + i * 20, (r, tm, sube) => {
+  const o = vacia(1.8), f = entre(r, 150, 200) * (sube > 1 ? 1.6 : 1)
+  for (let k = 0, t = 0; k < 7 + i; k++, t += entre(r, 0.15, 0.2)) sumar(o, hablar([{ d: 0.04, f: VOCAL.a, av: 0.1, ah: 0.6 }, v('a', 0.07)], [[0, f * 1.25], [1, f * (1 - 0.035 * k)]], { ...NORMAL, ...tm, aire: 1.6 }), t, 1 - k * 0.09)
+  return o
+})
+export const esfuerzo = (i: number): Onda[] => terminar([gritar([v('u', [0.16, 0.24][i]), { d: 0.09, f: VOCAL.o, av: 0, ah: 0.6 }], [[0, 128], [0.4, 156], [1, 104]], { semilla: 741 + i, aspereza: 1.4, aire: 1.2 })], 0.006, 0.05)

@@ -1,12 +1,14 @@
 import type { BarrioId } from '../rules'
 import type { Instrumento, Nota, Tema } from './armonia'
 import type { Banco } from './banco'
-import { azar, type Rng } from './dsp'
-import { ganancia, type Mezcla } from './mezcla'
-import { CALLES, TEMAS } from './temas'
+import { azar, type Rng, suave } from './dsp'
+import { type Lugar } from './espacio'
+import { ganancia, type Mezcla, Perilla } from './mezcla'
+import { type Banda, BANDAS, CALLES, TEMAS } from './temas'
 
-export type Animo = 'titulo' | 'calle' | 'noche' | 'tension' | 'silencio'
-const deCalle = (a: Animo) => a === 'calle' || a === 'noche'
+export type Animo = keyof typeof TEMAS | 'calle' | 'noche' | 'silencio'
+const URGENTES: readonly Animo[] = ['tension', 'persecucion', 'titulo']
+const deCalle = (a: Animo | Banda) => a === 'calle' || a === 'noche'
 type Pista = 'centro' | 'bajo' | 'izq' | 'der' | 'canto' | 'aire'
 const PISTAS: Record<Pista, readonly [number, number]> = { centro: [0, 0.06], bajo: [0, 0.02], izq: [-0.38, 0.14], der: [0.4, 0.14], canto: [0.06, 0.24], aire: [0, 0.4] }
 interface Timbre { pista: Pista; gan: number; ms: number; suelta?: number }
@@ -27,7 +29,8 @@ const ANTICIPO = 0.7
 const VOCES_MAX = 60
 const CRUCE_MAX = 32
 
-interface Bandeja { salida: GainNode; pistas: Record<Pista, GainNode>; tema: Tema | null; animo: Animo; barrio: BarrioId; r: Rng; compas: number; inicio: number; notas: Nota[]; cursor: number; calla: number; hasta: number; fuentes: Set<AudioBufferSourceNode> }
+interface EnVivo { banda: Banda; lugar: Lugar; nivel: number; corte: number; piso: number }
+interface Bandeja { salida: GainNode; pistas: Record<Pista, GainNode>; tema: Tema | null; animo: Animo | Banda; barrio: BarrioId; r: Rng; compas: number; inicio: number; notas: Nota[]; cursor: number; calla: number; hasta: number; fuentes: Set<AudioBufferSourceNode> }
 
 export class Musica {
   private readonly bandejas: Bandeja[]
@@ -36,9 +39,25 @@ export class Musica {
   private lugar: BarrioId = 'boca'
   private arranques = 0
   private tension = 0
-  constructor(private readonly m: Mezcla, private readonly b: Banco) { this.bandejas = [0, 1].map(() => this.bandeja()) }
+  private readonly vivo: Bandeja
+  private pedida: EnVivo | null = null
+  private fondo = 1
+  private readonly perillas: Record<'gan' | 'pan' | 'corte' | 'piso', Perilla>
+  constructor(private readonly m: Mezcla, private readonly b: Banco) {
+    this.bandejas = [0, 1].map(() => this.bandeja(m.bus.musica, m.sala))
+    const { ctx } = m, pan = ctx.createStereoPanner(), nivel = ganancia(ctx, 0, pan), corte = ctx.createBiquadFilter(), piso = ctx.createBiquadFilter()
+    pan.connect(m.bus.ambiente)
+    nivel.connect(ganancia(ctx, 0.35, m.eco))
+    corte.type = 'lowpass'
+    piso.type = 'highpass'
+    piso.connect(corte).connect(nivel)
+    this.vivo = this.bandeja(piso)
+    this.perillas = { gan: new Perilla(nivel.gain, 0.2), pan: new Perilla(pan.pan, 0.12), corte: new Perilla(corte.frequency, 0.2), piso: new Perilla(piso.frequency, 0.2) }
+  }
 
   poner(a: Animo) { this.pedido = a }
+  /** The band that plays in the street, the nearest one, or none. */
+  escuchar(v: EnVivo | null) { this.pedida = v }
   mudar(b: BarrioId) {
     if (b === this.lugar) { void this.b.pedir(b); return }
     this.lugar = b
@@ -51,7 +70,7 @@ export class Musica {
   }
   private limpiar() { this.b.conservar([this.lugar, ...this.bandejas.filter((x) => x.tema && deCalle(x.animo)).map((x) => x.barrio)]) }
 
-  update(tension: number) {
+  update(tension: number, tapado: boolean) {
     this.tension = tension
     const t = this.m.ctx.currentTime, y = this.bandejas[this.activa]
     void this.b.pedir(this.lugar)
@@ -59,10 +78,25 @@ export class Musica {
     if (llego && !y.tema) this.arrancar(y, this.pedido, t + 0.12, 0.012)
     else if (llego && y.hasta === Infinity && (this.pedido !== y.animo || (deCalle(y.animo) && y.barrio !== this.lugar)) && !this.bandejas[1 - this.activa].tema) this.cambiar(y, t)
     for (const x of this.bandejas) this.avanzar(x, t)
+    this.tocarEnVivo(t)
+    this.m.fondo(this.fondo, tapado)
+  }
+  private tocarEnVivo(t: number) {
+    const v = this.vivo, p = this.pedida && !URGENTES.includes(this.pedido) ? this.pedida : null, cerca = p ? p.lugar.gan * p.nivel : 0, gan = cerca * suave((cerca - 0.12) / 0.2)
+    this.fondo = 1 - suave((cerca - 0.16) / 0.2)
+    this.perillas.gan.a(gan * 1.1, t)
+    if (p) {
+      this.perillas.pan.a(p.lugar.pan * 0.8, t)
+      this.perillas.corte.a(Math.min(p.corte, p.lugar.corte), t)
+      this.perillas.piso.a(p.piso, t)
+      if (!v.tema && this.b.tiene(this.lugar)) this.empezar(v, p.banda, BANDAS[p.banda](), t + 0.05, 0.3)
+    }
+    if (v.tema && v.hasta === Infinity && (p?.banda !== v.animo || gan < 0.01)) { this.volumen(v, 0, t, 0.4); v.calla = t; v.hasta = t + 0.6 }
+    this.avanzar(v, t)
   }
 
-  private bandeja(): Bandeja {
-    const { ctx } = this.m, salida = ganancia(ctx, 0, this.m.bus.musica), envio = ganancia(ctx, 0, this.m.sala)
+  private bandeja(destino: AudioNode, sala?: AudioNode): Bandeja {
+    const { ctx } = this.m, salida = ganancia(ctx, 0, destino), envio = ganancia(ctx, 0, sala)
     const pistas = Object.fromEntries((Object.entries(PISTAS) as [Pista, readonly [number, number]][]).map(([k, [p, e]]) => {
       const pan = ctx.createStereoPanner(), g = ganancia(ctx, 1, pan), seco = ganancia(ctx, e)
       pan.pan.value = p
@@ -81,8 +115,10 @@ export class Musica {
   }
   private arrancar(b: Bandeja, animo: Animo, t: number, entra: number) {
     if (animo === 'silencio') return
+    this.empezar(b, animo, animo === 'calle' || animo === 'noche' ? CALLES[this.lugar](animo === 'noche') : TEMAS[animo](), t, entra)
+  }
+  private empezar(b: Bandeja, animo: Animo | Banda, tema: Tema, t: number, entra: number) {
     for (const f of b.fuentes) f.stop(t)
-    const tema = animo === 'calle' || animo === 'noche' ? CALLES[this.lugar](animo === 'noche') : TEMAS[animo]()
     Object.assign(b, { tema, animo, barrio: this.lugar, r: azar(2000 + this.arranques++ * 17), compas: 0, inicio: t, notas: [], cursor: 0, calla: Infinity, hasta: Infinity })
     this.volumen(b, tema.nivel ?? 1, t, entra)
     this.cargar(b)
@@ -102,7 +138,7 @@ export class Musica {
 
   private cargar(b: Bandeja) {
     const notas = b.tema!.compas(b.compas, b.r)
-    if (this.tension > 0.12 && b.animo !== 'tension') for (let j = 0; j < (b.tema!.negras ?? 4) * 2; j++) {
+    if (this.tension > 0.12 && deCalle(b.animo)) for (let j = 0; j < (b.tema!.negras ?? 4) * 2; j++) {
       if (j % 2 === 0) notas.push({ i: 'sub', t: j / 2, m: b.tema!.pulso ?? 33, v: this.tension * (j % 4 ? 0.7 : 1) })
       notas.push({ i: 'tic', t: j / 2, v: this.tension * (j % 2 ? 0.35 : 0.6) })
     }
@@ -124,7 +160,7 @@ export class Musica {
       const n = b.notas[b.cursor], cuando = b.inicio + (n.t + ((n.t * 4) % 2 === 1 ? b.tema.swing : 0)) * negra
       if (cuando > t + ANTICIPO) return
       b.cursor++
-      if (cuando > t - 0.02 && cuando < b.calla && (b.calla === Infinity || this.bandejas[0].fuentes.size + this.bandejas[1].fuentes.size < CRUCE_MAX)) this.tocar(b, n, cuando, negra)
+      if (cuando > t - 0.02 && cuando < b.calla && (b === this.vivo || this.fondo > 0.03) && (b.calla === Infinity || this.bandejas[0].fuentes.size + this.bandejas[1].fuentes.size < CRUCE_MAX)) this.tocar(b, n, cuando, negra)
     }
   }
   private muestra(n: Nota, r: Rng): { id: string; tono: number } | null {

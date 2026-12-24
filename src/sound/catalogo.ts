@@ -1,9 +1,12 @@
 import * as camas from './camas'
 import { decimar, type Onda, pico, SR } from './dsp'
+import * as cosas from './cosas'
+import * as escenas from './escena'
 import * as fauna from './fauna'
 import * as golpes from './golpes'
 import * as inst from './instrumentos'
 import * as ui from './interfaz'
+import * as manias from './manias'
 import * as oficio from './oficio'
 import * as autos from './vehiculos'
 import * as voz from './voz'
@@ -32,6 +35,10 @@ export const escala = (id: string, desde: number, hasta: number, paso: number, f
 export const SOSTENIDO = { lazo: [inst.ATAQUE, inst.ATAQUE + inst.LAZO], mitad: true } as const
 export const MITAD = { mitad: true } as const
 
+const BRILLANTES = ['chupetines', 'gomitas', 'panuelos', 'flores', 'paraguas', 'campera', 'herramientas', 'empanada', 'cargador'] as const
+const OPACAS = ['celu', 'termo', 'guitarra', 'pelota', 'matafuego', 'estereo'] as const
+const opacos = (...rs: Receta[]): Receta[] => rs.map((r) => ({ ...r, ...MITAD }))
+
 /** In order of urgency: first what is heard on the title screen. */
 export const RECETAS: readonly Receta[] = [
   uno('uiTap', ui.uiTap), uno('uiAbrir', ui.uiAbrir), uno('uiCerrar', ui.uiCerrar),
@@ -56,6 +63,14 @@ export const RECETAS: readonly Receta[] = [
   { ...uno('gol0', voz.golMultitud), ...MITAD }, ...varios('persiana', 2, golpes.persiana), { ...uno('ovni', ui.ovni), ...MITAD }, uno('apagon', fauna.apagon),
   ...varios('rociador', 2, oficio.rociador), ...varios('limpiavidrios', 3, oficio.limpiavidrios), uno('ofrecer', oficio.ofrecer), ...varios('venta', 3, oficio.venta), uno('cafe', oficio.cafe), ...varios('ropa', 2, oficio.ropa), ...varios('pregon', 5, voz.pregon),
   cama('radio/cumbia', camas.radioCumbia, true), cama('radio/relator', () => camas.porParlante(voz.relator()), true),
+  ...[2, 3, 4].flatMap((n) => varios(`trapazo/${n}/`, 2, (i) => manias.trapazo(n, i))), ...varios('pasoCharco', 4, manias.pasoCharco), ...varios('chillaSuela', 3, manias.chillaSuela),
+  ...BRILLANTES.map((k) => uno(`cosa/${k}`, cosas[k])), ...opacos(...OPACAS.map((k) => uno(`cosa/${k}`, cosas[k]))),
+  ...varios('vueltaChori', 2, cosas.vueltaChori), ...varios('obturador', 2, escenas.obturador), uno('caja', escenas.caja), uno('aviso', escenas.aviso), ...varios('copas', 2, escenas.copas), cama('brasa', escenas.brasa, true), cama('jadeo', escenas.jadeo, true),
+  ...opacos(
+    ...[1, 2, 3].map((n) => uno(`silba/${n}`, () => manias.silbato(n))), ...[1, 2, 3, 4].flatMap((n) => [uno(`mate/${n}`, () => manias.mate(n)), uno(`chamuyo/${n}`, () => voz.chamuyo(n))]), uno('cebar', manias.cebar),
+    ...varios('cono', 2, cosas.cono), uno('parlante', cosas.parlante), uno('fuego', cosas.fuego), ...varios('silla', 2, cosas.silla), uno('objetivo', escenas.objetivo), uno('conquista', escenas.conquista), ...varios('corneta', 2, escenas.corneta), uno('bocinaLimo', escenas.bocinaLimo), uno('handy', escenas.handy),
+    ...varios('aplauso', 2, escenas.aplauso), ...varios('martillo', 2, escenas.martillo), ...varios('maullido', 2, escenas.maullido), ...varios('mueble', 2, escenas.mueble), uno('noArranca', escenas.noArranca), ...varios('cantito', 2, voz.cantito), ...varios('risas', 2, voz.risas), ...varios('esfuerzo', 2, voz.esfuerzo),
+  ),
 ]
 
 export function cocinar(r: Receta): Hecho {

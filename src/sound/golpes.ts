@@ -9,7 +9,7 @@ export function bombazo(o: Onda, t0: number, desde: number, hasta: number, caida
     o[i0 + i] += Math.sin(2 * Math.PI * fase) * golpeEnv(t, 0.0015, caida) * amp
   }
 }
-function material(o: Onda, r: Rng, t0: number, f0: number, f1: number, modos: number, caida: number, amp: number) {
+export function material(o: Onda, r: Rng, t0: number, f0: number, f1: number, modos: number, caida: number, amp: number) {
   for (let k = 0; k < modos; k++) {
     const f = f0 * (f1 / f0) ** r()
     modo(o, t0 + r() * 0.002, f, caida * entre(r, 0.5, 1.4) * (f0 / f) ** 0.35, amp * entre(r, 0.4, 1) / Math.sqrt(modos), 0.0003, r() * 6)

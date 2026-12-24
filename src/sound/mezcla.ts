@@ -3,6 +3,7 @@ import type { Banco } from './banco'
 export type Bus = 'musica' | 'voces' | 'efectos' | 'motores' | 'ambiente' | 'ui'
 const NIVEL: Record<Bus, number> = { musica: 0.95, voces: 1.6, efectos: 1.5, motores: 0.95, ambiente: 1.2, ui: 1.25 }
 export type Espacio = 'calle' | 'abierto' | 'sala'
+const ABIERTA = 20000
 const ESPACIOS: readonly Espacio[] = ['calle', 'abierto', 'sala']
 
 export class Perilla {
@@ -48,6 +49,8 @@ export interface Mezcla {
   readonly sala: GainNode
   silenciar(m: boolean): void
   agachar(segundos: number, db: number, cuando: number): void
+  /** How much of the score is heard, 0 to 1, and whether a menu covers it. */
+  fondo(nivel: number, tapado: boolean): void
   lugar(pesos: Record<Espacio, number>): void
   pulso(): void
 }
@@ -56,7 +59,12 @@ export function crearMezcla(ctx: BaseAudioContext, banco: Banco): Mezcla {
   const llave = ganancia(ctx, 1, ctx.destination)
   const suma = compresor(ctx, -15, 2.5, 0.012, 0.22, compresor(ctx, -5, 20, 0.002, 0.09, techo(ctx, llave)))
   const agacheMusica = ganancia(ctx, 1, suma), agacheAmbiente = ganancia(ctx, 1, suma), agacheMotores = ganancia(ctx, 1, suma)
-  const bus = Object.fromEntries((Object.keys(NIVEL) as Bus[]).map((k) => [k, ganancia(ctx, NIVEL[k], k === 'musica' ? agacheMusica : k === 'ambiente' ? agacheAmbiente : k === 'motores' ? agacheMotores : suma)])) as Record<Bus, GainNode>
+  const tapa = ctx.createBiquadFilter(), fondo = ganancia(ctx, 1, agacheMusica)
+  tapa.type = 'lowpass'
+  tapa.frequency.value = ABIERTA
+  tapa.connect(fondo)
+  const kTapa = new Perilla(tapa.frequency, 0.12), kFondo = new Perilla(fondo.gain, 0.35)
+  const bus = Object.fromEntries((Object.keys(NIVEL) as Bus[]).map((k) => [k, ganancia(ctx, NIVEL[k], k === 'musica' ? tapa : k === 'ambiente' ? agacheAmbiente : k === 'motores' ? agacheMotores : suma)])) as Record<Bus, GainNode>
   const eco = ganancia(ctx, 1), sala = ganancia(ctx, 1)
   const vueltas = ESPACIOS.map((k) => ({ k, conv: ctx.createConvolver(), g: ganancia(ctx, k === 'calle' ? 1 : 0, suma) }))
   const salaMusica = ctx.createConvolver()
@@ -83,6 +91,7 @@ export function crearMezcla(ctx: BaseAudioContext, banco: Banco): Mezcla {
     ctx, bus, eco, sala,
     silenciar: (m) => llave.gain.setTargetAtTime(m ? 0 : 1, ctx.currentTime, 0.025),
     agachar,
+    fondo(nivel, tapado) { kTapa.a(tapado ? 850 : ABIERTA, ctx.currentTime); kFondo.a(nivel * (tapado ? 0.75 : 1), ctx.currentTime) },
     lugar: (pesos) => perillas.forEach((p, i) => p.a(pesos[ESPACIOS[i]], ctx.currentTime)),
     pulso() {
       if (!futuros.length) return
