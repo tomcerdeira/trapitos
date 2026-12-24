@@ -17,7 +17,7 @@ const PLAQUE_MS = 3800
 const SETTLE_MS = 500
 const COUNT_MS = 700
 
-export interface Play extends Pick<Hud, 'set' | 'minimap' | 'markers'> { el: HTMLElement; bind(i: Input): void; glow: Prompts['glow'] }
+interface Play extends Pick<Hud, 'set' | 'minimap' | 'markers'> { el: HTMLElement; bind(i: Input): void; glow: Prompts['glow'] }
 
 function counter(el: HTMLElement) {
   let [from, to, t0, seen] = [0, 0, 0, false]

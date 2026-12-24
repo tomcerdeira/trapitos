@@ -18,7 +18,7 @@ import { Pista } from './pista'
 import { ARRIMO, type Sitio, alMundo, resolver } from './sitio'
 
 export interface Niveles { conos: 0 | 1 | 2 | 3; parlante: 0 | 1 | 2 | 3; chori: 0 | 1 | 2 | 3; perro: 0 | 1 }
-export interface Puesto extends System {
+interface Puesto extends System {
   set(edge: Edge, at: Vec2, levels: Niveles, slots: readonly Slot[]): void
   boxes(x: number, z: number, r: number): Box[]
   glows(): Glow[]

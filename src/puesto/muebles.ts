@@ -39,7 +39,7 @@ const FRUTAS: Record<'tomate' | 'naranja' | 'lechuga' | 'papa', { colores: Pintu
   lechuga: { colores: ['#5e9132', '#76a83e', '#4c7a2a'].map((c) => pintura(c, 0.7)), r: 0.075, achata: 0.8 },
   papa: { colores: ['#a5814f', '#8f6e42', '#b8925c'].map((c) => pintura(c, 0.95)), r: 0.04, achata: 0.72 },
 }
-export type Fruta = keyof typeof FRUTAS
+type Fruta = keyof typeof FRUTAS
 function lechuga(o: Obra, x: number, y: number, z: number, r: Rng) {
   for (let i = 0; i < 9; i++) {
     const hoja = new THREE.PlaneGeometry(0.1, 0.12, 5, 3)

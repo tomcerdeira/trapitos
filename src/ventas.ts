@@ -5,7 +5,7 @@ import { pick } from './rules'
 export type CosaId = 'vidrios' | 'chupetines' | 'gomitas' | 'panuelos' | 'cafe' | 'cargador' | 'flores' | 'paraguas'
 export type BotinId = 'estereo' | 'celu' | 'campera' | 'termo' | 'guitarra' | 'herramientas' | 'pelota' | 'matafuego' | 'empanada'
 export type VentaId = CosaId | BotinId
-export interface Venta {
+interface Venta {
   id: VentaId
   name: string
   note: string

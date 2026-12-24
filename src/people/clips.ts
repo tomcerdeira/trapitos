@@ -5,7 +5,6 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 
 export const FOLK = ['m01', 'm08', 'm14', 'm16', 'm18', 'f01', 'f08', 'f12', 'chorro', 'rival', 'policia'] as const
 export type FolkName = (typeof FOLK)[number]
-export type ExtraClip = 'festejo' | 'canchero'
 
 const gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
 const load = (file: string) => fromFiles(`gente-${file}.glb`, (url) => gltf.loadAsync(url))

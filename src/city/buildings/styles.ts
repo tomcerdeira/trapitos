@@ -13,7 +13,7 @@ export const FACE = { front: 0, party: 1, back: 2, roof: 3, trim: 4, yard: 5, pr
 export const ROOF = { membrana: 0, baldosa: 1, brea: 2, chapa: 3, verde: 4, teja: 5, pizarra: 6, cemento: 7 } as const
 
 export const FLAG = { shop: 1, closed: 2, balconies: 4, office: 8 } as const
-export const ROLLER = { w: 3.2, h: 3.1 }
+const ROLLER = { w: 3.2, h: 3.1 }
 
 interface StyleSpec {
   w: number; h: number; sill: number; recess: number
@@ -35,7 +35,7 @@ export const SPECS: StyleSpec[] = [
 ]
 
 export const HOME = { y: 0.85, h: 1.75 }
-export const SHOP = { y: 0.35, h: 2.5 }
+const SHOP = { y: 0.35, h: 2.5 }
 export const shopTop = (ground: number): number => SHOP.y + Math.min(SHOP.h, ground - 1.25)
 
 const f = (v: number) => v.toFixed(3)

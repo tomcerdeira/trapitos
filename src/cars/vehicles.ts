@@ -136,7 +136,7 @@ function readSpots(scene: THREE.Object3D, turn: THREE.Matrix4, fit: (p: THREE.Ve
 const spotsOf = (s: { half: number; front: number; rear: number; r: number }): WheelSpot[] =>
   [true, false].flatMap((steer) => [s.half, -s.half].map((x) => ({ x, y: s.r, z: steer ? s.front : s.rear, r: s.r, steer })))
 
-export function bounds(s: Soup): THREE.Box3 {
+function bounds(s: Soup): THREE.Box3 {
   const b = new THREE.Box3()
   const p = new THREE.Vector3()
   s.each((x, y, z) => { b.expandByPoint(p.set(x, y, z)) })

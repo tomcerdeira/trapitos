@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { Rig } from './rig'
 
-export interface Gait { clip: THREE.AnimationClip; stride: number; offset: number }
+interface Gait { clip: THREE.AnimationClip; stride: number; offset: number }
 
 export function fitClip(rig: Rig, clip: THREE.AnimationClip): THREE.AnimationClip {
   const known = new Set(rig.bones.map((b) => b.name))

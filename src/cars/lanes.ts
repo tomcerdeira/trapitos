@@ -23,10 +23,10 @@ export interface Lane extends Track { way: Way; index: number }
 export interface Turn extends Track { key: string; node: number; from: Lane; to: Lane; pts: Pt[]; vmax: number; angle: number }
 
 const PARK = 2.35
-export const AVENUE = 24
+const AVENUE = 24
 const lerpAngle = (a: number, b: number, k: number) => a + wrap(b - a) * k
 
-export function polyline(pts: Pt[]): Track & { pts: Pt[] } {
+function polyline(pts: Pt[]): Track & { pts: Pt[] } {
   const acc = [0]
   for (let i = 1; i < pts.length; i++) acc.push(acc[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z))
   return {
@@ -57,7 +57,7 @@ export function bend(a: Pt, b: Pt, pull = 0.42, n = 14): Track & { pts: Pt[] } {
   return polyline(pts)
 }
 
-export type Light = 'verde' | 'amarillo' | 'rojo'
+type Light = 'verde' | 'amarillo' | 'rojo'
 /** Seconds: green, yellow and all red. The drawn traffic lights use the same ones. */
 export const [GREEN, YELLOW, CLEAR] = [16, 3, 2]
 export const HALF = GREEN + YELLOW + CLEAR

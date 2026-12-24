@@ -104,7 +104,6 @@ const mateada = (): Levels => {
 const trash = (): Levels => [join([[0, 0.2, 0, 0.24], [0.36, 0.16, 0.05, 0.2], [0.14, 0.14, 0.2, 0.17]].flatMap(([x, y, z, r]) => [ball(r, [x, y, z], f('#1b1d20', 0.35), 7), post(0.05, 0.02, 0.1, [x, y + r * 0.9, z], f('#1b1d20', 0.35), 5)]).concat(box([0.5, 0.36, 0.34], [-0.42, 0.18, 0], f('#a98a5e', 0.95), [0, 0.2, 0])))]
 
 export const DETAILS = { mesa: cafe, sombrilla: () => parasol('#b33a2b'), toldito: () => parasol('#24614a'), maceton: planterBox, pizarra: sandwichBoard, parrilla: grill, cajones: greengrocer, florista: flowerStand, bici: bicycle, mateada, bolsas: trash } satisfies Record<string, () => Levels>
-export type Detail = keyof typeof DETAILS
 
 interface Mix { fill: number; street: readonly Furniture[]; park: readonly Furniture[] }
 const mix = (fill: number, street: string, park = 'banco bici maceton'): Mix => ({ fill, street: street.split(' ') as Furniture[], park: park.split(' ') as Furniture[] })

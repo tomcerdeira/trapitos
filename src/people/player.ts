@@ -20,9 +20,9 @@ import { Rig, SIDES, type Side, detach } from './rig'
 import { type NearBoxes, angleTo, clearSpot, duty, overlaps, around, slide, solids } from './solid'
 import type { Gesture, Player, PlayerMode } from './types'
 
-export const WALK = 1.7
-export const JOG = 4.2
-export const SPRINT = 6.5
+const WALK = 1.7
+const JOG = 4.2
+const SPRINT = 6.5
 const RADIUS = 0.34
 const SAFE = 0.7
 const KNOCK = 3.6

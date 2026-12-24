@@ -5,7 +5,7 @@ import { barrioAt, isAvenue } from './zone'
 
 const POLE_STEP = 28
 const END = 6
-export interface Pole { t: number; x: number; z: number }
+interface Pole { t: number; x: number; z: number }
 
 const hasPoles = (city: City, e: Edge): boolean => {
   const p = city.nodes[e.a]

@@ -23,8 +23,6 @@ import { routeTo, upstream } from './route'
 import type { Box, Car, DriveInput, GuideState, Traffic, TrapoCommand } from './types'
 import type { VehicleKey } from './vehicles'
 
-export { hasLights, type Light, lightPhase } from './lanes'
-
 const NEAR = { alta: 38, media: 26, baja: 17, minima: 13 }
 const HAIL: Record<Hail, { key: VehicleKey; name: string }> = { patrulla: { key: 'patrulla', name: 'Patrullero' }, grua: { key: 'tow', name: 'Grúa' }, bondi: { key: 'colectivo', name: 'Colectivo' } }
 const JOIN = 12
@@ -34,7 +32,7 @@ const SHORT = 8.5
 const LIMIT = 12
 const still: GuideState = { progress: 0, kerb: 0, rear: 0, front: 0, angle: 0, bumps: 0, bumped: false, drift: 0 }
 
-export interface TrafficSounds { onHonk: ((c: Car) => void) | null; onBump: ((c: Car, force: number) => void) | null }
+interface TrafficSounds { onHonk: ((c: Car) => void) | null; onBump: ((c: Car, force: number) => void) | null }
 
 class CityTraffic implements Traffic, TrafficSounds {
   readonly root = new THREE.Group()

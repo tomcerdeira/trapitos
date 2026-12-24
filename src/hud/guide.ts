@@ -1,7 +1,7 @@
 import { calm, clamp, device, h, replay, show, sized, text } from './dom'
 import type { HudState } from './types'
 
-export type GuideView = NonNullable<HudState['guide']> & { side?: 1 | -1; view?: 1 | -1 }
+type GuideView = NonNullable<HudState['guide']> & { side?: 1 | -1; view?: 1 | -1 }
 type State = GuideView
 /** Same conditions as "clavado" and as the moment when "¡ahí!" counts in src/play/job.ts. */
 const INSIDE = 0.72
@@ -14,7 +14,7 @@ const KERB_X = 122
 const DEEP = 42
 const REAR_Y = 168
 
-export interface Guide { el: HTMLElement; set(s: State | null): void }
+interface Guide { el: HTMLElement; set(s: State | null): void }
 
 export function createGuide(): Guide {
   const cv = h('canvas', { 'aria-hidden': 'true' })

@@ -8,7 +8,7 @@ import { type Flow, REWIND } from './flow'
 import { hasLights, type Lane, lightPhase, type Pt, type Roads, type Turn } from './lanes'
 import { overlap } from './obb'
 
-export interface Spot { lane: Lane; s: number }
+interface Spot { lane: Lane; s: number }
 interface Entry extends Spot { turn: Turn | null; route: Turn[]; path: number; open: boolean; cost: number; clear: Auto[] }
 
 const NEAREST = 28

@@ -15,7 +15,7 @@ const GIVE_UP = 14
 const FAR_ENOUGH = 0.72
 export const perfectKerb = (trapo: number): number => 0.22 + trapo * 0.04
 
-export function gradeGuide(g: GuideState, { trapo, mate }: Save['self']): Grade {
+function gradeGuide(g: GuideState, { trapo, mate }: Save['self']): Grade {
   if (g.bumps >= 3) return 'choque'
   if (g.kerb <= perfectKerb(trapo) && g.angle < 4 + mate && !g.bumps) return 'clavado'
   return g.kerb <= 0.75 && g.angle < 10 + mate * 2 ? 'bien' : 'lejos'

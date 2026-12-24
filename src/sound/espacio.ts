@@ -18,7 +18,7 @@ export function ubicar(o: Oyente, x: number, z: number, s: Lugar, cerca = CERCA)
   return s
 }
 
-export interface Tiro { gan: number; pan?: number; corte?: number; eco?: number; tono?: number; demora?: number }
+interface Tiro { gan: number; pan?: number; corte?: number; eco?: number; tono?: number; demora?: number }
 interface Canal { entrada: GainNode; filtro: BiquadFilterNode; pan: StereoPannerNode; eco: GainNode; fuente: AudioBufferSourceNode | null; fin: number; peso: number }
 
 export class Pileta {

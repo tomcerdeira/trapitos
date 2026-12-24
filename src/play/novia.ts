@@ -8,7 +8,7 @@ import { type Rng, pick, plata } from '../rules'
 import { lleva, sinUno } from '../ventas'
 import { type Trouble, type World, near } from './world'
 
-export const YAMILA = 'Yamila'
+const YAMILA = 'Yamila'
 const VOS = 'Vos'
 const FROM = 26
 const TALK = 1.2
@@ -26,7 +26,7 @@ const LEAVE_SECONDS = 16
 const SHOTS = { ella: { turn: 0.66, zoom: 0.62 }, juntos: { turn: 1.25, zoom: 0.72 }, him: { turn: 2.3, zoom: 0.72 } } as const
 type Shot = keyof typeof SHOTS
 
-export type Final = 'bien' | 'frio' | 'mal' | 'plantada'
+type Final = 'bien' | 'frio' | 'mal' | 'plantada'
 
 export class Novia implements Trouble {
   over = false

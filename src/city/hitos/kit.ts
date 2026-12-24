@@ -8,7 +8,6 @@ export const pintura = (color: THREE.ColorRepresentation, r = 0.75, m = 0, luz?:
 export type P3 = readonly [number, number, number]
 export type P2 = readonly [number, number]
 export const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
-export const BLANCO = pintura('#fff', 1)
 
 export interface Arbol { x: number; y: number; z: number; h: number; tipo: Species; giro: number }
 
@@ -119,6 +118,15 @@ function banar(o: Malla, i0: number, i1: number, c: THREE.Color, f: (x: number, 
   }
 }
 
+function ejes(a: THREE.Vector3, b: THREE.Vector3): { dir: THREE.Vector3; L: number; u: THREE.Vector3; v: THREE.Vector3 } {
+  const dir = V(b.x - a.x, b.y - a.y, b.z - a.z)
+  const L = dir.length()
+  dir.divideScalar(L || 1)
+  const u = V(0, 0, 0).crossVectors(Math.abs(dir.y) > 0.95 ? REF_X : REF_Y, dir).normalize()
+  const v = V(0, 0, 0).crossVectors(dir, u)
+  return { dir, L, u, v }
+}
+
 export class Kit {
   private mallas = new Map<Clave, Malla>()
   private m = new THREE.Matrix4()
@@ -200,11 +208,7 @@ export class Kit {
 
   barra(k: Clave, a: THREE.Vector3, b: THREE.Vector3, w: number, p: Pintura, h = w): this {
     const o = this.malla(k)
-    const dir = V(b.x - a.x, b.y - a.y, b.z - a.z)
-    const L = dir.length()
-    dir.divideScalar(L || 1)
-    const u = V(0, 0, 0).crossVectors(Math.abs(dir.y) > 0.95 ? REF_X : REF_Y, dir).normalize()
-    const v = V(0, 0, 0).crossVectors(dir, u)
+    const { L, u, v } = ejes(a, b)
     const s = 1 / PASO[k]
     for (const [n, t, rn, rt] of [[u, v, w, h], [v, u.clone().negate(), h, w], [u.clone().negate(), v.clone().negate(), w, h], [v.clone().negate(), u, h, w]] as const) {
       const base = o.nv
@@ -218,11 +222,7 @@ export class Kit {
 
   tubo(k: Clave, a: THREE.Vector3, b: THREE.Vector3, r: number, p: Pintura, seg = 8, r1 = r, tapa = false): this {
     const o = this.malla(k)
-    const dir = V(b.x - a.x, b.y - a.y, b.z - a.z)
-    const L = dir.length()
-    dir.divideScalar(L || 1)
-    const u = V(0, 0, 0).crossVectors(Math.abs(dir.y) > 0.95 ? REF_X : REF_Y, dir).normalize()
-    const v = V(0, 0, 0).crossVectors(dir, u)
+    const { dir, L, u, v } = ejes(a, b)
     const s = 1 / PASO[k]
     const base = o.nv
     for (let i = 0; i <= seg; i++) {

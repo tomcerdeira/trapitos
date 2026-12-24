@@ -27,7 +27,7 @@ const PIXELS: Record<Quality, number> = { alta: 2_600_000, media: 1_300_000, baj
 const TRIAL = { frames: 16, skip: 5 }
 const { damp, smoothstep, clamp } = THREE.MathUtils
 
-export interface LookExtras {
+interface LookExtras {
   readonly adaptive: Adaptive
   snap(): void
   prepare(onProgress?: (f: number) => void): Promise<void>

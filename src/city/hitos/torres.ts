@@ -10,10 +10,6 @@ import { BALDOSA, HIERRO, PIZARRA } from './paleta'
 import type { Hito } from './sitios'
 import { vecinos } from './vecinos'
 
-export { cementerio } from './cementerio'
-export { kavanagh } from './kavanagh'
-export { torreMonumental } from './torreMonumental'
-
 const GRIS = pintura('#c9c4b8', 1)
 
 const REVOQUE = pintura('#968f87', 1)

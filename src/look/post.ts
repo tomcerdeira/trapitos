@@ -18,7 +18,7 @@ const LEVELS: Record<Quality, number> = { alta: 6, media: 5, baja: 4, minima: 3 
 const WHITE = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1)
 WHITE.needsUpdate = true
 
-export interface PostInput { camera: THREE.PerspectiveCamera; dt: number; quality: Quality; grade: Grade; focus: number | null; shadows: THREE.DirectionalLight[]; sunAir: number; lampAir: number; sharp: number; snap: boolean }
+interface PostInput { camera: THREE.PerspectiveCamera; dt: number; quality: Quality; grade: Grade; focus: number | null; shadows: THREE.DirectionalLight[]; sunAir: number; lampAir: number; sharp: number; snap: boolean }
 
 export class Post {
   scene!: THREE.WebGLRenderTarget

@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { LENSES, type Lens, herds, layerOf } from '../../look/lens'
 
-export interface Lod { geometry: number; until: number }
+interface Lod { geometry: number; until: number }
 export interface Item { kind: number; x: number; y: number; z: number; turn: number; sx: number; sy: number; tint: number }
 interface Live extends Item { id: number; level: number }
 

@@ -45,7 +45,6 @@ const DEFS = {
   apagon: { gan: 0.6, eco: 0.3, agacha: [1, 8] },
 } as const satisfies Record<string, Def>
 export type SfxName = keyof typeof DEFS
-export const SFX_NAMES = Object.keys(DEFS) as SfxName[]
 
 class Nucleo {
   readonly mezcla: Mezcla

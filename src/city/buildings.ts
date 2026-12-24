@@ -12,7 +12,7 @@ import type { Answer, BlockAnswer, CellAnswer, FarAnswer } from './buildings/pro
 import { artImages, blankSurfaces, packedSurfaces, surfaceImages } from './buildings/surfaces'
 import type { Block, City } from './city'
 
-export interface Buildings extends System {
+interface Buildings extends System {
   glows(): Glow[]
   readonly ready: Promise<void>
   busy(): boolean

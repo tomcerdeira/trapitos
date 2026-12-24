@@ -143,7 +143,7 @@ export function pico(canales: readonly Onda[]) {
   for (const c of canales) for (let i = 0; i < c.length; i++) p = Math.max(p, Math.abs(c[i]))
   return p
 }
-export function normalizar(canales: Onda[], a = 0.9): Onda[] {
+function normalizar(canales: Onda[], a = 0.9): Onda[] {
   const k = a / (pico(canales) || 1)
   for (const c of canales) for (let i = 0; i < c.length; i++) c[i] *= k
   return canales

@@ -4,7 +4,7 @@ import { type Kit, type Pintura, V, pintura } from './kit'
 import type { Clave } from './materiales'
 import { BRONCE, COBRE, HIERRO } from './paleta'
 
-export interface Lote { w: number; d: number; h: number }
+interface Lote { w: number; d: number; h: number }
 interface Piedra { k: Clave; p: Pintura }
 const PIEDRAS: Piedra[] = [
   { k: 'plaster', p: pintura('#f1ede3', 0.8) }, { k: 'concrete', p: pintura('#e4e0d6', 0.8) }, { k: 'concrete', p: pintura('#bdb8ad', 0.9) }, { k: 'plaster', p: pintura('#d8cbb0', 0.9) },
@@ -23,7 +23,7 @@ function tejado(k: Kit, w: number, y: number, alto: number, z0: number, z1: numb
   k.quad(key, [a, y, z1], [a, y, z0], [0, c, z0], [0, c, z1], p).quad(key, [-a, y, z0], [-a, y, z1], [0, c, z1], [0, c, z0], p)
   k.quad(key, [-a, y, z1], [a, y, z1], [0, c, z1], [0, c, z1], p).quad(key, [a, y, z0], [-a, y, z0], [0, c, z0], [0, c, z0], p)
 }
-export function cruz(k: Kit, x: number, y: number, z: number, h: number, p: Pintura, key: Clave = 'liso'): void {
+function cruz(k: Kit, x: number, y: number, z: number, h: number, p: Pintura, key: Clave = 'liso'): void {
   const g = h * 0.13
   k.caja(key, x, y + h / 2, z, g, h, g, p, 'XxZz').caja(key, x, y + h * 0.68, z, h * 0.56, g, g, p, 'XxZzYy')
 }

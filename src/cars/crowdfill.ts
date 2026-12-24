@@ -14,7 +14,7 @@ const FAR = 150
 const GONE = 205
 const PLANS: [VehicleKey, number][] = [['colectivo', 0.1], ['moto', 0.13], ['bici', 0.05]]
 
-export type Seen = (x: number, z: number, r: number) => boolean
+type Seen = (x: number, z: number, r: number) => boolean
 
 export class Movers {
   readonly list: Auto[] = []

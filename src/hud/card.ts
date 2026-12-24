@@ -7,7 +7,7 @@ const W = 1200
 const H = 675
 type G = CanvasRenderingContext2D
 
-export interface CardData {
+interface CardData {
   headline: string
   big: string
   sub: string

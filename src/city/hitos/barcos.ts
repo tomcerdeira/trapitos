@@ -23,7 +23,7 @@ export function tira(k: Kit, a: readonly THREE.Vector3[], b: readonly THREE.Vect
   })
 }
 
-export function casco(k: Kit, L: number, B: number, alto: number, calado: number, p: Pintura, fondo: Pintura = BORDO, n = 16): void {
+function casco(k: Kit, L: number, B: number, alto: number, calado: number, p: Pintura, fondo: Pintura = BORDO, n = 16): void {
   const manga = (t: number) => (B / 2) * Math.min(1, (1 - t) ** 0.62 * 1.9) * Math.min(1, 0.72 + t * 1.5)
   const borda = (t: number) => alto * (0.86 + 0.5 * Math.max(0, t - 0.55) ** 2 * 2.6 + 0.12 * (1 - t) ** 3)
   const at = (t: number, s: number, q: number): P3 => {

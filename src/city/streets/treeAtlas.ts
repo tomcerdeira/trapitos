@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { type Rng, seeded } from '../../rules'
 
 type G = CanvasRenderingContext2D
-export const CELL = 512
+const CELL = 512
 const GRID = 4
 export const ART = {
   platanoA: [0, 0], platanoB: [1, 0], tipaA: [2, 0], tipaB: [3, 0],

@@ -159,7 +159,7 @@ function soilPatch(b: Builder) {
   b.idx.push(id[0], id[2], id[1], id[1], id[2], id[3])
 }
 
-export interface TreeModel { near: THREE.BufferGeometry; mid: THREE.BufferGeometry; far: THREE.BufferGeometry }
+interface TreeModel { near: THREE.BufferGeometry; mid: THREE.BufferGeometry; far: THREE.BufferGeometry }
 export function buildTree(species: Species, variant: number, kerb: number | null): TreeModel {
   const h = HABITS[species]
   const k = grow(h, seeded(900 + variant * 31 + species.length * 7))

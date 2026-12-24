@@ -15,7 +15,7 @@ const SPOTS: [number, number][] = [
   [0.95, 1.1], [-0.95, 1.1], [0, 2], [0, -3.2], [1.15, -2.9], [-1.15, -2.9], [1.3, 0], [-1.3, 0], [0, 3.1], [-1.2, 2.4], [1.2, 2.4], [-1.6, -1.2], [0, -4.4],
 ]
 
-export interface BarrioMap { el: HTMLElement; open(save: Save, a: Actions): void; place: Hud['placeBarrios'] }
+interface BarrioMap { el: HTMLElement; open(save: Save, a: Actions): void; place: Hud['placeBarrios'] }
 
 export function createBarrioMap(): BarrioMap {
   const labels = h('div')

@@ -30,6 +30,3 @@ export function slotsOf(city: City, e: Edge): Slot[] {
   known.set(e.id, out)
   return out
 }
-
-export const slotsNear = (city: City, x: number, z: number, r: number): Slot[] =>
-  city.edgesNear(x, z, r + 40).flatMap((e) => slotsOf(city, e)).filter((s) => Math.hypot(s.x - x, s.z - z) < r)

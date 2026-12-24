@@ -36,7 +36,7 @@ const flagsOf = (city: City, e: Edge, l: Lanes): number => {
   return FLAG.lane | (l.cobble ? FLAG.cobble : 0) | (e.oneWay ? 0 : FLAG.twoWay) | (l.crossA ? FLAG.zebraA : 0) | (l.crossB ? FLAG.zebraB : 0) | (rails ? FLAG.rails : 0) | (isAvenue(e) ? FLAG.avenue : 0)
 }
 
-export interface Placed { geometry: THREE.BufferGeometry; x: number; z: number }
+interface Placed { geometry: THREE.BufferGeometry; x: number; z: number }
 
 export function edgeGeometry(city: City, e: Edge): Placed {
   const l = lanesOf(city, e)

@@ -1,8 +1,8 @@
 import * as THREE from 'three'
 import { type Kit, type Pintura, V, pintura } from './kit'
 
-export interface Ropa { torso: Pintura; piernas: Pintura; piel: Pintura; pelo: Pintura; pollera?: Pintura; sombrero?: Pintura }
-export interface Pose { izq?: [number, number, number]; der?: [number, number, number]; paso?: number; inclina?: number; soloTorso?: boolean }
+interface Ropa { torso: Pintura; piernas: Pintura; piel: Pintura; pelo: Pintura; pollera?: Pintura; sombrero?: Pintura }
+interface Pose { izq?: [number, number, number]; der?: [number, number, number]; paso?: number; inclina?: number; soloTorso?: boolean }
 
 const ZAPATO = pintura('#1c1816', 0.4)
 

@@ -106,8 +106,6 @@ export class Soup {
   each(fn: (x: number, y: number, z: number, kind: number, i: number) => void) {
     for (let i = 0; i < this.pos.length / 3; i++) fn(this.pos[i * 3], this.pos[i * 3 + 1], this.pos[i * 3 + 2], Math.round((this.mat[i * 4 + 3] / 255) * 10), i)
   }
-  uvAt(i: number): [number, number] { return [this.uv[i * 2], this.uv[i * 2 + 1]] }
-  colorAt(i: number): [number, number, number] { return [this.col[i * 3] / 255, this.col[i * 3 + 1] / 255, this.col[i * 3 + 2] / 255] }
 
   build(): THREE.BufferGeometry {
     const g = new THREE.BufferGeometry()

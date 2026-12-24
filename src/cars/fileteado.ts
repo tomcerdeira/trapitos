@@ -46,7 +46,7 @@ const pearls = (g: G, x: number, y: number, dir: number, r: number, ink: Ink) =>
   for (let i = 0; i < 5; i++) { const k = r * (1 - i * 0.17); for (const [c, m, d] of [[ink.dark, 1.15, 0.2], [ink.base, 1, 0], [ink.light, 0.35, -0.3]] as const) { g.fillStyle = c; g.beginPath(); g.arc(x + dir * i * r * 2.4 + d * k, y + d * k, k * m, 0, 7); g.fill() } }
 }
 
-export function garland(g: G, x: number, y: number, h: number) {
+function garland(g: G, x: number, y: number, h: number) {
   for (const d of [1, -1] as const) {
     leaf(g, x + d * h * 0.55, y, h * 0.75, d > 0 ? 0 : Math.PI, GREEN)
     scroll(g, x + d * h * 0.75, y + h * 0.36, h * 0.36, d, 1, GOLD)
@@ -76,7 +76,7 @@ export function lettering(g: G, text: string, x: number, y: number, size: number
   g.fillText(text, x, y)
 }
 
-export interface Line { number: string; route: string; company: string; roof: string; low: string; belt: string; trim: string }
+interface Line { number: string; route: string; company: string; roof: string; low: string; belt: string; trim: string }
 export const LINES: Line[] = [
   { number: '29', route: 'BOCA · OLIVOS', company: 'La Porteña del Sur', roof: '#f1ead6', low: '#a81d18', belt: '#13213f', trim: '#e8b43a' },
   { number: '60', route: 'CONSTITUCIÓN · TIGRE', company: 'El Halcón de Barracas', roof: '#e9c22e', low: '#17181c', belt: '#b3201b', trim: '#f4ead0' },

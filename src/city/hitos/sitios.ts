@@ -9,7 +9,7 @@ import { HUNDIDO } from '../terrain/tapa'
 import { type Arbol, Kit } from './kit'
 import { material } from './materiales'
 
-export interface Sitio {
+interface Sitio {
   id: string
   x: number
   z: number
@@ -25,7 +25,7 @@ export interface Sitio {
 }
 export interface Hito extends Sitio { manzanas: Block[] }
 const NADA: Glow[] = []
-export interface Sitios extends System { glows(): Glow[] }
+interface Sitios extends System { glows(): Glow[] }
 
 const VER: Record<Frame['quality'], number> = { alta: 420, media: 280, baja: 180, minima: 130 }
 const ARMAR = 380

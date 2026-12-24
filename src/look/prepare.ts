@@ -43,7 +43,7 @@ function depthOf(o: Drawn, m: THREE.Material): THREE.Material {
   return d
 }
 
-export const breathe = () => new Promise<void>((done) => setTimeout(done))
+const breathe = () => new Promise<void>((done) => setTimeout(done))
 
 export class Preparer {
   /** Kept alive: if disposed, three deletes the program they share with the real ones. */

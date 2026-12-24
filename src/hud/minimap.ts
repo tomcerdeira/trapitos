@@ -10,7 +10,7 @@ const REFRESH = 25
 const TAU = Math.PI * 2
 type G = CanvasRenderingContext2D
 
-export interface Minimap { el: HTMLButtonElement; draw(c: Vec2, yaw: number, blips: readonly Blip[], route?: readonly Vec2[]): void; hours(v: number): void }
+interface Minimap { el: HTMLButtonElement; draw(c: Vec2, yaw: number, blips: readonly Blip[], route?: readonly Vec2[]): void; hours(v: number): void }
 
 export function createMinimap(city: City): Minimap {
   const cv = h('canvas')

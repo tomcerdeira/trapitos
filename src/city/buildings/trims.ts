@@ -31,7 +31,7 @@ function endCaps(m: Mesher, w: Wall, y: number, steps: readonly (readonly [numbe
   }
 }
 
-export function block(m: Mesher, w: Wall, u0: number, u1: number, y0: number, y1: number, out: number, from = 0) {
+function block(m: Mesher, w: Wall, u0: number, u1: number, y0: number, y1: number, out: number, from = 0) {
   const [tx, tz, nx, nz] = [w.tx, w.tz, w.nx, w.nz]
   m.quad(on(w, u0, y0, out), on(w, u1, y0, out), on(w, u1, y1, out), on(w, u0, y1, out), [nx, 0, nz], [u0, y0, u1, y0, u1, y1, u0, y1])
   m.quad(on(w, u1, y0, out), on(w, u1, y0, from), on(w, u1, y1, from), on(w, u1, y1, out), [tx, 0, tz], [0, y0, out, y0, out, y1, 0, y1])

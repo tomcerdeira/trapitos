@@ -28,7 +28,7 @@ export class Pass<T extends Record<string, THREE.IUniform>> {
   compile(r: THREE.WebGLRenderer, target: THREE.WebGLRenderTarget | null) { r.setRenderTarget(target); r.compile(this.mesh, camera) }
 }
 
-export interface TargetOptions { type?: THREE.TextureDataType; format?: THREE.PixelFormat; filter?: THREE.MagnificationTextureFilter; mips?: boolean }
+interface TargetOptions { type?: THREE.TextureDataType; format?: THREE.PixelFormat; filter?: THREE.MagnificationTextureFilter; mips?: boolean }
 export function target(w: number, h: number, o: TargetOptions = {}): THREE.WebGLRenderTarget {
   const filter = o.filter ?? THREE.LinearFilter
   return new THREE.WebGLRenderTarget(Math.max(1, Math.round(w)), Math.max(1, Math.round(h)), {

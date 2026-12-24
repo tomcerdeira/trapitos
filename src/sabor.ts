@@ -4,7 +4,7 @@ import type { CosaId } from './ventas'
 
 export interface Llamado { who: string; ask: string; bye: string }
 export interface Sorpresa { title: string; sub: string; seconds: number; boost: number; car?: CarKind }
-export interface Sabor {
+interface Sabor {
   llegan: readonly string[]
   gracias: readonly string[]
   vereda: readonly (readonly [string, string])[]

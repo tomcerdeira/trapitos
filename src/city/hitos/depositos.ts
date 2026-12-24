@@ -4,11 +4,11 @@ import { type Kit, type P2, type P3, V, pintura } from './kit'
 import { ACERO, HIERRO, VIDRIO } from './paleta'
 import { type Cuarto, cuartos, destello, interior, restos } from './ventanales'
 
-export const LADRILLO = pintura('#ffcfae', 1)
+const LADRILLO = pintura('#ffcfae', 1)
 const DERRAME = pintura('#bd8f78', 1)
 const DOVELA = pintura('#e0a184', 1)
 const MURO = pintura('#8c4631', 0.95)
-export const LOSA = pintura('#cdc8bc', 0.85)
+const LOSA = pintura('#cdc8bc', 0.85)
 const CARPINTERIA = pintura('#e4e2da', 0.5)
 const MARCO_RESTO = pintura('#4d4043', 0.45, 0.2)
 const TECHO = pintura('#8d8f8c', 0.7, 0.2)
@@ -77,7 +77,7 @@ function balcon(k: Kit, x: number, y: number) {
   for (let i = 0; i <= 13; i++) k.caja('liso', x - w + (w * i) / 6.5, y + 0.5, z, 0.025, 1, 0.025, HIERRO, 'Zz')
   for (const s of [-w, w]) { k.barra('liso', V(x + s, y + 1, PIEL), V(x + s, y + 1, z), 0.04, HIERRO); for (let i = 0; i < 4; i++) k.caja('liso', x + s, y + 0.5, PIEL + 0.1 + i * 0.25, 0.025, 1, 0.025, HIERRO, 'Xx') }
 }
-export function baranda(k: Kit, x0: number, x1: number, y: number, z: number, paso = 2): void {
+function baranda(k: Kit, x0: number, x1: number, y: number, z: number, paso = 2): void {
   for (const h of [0.28, 0.52, 0.76]) k.barra('liso', V(x0, y + h, z), V(x1, y + h, z), 0.025, ACERO)
   k.barra('liso', V(x0, y + 1, z), V(x1, y + 1, z), 0.055, ACERO)
   const n = Math.round((x1 - x0) / paso)

@@ -85,7 +85,7 @@ export function sirena(): Onda[] {
   return terminar([bocinaChica(o)], 0.01, 0.1)
 }
 
-export interface Motor { cilindros: number; tiempos: 2 | 4; rpm: number; pulso: number; modos: readonly (readonly [number, number, number])[]; aspira: number; golpeteo: number; brillo: number; semilla: number }
+interface Motor { cilindros: number; tiempos: 2 | 4; rpm: number; pulso: number; modos: readonly (readonly [number, number, number])[]; aspira: number; golpeteo: number; brillo: number; semilla: number }
 const NAFTA = [[82, 1.6, 0.6], [160, 2.2, 0.75], [300, 2.4, 0.75], [560, 2.2, 0.55], [1150, 1.8, 0.34], [2400, 1.3, 0.2]] as const
 const GASOIL = [[52, 1.8, 1], [104, 2.4, 0.9], [210, 3, 0.65], [430, 2.6, 0.45], [980, 2, 0.3], [1900, 1.8, 0.2]] as const
 const ESCAPE_2T = [[165, 2, 0.7], [330, 3, 1], [690, 4, 0.8], [1380, 3.5, 0.5], [2700, 2.5, 0.28], [4300, 2, 0.12]] as const

@@ -54,7 +54,7 @@ function body(): THREE.BufferGeometry {
   return g
 }
 
-export const LEAP = /* glsl */`
+const LEAP = /* glsl */`
 uniform float uHeat; uniform float uTime;
 float leap(float phase) { return pow(abs(sin(uTime * 3.6 + phase)), 1.6) * (0.03 + 0.34 * uHeat * uHeat); }
 `

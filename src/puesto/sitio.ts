@@ -5,9 +5,9 @@ import { reachOf } from '../city/streets/footprint'
 import type { Vec2 } from '../core/types'
 import { estorbosCerca } from './estorbos'
 
-export const FRANJA = 0.7
+const FRANJA = 0.7
 export const ARRIMO = 0.07
-export const LARGO = { chori: 3.5, parlante: 1.9, perro: 1.5, conos: 3.2 } as const
+const LARGO = { chori: 3.5, parlante: 1.9, perro: 1.5, conos: 3.2 } as const
 export type Cosa = keyof typeof LARGO
 const ALCANCE = 15
 const AIRE = 0.12

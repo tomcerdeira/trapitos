@@ -1,5 +1,5 @@
 // Attributions required by the licenses of what public/a contains.
-export interface Credit { name: string; author: string; license: string; url: string; note?: string }
+interface Credit { name: string; author: string; license: string; url: string; note?: string }
 
 export const CREDITS: Credit[] = [
   { name: "Fiat 147 Spazio-TR", author: "Tomas Rubianes", license: "CC BY 4.0", url: "https://sketchfab.com/3d-models/fiat-147-spazio-tr-5d32df1aa9c24aa8950d7df93ea97e55" },

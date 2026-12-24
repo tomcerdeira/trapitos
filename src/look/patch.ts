@@ -39,7 +39,7 @@ vec3 lookHazeAmount(vec3 from, vec3 to) {
   return 1.0 - exp(-lkHazeDensity * len * max(mean, 0.0) * vec3(0.78, 1.0, 1.3) - 2.2 * pow(len / 17000.0, 3.0));
 }`
 
-export const WET_GLSL = /* glsl */ `
+const WET_GLSL = /* glsl */ `
 uniform float lkWet; uniform float lkRain; uniform float lkTime;
 float lookHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float lookNoise(vec2 p) {

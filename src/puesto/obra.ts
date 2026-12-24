@@ -3,7 +3,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { Kit, type P2, type P3, type Pintura, V } from '../city/hitos/kit'
 import { CELDAS, LAMINA, type NombreCelda } from './celdas'
 
-export type Lugar = readonly [x: number, y: number, z: number, ry?: number, rx?: number, rz?: number]
+type Lugar = readonly [x: number, y: number, z: number, ry?: number, rx?: number, rz?: number]
 const MARGEN = 3
 
 export function enCelda(g: THREE.BufferGeometry, celda: NombreCelda, parte: readonly [number, number, number, number] = [0, 0, 1, 1]): THREE.BufferGeometry {

@@ -17,7 +17,7 @@ export function manzanaRecta(city: City, lon: number, lat: number, haciaX: numbe
   return { m, o, borde, ancho: Math.min(min(0, 1), min(0, -1)) * 2, fondo: Math.min(min(1, 1), min(1, -1)) * 2 }
 }
 
-export type Foco = (x: number, y: number, z: number, ny: number) => number
+type Foco = (x: number, y: number, z: number, ny: number) => number
 export function* iluminar(k: Kit, luz: string, f: Foco, fuerza: Partial<Record<Clave, number>>): Generator<void> {
   for (const c of k.claves) {
     const q = fuerza[c]
@@ -28,7 +28,7 @@ export function* iluminar(k: Kit, luz: string, f: Foco, fuerza: Partial<Record<C
   }
 }
 
-export interface Vano { arco?: boolean; vidrio?: Pintura; hoja: Pintura; piedra: Pintura; puerta?: boolean; corona?: 'recta' | 'triangulo' | 'clave'; marco?: number }
+interface Vano { arco?: boolean; vidrio?: Pintura; hoja: Pintura; piedra: Pintura; puerta?: boolean; corona?: 'recta' | 'triangulo' | 'clave'; marco?: number }
 export function vano(k: Kit, x: number, y: number, z: number, w: number, h: number, v: Vano): void {
   const [r, g] = [w / 2, v.marco ?? 0.28]
   const alto = v.arco ? h - r : h

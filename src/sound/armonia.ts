@@ -37,7 +37,7 @@ export function frase(texto: string, negras = 4): Nota[][] {
 
 const TIPOS: Record<string, readonly number[]> = { '': [0, 4, 7], m: [0, 3, 7], 7: [0, 4, 7, 10], m7: [0, 3, 7, 10], maj7: [0, 4, 7, 11], 6: [0, 4, 7, 9], m9: [0, 3, 7, 10, 14], maj9: [0, 4, 7, 11, 14], '7b9': [0, 4, 7, 10, 13], m6: [0, 3, 7, 9], m7b5: [0, 3, 6, 10], dim: [0, 3, 6, 9] }
 export interface Acorde { raiz: number; bajo: number; notas: readonly number[] }
-export function acorde(nombre: string): Acorde {
+function acorde(nombre: string): Acorde {
   const [cuerpo, bajo] = nombre.split('/'), x = /^([A-G])([#b]?)(.*)$/.exec(cuerpo)!
   const clase = (l: string, a: string) => (LETRAS[l] + (a === '#' ? 1 : a === 'b' ? -1 : 0) + 12) % 12
   const raiz = clase(x[1], x[2])

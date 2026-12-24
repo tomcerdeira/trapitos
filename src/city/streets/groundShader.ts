@@ -3,9 +3,9 @@ import { shareUniforms } from '../../core/uniforms'
 import { noiseTexture } from './noise'
 
 /** Everything on the ground repeats every 512 m: avoids float32 artifacts far from the origin. */
-export const PERIOD = 512
+const PERIOD = 512
 
-export const GROUND_PARS = /* glsl */ `
+const GROUND_PARS = /* glsl */ `
 uniform sampler2D tRuido;
 uniform sampler2D uReflect;
 uniform float uTime, uWet, uNight, uReflectOn;
@@ -64,7 +64,7 @@ if (uReflectOn > 0.0 && uWet > 0.0) {
 }
 #include <opaque_fragment>`
 
-export interface GroundParts { key: string; vertexPars: string; vertex: string; pars: string; color: string; textures: Record<string, THREE.Texture> }
+interface GroundParts { key: string; vertexPars: string; vertex: string; pars: string; color: string; textures: Record<string, THREE.Texture> }
 
 export function groundMaterial(p: GroundParts, params: THREE.MeshStandardMaterialParameters = {}): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, ...params })

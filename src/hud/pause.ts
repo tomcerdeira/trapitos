@@ -16,7 +16,7 @@ const GUIDE_TOUCHES: [string, string][] = [['Pulgar abajo', 'Dale, dale'], ['A l
 const line = (left: HTMLElement | string, right: string) => h('div', {}, h('dt', {}, left), h('dd', {}, right))
 const keyLine = ([keys, what]: [string[], string]) => line(h('span.teclas', {}, ...keys.map((k) => h('kbd.tecla', {}, k))), what)
 
-export interface Pause { set(a: PauseActions | null, controls?: Controls): void; readonly on: boolean; back(): void; drop(): void }
+interface Pause { set(a: PauseActions | null, controls?: Controls): void; readonly on: boolean; back(): void; drop(): void }
 
 export function createPause(sheets: Sheets): Pause {
   let current: { a: PauseActions; controls: Controls } | null = null

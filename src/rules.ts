@@ -140,7 +140,7 @@ const CAMPEON: Driver = { name: 'Chofer del micro', lines: ['Hay cinco millones 
 export type Price = 'voluntad' | 'tarifa' | 'picante' | 'partido'
 export type Grade = 'clavado' | 'bien' | 'lejos' | 'choque'
 
-export const PRICE_MULT: Record<Price, number> = { voluntad: 0.8, tarifa: 1.6, picante: 2.7, partido: 4.2 }
+const PRICE_MULT: Record<Price, number> = { voluntad: 0.8, tarifa: 1.6, picante: 2.7, partido: 4.2 }
 
 const GRADE_MULT: Record<Grade, number> = { clavado: 1.5, bien: 1, lejos: 0.6, choque: 0 }
 const GRADE_LUCK: Record<Grade, number> = { clavado: 0.12, bien: 0, lejos: -0.2, choque: -1 }
@@ -149,7 +149,7 @@ export const comboMult = (combo: number) => 1 + Math.min(combo, 10) * 0.1
 
 export const priceFor = (barrio: Barrio, car: CarSpec, price: Price) => 2500 * barrio.mult * car.pay * PRICE_MULT[price]
 
-export interface TipInput { barrio: Barrio; plan: CarPlan; price: Price; grade: Grade; combo: number; labia: number; boost: number }
+interface TipInput { barrio: Barrio; plan: CarPlan; price: Price; grade: Grade; combo: number; labia: number; boost: number }
 
 export function resolveTip(rng: Rng, t: TipInput): { ok: boolean; amount: number } {
   const chance =

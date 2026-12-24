@@ -12,7 +12,7 @@ const CRIOLLA = pintura('#a8341a', 0.2)
 const MOSTAZA = pintura('#e0a912', 0.35)
 const MAYO = pintura('#f0ead6', 0.35)
 
-export function foquito(o: Obra, x: number, y: number, z: number, s = 1) {
+function foquito(o: Obra, x: number, y: number, z: number, s = 1) {
   o.cano([x, y, z], [x, y - 0.045 * s, z], 0.014 * s, NEGRO, 'liso', 0.017 * s, 8)
   o.pieza(new THREE.SphereGeometry(0.031 * s, 12, 9).scale(1, 1.2, 1), 'liso', FOCO, [x, y - 0.075 * s, z])
 }

@@ -35,7 +35,7 @@ interface Unit { meshes: THREE.Mesh[]; trees: Placed; things: Placed; lamps: Lam
 interface Job { key: string; build(): Unit }
 const unit = (u: Partial<Unit>): Unit => ({ meshes: [], trees: [], things: [], lamps: [], boxes: [], ...u })
 
-export type Streets = System & { glows(): Glow[]; streetName(edge: Edge): string; solids(x: number, z: number, r: number): Box[] }
+type Streets = System & { glows(): Glow[]; streetName(edge: Edge): string; solids(x: number, z: number, r: number): Box[] }
 
 class Streamer {
   readonly root = new THREE.Group()

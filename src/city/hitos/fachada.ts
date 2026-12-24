@@ -1,11 +1,10 @@
 import * as THREE from 'three'
-import type { Rng } from '../../rules'
 import { type Kit, type P2, type Pintura, V } from './kit'
 import type { Clave } from './materiales'
-import { HIERRO, MARCO, VIDRIO, vidrio } from './paleta'
+import { HIERRO, MARCO, VIDRIO } from './paleta'
 
 /** Everything faces +z and rests on plane `z`. */
-export interface Abertura { marco?: Pintura; vidrio?: Pintura; postigo?: Pintura; fronton?: 'recto' | 'arco' | 'triangulo'; reja?: Pintura; grueso?: number }
+interface Abertura { marco?: Pintura; vidrio?: Pintura; postigo?: Pintura; fronton?: 'recto' | 'arco' | 'triangulo'; reja?: Pintura; grueso?: number }
 
 export function ventana(k: Kit, x: number, y: number, z: number, w: number, h: number, o: Abertura = {}): void {
   const m = o.marco ?? MARCO
@@ -81,13 +80,7 @@ export function cupula(k: Kit, x: number, y: number, z: number, r: number, h: nu
   return y + h * Math.sin(0.455 * Math.PI)
 }
 
-export function paneles(k: Kit, x0: number, x1: number, z: number, filas: readonly number[], w: number, h: number, paso: number, rng: Rng, o: Abertura = {}, prendidas = 0.45): void {
-  const n = Math.floor((x1 - x0) / paso)
-  const ini = (x0 + x1) / 2 - (n * paso) / 2
-  for (const y of filas) for (let i = 0; i < n; i++) ventana(k, ini + paso * (i + 0.5), y, z, w, h, { ...o, vidrio: vidrio(rng, prendidas) })
-}
-
-export interface Lado { x: number; z: number; giro: number; largo: number }
+interface Lado { x: number; z: number; giro: number; largo: number }
 export const lados = (pts: readonly P2[]): Lado[] => pts.map((a, i) => {
   const b = pts[(i + 1) % pts.length]
   const [dx, dz] = [b[0] - a[0], b[1] - a[1]]
