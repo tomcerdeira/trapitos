@@ -43,11 +43,14 @@ export const STREET_POSES = {
   filma(k: number): Pose {
     return { R: { ...grip(-0.12, 0.24 + 0.015 * Math.sin(TAU * k), 0.68), palm: [0, 0, -1] }, head: [3, -4, 0] }
   },
-  carga(): Pose { return { R: grip(0.17, -0.24, 0.39) } },
-  empuja(): Pose { return { spine: [7, 0, 0], L: grip(0.03, -0.66, 0.58), R: grip(0.03, -0.66, 0.58) } },
+  carga(): Pose { return { R: { ...grip(0.1, -0.2, 0.44), fingers: [-0.1, 0.18, 1] } } },
+  empuja(): Pose {
+    const push: ArmPose = { at: [-0.1, -0.42, 0.74], elbow: 24, fingers: [-0.1, -0.1, 1], palm: [0, -1, -0.1], curl: [0.5, 0.7, 0.74, 0.78, 0.8] }
+    return { spine: [7, 0, 0], L: push, R: push }
+  },
   toma(k: number): Pose {
     const sip = Math.max(0, Math.sin(TAU * k)) ** 2
-    return { head: [6 * sip, -6 * sip, 0], R: grip(-0.08 - sip * 0.18, -0.34 + sip * 0.38, 0.42 - sip * 0.15) }
+    return { head: [6 * sip, -6 * sip, 0], L: { at: [-0.02, -0.5, 0.42], elbow: 30, fingers: [-1, 0.1, 0.5], palm: [-0.2, 0.3, -1], curl: [0.4, 0.5, 0.52, 0.56, 0.6] }, R: { ...grip(-0.08 - sip * 0.26, -0.34 + sip * 0.35, 0.42 - sip * 0.15), curl: [0.5, 0.4, 0.44, 0.56, 0.62] } }
   },
   burla(k: number): Pose {
     const wave = Math.sin(TAU * k * 2)
