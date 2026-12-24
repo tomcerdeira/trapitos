@@ -1,8 +1,11 @@
 import * as THREE from 'three'
 import type { Auto } from './auto'
+import { cabinGeometry } from './cabina'
 import type { Catalog } from './catalog'
+import { hingeOf, outlines } from './contornos'
 import { trim } from '../look/trim'
 import { carMaterial, farMaterial, glassMaterial, type Livery } from './material'
+import { doorGeometry } from './puerta'
 import type { VehicleKey, VehicleModel } from './vehicles'
 
 type Attrs = { cabin?: THREE.InstancedBufferAttribute; tint: THREE.InstancedBufferAttribute; lamp: THREE.InstancedBufferAttribute; misc: THREE.InstancedBufferAttribute }
@@ -47,10 +50,15 @@ class Batch {
   }
 }
 
-interface Bank { model: VehicleModel; body: Batch; mid: Batch; far: Batch; glass: Batch | null; wheel: Batch | null }
+/** Door lining and cabin details, drawn only on a car that has the door open, the window down or the glass broken. */
+interface Inside { door: Batch; cabin: Batch; hinge: readonly [number, number] }
+interface Bank { model: VehicleModel; inside: Inside | null; body: Batch; mid: Batch; far: Batch; glass: Batch | null; wheel: Batch | null }
 const NEAR_COPIES = 26
 const MID_COPIES = 48
 const FAR_COPIES = 130
+const OPEN_COPIES = 6
+const CASED: readonly VehicleKey[] = ['p405', 'taxi', 'limo']
+const CRANKED: readonly VehicleKey[] = ['fiat147', 'p405', 'taxi', 'offroad', 'pickup', 'truck']
 
 const euler = new THREE.Euler(0, 0, 0, 'YXZ')
 const quat = new THREE.Quaternion()
@@ -59,6 +67,8 @@ const one = new THREE.Vector3(1, 1, 1)
 const size = new THREE.Vector3()
 const base = new THREE.Matrix4()
 const part = new THREE.Matrix4()
+const shift = new THREE.Matrix4()
+const partsOf = (b: Bank) => [b.body, b.mid, b.far, b.glass, b.wheel, b.inside?.door, b.inside?.cabin]
 
 export class Fleet {
   readonly root = new THREE.Group()
@@ -74,18 +84,18 @@ export class Fleet {
       const rare = ['limo', 'tow', 'campeones', 'ufo', 'patrulla'].includes(model.key)
       const copies = rare ? 6 : NEAR_COPIES
       const bank: Bank = {
-        model, body: new Batch(model.body, paint, copies + 1, true, true, !!model.seat), mid: new Batch(model.mid, far.get(model.livery)!, rare ? 8 : MID_COPIES, true, true), far: new Batch(model.far, far.get(model.livery)!, rare ? 8 : FAR_COPIES, true, false),
+        model, inside: null, body: new Batch(model.body, paint, copies + 1, true, true, !!model.seat), mid: new Batch(model.mid, far.get(model.livery)!, rare ? 8 : MID_COPIES, true, true), far: new Batch(model.far, far.get(model.livery)!, rare ? 8 : FAR_COPIES, true, false),
         glass: model.glass && new Batch(model.glass, glassMaterial(model), copies, true, false),
         wheel: model.wheel && new Batch(model.wheel, carMaterial(model.map, ''), copies * 4, true, true),
       }
       if (bank.glass) bank.glass.mesh.renderOrder = 2
       this.banks.set(model.key, bank)
-      for (const b of [bank.body, bank.mid, bank.far, bank.glass, bank.wheel]) if (b) this.root.add(b.mesh)
+      for (const b of partsOf(bank)) if (b) this.root.add(b.mesh)
     }
   }
 
-  begin() { for (const b of this.banks.values()) for (const x of [b.body, b.mid, b.far, b.glass, b.wheel]) if (x) x.mesh.count = 0 }
-  end() { for (const b of this.banks.values()) for (const x of [b.body, b.mid, b.far, b.glass, b.wheel]) x?.flush() }
+  begin() { for (const b of this.banks.values()) for (const x of partsOf(b)) if (x) x.mesh.count = 0 }
+  end() { for (const b of this.banks.values()) for (const x of partsOf(b)) x?.flush() }
 
   add(a: Auto, near: boolean, remote: boolean, night: number, t: number) {
     const bank = this.banks.get(a.key)!
@@ -96,6 +106,7 @@ export class Fleet {
     if (!near) { (remote ? bank.far : bank.mid).push(base, a, this.lamps, this.misc); return }
     bank.body.push(base, a, this.lamps, this.misc)
     bank.glass?.push(base, a, this.lamps, this.misc)
+    if (a.door > 0 || a.windowDown > 0 || a.cracks > 2) this.open(bank, a)
     if (a.door > 0) {
       this.misc[3] = -a.door
       bank.body.push(base, a, this.lamps, this.misc)
@@ -108,6 +119,25 @@ export class Fleet {
       part.compose(spot.set(w.x, w.y, w.z), quat.setFromEuler(euler), size.setScalar(w.r)).premultiply(base)
       bank.wheel.push(part, a, this.lamps, this.misc)
     }
+  }
+
+  private open(bank: Bank, a: Auto) {
+    const inside = bank.inside ??= this.furnish(bank.model)
+    if (!inside) return
+    const { door, cabin, hinge: [x, z] } = inside
+    const misc = [this.misc[0], this.misc[1], this.misc[2], 0]
+    cabin.push(base, a, this.lamps, misc)
+    part.makeRotationY(-1.25 * a.door).setPosition(x, 0, z).multiply(shift.makeTranslation(-x, 0, -z)).premultiply(base)
+    door.push(part, a, this.lamps, misc)
+  }
+  private furnish(model: VehicleModel): Inside | null {
+    const outline = outlines[model.key]
+    if (!outline || !model.seat) return null
+    const cranked = CRANKED.includes(model.key)
+    const paint = carMaterial(model.map, model.livery)
+    const [door, cabin] = [doorGeometry(outline, cranked, CASED.includes(model.key)), cabinGeometry(model.key, outline, model.seat, cranked)].map((g) => new Batch(g, paint, OPEN_COPIES, true, true))
+    this.root.add(door.mesh, cabin.mesh)
+    return { door, cabin, hinge: hingeOf(outline) }
   }
 
   private state(a: Auto, night: number, t: number) {

@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { type ModelName, model } from '../assets'
-import { cabin } from './extras'
+import { cabin, gut, seat, unwheel } from './cabina'
+import { type Outline, outlines, skinAt } from './contornos'
 import { Atlas } from './atlas'
 import type { Livery } from './material'
 import type { Dims } from './parking'
@@ -59,10 +60,10 @@ function readWheel(name: ModelName, atlas: Atlas): { soup: Soup; r: number } {
   w.traverse((o) => { if (o instanceof THREE.Mesh) addMesh(soup, o, m.clone().multiply(inv), atlas) })
   return { soup, r: w.position.y }
 }
-function addMesh(soup: Soup, o: THREE.Mesh, m: THREE.Matrix4, atlas: Atlas) {
+function addMesh(soup: Soup, o: THREE.Mesh, m: THREE.Matrix4, atlas: Atlas, g: THREE.BufferGeometry = o.geometry) {
   const mat = o.material as THREE.MeshStandardMaterial
   const image = mat.map?.image as (CanvasImageSource & { width: number; height: number }) | undefined
-  soup.add(o.geometry, { color: mat.color, ...lookOf(mat.name) }, m.multiply(o.matrixWorld), image ? atlas.cell(image, /^material/.test(mat.name)) : undefined)
+  soup.add(g, { color: mat.color, ...lookOf(mat.name) }, m.multiply(o.matrixWorld), image ? atlas.cell(image, /^material/.test(mat.name)) : undefined)
 }
 
 export function buildVehicle(key: VehicleKey, r: Recipe): VehicleModel {
@@ -74,10 +75,11 @@ export function buildVehicle(key: VehicleKey, r: Recipe): VehicleModel {
   const meshes: THREE.Mesh[] = []
   scene.getObjectByName('body')!.traverse((o) => { if (o instanceof THREE.Mesh) meshes.push(o) })
   const area = (o: THREE.Mesh) => { const n = (o.material as THREE.Material).name; return n === 'paint' ? 9 : lookOf(n).kind ? 8 : (o.geometry.index?.count ?? 0) / 1e6 }
+  const clean = gutted.includes(r.file) || r.panes || key === 'truck' ? clearing(meshes, turn, r.len, outlines[key]!) : null
   for (const o of meshes.sort((a, b) => area(b) - area(a))) {
     const name = (o.material as THREE.Material).name
-    if (r.panes?.test(name)) splitPanes(o, turn.clone().multiply(o.matrixWorld), body, glass)
-    else addMesh(name === 'glass' ? glass : body, o, turn.clone(), atlas)
+    if (r.panes?.test(name)) splitPanes(o, turn.clone().multiply(o.matrixWorld), body, glass, clean!.outside)
+    else addMesh(name === 'glass' ? glass : body, o, turn.clone(), atlas, clean?.part(o, name))
   }
   const box = bounds(body)
   const k = r.len / (box.max.z - box.min.z)
@@ -93,36 +95,55 @@ export function buildVehicle(key: VehicleKey, r: Recipe): VehicleModel {
   return finish(key, { body: r.cell ? body.coarse(r.cell, true) : body, glass, atlas, height, len: r.len, wheels, wheel, livery: r.livery ?? '', tint: r.tint ?? '#0a0d0e', alpha: r.alpha ?? 0.72, shell: r.shell })
 }
 
-function splitPanes(o: THREE.Mesh, m: THREE.Matrix4, body: Soup, glass: Soup) {
-  const g = o.geometry.toNonIndexed()
-  const [p, n] = [g.attributes.position, g.attributes.normal]
-  const [a, b, c] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]
-  const lists: { pos: number[]; nor: number[] }[] = [{ pos: [], nor: [] }, { pos: [], nor: [] }]
-  for (let i = 0; i < p.count; i += 3) {
-    const tri = [a, b, c].map((v, k) => v.fromBufferAttribute(p, i + k).applyMatrix4(m))
-    const low = Math.min(a.y, b.y, c.y)
-    const size = tri[1].clone().sub(a).cross(tri[2].clone().sub(a)).length() / 2
-    const l = lists[low > 0.8 && size > 0.006 ? 1 : 0]
-    for (let k = 0; k < 3; k++) { l.pos.push(p.getX(i + k), p.getY(i + k), p.getZ(i + k)); l.nor.push(n.getX(i + k), n.getY(i + k), n.getZ(i + k)) }
+const TRUCK_SEAT: P3 = [0.505, 1.708, 1.49]
+/** z of the driver where the default leaves them behind the pillar or against the windshield. */
+const SEAT_Z: Partial<Record<VehicleKey, number>> = { offroad: -0.06, minivan: 0.5, pickup: 0.45 }
+const gutted: readonly ModelName[] = ['sedan', 'hatch', 'coupe', 'minivan', 'offroad', 'pickup', 'sport']
+function clearing(meshes: THREE.Mesh[], turn: THREE.Matrix4, len: number, outline: Outline) {
+  const placed = (o: THREE.Mesh) => turn.clone().multiply(o.matrixWorld)
+  const box = new THREE.Box3()
+  const v = new THREE.Vector3()
+  for (const o of meshes) if ((o.material as THREE.Material).name !== 'glass') {
+    const [m, p] = [placed(o), o.geometry.attributes.position]
+    for (let i = 0; i < p.count; i++) box.expandByPoint(v.fromBufferAttribute(p, i).applyMatrix4(m))
   }
-  for (const [k, l] of lists.entries()) {
-    const q = new THREE.BufferGeometry()
-    q.setAttribute('position', new THREE.Float32BufferAttribute(l.pos, 3))
-    q.setAttribute('normal', new THREE.Float32BufferAttribute(l.nor, 3))
-    ;(k ? glass : body).add(q, k ? {} : { color: '#0b0b0c', rough: 0.7 }, m)
+  const k = len / (box.max.z - box.min.z)
+  const fit = new THREE.Matrix4().makeScale(k, k, k).multiply(new THREE.Matrix4().makeTranslation(-(box.max.x + box.min.x) / 2, 0, -(box.max.z + box.min.z) / 2))
+  const part = (o: THREE.Mesh, material: string) => {
+    if (/INTERIOR/.test(material)) return unwheel(o.geometry, fit.clone().multiply(placed(o)), TRUCK_SEAT)
+    return material === 'paint' && gutted.some((k) => outlines[k as VehicleKey] === outline) ? gut(o.geometry, fit.clone().multiply(placed(o)), outline, box.max.y * k) : undefined
   }
+  const outside = (p: THREE.Vector3) => { v.copy(p).applyMatrix4(fit); return v.z > outline.ends[1] - 0.65 && Math.abs(v.x) > skinAt(outline, v.y) + 0.06 }
+  return { part, outside }
 }
-export function upholstery(s: Soup, len: number, width: number, rows: number[]) {
-  const seat = { color: '#25272b', rough: 0.9 }
-  const put = (g: THREE.BufferGeometry, x: number, y: number, z: number, rx = 0, look: Look = seat) => s.add(g, look, new THREE.Matrix4().makeRotationX(rx).setPosition(x, y, z))
-  put(new THREE.BoxGeometry(width * 0.86, 0.05, len * 0.62), 0, 0.3, -0.05)
-  put(new THREE.CapsuleGeometry(0.13, width * 0.62, 4, 10).rotateZ(Math.PI / 2), 0, 0.82, rows[0] + 0.78, 0, { color: '#131416', rough: 0.8 })
-  for (const [i, z] of rows.entries()) for (const x of i ? [0] : [-0.21, 0.21]) {
-    const w = i ? width * 0.62 : 0.3
-    put(new THREE.CapsuleGeometry(0.08, w, 4, 8).rotateZ(Math.PI / 2).scale(1, 1, 3), x * width, 0.5, z + 0.16)
-    put(new THREE.CapsuleGeometry(0.07, w, 4, 8).rotateZ(Math.PI / 2).scale(1, 4, 1), x * width, 0.78, z - 0.12, -0.2)
-    put(new THREE.CapsuleGeometry(0.05, 0.1, 4, 8).rotateZ(Math.PI / 2).scale(1, 1.5, 1), x * width, 1.13, z - 0.19, -0.2)
+
+/** The big flat triangles are glass, and so is whatever continues them without a crease. */
+function splitPanes(o: THREE.Mesh, m: THREE.Matrix4, body: Soup, glass: Soup, outside: (p: THREE.Vector3) => boolean) {
+  const g = o.geometry.toNonIndexed()
+  const p = g.attributes.position
+  const tris = Array.from({ length: p.count / 3 }, (_, i) => {
+    const at = [0, 1, 2].map((k) => new THREE.Vector3().fromBufferAttribute(p, i * 3 + k).applyMatrix4(m))
+    const face = at[1].clone().sub(at[0]).cross(at[2].clone().sub(at[0]))
+    return { at, size: face.length() / 2, face: face.normalize(), high: at.every((q) => q.y > 0.8 && !outside(q)) }
+  })
+  const key = (q: THREE.Vector3) => q.toArray().map((c) => Math.round(c * 1000)).join()
+  const meets = new Map<string, number[]>()
+  tris.forEach((t, i) => { for (const q of t.at) { const k = key(q); const l = meets.get(k); if (l) l.push(i); else meets.set(k, [i]) } })
+  const queue = tris.flatMap((t, i) => (t.high && t.size > 0.006 ? [i] : []))
+  const clear = new Set(queue)
+  for (const i of queue) for (const q of tris[i].at) for (const j of meets.get(key(q))!) {
+    if (clear.has(j) || !tris[j].high || Math.abs(tris[j].face.dot(tris[i].face)) < SMOOTH) continue
+    clear.add(j)
+    queue.push(j)
   }
+  const part = (look: (i: number) => boolean) => g.clone().setIndex(tris.flatMap((_, i) => (look(i) ? [i * 3, i * 3 + 1, i * 3 + 2] : [])))
+  glass.add(part((i) => clear.has(i)), {}, m)
+  body.add(part((i) => !clear.has(i)), { color: '#0b0b0c', rough: 0.7 }, m)
+}
+const SMOOTH = Math.cos(0.1)
+export function upholstery(s: Soup, len: number, width: number, rows: number[]) {
+  s.add(new THREE.BoxGeometry(width * 0.86, 0.05, len * 0.62), { color: '#26272a', rough: 1 }, new THREE.Matrix4().setPosition(0, 0.3, -0.05))
+  for (const [i, z] of rows.entries()) for (const x of i ? [0] : [-0.21, 0.21]) seat(s, x * width, 1.18, z + 0.03, i ? width * 0.7 : undefined)
 }
 
 function readSpots(scene: THREE.Object3D, turn: THREE.Matrix4, fit: (p: THREE.Vector3) => THREE.Vector3): WheelSpot[] {
@@ -160,8 +181,8 @@ export function finish(key: VehicleKey, p: Parts): VehicleModel {
   if (p.glass.triangles) all.append(new Soup().add(p.glass.build(), { color: '#0a0d10', rough: 0.08 }))
   if (p.wheel) for (const w of wheels) all.append(new Soup().append(p.wheel.soup).move((x, y, z) => { const k = (w.r / p.wheel!.r) * (w.x < 0 ? -1 : 1); return [x * k + w.x, y * Math.abs(k) + w.y, z * k + w.z] }))
   p.shell?.(all)
-  const seat: P3 | null = p.seat === undefined ? [Math.min(0.42, width * 0.21), key === 'truck' ? 1.72 : Math.min(height - 0.27, 2.1), len * (key === 'truck' ? 0.345 : key === 'tow' ? 0.3 : key === 'campeones' ? 0.4 : key === 'limo' ? 0.24 : 0.03)] : p.seat
-  if (seat && key !== 'ufo' && key !== 'colectivo' && key !== 'campeones') cabin(body, key, seat, key === 'limo' ? 1.73 : width)
+  const place: P3 | null = p.seat !== undefined ? p.seat : key === 'truck' ? TRUCK_SEAT : [Math.min(0.42, width * 0.21), Math.min(height - 0.27, 2.1), SEAT_Z[key] ?? len * (key === 'tow' ? 0.3 : key === 'campeones' ? 0.4 : key === 'limo' ? 0.24 : 0.03)]
+  if (place && key !== 'ufo' && key !== 'colectivo' && key !== 'campeones') cabin(body, key, place, key === 'limo' ? 1.73 : width)
   const light = (k: number) => (p.livery === 'dibujo' ? all.coarse(k, true) : all.coarse(k, false).bake(p.sample ?? p.atlas!.sample)).build()
   const wheelGeo = p.wheel ? p.wheel.soup.coarse(p.wheel.r * 0.035, true).build() : null
   if (wheelGeo) wheelGeo.scale(1 / p.wheel!.r, 1 / p.wheel!.r, 1 / p.wheel!.r)
@@ -170,7 +191,7 @@ export function finish(key: VehicleKey, p: Parts): VehicleModel {
     dims: { len, width, wheelbase: front - rear, axle: -rear },
     body: body.build(), glass: p.glass.triangles ? p.glass.build() : null, wheel: wheelGeo, wheels, mid: light(cell), far: light(cell * 2),
     ...lamps(body, len, width, height), plates: [tip(body, 1, len), tip(body, -1, len)],
-    seat,
+    seat: place,
   }
 }
 

@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { shareUniforms } from '../core/uniforms'
-import { openings } from './auto'
+import { COLUMN_TILT } from './cabina'
+import { beltOf, hingeOf, type Outline, outlines, skinAt } from './contornos'
 import type { VehicleModel } from './vehicles'
 
 // aMat = paint, roughness, metal, type. aLamp = high beams, brake, reverse, position. aMisc = left blinker, right blinker, grime, artwork offset on buses and bikes or window travel, 2 for open body, negative for swinging panel.
@@ -99,10 +100,47 @@ const FLAKE = /* glsl */ `
 { float close = vMat.x * (1.0 - smoothstep(2.0, 7.0, length(vViewPosition)));
   if (close > 0.01) { vec3 c = floor(vLocal * 620.0); normal = normalize(normal + (vec3(carHash(c), carHash(c + 7.0), carHash(c + 13.0)) - 0.5) * 0.1 * close); } }`
 
-const opening = (model: VehicleModel) => new THREE.Vector4(...(openings[model.key] ?? [0, 0, 0, 0]))
-const DOOR = `
-vec3 panel = vLocal - uSeat;
-bool driverSide = vLocal.x > uSeat.x * 1.32 && vLocal.z > uDoor.x && vLocal.z < uDoor.y && vLocal.y < uDoor.w && vLocal.y > max(.24, uDoor.z - .69);`
+const CORNERS = 22
+const frameOf = ({ key, height }: VehicleModel): Omit<Outline, 'ends'> => {
+  const [low, high] = [height * 0.77 - 0.2, height * 0.77 + 0.2]
+  const pane = [[0.7, low], [0.7, high], [-0.3, high], [-0.3, low]] as const
+  return outlines[key] ?? { pane, hole: pane, skin: [[low, 0.6], [high, 0.6]] }
+}
+const corners = (line: Outline['pane']) => Array.from({ length: CORNERS }, (_, i) => new THREE.Vector2(...line[Math.min(i, line.length - 1)]))
+const bounds = ({ pane }: Pick<Outline, 'pane'>) => {
+  const [z, y] = [pane.map((p) => p[0]), pane.map((p) => p[1])]
+  return new THREE.Vector4(Math.min(...z), Math.max(...z), Math.min(...y), Math.max(...y))
+}
+/** x of the side at the belt line, height of the belt line, how much the side leans in per meter above it and how deep the door is there. */
+const sideOf = (o: Omit<Outline, 'ends'>, deep: number) => {
+  const [low, high] = [beltOf(o) - 0.06, Math.max(...o.hole.map(([, y]) => y))]
+  return new THREE.Vector4(skinAt(o, low), low, (skinAt(o, low) - skinAt(o, high)) / (high - low), deep)
+}
+/** Distance to an outline, positive inside. */
+const WITHIN = /* glsl */ `
+float within(vec2 p, vec2 line[${CORNERS}]) {
+  float d = 1e3, s = -1.;
+  for (int i = 0, j = ${CORNERS - 1}; i < ${CORNERS}; j = i, i++) {
+    vec2 e = line[j] - line[i], w = p - line[i];
+    vec2 b = w - e * clamp(dot(w, e) / max(dot(e, e), 1e-8), 0., 1.);
+    d = min(d, dot(b, b));
+    bvec3 c = bvec3(p.y >= line[i].y, p.y < line[j].y, e.x * w.y > e.y * w.x);
+    if (all(c) || all(not(c))) s = -s;
+  }
+  return s * sqrt(d);
+}`
+/** Distance to the closest side of an outline and how far along it that is. */
+const ALONG = /* glsl */ `
+vec2 along(vec2 p, vec2 line[${CORNERS}]) {
+  float d = 1e3, run = 0., place = 0.;
+  for (int i = 0; i < ${CORNERS}; i++) {
+    vec2 e = line[i < ${CORNERS - 1} ? i + 1 : 0] - line[i], w = p - line[i];
+    float side = length(e), t = clamp(dot(w, e) / max(dot(e, e), 1e-8), 0., 1.), near = length(w - e * t);
+    if (near < d) { d = near; place = run + t * side; }
+    run += side;
+  }
+  return vec2(within(p, line) < 0. ? -d : d, place);
+}`
 
 function wire(m: THREE.MeshStandardMaterial, livery: Livery, map: boolean, model?: VehicleModel) {
   const seat = model?.seat
@@ -115,13 +153,15 @@ vLocal = position; vCol = aCol; vMat = aMat; vTint = aTint; vLamp = aLamp; vMisc
     if (livery === 'dibujo') s.vertexShader = s.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv.y += aMisc.w * step(uv.y, 0.2495);')
     if (seat && model) {
       s.uniforms.uSeat = { value: new THREE.Vector3(...seat) }
-      s.uniforms.uDoor = { value: opening(model) }
-      s.uniforms.uHinge = { value: model.key === 'limo' ? 0.77 : model.dims.width * 0.46 }
+      const o = frameOf(model)
+      s.uniforms.uHole = { value: corners(o.hole) }
+      s.uniforms.uPane = { value: corners(o.pane) }
+      s.uniforms.uSide = { value: sideOf(o, model.key === 'sport' ? 0.17 : 0.055) }
+      s.uniforms.uHinge = { value: new THREE.Vector2(...hingeOf(o)) }
       s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
 attribute vec4 aCabin;
 uniform vec3 uSeat;
-uniform vec4 uDoor;
-uniform float uHinge;
+uniform vec2 uHinge;
 varying vec3 vImpact;
 mat2 rotatePlane(float a) { return mat2(cos(a), sin(a), -sin(a), cos(a)); }`)
         .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
@@ -135,21 +175,23 @@ if (aCabin.z > 0.) {
 if (aMat.w > .99) {
   vec3 wheel = uSeat + vec3(0., -.338, .429);
   transformed -= wheel;
-  transformed.yz = rotatePlane(.42) * transformed.yz;
+  transformed.yz = rotatePlane(-${COLUMN_TILT}) * transformed.yz;
   transformed.xy = rotatePlane(aCabin.w * 1.45) * transformed.xy;
-  transformed.yz = rotatePlane(-.42) * transformed.yz;
+  transformed.yz = rotatePlane(${COLUMN_TILT}) * transformed.yz;
   transformed += wheel;
 }
 if (aMisc.w < 0.) {
-  vec2 hinge = vec2(uHinge, uDoor.y);
-  transformed.xz = hinge + rotatePlane(-aMisc.w * 1.25) * (transformed.xz - hinge);
+  transformed.xz = uHinge + rotatePlane(-aMisc.w * 1.25) * (transformed.xz - uHinge);
 }`)
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uSeat; uniform vec4 uDoor; uniform float uHinge; varying vec3 vImpact;').replace('#include <color_fragment>', DOOR + `
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+uniform vec4 uSide; uniform vec2 uHole[${CORNERS}], uPane[${CORNERS}]; varying vec3 vImpact;${WITHIN}`).replace('#include <color_fragment>', `
 if (vMisc.w < 0. || vMisc.w > 1.5) {
-  bool onDoor = driverSide && vLocal.x > min(uHinge * .78, .63) - .38 * max(0., vLocal.y - uDoor.z) && vLocal.z < uDoor.y - max(0., vLocal.y - uDoor.z) * .82;
-  if (onDoor != (vMisc.w < 0.)) discard;
+  float rise = max(0., vLocal.y - uSide.y), depth = uSide.x - rise * uSide.z - vLocal.x;
+  bool fabric = vMat.y > .93 && vMat.x < .5;
+  bool open = !fabric && depth < (rise > 0. ? uSide.w : .09) + (vMisc.w > 0. ? .035 : 0.) && within(vLocal.zy, uHole) > 0.;
+  bool mirror = depth < -.035 && rise > 0. && vLocal.z > uPane[0].x - .4 && vLocal.z < uPane[0].x + .3;
+  if (vMisc.w < 0. ? !(open || mirror) || (!mirror && within(vLocal.zy, uPane) > 0.) : open || mirror) discard;
 }
-if (vMat.x > 0.5 && abs(vLocal.x) < uSeat.x * 1.6 && abs(panel.z + 0.16) < 0.65 && panel.y < -0.075 && panel.y > -0.39) discard;
 #include <color_fragment>`)
     }
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>${DECL}${NOISE}`)
@@ -198,27 +240,32 @@ function gncSticker() {
 }
 
 export function glassMaterial(model: VehicleModel): THREE.MeshPhysicalMaterial {
-  const { glassTint: tint, glassAlpha: opacity, height, seat, key } = model
+  const { glassTint: tint, glassAlpha: opacity, seat, key } = model
   const gnc = key === 'taxi' || key === 'p405' || key === 'fiat147'
   const m = new THREE.MeshPhysicalMaterial({ color: tint, roughness: 0.03, metalness: 0, transparent: true, opacity, depthWrite: false, envMapIntensity: 1.25, side: THREE.DoubleSide })
   m.onBeforeCompile = (s) => {
     shareUniforms(s)
-    s.uniforms.uDoor = { value: openings[key] ? opening(model) : new THREE.Vector4(-.3, .7, height * .77 - .2, height * .77 + .2) }
+    const o = frameOf(model)
+    s.uniforms.uDoor = { value: bounds(o) }
+    s.uniforms.uHole = { value: corners(o.hole) }
+    s.uniforms.uPane = { value: corners(o.pane) }
     s.uniforms.uSeat = { value: seat ? new THREE.Vector3(...seat) : new THREE.Vector3(10, 10, 10) }
     s.uniforms.uGnc = { value: gnc ? 1 : 0 }
     s.uniforms.uSticker = { value: gncSticker() }
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aLamp; attribute vec4 aMisc; varying float vRunning; varying vec4 vMisc; varying vec3 vLocal;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLocal = position; vMisc = aMisc; vRunning = aLamp.x;')
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vRunning; uniform sampler2D uSticker; uniform float uWet, uTime, uGnc; uniform vec3 uSeat; uniform vec4 uDoor; varying vec4 vMisc; varying vec3 vLocal;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vRunning; uniform sampler2D uSticker; uniform float uWet, uTime, uGnc; uniform vec3 uSeat; uniform vec4 uDoor; uniform vec2 uHole[${CORNERS}], uPane[${CORNERS}]; varying vec4 vMisc; varying vec3 vLocal;${WITHIN}${ALONG}`)
       .replace('#include <opaque_fragment>', `${HARM}
 vec3 face = normalize(cross(dFdx(vLocal), dFdy(vLocal)));
-${DOOR}
-if (driverSide && abs(face.x) > .58 && vMisc.w > 0.) {
-  float lip = mix(uDoor.w, uDoor.z - .025, min(1., vMisc.w)) - vLocal.y;
-  if (lip < 0.) discard;
-  float rim = 1. - smoothstep(.002, .009, lip);
-  outgoingLight += rim * vec3(.21, .39, .41);
-  diffuseColor.a = max(diffuseColor.a, rim);
+vec3 panel = vLocal - uSeat;
+if (vMisc.w > 0. && vLocal.x > uSeat.x && abs(face.x) > .4) {
+  if (vMisc.w > 1.5 ? within(vLocal.zy, uHole) > 0. : within(vLocal.zy, uPane) > -.02) {
+    float lip = mix(uDoor.w, uDoor.z - .03, min(1., vMisc.w)) - vLocal.y;
+    if (lip < 0. || vMisc.w > .99) discard;
+    float rim = 1. - smoothstep(.002, .007, lip);
+    outgoingLight += rim * vec3(.16, .27, .27);
+    diffuseColor.a = max(diffuseColor.a, rim * .8);
+  }
 }
 if (abs(face.x) > .58) diffuseColor.a *= .64;
 float hits = floor(harm / 32.0);
@@ -235,12 +282,15 @@ if (hits > 0.5 && harmed > 0.5 && abs(face.x) > 0.7 && vLocal.z > uDoor.x && vLo
     diffuseColor.a = mix(diffuseColor.a, 0.9, web);
     outgoingLight = mix(outgoingLight, vec3(0.75, 0.82, 0.84) * (0.25 + length(outgoingLight)), web * 0.8);
   } else {
-    float jag = .34 + .12 * abs(fract(ang * 1.7) - .5) + .14 * abs(fract(ang * .6 + .3) - .5);
-    if (far < jag) discard;
-    outgoingLight += vec3(.37, .58, .63) * (1. - smoothstep(jag, jag + .013, far));
-    float crack = 1.0 - smoothstep(0.0, 0.035 / far, abs(fract(ang * 1.7) - 0.5));
-    diffuseColor.a = mix(diffuseColor.a, 0.85, crack * (1.0 - smoothstep(jag, jag + 0.35, far)));
-    outgoingLight += crack * 0.25 * (1.0 - smoothstep(jag, jag + 0.35, far));
+    vec2 frame = along(vLocal.zy, uPane);
+    float inside = frame.x, place = frame.y / .085, slot = floor(place);
+    float size = fract(sin(slot * 12.99 + 4.) * 4375.5), lean = .25 + .5 * fract(size * 7.3), f = fract(place);
+    float spike = step(.5, size) * (.015 + .13 * (size - .5)) * (f < lean ? f / lean : (1. - f) / (1. - lean));
+    float tip = .005 + spike * (vLocal.y < uDoor.z + .12 ? 1.35 : .8);
+    if (inside > tip) discard;
+    float cut = 1. - smoothstep(.0, .004, tip - inside);
+    outgoingLight = outgoingLight * 1.3 + vec3(.05, .075, .075) + cut * vec3(.3, .42, .42);
+    diffuseColor.a = mix(.5, .9, cut);
   }
 }
 float edge = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 3.0);
