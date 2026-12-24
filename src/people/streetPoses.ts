@@ -52,6 +52,10 @@ export const STREET_POSES = {
     const sip = Math.max(0, Math.sin(TAU * k)) ** 2
     return { head: [6 * sip, -6 * sip, 0], L: { at: [-0.02, -0.5, 0.42], elbow: 30, fingers: [-1, 0.1, 0.5], palm: [-0.2, 0.3, -1], curl: [0.4, 0.5, 0.52, 0.56, 0.6] }, R: { ...grip(-0.08 - sip * 0.26, -0.34 + sip * 0.35, 0.42 - sip * 0.15), curl: [0.5, 0.4, 0.44, 0.56, 0.62] } }
   },
+  fuma(k: number): Pose {
+    const puff = Math.max(0, Math.sin(TAU * k)) ** 0.7
+    return { head: [-4 * puff, 0, 0], R: { at: [-0.02 - puff * 0.29, -0.62 + puff * 0.93, 0.3 - puff * 0.03], elbow: 30, fingers: [-0.6, 1.1 * puff - 0.3, 0.5 - 0.3 * puff], palm: [-0.5, 0, -0.85], curl: [0.4, 0.12, 0.14, 0.5, 0.6] } }
+  },
   burla(k: number): Pose {
     const wave = Math.sin(TAU * k * 2)
     return { spine: [-7, wave * 8, 0], head: [-8, -6, 12 * wave], L: { at: [0.12, 0.58, 0.29], elbow: 67, fingers: [0.25 * wave, 1, 0], palm: [0, 0, 1] }, R: grip(0.6, -0.18, 0.42) }

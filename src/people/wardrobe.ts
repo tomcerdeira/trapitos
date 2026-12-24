@@ -40,6 +40,7 @@ export const fanDress = (r: Rng, shirts: FanGoal['shirts']): Dress => ({ shirt: 
 export const kit = (shirt: string, shorts: string, band = false): Dress => ({ shirt: band ? banded(dye(shirt)) : dye(shirt), pants: banded(dye(shorts)), hair: NO_DYE })
 
 export const NOVIA: FolkName = 'f08'
+export const SUITED: readonly FolkName[] = ['m08', 'm14']
 const PLAIN: Dress = { shirt: NO_DYE, pants: NO_DYE, hair: NO_DYE }
 const BOSSES: Record<BarrioId, [model: FolkName, shirt: string, pants: string, hair: string, tall: number, wide: number]> = {
   boca: ['m01', '#122e78', '#dfaa23', '#21120c', 1.06, 1.2],

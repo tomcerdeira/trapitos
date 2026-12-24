@@ -9,7 +9,7 @@ import { cornerOf, corners, crossing } from './nav'
 import { Person } from './person'
 import type { FanGoal } from './types'
 import { type NearBoxes, around, clearLine, pushBoxes, slide } from './solid'
-import { anyone, dye, fanDress, isWoman, outfit, silverHair } from './wardrobe'
+import { SUITED, anyone, dye, fanDress, isWoman, outfit, silverHair } from './wardrobe'
 
 export type Shelter = Vec2 & { turn: number }
 type Habit = 'pasea' | 'mira' | 'charla'
@@ -49,7 +49,7 @@ export class Walker extends Person {
     const r = this.rnd
     const zone = barrioAt(block.cx, block.cz)
     this.suit = (zone === 'madero' || zone === 'recoleta' || zone === 'obelisco') && r() < 0.28
-    this.model = this.suit ? 'm18' : anyone(r)
+    this.model = this.suit ? SUITED[r() < 0.5 ? 0 : 1] : anyone(r)
     this.dress = outfit(this.model, r, zone)
     if (this.suit) this.dress.shirt = this.dress.pants = dye(r() < 0.5 ? '#1b2435' : '#333439', 0.98)
     this.umbrella = r() < 0.68
@@ -112,7 +112,7 @@ export class Walker extends Person {
       const k = this.rnd()
       this.item = k < 0.3 ? 'mate' : k < 0.5 ? 'pucho' : k < 0.75 ? 'camara' : null
     }
-    this.daily = this.item === 'camara' ? 'filma' : this.item ? 'toma' : clip
+    this.daily = this.item === 'camara' ? 'filma' : this.item === 'pucho' ? 'fuma' : this.item ? 'toma' : clip
     this.set(this.daily)
     this.speed = 0
   }

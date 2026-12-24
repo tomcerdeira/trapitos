@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { FOLK_POSES, GESTURES, RECLAMO, TRAPAZO } from './gestures'
 import type { FolkName } from './clips'
 import { SOCIAL_POSES, STREET_POSES } from './streetPoses'
-import { NOVIA } from './wardrobe'
+import { NOVIA, SUITED } from './wardrobe'
 import { fitClip, measureGait } from './motion'
 import { CH, PoseRig, writePose } from './pose'
 import { Rig, detach } from './rig'
@@ -48,6 +48,7 @@ const RECIPES: Record<Exclude<FolkClip, NoviaClip>, Recipe> = {
   carga: { clip: 'walk', frames: 20, pose: 'carga', gait: true, hand: 'R' },
   empuja: { clip: 'walk', frames: 20, pose: 'empuja', gait: true, hand: 'R' },
   toma: { clip: 'idle', frames: 28, seconds: 4.5, pose: 'toma', still: true, hand: 'R' },
+  fuma: { clip: 'idle', frames: 28, seconds: 5, pose: 'fuma', still: true, hand: 'R' },
   burla: { clip: 'idle', frames: 20, seconds: 1.8, pose: 'burla', still: true, hand: 'R' },
   cae: { clip: 'idle', frames: 28, seconds: 0.9, pose: 'cae', still: true, once: true, hand: 'R' },
 }
@@ -153,7 +154,7 @@ export function* bakePerson(scene: THREE.Group, clips: ReadonlyMap<string, THREE
     const track: Track = {
       expression: EXPRESSION[name as FolkClip], speaking: name === 'habla' || name === 'reclama' || name === 'microfono',
       row, frames: r.frames, seconds: r.seconds ?? clip.duration, stride, once: !!r.once, hands: [],
-      chest: novia || model === 'policia' || model === 'm18' ? [] : undefined,
+      chest: novia || model === 'policia' || SUITED.includes(model) ? [] : undefined,
       head: novia || model === 'rival' || name in SOCIAL_POSES ? [] : undefined,
     }
     let sink: number | null = null

@@ -228,7 +228,8 @@ function shape(item: Item) {
   if (item === 'mate') return coloured(mateModel().soup()).rotateX(-0.12).translate(0.014, 0, 0)
   const m = new Model()
   MAKE[item](m)
-  return coloured(m.soup())
+  const g = coloured(m.soup())
+  return item === 'corbata' ? g.rotateX(-0.06).translate(0, 0.058, -0.006) : g
 }
 
 const DYES: Partial<Record<Item, readonly THREE.Color[]>> = Object.fromEntries(Object.entries({
