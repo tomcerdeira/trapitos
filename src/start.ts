@@ -1,6 +1,6 @@
 /**
  * Without a graphics card the browser draws the city on the processor, and the tab can hang or crash.
- * Google's crawler is such a browser: it could not read this page. There, the text shows first and the game waits for a click.
+ * Google's crawler is such a browser, and its live test failed on this page. There, the text shows first and the game waits for a click.
  */
 const play = () => import('./app')
 
