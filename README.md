@@ -13,6 +13,7 @@ You start with a shirt, a pair of worn alpargatas and a torn rag. From there:
 - **Clothes.** You buy them on the phone and see them on your character. Each neighbourhood has a dress rule, so money alone does not open it.
 - **Things to sell.** Clean a windscreen, or offer lollipops, gummies, coffee or flowers. Each driver gives a hint about what they want. If a driver does not pay, you can also break the window, take something and sell it to someone else.
 - **Your girlfriend.** Some days Yamila turns up and wants to know where you were. She knows how much you made and what you are wearing. Pick your answers, pay up or give her flowers. She remembers how it went.
+- **Your own crew.** Hire people from your phone, put them on corners and choose your cut. Squeeze them and they betray you. Other gangs attack the corners, and the police chief wants money. They keep earning while the game is closed.
 - **Neighbourhoods.** Each one has its own music, street noise, events and talk.
 
 | Sell to drivers | Buy clothes | Pick a neighbourhood |
