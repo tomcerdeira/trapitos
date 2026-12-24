@@ -2,7 +2,7 @@
 import { BARRIOS } from '../rules'
 
 const THINGS: [string, string][] = [
-  ['Boina', 'Beret'], ['Jean', 'Jeans'], ['Chaleco naranja', 'Orange vest'], ['Anteojos de sol', 'Sunglasses'], ['Camisa celeste', 'Light blue shirt'],
+  ['Boina', 'Beret'], ['Gorro de Papá Noel', 'Santa hat'], ['Jean', 'Jeans'], ['Chaleco naranja', 'Orange vest'], ['Anteojos de sol', 'Sunglasses'], ['Camisa celeste', 'Light blue shirt'],
   ['Gorra', 'Cap'], ['Camiseta de fútbol', 'Football jersey'], ['Zapatos lustrados', 'Shined shoes'], ['Pantalón de vestir', 'Dress trousers'],
   ['Saco y corbata', 'Suit and tie'], ['Saco de lentejuelas', 'Sequin jacket'],
   ['Chupetines', 'Lollipops'], ['Limpiavidrios', 'Window wash'], ['Gomitas', 'Gummies'], ['Pañuelos', 'Tissues'], ['Café del termo', 'Thermos coffee'],
@@ -689,6 +689,13 @@ export const EN: Record<string, string> = {
   'Sacar de la esquina': 'Take off the corner',
   'Tocá de nuevo para sacar': 'Tap again to remove',
   'Primero aprendé el oficio. Mañana ya podés contratar.': 'Learn the job first. Tomorrow you can hire.',
+  '¡Feliz Navidad!': 'Merry Christmas!',
+  'Te regalamos un gorro. Es tuyo para siempre.': 'We got you a hat. It is yours to keep.',
+  'Regalo de Navidad': 'Christmas gift',
+  'Con 32 grados a la sombra. Es la tradición.': '32 degrees in the shade. That is the tradition.',
+  'Jugá el 24 o el 25 de diciembre y te llevás el gorro de Papá Noel.': 'Play on December 24 or 25 and get the Santa hat.',
+  'Es gratis y te lo quedás para siempre.': 'It is free and yours to keep.',
+  'Te lo ponés y te lo sacás desde el celu, en Ropa.': 'Put it on or take it off from your phone, in Clothes.',
   'Tu propia banda': 'Your own crew',
   'Contratá gente desde el celu y poné a alguien en cada esquina.': 'Hire people from your phone and put someone on each corner.',
   'Vos elegís cuánto te toca. Si apretás mucho, te traicionan.': 'You choose your cut. Squeeze too hard and they betray you.',

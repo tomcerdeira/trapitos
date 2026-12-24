@@ -295,7 +295,7 @@ export interface Save {
   tutorial: Tutorial | null
 }
 
-export const NOVEDAD = 3
+export const NOVEDAD = 4
 
 export const newSave = (): Save => ({
   money: 0, total: 0, day: 1, best: null,

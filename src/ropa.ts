@@ -3,9 +3,9 @@ import { ESQUINAS, mias } from './imperio'
 import { BARRIOS, type BarrioId, type Save, barrioById, plata } from './rules'
 
 export type Zona = 'torso' | 'piernas' | 'pies' | 'cabeza' | 'cara'
-export type RopaId = 'jean' | 'boina' | 'chaleco' | 'camisa' | 'anteojos' | 'camiseta' | 'gorra' | 'pantalon' | 'zapatos' | 'saco' | 'luces'
+export type RopaId = 'jean' | 'boina' | 'chaleco' | 'camisa' | 'anteojos' | 'camiseta' | 'gorra' | 'pantalon' | 'zapatos' | 'saco' | 'luces' | 'navidad'
 export type Puesta = Partial<Record<Zona, RopaId>>
-export interface Prenda { id: RopaId; zona: Zona; name: string; note: string; cost: number }
+export interface Prenda { id: RopaId; zona: Zona; name: string; note: string; cost: number; regalo?: string }
 
 export const ROPA: readonly Prenda[] = [
   { id: 'boina', zona: 'cabeza', name: 'Boina', note: 'De paisano. En la feria sin boina no sos nadie.', cost: 12_000 },
@@ -19,6 +19,7 @@ export const ROPA: readonly Prenda[] = [
   { id: 'pantalon', zona: 'piernas', name: 'Pantalón de vestir', note: 'Con raya. No te sientes en el cordón.', cost: 220_000 },
   { id: 'saco', zona: 'torso', name: 'Saco y corbata', note: 'El portero de la torre te dice "señor".', cost: 600_000 },
   { id: 'luces', zona: 'torso', name: 'Saco de lentejuelas', note: 'Para la calle Corrientes. Se ve desde el avión.', cost: 1_400_000 },
+  { id: 'navidad', zona: 'cabeza', name: 'Gorro de Papá Noel', note: 'Con 32 grados a la sombra. Es la tradición.', cost: 0, regalo: 'Regalo de Navidad' },
 ]
 export const prenda = (id: RopaId): Prenda => ROPA.find((r) => r.id === id)!
 
@@ -37,7 +38,12 @@ export const PRENDA_BONUS = 0.03
 export const falta = (s: Save, id: BarrioId): RopaId[] => VESTIR[id].filter((r) => !s.ropa.includes(r))
 export const juntar = (list: readonly string[]): string => list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} y ${list.at(-1)}`
 export const puedeIr = (s: Save, id: BarrioId): boolean => s.owned.includes(id) || (s.money >= barrioById(id).cost && !falta(s, id).length)
-export const vestirPara = (s: Save, id: BarrioId): Puesta => ({ ...s.puesta, ...Object.fromEntries(VESTIR[id].filter((r) => s.ropa.includes(r)).map((r) => [prenda(r).zona, r])) })
+export const vestirPara = (s: Save, id: BarrioId): Puesta => ({ ...s.puesta, ...Object.fromEntries(VESTIR[id].filter((r) => s.ropa.includes(r) && !(prenda(r).zona === 'cabeza' && s.puesta.cabeza === 'navidad')).map((r) => [prenda(r).zona, r])) })
+/** Whoever plays on December 24 or 25, by their own clock, gets the Santa hat and keeps it. */
+export function regaloDeNavidad(s: Save, now: Date): Pick<Save, 'ropa' | 'puesta'> | null {
+  const today = now.getMonth() === 11 && [24, 25].includes(now.getDate())
+  return today && !s.ropa.includes('navidad') ? { ropa: [...s.ropa, 'navidad'], puesta: { ...s.puesta, cabeza: 'navidad' } } : null
+}
 export function traba(s: Save, id: BarrioId): string | null {
   if (puedeIr(s, id)) return null
   const short = barrioById(id).cost - s.money

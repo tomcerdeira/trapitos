@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import type { Puesta } from '../ropa'
+import { makeGorro } from './gorro'
 
 // Clothes are painted onto the body texture. Measured on the model, with v downward:
 // legs on the sides at the top (waist 0.06, knee 0.25, ankle 0.40), sleeves below (shoulder 0.45, elbow 0.62, wrist 0.79),
@@ -307,7 +308,7 @@ const paint = (color: string, roughness: number, metalness = 0) => new THREE.Mes
 const part = (g: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = true; return o }
 const shell = (w: number, h: number, d: number, down = Math.PI / 2) => new THREE.SphereGeometry(1, 28, 12, 0, Math.PI * 2, 0, down).scale(w, h, d)
 
-export function makeHats(): Record<'boina' | 'anteojos' | 'pelo', THREE.Group> {
+export function makeHats(): Record<'boina' | 'navidad' | 'anteojos' | 'pelo', THREE.Group> {
   const group = (...kids: THREE.Object3D[]) => { const g = new THREE.Group().add(...kids); g.visible = false; return g }
   const wool = paint('#0c0b0b', 1)
   const tilted = new THREE.Group().add(part(shell(0.121, 0.052, 0.137, 2.1), wool, 0.012, 0.16, 0.034), part(new THREE.CylinderGeometry(0.004, 0.004, 0.02, 6), wool, 0.012, 0.216, 0.034))
@@ -319,5 +320,5 @@ export function makeHats(): Record<'boina' | 'anteojos' | 'pelo', THREE.Group> {
     part(lens, black, 0.033, 0.079, 0.118), part(lens, black, -0.033, 0.079, 0.118), part(new THREE.BoxGeometry(0.03, 0.005, 0.005), black, 0, 0.087, 0.124),
     ...[1, -1].map((s) => part(new THREE.BoxGeometry(0.004, 0.006, 0.12).rotateY(s * 0.16), black, s * 0.071, 0.086, 0.062)))
   const pelo = group(part(shell(0.078, 0.07, 0.081), paint('#120e0c', 1), 0.004, 0.13, 0.028))
-  return { boina, anteojos, pelo }
+  return { boina, navidad: group(...makeGorro()), anteojos, pelo }
 }
