@@ -110,11 +110,12 @@ function prop(group: THREE.Group) {
 }
 
 export function bills() {
-  const g = prop(makeBilletes()).build()
-  g.setAttribute('color', g.attributes.aCol)
-  const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true }))
-  mesh.matrixAutoUpdate = false
-  return mesh
+  const g = makeBilletes()
+  g.scale.setScalar(1)
+  g.traverse((o) => { o.visible = true })
+  const hand = new THREE.Group().add(g)
+  hand.matrixAutoUpdate = false
+  return hand
 }
 
 type Lie = readonly [rx: number, ry: number, rz: number, size: number]
