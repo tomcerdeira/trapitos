@@ -1,4 +1,4 @@
-import type * as THREE from 'three'
+import * as THREE from 'three'
 import { type Rng, pick } from '../../rules'
 import { PELOS, PIEL, TELAS, figura } from './figuras'
 import { type Kit, type P2, type Pintura, V, pintura } from './kit'
@@ -76,7 +76,7 @@ function cajones(k: Kit, rng: Rng, w: number, filas: number, y0: number, z0: num
 }
 export type Rubro = 'verdura' | 'antiguo' | 'cafe' | 'vinos' | 'fiambre' | 'flores' | 'libros'
 const NOMBRES: Record<Rubro, readonly string[]> = {
-  verdura: ['VERDULERIA', 'FRUTAS'], antiguo: ['ANTIGUEDADES', 'ANTICUARIO', 'RELOJES'], cafe: ['CAFE', 'BAR', 'CAFETERIA'], vinos: ['VINOS', 'ALMACEN'], fiambre: ['FIAMBRERIA', 'QUESOS', 'CARNICERIA'], flores: ['FLORES'], libros: ['LIBROS', 'DISCOS'],
+  verdura: ['VERDULERIA', 'FRUTAS'], antiguo: ['ANTICUARIO', 'ANTICUARIO', 'RELOJES'], cafe: ['CAFE', 'BAR', 'CAFETERIA'], vinos: ['VINOS', 'ALMACEN'], fiambre: ['FIAMBRERIA', 'QUESOS', 'CARNICERIA'], flores: ['FLORES'], libros: ['LIBROS', 'DISCOS'],
 }
 export function mercaderia(k: Kit, rng: Rng, tipo: Rubro, w: number, h: number, gente = false, leve = false): void {
   const a = w / 2 - 0.15
@@ -185,6 +185,38 @@ export function farolMuro(k: Kit, x: number, y: number, z: number): void {
 
 const LONA = pintura('#cfc8b8', 0.95)
 const CANO = pintura('#7d8486', 0.45, 0.5)
+const MASA = new THREE.SphereGeometry(1, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.087, 0.044, 0.038)
+function empanadas(k: Kit, x: number, y: number, z: number, p: Pintura) {
+  k.torno('liso', [[0.1, 0], [0.145, 0.024], [0, 0.016]], x, y, z, LOZA, 10)
+  for (const s of [-1, 1]) {
+    k.con(new THREE.Matrix4().makeTranslation(x, y + 0.02, z + s * 0.05), () => k.geo('liso', MASA, p))
+    for (let j = -2; j <= 2; j++) bola(k, x + j * 0.031, y + 0.063 - j * j * 0.003, z + s * 0.05, 0.014, PINO)
+  }
+}
+
+function matero(k: Kit, x: number, y: number, z: number, p: Pintura) {
+  k.torno('liso', [[0.036, 0], [0.064, 0.05], [0.058, 0.09], [0.043, 0.11]], x, y, z, p, 9, true)
+  k.torno('liso', [[0.045, 0.105], [0.046, 0.122], [0.039, 0.122]], x, y, z, ORO, 9)
+  k.torno('liso', [[0.04, 0.12], [0, 0.124]], x, y, z, HOJA, 9)
+  k.tubo('liso', V(x, y + 0.11, z), V(x + 0.052, y + 0.244, z), 0.006, CANO, 5)
+}
+
+function feriante(k: Kit, rng: Rng, cocina: boolean) {
+  const delantal = cocina ? LOZA : pick(rng, LOMOS)
+  const piel = pick(rng, PIEL)
+  k.en(rng() - 0.5, 0, -0.35, rng() * 0.45 - 0.225, () => {
+    figura(k, 0, 0, 0, 0, { piel, pelo: pick(rng, PELOS), piernas: TIZA, torso: pick(rng, TELAS), sombrero: cocina ? undefined : PINO },
+      { soloTorso: true, izq: [0.08, -0.24, 0.36], der: [-0.04, -0.31, 0.33] })
+    k.quad('liso', [-0.17, 0.8, 0.13], [0.17, 0.8, 0.13], [0.115, 1.35, 0.13], [-0.115, 1.35, 0.13], delantal)
+    for (const s of [-1, 1]) {
+      k.barra('liso', V(s * 0.09, 1.34, 0.126), V(s * 0.07, 1.47, 0.045), 0.025, delantal)
+      k.caja('liso', s * 0.038, 1.651, 0.12, 0.02, 0.012, 0.01, TIZA)
+    }
+    k.caja('liso', 0, 1.597, 0.12, 0.046, 0.008, 0.008, LOMOS[4])
+    if (cocina) k.torno('liso', [[0.118, 0], [0.12, 0.09], [0.084, 0.112], [0, 0.118]], 0, 1.695, 0, LOZA, 12)
+  })
+}
+
 export function puestoFeria(k: Kit, rng: Rng, x: number, z: number, y: number, giro: number, tela: Pintura, mantel: Pintura, tipo: 'antiguo' | 'artesania' | 'comida'): void {
   k.en(x, y, z, giro, () => {
     const [a, b] = [1.35, 0.85]
@@ -193,14 +225,46 @@ export function puestoFeria(k: Kit, rng: Rng, x: number, z: number, y: number, g
     for (const [c, d, e, f] of [p, q]) { k.quad('liso', c, d, e, f, tela); const g = (v: typeof c): [number, number, number] => [v[0], v[1] - 0.015, v[2]]; k.quad('liso', g(d), g(c), g(f), g(e), tela) }
     k.caja('liso', 0, 2.24, b + 0.35, 2 * a + 0.24, 0.24, 0.015, tela, 'Zz').quad('liso', [-a, 0, -b], [a, 0, -b], [a, 2.15, -b], [-a, 2.15, -b], mantel).quad('liso', [a, 0, -b - 0.01], [-a, 0, -b - 0.01], [-a, 2.15, -b - 0.01], [a, 2.15, -b - 0.01], LONA)
     k.tramo('liso', -a, a, 0.02, 0.82, 0.05, 0.75, mantel, 'XxZzY').tramo('liso', -a * 0.95, a * 0.95, 0.82, 1.05, 0.05, 0.3, mantel, 'XxZY')
+    const ribete = tela.c.g > 0.4 ? VERDE : LOZA
+    const titulo = tipo === 'comida' ? 'EMPANADAS' : tipo === 'artesania' ? 'MATES' : 'ANTICUARIO'
+    cartel(k, titulo, 0, 2.17, b + 0.362, 0.14, ribete)
+    for (const s of [-1, 1]) {
+      k.caja('liso', s * 1.11, 2.24, b + 0.362, 0.46, 0.016, 0.004, ribete, 'Z')
+      k.barra('liso', V(s * a, 1.8, b), V(s * 0.92, 2.35, b), 0.03, CANO)
+    }
     for (let i = 0; i < 16; i++) {
       const [f, u] = [i % 2, -a + 0.15 + (i * (2 * a - 0.3)) / 15]
       const [h, w] = [f ? 1.05 : 0.82, f ? 0.17 : 0.52]
       if (tipo === 'antiguo') { if (i % 5 === 2) k.torno('liso', [[0.05, 0], [0.055, 0.2], [0.02, 0.27], [0.03, 0.34]], u, h, w, pick(rng, [VIDRIOS[2], TELAS[0], LOZA]), 6); else if (i % 3 === 0) k.torno('liso', [[0.04, 0], [0.09, 0.08], [0.04, 0.17]], u, h, w, pick(rng, [ORO, LOZA]), 7); else k.caja('liso', u, h + 0.07, w, 0.13, 0.14, 0.12, pick(rng, LOMOS), 'XxZY') }
-      else if (tipo === 'artesania') { if (i % 3) k.torno('liso', [[0.03, 0], [0.065, 0.05], [0.055, 0.1], [0.035, 0.12]], u, h, w, pick(rng, [FRUTAS[7], LOMOS[4], LOMOS[5], FRUTAS[4]]), 7); else k.caja('liso', u, h + 0.02, w, 0.16, 0.04, 0.22, pick(rng, LOMOS), 'XZY') }
-      else { k.torno('liso', [[0.13, 0], [0.15, 0.03]], u, h, w, LOZA, 8); bola(k, u, h + 0.06, w, 0.085, pick(rng, [FRUTAS[3], FRUTAS[1], LOMOS[5]])) }
+      else if (tipo === 'artesania') {
+        if (i % 3) matero(k, u, h, w, pick(rng, [FRUTAS[7], LOMOS[4], LOMOS[5], FRUTAS[4]]))
+        else k.torno('liso', [[0.06, 0], [0.06, 0.23], [0.045, 0.26], [0.045, 0.33], [0, 0.33]], u, h, w, pick(rng, LOMOS), 8).torno('liso', [[0.061, 0.215], [0.061, 0.24]], u, h, w, CANO, 8)
+      } else empanadas(k, u, h, w, pick(rng, [LOMOS[2], LOMOS[5], PINO]))
     }
-    for (let i = 0; i < 5; i++) k.caja('liso', -a + 0.3 + i * 0.52, 1.62, -b + 0.03, 0.34, tipo === 'artesania' ? 0.75 : 0.42, 0.02, tipo === 'antiguo' ? (i % 2 ? ORO : LOMOS[i]) : pick(rng, LOMOS), 'Z')
+    const borde = mantel.c.g > 0.4 ? VERDE : LOZA
+    for (const h of [0.1, 0.67, 0.76]) k.caja('liso', 0, h, 0.752, 2 * a, 0.032, 0.005, borde, 'Z')
+    for (let i = -4; i <= 4; i++) {
+      const u = i * 0.3
+      k.quad('liso', [u - 0.12, 0.38, 0.754], [u, 0.2, 0.754], [u + 0.12, 0.38, 0.754], [u, 0.56, 0.754], borde)
+      k.quad('liso', [u - 0.07, 0.38, 0.756], [u, 0.28, 0.756], [u + 0.07, 0.38, 0.756], [u, 0.48, 0.756], tela)
+    }
+    feriante(k, rng, tipo === 'comida')
+    for (let i = 0; i < 5; i++) {
+      const u = -a + 0.3 + i * 0.52
+      if (tipo === 'comida') {
+        k.tubo('liso', V(u, 1.87, -0.78), V(u, 1.65, -0.78), 0.009, CANO, 5)
+        k.tubo('liso', V(u, 1.58, -0.82), V(u, 1.58, -0.76), 0.1, TIZA, 10, 0.12, true)
+      } else if (tipo === 'antiguo') {
+        k.caja('liso', u, 1.62, -0.82, 0.36, 0.44, 0.04, ORO, 'Z')
+        k.caja('liso', u, 1.62, -0.795, 0.3, 0.38, 0.01, LOMOS[i], 'Z')
+        k.tubo('liso', V(u, 1.62, -0.79), V(u, 1.62, -0.78), 0.113, LOZA, 12, 0.113, true)
+        k.barra('liso', V(u, 1.62, -0.77), V(u - 0.058, 1.66, -0.77), 0.014, TIZA)
+        k.barra('liso', V(u, 1.62, -0.77), V(u + 0.036, 1.7, -0.77), 0.012, TIZA)
+      } else {
+        k.caja('liso', u, 1.62, -0.82, 0.34, 0.75, 0.02, pick(rng, LOMOS), 'Z')
+        for (const h of [1.32, 1.38, 1.87, 1.93]) k.caja('liso', u, h, -0.805, 0.34, 0.026, 0.01, LONA, 'Z')
+      }
+    }
   })
 }
 const FAROL_LUZ = pintura('#fff1d6', 0.4, 0, '#ffd49a', 6)

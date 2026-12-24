@@ -105,8 +105,7 @@ export function* feria(k: Kit, rng: Rng, y: number, libre: (x: number, z: number
   for (const [i, x] of PUESTOS.entries()) {
     if (!libre(x, -3)) continue
     puestoFeria(k, rng, x, -4.6, y, 0, TECHOS[i % 4], MANTELES[i % 4], i % 3 === 1 ? 'comida' : 'artesania')
-    if (i % 2) persona(k, rng, x + 0.7, y, -5, 0.1, { izq: [-0.1, -0.4, 0.3], der: [0.1, -0.4, 0.3] })
-    else persona(k, rng, x - 0.5, y, -2.6, Math.PI + 0.3)
+    if (!(i % 2)) persona(k, rng, x - 0.5, y, -2.6, Math.PI + 0.3)
     if (i % 2) yield
   }
   k.en(9.5, y, -6, -0.3, () => pareja(k))
