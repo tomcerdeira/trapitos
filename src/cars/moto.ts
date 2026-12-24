@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { limb } from './bust'
+import { grip, limb } from './bust'
 import { lettering } from './fileteado'
 import { KIND, type Look, Soup } from './soup'
 import { finish, type VehicleModel, type WheelSpot } from './vehicles'
@@ -35,20 +35,28 @@ function rider(s: Soup, p: Pose, helmet: boolean) {
   const tilt = Math.atan2(d.z, d.y)
   const mid = p.hip.clone().lerp(p.neck, 0.5)
   s.add(new THREE.CapsuleGeometry(0.135, d.length() * 0.62, 5, 14), { color: p.shirt, rough: 0.8 }, at(mid.x, mid.y, mid.z, tilt, [1.22, 1, 0.84]))
-  s.add(ball(0.16), { color: p.trousers, rough: 0.85 }, at(p.hip.x, p.hip.y, p.hip.z, 0, [1.08, 0.75, 1]))
+  const trim = { color: helmet ? '#ffe5a5' : '#274668', rough: 0.65 }
+  const shoulders = p.hip.clone().lerp(p.neck, 0.83)
+  s.add(new THREE.SphereGeometry(1, 12, 7), { color: p.shirt }, at(0, shoulders.y, shoulders.z, tilt, [0.214, 0.106, 0.118]))
+  s.add(new THREE.CylinderGeometry(0.082, 0.098, 0.058, 12), trim, at(0, p.neck.y, p.neck.z, tilt))
+  s.add(new THREE.BoxGeometry(0.014, d.length() * 0.7, 0.009), trim, at(0, mid.y - Math.sin(tilt) * 0.114, mid.z + Math.cos(tilt) * 0.114, tilt))
+  s.add(new THREE.SphereGeometry(0.16, 12, 8), { color: p.trousers, rough: 0.85 }, at(p.hip.x, p.hip.y, p.hip.z, 0, [1.08, 0.75, 1]))
   for (const [i, x] of ([-1, 1] as const).entries()) {
-    const shoulder = V(x * 0.185, p.neck.y - 0.07, p.neck.z - 0.02)
+    const shoulder = V(x * 0.178, shoulders.y, shoulders.z)
     const hand = V(x * p.hand.x, p.hand.y, p.hand.z)
     const elbow = shoulder.clone().lerp(hand, 0.5).add(V(x * 0.07, -0.09, -0.05))
     limb(s, shoulder, elbow, 0.052, p.shirt)
     limb(s, elbow, hand, 0.04, helmet ? p.shirt : '#b57f5c')
-    s.add(ball(0.045), helmet ? DARK : { color: '#b57f5c', rough: 0.6 }, at(hand.x, hand.y, hand.z))
+    const cuff = shoulder.clone().lerp(elbow, 0.73)
+    limb(s, cuff, cuff.clone().lerp(elbow, 0.24), 0.055, trim.color)
+    grip(s, hand, helmet ? '#202533' : '#b57f5c', true)
     const foot = p.feet[i]
     const hip = V(x * 0.1, p.hip.y - 0.02, p.hip.z + 0.03)
     const knee = kneeOf(hip, foot)
     limb(s, hip, knee, 0.078, p.trousers)
     limb(s, knee, foot, 0.054, p.trousers)
-    s.add(new THREE.CapsuleGeometry(0.045, 0.15, 4, 8).rotateX(Math.PI / 2), { color: '#e4e2dc', rough: 0.7 }, at(foot.x, foot.y - 0.02, foot.z + 0.06))
+    s.add(new THREE.SphereGeometry(1, 10, 6), helmet ? DARK : trim, at(foot.x, foot.y, foot.z + 0.04, 0.1, [0.056, 0.055, 0.126]))
+    s.add(new THREE.SphereGeometry(1, 10, 4), { color: '#e4e2dc' }, at(foot.x, foot.y - 0.042, foot.z + 0.04, 0, [0.057, 0.014, 0.125]))
   }
   head(s, V(0, p.neck.y + 0.16, p.neck.z + 0.05), helmet)
 }
@@ -60,17 +68,26 @@ function kneeOf(hip: THREE.Vector3, foot: THREE.Vector3): THREE.Vector3 {
   return hip.clone().lerp(foot, 0.5).add(out).add(V(Math.sign(foot.x) * 0.05, 0, 0))
 }
 function head(s: Soup, c: THREE.Vector3, helmet: boolean) {
-  s.add(ball(0.1), { color: '#b57f5c', rough: 0.6 }, at(c.x, c.y, c.z, 0, [0.88, 1.15, 1]))
   s.add(new THREE.CylinderGeometry(0.05, 0.055, 0.12, 8), { color: '#b57f5c', rough: 0.6 }, at(c.x, c.y - 0.12, c.z - 0.03))
   if (helmet) {
     s.add(ball(0.142), { ...PAINT, rough: 0.2 }, at(c.x, c.y + 0.02, c.z - 0.01, 0, [0.95, 1.03, 1.08]))
     s.add(new THREE.SphereGeometry(0.146, 18, 8, Math.PI * 0.1, Math.PI * 0.8, Math.PI * 0.34, Math.PI * 0.25), { color: '#0b0d10', rough: 0.05, metal: 0.4 }, at(c.x, c.y + 0.02, c.z - 0.002, 0, [0.98, 1.03, 1.1]))
+    const stripe = { color: '#fff4da', rough: 0.3 }
+    s.add(new THREE.SphereGeometry(0.144, 18, 3, 0, Math.PI * 2, Math.PI * 0.62, 0.09), stripe, at(c.x, c.y + 0.02, c.z - 0.01, 0, [0.95, 1.03, 1.08]))
+    s.add(new THREE.SphereGeometry(0.147, 14, 2, 0.58, 1.96, 1.13, 0.06), { color: '#6993b1', metal: 0.6 }, at(c.x, c.y + 0.02, c.z - 0.002, 0, [0.98, 1.03, 1.1]))
+    for (const x of [-1, 1]) {
+      s.add(new THREE.CylinderGeometry(0.026, 0.026, 0.018, 10).rotateZ(Math.PI / 2), DARK, at(x * 0.132, c.y + 0.034, c.z + 0.018))
+      s.add(new THREE.CylinderGeometry(0.011, 0.011, 0.022, 8).rotateZ(Math.PI / 2), METAL, at(x * 0.132, c.y + 0.034, c.z + 0.018))
+    }
+    s.add(new THREE.BoxGeometry(0.068, 0.02, 0.022), DARK, at(0, c.y - 0.062, c.z + 0.113, 0.5))
     return
   }
+  s.add(new THREE.SphereGeometry(0.1, 12, 9), { color: '#b57f5c', rough: 0.6 }, at(c.x, c.y, c.z, 0, [0.88, 1.15, 1]))
+  s.add(new THREE.BoxGeometry(0.031, 0.006, 0.006), DARK, at(0, c.y + 0.02, c.z + 0.094))
   s.add(ball(0.104), { color: '#2a1a12', rough: 0.9 }, at(c.x, c.y + 0.012, c.z - 0.022, 0, [0.9, 1.05, 0.95]))
   s.add(new THREE.SphereGeometry(0.1, 14, 8, 0, Math.PI, Math.PI * 0.6, Math.PI * 0.34), { color: '#2a1a12', rough: 0.95 }, at(c.x, c.y - 0.004, c.z + 0.005, 0, [0.9, 1.17, 1.05]))
   s.add(ball(0.017), { color: '#b57f5c', rough: 0.6 }, at(c.x, c.y - 0.012, c.z + 0.104, 0, [0.9, 1.5, 1]))
-  for (const x of [-0.036, 0.036]) s.add(ball(0.031), { color: '#08090a', rough: 0.05 }, at(c.x + x, c.y + 0.018, c.z + 0.083, 0, [1, 0.78, 0.5]))
+  for (const x of [-0.036, 0.036]) s.add(new THREE.SphereGeometry(0.031, 10, 6), { color: '#08090a', rough: 0.05 }, at(c.x + x, c.y + 0.018, c.z + 0.083, 0, [1, 0.78, 0.5]))
   s.add(new THREE.SphereGeometry(0.112, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), { color: '#1f3b63', rough: 0.85 }, at(c.x, c.y + 0.035, c.z - 0.005, 0, [0.95, 0.95, 1.05]))
   s.add(new THREE.CylinderGeometry(0.09, 0.09, 0.012, 14, 1, false, -Math.PI / 2, Math.PI), { color: '#1f3b63', rough: 0.85 }, at(c.x, c.y + 0.045, c.z + 0.08, 0.15, [0.95, 1, 1.1]))
 }
@@ -123,7 +140,7 @@ export function buildMoto(): VehicleModel {
   const crate = new THREE.BoxGeometry(0.46, 0.44, 0.44)
   crate.attributes.uv.array.forEach((_, i, a) => { if (i % 2) a[i] = 1 - a[i] })
   s.add(crate, { rough: 0.5 }, at(0, 1.13, -0.76), [0, 0, 0.5, 1]).add(new THREE.BoxGeometry(0.49, 0.05, 0.47), { color: '#8f1d12', rough: 0.5 }, at(0, 1.35, -0.76)).add(new THREE.BoxGeometry(0.4, 0.05, 0.4), METAL, at(0, 0.89, -0.76))
-  rider(s, { hip: V(0, 0.95, -0.28), neck: V(0, 1.42, -0.12), hand: V(0.33, 1.02, 0.35), feet: [V(-0.17, 0.36, 0.02), V(0.17, 0.36, 0.02)], shirt: '#c8321f', trousers: '#222a38' }, true)
+  rider(s, { hip: V(0, 0.95, -0.28), neck: V(0, 1.42, -0.12), hand: V(0.296, 1.01, 0.389), feet: [V(-0.17, 0.36, 0.02), V(0.17, 0.36, 0.02)], shirt: '#c8321f', trousers: '#222a38' }, true)
   return finish('moto', { body: s, glass: new Soup(), atlas: null, map: label.map, sample: label.sample, height: 1.75, len: 1.95, width: 0.72, wheels: pair(0.66, -0.62, r), wheel: { soup: spokes(0.13, 24, '#c7cacd'), r: 1 }, livery: '', tint: '#000', alpha: 1, seat: null, farCell: 0.09 })
 }
 
@@ -139,6 +156,6 @@ export function buildBici(): VehicleModel {
   for (const [x, y, z] of [[-0.1, 0.13, 0], [0.1, 0.45, -0.1]]) s.add(tube([V(x * 0.6, 0.29, -0.05), V(x * 0.7, y, z)], 0.009, 1), METAL).add(new THREE.BoxGeometry(0.09, 0.02, 0.07), DARK, at(x * 1.15, y, z))
   s.add(ball(0.035), { color: '#f2f4f2', rough: 0.1, kind: KIND.head }, at(0, 0.94, 0.42)).add(ball(0.028), { color: '#a30f0c', rough: 0.15, kind: KIND.tail }, at(0, 0.76, -0.24))
   s.add(tube([V(-0.17, 0.95, 0.47), V(0, 0.95, 0.62), V(0.17, 0.95, 0.47)], 0.008), METAL).add(new THREE.CylinderGeometry(0.17, 0.12, 0.2, 16, 1, true), { color: '#8a6a42', rough: 0.9 }, at(0, 0.85, 0.52))
-  rider(s, { hip: V(0, 1.0, -0.2), neck: V(0, 1.47, 0), hand: V(0.25, 1.03, 0.27), feet: [V(-0.12, 0.17, 0), V(0.12, 0.49, -0.1)], shirt: '#e2dccb', trousers: '#39465a' }, false)
+  rider(s, { hip: V(0, 1.0, -0.2), neck: V(0, 1.47, 0), hand: V(0.24, 1.008, 0.279), feet: [V(-0.12, 0.17, 0), V(0.12, 0.49, -0.1)], shirt: '#e2dccb', trousers: '#39465a' }, false)
   return finish('bici', { body: s, glass: new Soup(), atlas: null, map: null, sample: () => [1, 1, 1], height: 1.75, len: 1.75, width: 0.56, wheels: pair(0.55, -0.5, r), wheel: { soup: spokes(0.055, 28, '#d5d8db'), r: 1 }, livery: '', tint: '#000', alpha: 1, seat: null, farCell: 0.08 })
 }

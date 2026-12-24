@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { shareUniforms, U } from '../core/uniforms'
 import type { Auto } from './auto'
 import type { Catalog } from './catalog'
-import { driverBust } from './bust'
+import { bust, driverBust } from './bust'
 import { farMaterial } from './material'
 import { Esquirlas } from './esquirlas'
 import { Sprites } from './sprites'
@@ -77,7 +77,13 @@ const p = new THREE.Vector3()
 const q = new THREE.Quaternion()
 const s = new THREE.Vector3()
 const e = new THREE.Euler(0, 0, 0, 'YXZ')
-const shirts = ['#30527a', '#8c3b2e', '#d8d2c2', '#3f5a42', '#202227', '#b58a3e']
+const shirts = ['#30527a', '#8c3b2e', '#d8d2c2', '#3f5a42', '#202227', '#b58a3e'].map(color => new THREE.Color(color))
+
+const DISTANT = 4
+const faces: Record<string, number> = {
+  Hincha: 0, Tachero: 0, 'Recién recibida': 1, 'Mamá al volante': 1, Influencer: 1,
+  Jubilado: 2, 'Economista de la tele': 2, Turista: 3, Cheto: 3, 'Porteño de ley': 0,
+}
 
 class Copies {
   readonly mesh: THREE.InstancedMesh
@@ -102,14 +108,13 @@ export class CarFx {
   readonly root = new THREE.Group()
   private shadow: Copies
   private plate: Copies
-  private driver: Copies
+  private drivers: Copies[]
   private beam: Copies
   private pool: Copies
   private flares = new Sprites(420, true)
   private smoke = new Sprites(90, false)
   private puffs: Puff[] = []
   private cell = new THREE.InstancedBufferAttribute(new Float32Array(160 * 2), 2)
-  private shirt = new THREE.InstancedBufferAttribute(new Float32Array(40 * 3), 3)
   private beamMat: THREE.ShaderMaterial
 
   constructor(private catalog: Catalog) {
@@ -119,10 +124,11 @@ export class CarFx {
     this.pool = new Copies(flat(), new THREE.MeshBasicMaterial({ map: poolSheet(), blending: THREE.AdditiveBlending, ...decal }), 24, 1)
     this.pool.mesh.setColorAt(0, new THREE.Color())
     this.plate = new Copies(new THREE.PlaneGeometry(0.4, 0.13).setAttribute('aCell', this.cell), this.plateMaterial(), 160)
-    this.driver = new Copies(this.driverGeometry(), farMaterial('', null), 40)
+    const cloth = farMaterial('', null)
+    this.drivers = [0, 1, 2, 3, DISTANT].map(i => new Copies(this.driverGeometry(i), cloth, 40))
     this.beamMat = this.beamMaterial()
     this.beam = new Copies(this.cone(), this.beamMat, 40, 3)
-    this.root.add(this.shadow.mesh, this.pool.mesh, this.plate.mesh, this.driver.mesh, this.beam.mesh, this.flares.points, this.smoke.points, this.debris.root)
+    this.root.add(this.shadow.mesh, this.pool.mesh, this.plate.mesh, ...this.drivers.map(d => d.mesh), this.beam.mesh, this.flares.points, this.smoke.points, this.debris.root)
   }
 
   private plateMaterial() {
@@ -135,10 +141,10 @@ export class CarFx {
     mat.customProgramCacheKey = () => 'patente'
     return mat
   }
-  private driverGeometry() {
-    const g = driverBust(0).build()
+  private driverGeometry(i: number) {
+    const g = (i === DISTANT ? bust('#ffffff', 0, 0, 1) : driverBust(i)).build()
     const zeros = (n: number) => new THREE.InstancedBufferAttribute(new Float32Array(40 * n), n)
-    return g.setAttribute('aTint', this.shirt).setAttribute('aLamp', zeros(4)).setAttribute('aMisc', zeros(4))
+    return g.setAttribute('aTint', zeros(3)).setAttribute('aLamp', zeros(4)).setAttribute('aMisc', zeros(4))
   }
   private cone() {
     const g = new THREE.CylinderGeometry(0.06, 1, 1, 20, 6, true).translate(0, -0.5, 0).rotateX(-Math.PI / 2)
@@ -161,7 +167,7 @@ gl_FragColor = vec4(vec3(1.0, 0.86, 0.62) * a * uHaz, 1.0);
   }
 
   begin() {
-    for (const c of [this.shadow, this.plate, this.driver, this.beam, this.pool]) c.mesh.count = 0
+    for (const c of [this.shadow, this.plate, ...this.drivers, this.beam, this.pool]) c.mesh.count = 0
     this.flares.begin()
   }
 
@@ -188,8 +194,11 @@ gl_FragColor = vec4(vec3(1.0, 0.86, 0.62) * a * uHaz, 1.0);
       this.cell.setXY(k, n % PLATES.cols, PLATES.rows - 1 - Math.floor(n / PLATES.cols))
     }
     if (!v.seat || !a.moving || v.key === 'ufo' || dist > 28) return
-    const k = this.driver.push(local.makeTranslation(...v.seat).premultiply(m))
-    if (k >= 0) { const c = colorOf(shirts[a.id % shirts.length]); this.shirt.setXYZ(k, c.r, c.g, c.b) }
+    const driver = this.drivers[dist > 14 ? DISTANT : faces[a.plan.driver.name] ?? 0]
+    const k = driver.push(local.makeTranslation(...v.seat).premultiply(m))
+    if (k < 0) return
+    const c = shirts[(a.plan.color.charCodeAt(2) || 0) % shirts.length]
+    driver.mesh.geometry.attributes.aTint.setXYZ(k, c.r, c.g, c.b)
   }
 
   private lights(a: Auto, v: { heads: [number, number, number][]; tails: [number, number, number][]; key: string; height: number }, dist: number, cam: THREE.Vector3, night: number, t: number, fx: number, fz: number) {
@@ -260,10 +269,9 @@ gl_FragColor = vec4(vec3(1.0, 0.86, 0.62) * a * uHaz, 1.0);
     this.smoke.end()
     this.flares.end()
     this.beamMat.uniforms.uHaz.value = night * 0.1
-    for (const c of [this.shadow, this.plate, this.driver, this.beam, this.pool]) c.end()
-    for (const x of [this.cell, this.shirt, this.pool.mesh.instanceColor!]) x.needsUpdate = true
+    for (const c of [this.shadow, this.plate, ...this.drivers, this.beam, this.pool]) c.end()
+    for (const d of this.drivers) if (d.mesh.count) d.mesh.geometry.attributes.aTint.needsUpdate = true
+    for (const x of [this.cell, this.pool.mesh.instanceColor!]) x.needsUpdate = true
   }
 }
 const poolTone = new THREE.Color()
-const tones = new Map<string, THREE.Color>()
-const colorOf = (c: string) => { if (!tones.has(c)) tones.set(c, new THREE.Color(c)); return tones.get(c)! }
