@@ -64,7 +64,7 @@ export class Ventas {
     w.hud.say(who, pick(rng, venta(need).pistas), 7)
     const list = bandeja(rng, save, need)
     const boost = this.boost()
-    const got = await w.hud.offer({ options: list.map((id) => ({ name: venta(id).name, price: precio(this.barrio, venta(id), boost) })), seconds: 7 })
+    const got = await w.hud.offer({ options: list.map((id) => ({ name: venta(id).name, price: precio(this.barrio, venta(id), boost) })), seconds: 7, valid: () => !this.over })
     if (this.over) return
     const id = got === null ? null : list[got]
     if (near(car, w.player.pos) > GONE) { w.hud.shout('Arrancó', 'neutro', 'Al que está en la calle, rapidito'); return this.done() }
@@ -87,12 +87,13 @@ export class Ventas {
       w.player.gesture('botin')
       await pause(HAND_OVER)
       if (this.over) return
-      w.update({ botin: sinUno(w.save.botin, id) })
     }
     w.sound.play(id === 'cafe' ? 'cafe' : 'venta', w.player.pos)
     w.player.gesture('cobrar')
     await pause(450)
-    if (!this.over) this.pay(due)
+    if (this.over) return
+    if (robado(id)) w.update({ botin: sinUno(w.save.botin, id) })
+    this.pay(due)
   }
   private pay(due: number) {
     const paid = Math.round(due / 100) * 100

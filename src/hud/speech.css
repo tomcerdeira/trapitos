@@ -92,6 +92,5 @@
 .bandeja b { display: block; font-size: 22px; }
 .bandeja button span { display: block; margin-top: 4px; font-size: 15px; font-weight: 700; }
 .bandeja u { display: block; height: 4px; margin: 10px auto 0; width: 60%; border-radius: 2px; background: rgba(255, 255, 255, 0.28); overflow: hidden; }
-.bandeja u i { display: block; height: 100%; background: var(--oro); transform-origin: 0 50%; animation: gasta linear both; }
+.bandeja u i { display: block; height: 100%; background: var(--oro); transform-origin: 0 50%; }
 @media (max-height: 460px) { .bandeja { width: min(440px, 52vw); } .bandeja img { width: 52px; height: 52px; margin: -2px auto 2px; } }
-@keyframes gasta { to { transform: scaleX(0); } }
