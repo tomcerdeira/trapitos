@@ -1,5 +1,5 @@
 import './gente.css'
-import { ESQUINAS, type Esquina, type Lugar, type Orden, type Trapito, type TrapitoId, type Trato, abreGente, animo, candidatos, costo, costoAsado, costoBanda, esquinaDe, lugares, mias, porNoche, trapito, tuParte } from '../imperio'
+import { ESQUINAS, type Esquina, type Lugar, type Orden, type Trapito, type TrapitoId, type Trato, abreGente, animo, candidatos, costo, costoAsado, costoBanda, esquinaDe, guardan, lugares, mias, porNoche, trapito, tuParte } from '../imperio'
 import { type BarrioId, type Save, barrioById, plata } from '../rules'
 import { h, text } from './dom'
 import { pic } from './pics'
@@ -46,6 +46,7 @@ function list(s: Save, a: Actions, open: (id: string) => void): Page {
   return {
     body: h('div.lista', { 'data-scroll': true }, h('h2', {}, mine.length === ESQUINAS ? 'La ciudad es tuya' : 'Tu gente'),
       h('p', {}, mine.length ? `Tenés ${mine.length} de ${ESQUINAS} esquinas. Esta noche te tocan ${plata(porNoche(s))}.` : 'Poné a alguien en cada esquina. Te dan una parte todas las noches.'),
+      mine.length > 0 && h('p', {}, `Racha: ${s.racha} ${s.racha === 1 ? 'día' : 'días'}. Si mañana volvés al juego, te guardan ${plata(guardan(s, s.racha + 1))}.`),
       law && h(s.bronca ? 'p.ley.mal' : 'p.ley', {}, law),
       ...s.owned.map((id) => h('section.barrio', {}, h('h3', {}, barrioById(id).name), h('ul', {}, ...lugares(s).filter((l) => l.barrio === id).map((l) => row(s, l, open)))))),
     foot: mine.length ? h('div.pie', {}, button('asado', eaten ? 'Ya comieron' : `Asado para todos: ${plata(cost)}`, eaten ? null : 'Suma confianza', eaten || !cost || s.money < cost ? null : () => a.order({ que: 'asado' }))) : null,

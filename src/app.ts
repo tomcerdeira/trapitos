@@ -128,8 +128,9 @@ function collect() {
   world.update(caja(save, dailyNumber(new Date())))
   const made = save.money - before
   if (!made) return
+  count('caja')
   sound.play('billete')
-  hud.say(trapito(mias(save)[0].quien).name, `Jefe, mientras no estabas juntamos ${plata(made)}. Es tu parte.`, 6)
+  hud.say(trapito(mias(save)[0].quien).name, `Jefe, mientras no estabas juntamos ${plata(made)}. ${save.racha > 1 ? `Racha de ${save.racha} días.` : 'Es tu parte.'}`, 6)
 }
 function welcome(then: () => void) {
   hud.welcome({
@@ -179,7 +180,7 @@ async function endShift() {
   const text = shiftText(earned, s.stats.best, b.name)
   hud.dayEnd({ stats: s.stats, day: save.day - 1, money: save.money, night: { total: night.total, lines: night.pasó.map(headline) }, meta: meta(save), known: save.day === 2 && save.conocidos.length > 0, rank: rankOf(save.total), card }, {
     share: () => share(card, text, best), tweet: () => void open(tweetUrl(text, challengeUrl(best)), '_blank', 'noopener'),
-    next() { hud.close(); s.quit(); startShift(); player.mode = 'libre'; mode = 'juego' },
+    next() { hud.close(); s.quit(); startShift(); player.mode = 'libre'; mode = 'juego'; collect() },
   })
 }
 
@@ -240,6 +241,7 @@ function order(o: Orden) {
   const patch = ordenar(save, o)
   if (!patch) return sound.play('mal')
   world.update(patch)
+  if (o.que === 'contratar') count('contrata')
   sound.play(o.que === 'trato' ? 'uiTap' : o.que === 'echar' ? 'mal' : 'compra')
   openPhone()
 }

@@ -50,6 +50,8 @@ const RAID = 0.16
 const CAJA = 0.3
 const JAIL = 2
 const CALM_DAYS = 4
+const STREAK_BONUS = 0.25
+const STREAK_DAYS = 5
 export const DEFENDED = 12
 
 const clamp = (v: number) => Math.min(100, Math.max(0, v))
@@ -147,10 +149,14 @@ export const defendida = (s: Save, l: Lugar): Partial<Save> => ({ esquinas: chan
 export const perdida = (s: Save, l: Lugar): Partial<Save> => ({ esquinas: change(s, l, { quien: null, contra: true }) })
 export const libre = (s: Save, l: Lugar): Partial<Save> => ({ esquinas: change(s, l, null) })
 
-/** Once per real day: what your people made while the game was closed. */
+/** What your people keep for you while the game is closed. Each real day in a row adds to it, up to double. */
+export const guardan = (s: Save, racha: number): number => round(porNoche(s) * (1 + STREAK_BONUS * (Math.min(racha, STREAK_DAYS) - 1)))
+/** Once per real day. */
 export const caja = (s: Save, today: number): Partial<Save> => {
-  const paid = s.visto && s.visto < today ? porNoche(s) : 0
-  return { visto: today, money: s.money + paid, total: s.total + paid }
+  if (s.visto === today) return {}
+  const racha = s.visto === today - 1 ? s.racha + 1 : 1
+  const paid = s.visto && s.visto < today ? guardan(s, racha) : 0
+  return { visto: today, racha, money: s.money + paid, total: s.total + paid }
 }
 
 /** Saves from before the corners: each helper becomes two people, so the income stays the same. */

@@ -5,7 +5,7 @@ const PICS = import.meta.glob<string>('./updates/*.webp', { eager: true, query: 
 
 /** Newest first. Each update adds one entry here and its picture in src/hud/updates (640x300). */
 const UPDATES: readonly { pic: string; name: string; what: readonly string[] }[] = [
-  { pic: 'banda', name: 'Tu propia banda', what: ['Contratá gente desde el celu y poné a alguien en cada esquina.', 'Vos elegís cuánto te toca. Si apretás mucho, te traicionan.', 'Otras bandas atacan tus esquinas y el comisario pide plata.', 'Tu gente junta plata aunque cierres el juego. Volvé mañana.'] },
+  { pic: 'banda', name: 'Tu propia banda', what: ['Contratá gente desde el celu y poné a alguien en cada esquina.', 'Vos elegís cuánto te toca. Si apretás mucho, te traicionan.', 'Otras bandas atacan tus esquinas y el comisario pide plata.', 'Tu gente junta plata aunque cierres el juego. Cada día seguido te guarda más.'] },
   { pic: 'novia', name: 'Yamila te busca', what: ['A veces tu novia aparece y te pide explicaciones.', 'Contestá bien. Sabe cuánto ganaste y qué ropa llevás.', 'Si la calmás, cobrás más. Si la dejás plantada, se acuerda.', 'Las flores ayudan.'] },
   { pic: 'botin', name: 'Lo que había en el auto', what: ['Si no te pagan y rompés el vidrio, elegís qué llevarte.', 'Hay nueve cosas, desde un estéreo hasta una empanada de ayer.', 'Lo robado aparece en el celu. Ofrecelo a otros que manejan.', 'Cuanto más caro el barrio, más te pagan.'] },
   { pic: 'selfie', name: 'Selfies, barrios con vida y una urgencia', what: ['Sacate una selfie con el celu y compartila.', 'Cada barrio tiene sus autos y sus cosas en la vereda.', 'Rayar, romper vidrios y pelear a trapazos se ve mucho mejor.', '¿Te estás meando? Buscá dónde esconderte antes de que sea tarde.'] },

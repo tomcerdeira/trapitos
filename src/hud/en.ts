@@ -688,7 +688,7 @@ export const EN: Record<string, string> = {
   'Contratá gente desde el celu y poné a alguien en cada esquina.': 'Hire people from your phone and put someone on each corner.',
   'Vos elegís cuánto te toca. Si apretás mucho, te traicionan.': 'You choose your cut. Squeeze too hard and they betray you.',
   'Otras bandas atacan tus esquinas y el comisario pide plata.': 'Other gangs attack your corners, and the police chief wants money.',
-  'Tu gente junta plata aunque cierres el juego. Volvé mañana.': 'Your crew earns even with the game closed. Come back tomorrow.',
+  'Tu gente junta plata aunque cierres el juego. Cada día seguido te guarda más.': 'Your crew earns even with the game closed. Each day in a row pays more.',
 }
 
 /** Parts of the "a, b y c" lists of clothes, barrios and money. Closed on purpose: nothing else splits in two. */
@@ -776,6 +776,8 @@ export const PATTERNS: [RegExp, (...groups: string[]) => string][] = [
   [/^(.+) aguantó$/, (who) => `${who} held the corner`],
   [/^Perdiste la esquina de (.+)$/, (b) => `You lost the corner in ${b}`],
   [/^Jefe, mientras no estabas juntamos (\$[\d.]+)\. Es tu parte\.$/, (money) => `Boss, we made ${money} while you were away. That's your cut.`],
+  [/^Jefe, mientras no estabas juntamos (\$[\d.]+)\. Racha de (\d+) días\.$/, (money, n) => `Boss, we made ${money} while you were away. ${n}-day streak.`],
+  [/^Racha: (\d+) días?\. Si mañana volvés al juego, te guardan (\$[\d.]+)\.$/, (n, money) => `Streak: ${n} ${n === '1' ? 'day' : 'days'}. Come back to the game tomorrow and they keep ${money} for you.`],
   [/^(.+) te traicionó\. Se llevó plata y la esquina de (.+)\.$/, (who, b) => `${who} betrayed you, and took money and the corner in ${b}.`],
   [/^La policía se llevó a (.+)\.$/, (who) => `The police arrested ${who}.`],
   [/^Tu gente: (\d) de 2$/, (n) => `Your crew: ${n} of 2`],
