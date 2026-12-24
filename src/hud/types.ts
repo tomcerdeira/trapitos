@@ -24,6 +24,8 @@ export interface HudState {
   guide: (GuideState & { perfect: number; side?: 1 | -1; view?: 1 | -1 }) | null
   /** Driving errand: seconds left and total, metres to the destination, damage from 0 to 1. */
   trip?: { left: number; total: number; meters: number; damage: number } | null
+  /** Bladder from 0 to 1. `watched`: someone is close enough to see. */
+  pee?: { full: number; peeing: boolean; watched: boolean } | null
 }
 /** Marker already projected to pixels by the caller, even if it falls outside the screen. */
 export interface Marker {

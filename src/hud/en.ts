@@ -331,6 +331,11 @@ export const EN: Record<string, string> = {
   'Pulgar abajo': 'Thumb down', 'A los costados': 'Sideways', 'Soltar': 'Let go', 'Frenar': 'Brake',
   'Con un auto entrando': 'While a car backs in', 'Seguir': 'Resume', 'Volver al inicio': 'Back to title',
 
+  // Nature calls
+  '¡Me estoy meando!': "I'm gonna pee myself!", 'Buscá un árbol o algo que te tape': 'Find a tree or something to hide behind', 'Buscá dónde esconderte para mear': 'Find a place to hide and pee',
+  'Acá no te ve nadie': 'Nobody can see you here', 'Mantené apretado para mear': 'Hold to pee', '¡Viene gente! Cortá': 'People coming! Hold it', 'Mear acá': 'Pee here', 'Mear igual': 'Pee anyway', 'Mear': 'Pee', 'Vejiga': 'Bladder', 'La última gotita': 'The last drop',
+  '¡Qué alivio!': 'What a relief!', '¡Te vieron!': 'They saw you!', 'Alguien llamó a la policía': 'Someone called the police', 'Te measte encima': 'You peed yourself', 'Perdiste la racha': 'You lost your streak',
+
   // Photo
   'Modo foto': 'Photo mode', 'Volver': 'Back', 'Sacar la foto': 'Take the photo',
   'Trapo arriba': 'Rag up', 'Pulgar': 'Thumbs up', 'Dedos en V': 'Peace sign', 'Tu foto': 'Your photo', 'Guardar': 'Save', 'Sacar otra': 'Take another',

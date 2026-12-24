@@ -244,7 +244,7 @@ export const GESTURES: Record<Gesture, GestureDef> = {
       const look = ease(Math.sin(t * 0.9) * 3 - 1.6)
       return {
         spine: [-7, Math.sin(t * 1.1) * 2, 0], head: [mix(17, -14, ease(Math.sin(t * 0.55 + 1) * 3 - 1)), look * 38, look * 6], hip: [Math.sin(t * 0.8) * 0.012, -0.02, 0.05], footL: [0.1, 0, 0.02], footR: [-0.1, 0, -0.02],
-        L: { at: [0.02, -0.74, 0.4], elbow: 38, fingers: [-0.6, -0.5, 0.6], palm: [-0.3, 0.2, -1], curl: FIST }, R: { at: [0.06, -0.72, 0.38], elbow: 40, fingers: [-0.6, -0.5, 0.6], palm: [-0.3, 0.2, -1], curl: FIST },
+        L: { at: [0.02, -0.74, 0.4], elbow: 38, fingers: [-0.6, -0.5, 0.6], palm: [-0.3, 0.2, -1], curl: FIST }, R: { at: [0.34, -0.5, -0.24], elbow: 58, fingers: [0.2, -0.6, -0.6], palm: [-0.8, 0, 0.3], curl: FIST },
       }
     },
   },
