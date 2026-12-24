@@ -6,6 +6,8 @@ import { type Outline, type Side, mainAxis, outlineOf } from './outline'
 import { plazaFrame } from './plaza'
 
 export const WALK_Y = 0.15
+/** Inside a built block this fill stays under the backyards of src/city/buildings/shell.ts. */
+const UNDER_YARD = 0.08
 const KERB = 0.17
 export const LAYER = { vereda: 1, cordon: 2, interior: 3, plaza: 4, predio: 5 } as const
 
@@ -62,7 +64,7 @@ function fill(g: Strip, b: Block, o: Outline, ax: { x: number; z: number }) {
   const pts = o.ring.map((p) => new THREE.Vector2(p.x, p.z))
   for (const p of pts) {
     const [x, z] = [p.x - c.cx, p.y - c.cz]
-    g.vertex(p.x, WALK_Y, p.y, UP, [0, 0, 0, layer], [x * ax.x + z * ax.z, -x * ax.z + z * ax.x, c.hx, c.hz])
+    g.vertex(p.x, b.kind === 1 ? WALK_Y : UNDER_YARD, p.y, UP, [0, 0, 0, layer], [x * ax.x + z * ax.z, -x * ax.z + z * ax.x, c.hx, c.hz])
   }
   for (const [i, j, k] of THREE.ShapeUtils.triangulateShape(pts, [])) {
     const flip = (pts[j].x - pts[i].x) * (pts[k].y - pts[i].y) - (pts[j].y - pts[i].y) * (pts[k].x - pts[i].x) > 0

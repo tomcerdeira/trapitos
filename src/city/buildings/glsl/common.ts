@@ -98,9 +98,10 @@ vec3 roofColor(int kind, vec3 tint, vec2 uv, vec2 size, float seed, inout Surf s
 vec3 yardColor(vec2 uv, vec2 lot, float green, float seed, inout Surf s){
   vec2 cell=lot.x>.5?lot:vec2(8.66,11.); vec2 id=lot.x>.5?vec2(seed,3.):floor(uv/cell); vec2 q=lot.x>.5?uv:uv-id*cell; vec3 h=h32(id+seed);
   float g=tx(${LAYER.grass}.,uv,.4).r*2.; float big=tx(0.,uv,.06).r*2.;
-  vec3 lawn=vec3(.085,.12,.035)*(.5+.6*g); vec3 cement=vec3(.27,.25,.225)*(.55+.5*big);
-  vec3 patio=vec3(.27,.135,.085)*(tx(${LAYER.tiles}.,uv,.9).r*1.4+.3);
-  vec3 c=h.x<green*.62?lawn:h.x<.72?cement:patio;
+  vec3 lawn=vec3(.1,.155,.035)*(.5+.6*g); vec3 cement=vec3(.33,.3,.255)*(.55+.5*big);
+  vec3 patio=vec3(.4,.165,.09)*(tx(${LAYER.tiles}.,uv,.9).r*1.4+.3);
+  vec3 earth=vec3(.29,.19,.11)*(.55+.55*big);
+  vec3 c=h.x<.12+green*.6?lawn:h.x<.62?patio:h.x<.8?earth:cement;
   c=mix(c,vec3(.12,.095,.07),smoothstep(.6,.25,tx(0.,uv,.05).r)*.6);
   vec2 e=min(q,cell-q); c*=mix(1.,.55,(1.-smoothstep(.0,.35,min(e.x,e.y)))*step(green,1.2));
   s.rough=.95;

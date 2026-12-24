@@ -1,10 +1,11 @@
 import { seeded } from '../../rules'
-import { type City, toMeters } from '../city'
-import { contorno, manzanaEn } from '../terrain/lugares'
+import type { Block, City } from '../city'
+import { manzanaEn } from '../terrain/lugares'
 import { type Bandeja, FOCOS, type Paso, cancha, cinta, grada, herradura, losa } from './estadio'
-import { encoger, ventana } from './fachada'
+import { barrioXeneize } from './bomboneraBarrio'
+import { ventana } from './fachada'
 import { deUna, type Kit, type P2, type P3, type Pintura, V, pintura } from './kit'
-import { ACERO, HIERRO, PASTO, vidrio } from './paleta'
+import { ACERO, HIERRO, vidrio } from './paleta'
 import type { Hito } from './sitios'
 
 const AZUL = pintura('#0b2f86', 0.6)
@@ -201,24 +202,23 @@ function torreta(k: Kit, w: number) {
 }
 
 const manzana = (city: City) => manzanaEn(city, -58.3648, -34.6356)
+/** The stadium block and the training ground next to it: grass, seen from the air. */
+export const predio = (city: City): Block[] => [manzana(city), manzanaEn(city, -58.3664, -34.6333)]
+const EXPLANADA: readonly P2[] = [[-96, -57], [93, -57], [93, 63], [96, 67], [-96, 64]]
 export function lugar(city: City): { x: number; z: number; giro: number } {
   const m = manzana(city)
   return { x: m.cx + 135, z: m.cz + 322, giro: Math.atan2(-0.895, 0.445) }
 }
 
 export function bombonera(city: City): Hito {
-  const m = manzana(city)
   const { giro, ...o } = lugar(city)
   const [c, s] = [Math.cos(giro), Math.sin(giro)]
-  const local = ([x, z]: P2): P2 => { const [dx, dz] = [x - o.x, z - o.z]; return [c * dx - s * dz, s * dx + c * dz] }
-  const borde = contorno(m).map(local)
-  const entrena = toMeters(-58.3672, -34.6318)
-  const [ex, ez] = local([entrena.x, entrena.z])
   return {
-    id: 'bombonera', x: o.x, z: o.z, giro, radio: 105, cercania: 0.5, manzanas: [m],
+    id: 'bombonera', x: o.x, z: o.z, giro, radio: 105, cercania: 0.5, manzanas: predio(city),
     luces: [[-60, 62], [0, 64], [60, 62], [-60, -62], [0, -64], [60, -62]].map(([x, z]) => ({ x: o.x + c * x + s * z, z: o.z - s * x + c * z, radius: 26, color: '#dfe8ff', power: 1.1 })),
     lejos(k) {
-      k.piso('liso', borde, 0.18, PLAYA)
+      k.piso('liso', EXPLANADA, 0.18, PLAYA)
+      deUna(barrioXeneize(k, false))
       cancha(k, 0.25, false)
       for (const [i, b] of BANDEJAS.entries()) { cinta(k, C, [b.d0, b.y0], [b.d1, b.y1], COLORES[i], false); cinta(k, C, [b.d0, b.y0 - 1.1], [b.d0, b.y0], AZUL, false) }
       cinta(k, C, [17.4, 34], [BORDE - 0.4, CIMA], AZUL, false)
@@ -230,7 +230,7 @@ export function bombonera(city: City): Hito {
       k.bano(new Map(), '#dfe6ff', (_x, y) => (y > 0.2 ? 0.45 : 0))
     },
     *cerca(k) {
-      k.piso('concrete', encoger(borde, 0.5), 0.18, PLAYA)
+      k.piso('concrete', EXPLANADA, 0.18, PLAYA)
       yield
       cancha(k, 0.25, true)
       yield
@@ -254,10 +254,7 @@ export function bombonera(city: City): Hito {
       luminarias(k)
       yield* k.banoPartes(new Map([...luz].map(([q]) => [q, 0])), '#e6ecff', (x, y, z) => (Math.abs(x) < 72 && z > -44 && z < 54 && y > 0.22 ? 0.95 : y > 0.2 ? 0.42 * Math.exp(-y / 26) : 0))
       yield
-      k.en(ex, 0, ez, 0.4, () => { k.tramo('grass', -48, 48, 0.18, 0.2, -31, 31, { ...PASTO, c: PASTO.c.clone().multiplyScalar(0.8) }, 'Y') })
-      const rng = seeded(1905)
-      for (let i = 0; i < 46; i++) { const l = borde[Math.floor(rng() * borde.length)]; k.arbol(l[0] * 0.93 + (rng() - 0.5) * 8, l[1] * 0.93 + (rng() - 0.5) * 8, 7 + rng() * 5, rng() < 0.8 ? 'platano' : 'jacaranda') }
-      yield
+      yield* barrioXeneize(k, true)
     },
   }
 }

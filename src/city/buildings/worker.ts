@@ -34,7 +34,7 @@ const isAvenue: IsAvenue = (x, z) => (avenues.get(key(Math.floor(x / CELL), Math
 })
 
 const send = (m: Answer, transfer: Transferable[]) => self.postMessage(m, { transfer })
-const planOf = (id: number) => planBlock(blocks.get(id)!, isAvenue)
+const planOf = (id: number, full = true) => planBlock(blocks.get(id)!, isAvenue, full)
 
 function nearBlock(id: number) {
   const p = planOf(id)
@@ -63,7 +63,7 @@ function midCell(a: Extract<Ask, { type: 'cell' }>) {
 }
 function farCell(a: Extract<Ask, { type: 'far' }>) {
   const f = new FarBuilder(a.x, a.z)
-  const plans = a.ids.map(planOf)
+  const plans = a.ids.map((id) => planOf(id, false))
   for (const p of plans) f.add(p)
   for (const p of plans) f.addCoarse(p)
   for (const p of plans) f.addUltra(p)
