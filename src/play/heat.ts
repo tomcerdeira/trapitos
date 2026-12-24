@@ -23,7 +23,7 @@ export class Heat implements Trouble {
   add(k: number): void {
     const before = this.stars
     this.value = Math.min(3.4, this.value + k)
-    if (this.stars > before) { this.hidden = 0; this.w.sound.play('sirena', this.patrol ?? undefined); this.w.hud.say('Radio policial', 'Atención, móviles: trapito en actitud de laburo.', 3) }
+    if (this.stars > before) { this.hidden = 0; this.w.sound.play('sirena', this.patrol ?? undefined); this.w.sound.play('handy', this.patrol ?? undefined, undefined, 0.5); this.w.hud.say('Radio policial', 'Atención, móviles: trapito en actitud de laburo.', 3) }
   }
 
   update(dt: number): void {
@@ -40,10 +40,12 @@ export class Heat implements Trouble {
     this.hidden = seen || !this.cops.length ? 0 : this.hidden + dt
     if (this.hidden < LOSE_SECONDS) return
     this.w.hud.shout('Los perdiste', 'bien')
+    this.w.sound.play('bien')
     this.close()
   }
 
   private deploy(car: Car) {
+    this.w.sound.play('puerta', car)
     if (this.w.player.mode === 'libre') this.w.player.gesture('nervios')
     const n = this.stars > 1 ? 2 : 1
     for (let i = 0; i < n; i++) this.cops.push(this.w.crowd.spawn('policia', car.x + Math.cos(car.heading) * (1.8 - i * 3.6), car.z - Math.sin(car.heading) * (1.8 - i * 3.6)))
@@ -53,12 +55,14 @@ export class Heat implements Trouble {
     this.asking = true
     const { w } = this
     w.player.mode = 'quieto'
+    w.sound.play('silba', w.player.pos, 2)
     const i = await w.hud.choice('Documentos, por favor', 'El oficial te mira el trapo. Después, el bolsillo.', ['Pagar la coima', 'Llorar la carta'])
     if (w.player.mode === 'quieto') w.player.mode = 'libre'
     if (!this.asking) return
     const lucky = i === 1 && Math.random() < 0.45 + w.save.self.labia * 0.08
     const paid = lucky ? 0 : this.fine(i === 0 ? 0.3 : 0.6)
     w.hud.shout(lucky ? 'Zafaste' : 'Te vaciaron', lucky ? 'bien' : 'mal', lucky ? 'Tiene un primo trapito' : `-${plata(paid)}`)
+    w.sound.play(lucky ? 'bien' : 'mal')
     this.asking = false
     this.close()
   }

@@ -107,6 +107,7 @@ class Trapito implements Player {
   get currentGesture() { return this.acting.current }
   get sitting() { return !!this.seated }
   get speed() { return Math.hypot(this.vel.x, this.vel.z) }
+  get stride() { return this.loco.phase }
   get mode() { return this._mode }
   set mode(m: PlayerMode) {
     this._mode = m

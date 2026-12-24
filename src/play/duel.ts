@@ -46,7 +46,6 @@ export class Duel implements Trouble {
     w.player.guard(true)
     w.rig.foe = this.boss
     w.hud.say(foe.who, foe.line, 4)
-    w.sound.music('tension')
   }
 
   update(dt: number, whipped: boolean): void {
@@ -133,7 +132,7 @@ export class Duel implements Trouble {
     this.w.rig.stage = { yaw: Math.atan2(this.boss.x - pos.x, this.boss.z - pos.z) + 1.1, pitch: 0.05, zoom: 0.8, low: 0.35 }
   }
   private end(won: boolean) { this.close(); this.done(won) }
-  close(): void { if (this.over) return; this.over = true; if (this.state === 'perdido') this.w.player.mode = 'libre'; this.w.player.face(null); this.w.player.guard(false); this.w.rig.foe = null; this.w.rig.stage = null; if (!this.foe.keep) this.w.crowd.remove(this.boss); this.w.sound.music('calle') }
+  close(): void { if (this.over) return; this.over = true; if (this.state === 'perdido') this.w.player.mode = 'libre'; this.w.player.face(null); this.w.player.guard(false); this.w.rig.foe = null; this.w.rig.stage = null; if (!this.foe.keep) this.w.crowd.remove(this.boss) }
   get blips(): Blip[] { return [{ x: this.boss.x, z: this.boss.z, kind: 'jefe' }] }
   get objective() { return this.state === 'amaga' ? '¡Ahora! Pegale o corréte' : `${this.foe.goal}. Le quedan ${Math.max(0, this.hp)}` }
   get prompts() { return this.state === 'nocaut' || this.state === 'perdido' ? [] : [{ action: 'latigazo' as const, label: 'Trapazo' }] }

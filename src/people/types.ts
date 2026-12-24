@@ -20,6 +20,8 @@ export interface Player extends System {
   readonly pos: THREE.Vector3
   heading: number
   readonly speed: number
+  /** 0 to 1 in every two steps. */
+  readonly stride: number
   readonly sitting: boolean
   readonly currentGesture: Gesture | null
   mode: PlayerMode

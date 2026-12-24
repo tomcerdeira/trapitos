@@ -25,6 +25,7 @@ import { createCrowd } from './people/crowd'
 import type { PhotoPartner } from './people/types'
 import { createPlayer } from './people/player'
 import { cuadraOf, doorstep } from './play/cuadra'
+import { bought, createDetalles } from './play/detalles'
 import { Daily } from './play/daily'
 import { loadSave, writeSave } from './play/save'
 import { Shift } from './play/shift'
@@ -40,6 +41,7 @@ import {
   barrioById, dailyAverage, dailyGrid, dailyNumber, plata, rankOf, spotOf, upCost, NOVEDAD,
 } from './rules'
 import { type CosaId, abierta, cosa } from './ventas'
+import type { Animo } from './sound/musica'
 import { createSound } from './sound/sound'
 
 const canvas = document.querySelector<HTMLCanvasElement>('#c')!
@@ -79,7 +81,7 @@ const crowd = createCrowd(city, streets.shelters)
 traffic.dressWith((name) => crowd.baked(name))
 const puesto = createPuesto(city, crowd, player)
 const stadium = new Stadium(city, crowd)
-const systems = [terrain, hitos, streets, buildings, traffic, crowd, player, puesto, stadium, createElenco(crowd)]
+const systems = [terrain, hitos, streets, buildings, traffic, crowd, player, puesto, stadium, createElenco(crowd, sound)]
 for (const s of systems) scene.add(s.root)
 for (const s of [player, crowd, rig]) s.setObstacles((x, z, r) => [...traffic.boxesNear(x, z, r), ...streets.solids(x, z, r), ...puesto.boxes(x, z, r)])
 traffic.onHonk = (c) => sound.play(c.plan.spec.kind === 'bus' ? 'bocinaBondi' : 'bocina', c)
@@ -109,12 +111,14 @@ const world: World = {
 
 const streetLife = createStreetLife(world, buildings, streets)
 scene.add(streetLife.root)
+const detalles = createDetalles(world, puesto)
 
 type Mode = 'titulo' | 'vuelo' | 'juego' | 'mapa' | 'panel' | 'cancha'
 let mode: Mode = 'titulo'
 let here: BarrioId = save.owned.at(-1) ?? 'boca'
 let shift: Shift | null = null
 let daily: Daily | null = null
+let resting = false
 const cuadras = new Map(BARRIOS.map((b) => [b.id, cuadraOf(city, b)]))
 const center = toMeters(-58.378, -34.612)
 
@@ -133,7 +137,6 @@ function showTitle() {
   look.env.hours = 18.35
   look.env.weather = 'claro'
   rig.sky(center, 900)
-  sound.music('titulo')
   hud.title(true, save, reto, { play: begin, daily: openDaily, credits: () => hud.credits(), updates: () => hud.updates(), mute: toggleMute })
 }
 function begin() {
@@ -194,6 +197,7 @@ const headline = ({ que, quien, barrio }: Novedad): string => {
 async function endShift() {
   const s = shift!
   mode = 'panel'
+  resting = true
   player.mode = 'quieto'
   const best = Number.isFinite(s.stats.best) ? s.stats.best : null
   const night = noche(save, Math.random)
@@ -209,7 +213,7 @@ async function endShift() {
   const text = shiftText(earned, s.stats.best, b.name)
   hud.dayEnd({ stats: s.stats, day: save.day - 1, money: save.money, night: { total: night.total, lines: [...night.pasó.map(headline), ...(save.rulo === 'llega' ? [`Mañana arranca Rulo. Te da ${plata(porNoche(save))} por noche.`] : [])] }, meta: meta(save), known: save.day === 2 && save.conocidos.length > 0, rank: rankOf(save.total), card }, {
     share: () => share(card, text, best), tweet: () => void open(tweetUrl(text, challengeUrl(best)), '_blank', 'noopener'),
-    next() { hud.close(); restore(); s.quit(); startShift(); player.mode = 'libre'; mode = 'juego'; collect() },
+    next() { resting = false; hud.close(); restore(); s.quit(); startShift(); player.mode = 'libre'; mode = 'juego'; collect() },
   })
 }
 
@@ -226,6 +230,7 @@ function openDaily() {
 async function endDaily() {
   const d = daily!
   mode = 'panel'
+  resting = true
   world.update({ daily: { n: d.n, cms: [...d.cms] } })
   await showDaily(d.n, [...d.cms])
 }
@@ -234,7 +239,7 @@ async function showDaily(n: number, cms: (number | null)[]) {
   const grid = dailyGrid(cms)
   const card = await drawCard(await photo(), { headline: `Desafío del día ${n} · ${BARRIOS[n % BARRIOS.length].name}`, big: `${avg} cm`, sub: '', cms, foot: 'Promedio de 8 autos. ¿Me ganás?' })
   const text = `Trapitos, desafío ${n}\n${grid}\nPromedio: ${avg} cm`
-  hud.daily({ n, cms, card }, { start() {}, share: () => share(card, text, null), tweet: () => void open(tweetUrl(text, challengeUrl(null)), '_blank', 'noopener'), close() { hud.close(); if (daily) { daily.quit(); daily = null; here = save.owned.at(-1) ?? 'boca'; showTitle() } } })
+  hud.daily({ n, cms, card }, { start() {}, share: () => share(card, text, null), tweet: () => void open(tweetUrl(text, challengeUrl(null)), '_blank', 'noopener'), close() { resting = false; hud.close(); if (daily) { daily.quit(); daily = null; here = save.owned.at(-1) ?? 'boca'; showTitle() } } })
 }
 
 let shopping: BarrioId | null = null
@@ -248,7 +253,7 @@ function openMap() {
   hud.cityMap(save, actions)
   shopping = null
 }
-function closeMap() { hud.cityMap(save, null); void rig.dive(player, 3).then(() => { rig.follow(player); mode = 'juego' }) }
+function closeMap() { sound.play('whoosh'); hud.cityMap(save, null); void rig.dive(player, 3).then(() => { rig.follow(player); mode = 'juego' }) }
 async function travel(id: BarrioId) {
   if (!puedeIr(save, id)) { sound.play('mal'); hud.say('', traba(save, id)!, 3); return }
   await goTo(id)
@@ -279,7 +284,7 @@ function conquer(id: BarrioId) {
   shift!.challenge((won) => {
     if (won) {
       world.update({ money: save.money - b.cost, owned: [...save.owned, id] })
-      sound.play('compra')
+      sound.play('conquista')
       rig.conquer()
       hud.shout(b.name, 'bien', 'La cuadra es tuya')
       return
@@ -289,6 +294,7 @@ function conquer(id: BarrioId) {
 }
 function openPhone(app?: 'ropa' | 'gente') {
   if (daily || player.mode !== 'libre') return
+  if (mode !== 'panel') sound.play('uiAbrir')
   const lesson = mode === 'juego' ? shift!.lesson : null
   const taught = lesson === 'celu' || lesson === 'ropa' ? lesson : null
   if (taught) world.update(learn(save, taught))
@@ -304,6 +310,7 @@ function openPhone(app?: 'ropa' | 'gente') {
         world.update('zona' in item ? { money, ropa: [...save.ropa, item.id], puesta: { ...save.puesta, [item.zona]: item.id } } : { money, cosas: [...save.cosas, item.id] })
         dress()
         sound.play('zona' in item ? 'ropa' : 'compra')
+        if (!('zona' in item)) sound.play(`cosa/${item.id}`, undefined, undefined, 0.35)
         return openPhone()
       }
       const self = group === 'self'
@@ -317,6 +324,7 @@ function openPhone(app?: 'ropa' | 'gente') {
       dress()
       furnish()
       sound.play('compra')
+      bought(world, id as SelfUp | SpotUp, lvl + 1)
       openPhone()
     },
     wear(id) {
@@ -337,7 +345,7 @@ function openPhone(app?: 'ropa' | 'gente') {
     },
     map() { hud.close(); openMap() },
     photo() { hud.close(); openPhoto() },
-    close() { hud.close(); if (shopping) openMap(); else mode = 'juego' },
+    close() { sound.play('uiCerrar'); hud.close(); if (shopping) openMap(); else mode = 'juego' },
   }, app ?? (taught === 'celu' ? 'cosa' : taught ?? undefined))
 }
 let partner: PhotoPartner | null = null
@@ -368,6 +376,7 @@ function openPhoto() {
 }
 async function takeShot() {
   const guest = partner
+  sound.play('obturador')
   const taken = await photo()
   if (!taken || hud.open) return
   const place = BARRIOS.find((b) => b.id === here)!.name
@@ -377,7 +386,6 @@ async function takeShot() {
   if (guest === 'ayudante') shift?.caughtOnCamera()
   const text = framing ? `Mi selfie de trapito en ${place}.` : `Una foto de ${place} en Trapitos.`
   const png = await toPng(card)
-  sound.play('compra')
   hud.shot(card, {
     share: () => share(card, text, null),
     async tweet() {
@@ -415,9 +423,10 @@ async function leavePeek() {
 
 function openPause() {
   mode = 'panel'
+  sound.play('uiAbrir')
   hud.pause({
     muted: save.muted, credits: () => hud.credits(), mute() { toggleMute(); return save.muted },
-    resume() { hud.pause(null); mode = 'juego' },
+    resume() { sound.play('uiCerrar'); hud.pause(null); mode = 'juego' },
     tutorial: daily ? undefined : {
       active: practicing(save),
       toggle() {
@@ -492,13 +501,24 @@ function step(real: number) {
   crowd.guestPose = rig.guestPose
   crowd.street(traffic.cars, rig.foe, !!framing, look.env.weather === 'lluvia', partner, save.total)
   for (const s of systems) s.update(f)
+  detalles.update(mode === 'juego' ? dt : 0, U.uPower.value > 0.5)
   streetLife.update(f, !!shift?.duel, !!shift?.heat.stars)
   look.setGlows([...streets.glows(), ...buildings.glows(), ...hitos.glows(), ...puesto.glows(), ...traffic.glows()])
-  sound.update(dt, { x: camera.position.x, z: camera.position.z, yaw: rig.yaw }, emitters(), { hours: look.env.hours, rain: look.env.weather === 'lluvia' ? look.env.wet : 0, altitude: f.altitude, crowd: crowd.positions().length / 45, tension: shift?.tension ?? 0, match: (shift?.matchday?.noise ?? 0) * (0.3 + 0.7 * Math.max(0, 1 - stadium.far(camera.position) / 260)) })
-  if (mode === 'juego') { if (!shift?.duel && !shift?.novia?.talking) sound.music(look.env.night > 0.5 ? 'noche' : 'calle'); play() }
+  sound.update(dt, { x: camera.position.x, z: camera.position.z, yaw: rig.yaw }, emitters(), { hours: look.env.hours, rain: look.env.weather === 'lluvia' ? look.env.wet : 0, altitude: f.altitude, crowd: crowd.positions().length / 45, tension: shift?.tension ?? 0, match: (shift?.matchday?.noise ?? 0) * (0.3 + 0.7 * Math.max(0, 1 - stadium.far(camera.position) / 260)), menu: mode === 'panel' && !resting && !shopping })
+  const now = mood()
+  if (now) sound.music(now)
+  if (mode === 'juego') play()
   if (mode === 'mapa') hud.placeBarrios((id) => { const c = cuadras.get(id)!; return toScreen(c.x, 40, c.z) })
   input.end()
   before = mode
+}
+/** The only place that picks the music. null keeps what plays. */
+function mood(): Animo | null {
+  if (mode === 'titulo') return 'titulo'
+  if (resting) return 'cierre'
+  if (mode === 'mapa' || shopping) return 'mapa'
+  if (mode !== 'juego') return null
+  return shift?.mood ?? (look.env.night > 0.5 ? 'noche' : 'calle')
 }
 function play() {
   const run = shift ?? daily

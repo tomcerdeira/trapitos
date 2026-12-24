@@ -3,6 +3,7 @@ import type { Blip } from '../hud/types'
 import type { Npc } from '../people/types'
 import { type Rng, pick, plata } from '../rules'
 import { type Parked, type Trouble, type World, near } from './world'
+import { sweetTalk } from './detalles'
 
 const WHIP = 2.8
 const WORK_SECONDS = 9
@@ -70,7 +71,8 @@ class Tow implements Trouble {
     if (this.reach() && w.input.pressed('usar')) {
       this.args++
       w.player.gesture(this.args % 2 ? 'charla' : 'bronca')
-      w.sound.play('quebra', w.player.pos)
+      if (this.args % 2 && w.save.self.labia) sweetTalk(w)
+      else w.sound.play('quebra', w.player.pos)
       if (this.args >= Math.max(3, ARGUE - w.save.self.labia)) { w.hud.say('El de la grúa', 'Está bien, está bien. Pero que sea la última.', 3); this.settle(1, true); return this.close() }
     }
     if ((this.left -= dt) > 0) return

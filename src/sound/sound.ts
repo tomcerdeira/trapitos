@@ -1,8 +1,10 @@
 import type { BarrioId } from '../rules'
+import type { VentaId } from '../ventas'
 import { Ambiente } from './ambiente'
 import { type Banco, crearBanco } from './banco'
 import { azar, SR } from './dsp'
 import { type Lugar, type Oyente, Pileta, ubicar } from './espacio'
+import { type Foco, Focos, type FocoName } from './focos'
 import { type Bus, crearMezcla, type Mezcla } from './mezcla'
 import { Motores } from './motores'
 import { type Animo, Musica } from './musica'
@@ -12,15 +14,16 @@ export interface Emitter { id: number; x: number; z: number; speed: number; kind
 export interface Sound {
   unlock(): void
   setMuted(m: boolean): void
-  update(dt: number, l: Listener, traffic: readonly Emitter[], s: { hours: number; rain: number; indoors?: boolean; altitude: number; crowd: number; tension: number; match: number }): void
-  /** `amount`: strength (crash, hit, steps), closeness 0-1 (sensor), streak (good, clavado), 3 or more = "dale, dale, daaale", km (thunder with no place). */
-  play(name: SfxName, at?: { x: number; z: number }, amount?: number): void
+  update(dt: number, l: Listener, traffic: readonly Emitter[], s: { hours: number; rain: number; indoors?: boolean; altitude: number; crowd: number; tension: number; match: number; menu?: boolean }): void
+  /** `amount`: strength (crash, hit, steps), upgrade level (mate, silba, trapazo, chamuyo), closeness 0-1 (sensor), streak (good, clavado), 3 or more = "dale, dale, daaale", km (thunder with no place). */
+  play(name: SfxName, at?: { x: number; z: number }, amount?: number, wait?: number): void
+  loop(name: FocoName, at: { x: number; z: number }, level?: number): Foco
   music(mood: Animo): void
   place(id: BarrioId): void
   engine(on: { rpm: number; load: number } | null): void
 }
 
-interface Def { gan: number; bus?: Bus; cerca?: number; eco?: number; vaiven?: number; agacha?: readonly [number, number]; pausa?: number; canta?: boolean; fuerza?: boolean }
+interface Def { gan: number; bus?: Bus; cerca?: number; eco?: number; vaiven?: number; agacha?: readonly [number, number]; pausa?: number; canta?: boolean; fuerza?: boolean; nivel?: boolean }
 const DEFS = {
   pasoVereda: { gan: 0.26, vaiven: 0.12, eco: 0.1, pausa: 0.09, fuerza: true }, pasoCalle: { gan: 0.26, vaiven: 0.12, eco: 0.08, pausa: 0.09, fuerza: true },
   silbido: { gan: 0.2, bus: 'voces', cerca: 9, eco: 0.42, vaiven: 0.04, agacha: [0.7, 6] },
@@ -37,19 +40,32 @@ const DEFS = {
   whoosh: { gan: 0.4, vaiven: 0.12, eco: 0.05, pausa: 0.08, fuerza: true }, vuelo: { gan: 0.55 },
   uiTap: { gan: 0.5, bus: 'ui' }, uiAbrir: { gan: 0.36, bus: 'ui' }, uiCerrar: { gan: 0.34, bus: 'ui' }, compra: { gan: 0.42, bus: 'ui', eco: 0.05 }, telefono: { gan: 0.34, bus: 'ui', agacha: [1.7, 4] },
   ovni: { gan: 0.5, cerca: 30, eco: 0.5, agacha: [3.5, 7] }, sensor: { gan: 0.17, bus: 'ui', pausa: 0.05 }, paloma: { gan: 0.4, cerca: 5, eco: 0.15, vaiven: 0.08 }, persiana: { gan: 0.5, cerca: 7, eco: 0.25, vaiven: 0.05 },
-  rociador: { gan: 0.3, cerca: 6, eco: 0.06, vaiven: 0.08 }, limpiavidrios: { gan: 0.32, cerca: 6, eco: 0.08, vaiven: 0.12, pausa: 0.2 }, ofrecer: { gan: 0.4, bus: 'ui', eco: 0.08 }, venta: { gan: 0.32, cerca: 7, eco: 0.06, vaiven: 0.06 },
-  cafe: { gan: 0.36, cerca: 6, eco: 0.06, vaiven: 0.05 }, ropa: { gan: 0.42, eco: 0.06, vaiven: 0.08 }, pregon: { gan: 0.5, bus: 'voces', cerca: 8, eco: 0.26, vaiven: 0.07, agacha: [0.8, 5], pausa: 0.6 },
+  limpiavidrios: { gan: 0.32, cerca: 6, eco: 0.08, vaiven: 0.12, pausa: 0.2 }, ofrecer: { gan: 0.4, bus: 'ui', eco: 0.08 }, venta: { gan: 0.32, cerca: 7, eco: 0.06, vaiven: 0.06 },
+  ropa: { gan: 0.42, eco: 0.06, vaiven: 0.08 }, pregon: { gan: 0.5, bus: 'voces', cerca: 8, eco: 0.26, vaiven: 0.07, agacha: [0.8, 5], pausa: 0.6 },
   rayon: { gan: 0.3, cerca: 6, eco: 0.1, vaiven: 0.1, pausa: 0.2 }, vidrio: { gan: 0.7, cerca: 7, eco: 0.2, vaiven: 0.08 }, estallido: { gan: 0.9, cerca: 8, eco: 0.3, vaiven: 0.05, agacha: [0.7, 5] },
   desinfla: { gan: 0.42, cerca: 6, eco: 0.06, vaiven: 0.1 }, desplome: { gan: 0.85, cerca: 7, eco: 0.18, vaiven: 0.1 }, pis: { gan: 0.26, cerca: 5, eco: 0.1, vaiven: 0.06, pausa: 0.3 },
   reclamo: { gan: 0.46, bus: 'voces', cerca: 7, eco: 0.16, vaiven: 0.05, agacha: [0.8, 5] }, ternura: { gan: 0.36, bus: 'voces', cerca: 6, eco: 0.1, vaiven: 0.05, agacha: [0.8, 5] },
   apagon: { gan: 0.6, eco: 0.3, agacha: [1, 8] },
+  cosa: { gan: 0.42, cerca: 6, eco: 0.07, vaiven: 0.06 },
+  cebar: { gan: 0.3, cerca: 5, eco: 0.05, vaiven: 0.06 }, mate: { gan: 0.32, cerca: 5, eco: 0.05, vaiven: 0.03, nivel: true }, silba: { gan: 0.28, cerca: 9, eco: 0.42, vaiven: 0.03, agacha: [0.7, 6], nivel: true },
+  trapazo: { gan: 0.8, cerca: 6, eco: 0.3, vaiven: 0.08, nivel: true }, chamuyo: { gan: 0.5, bus: 'voces', cerca: 7, eco: 0.14, vaiven: 0.05, pausa: 0.8, nivel: true },
+  pasoCharco: { gan: 0.3, vaiven: 0.14, eco: 0.08, pausa: 0.09, fuerza: true }, chillaSuela: { gan: 0.14, vaiven: 0.12, eco: 0.1, pausa: 0.4 },
+  cono: { gan: 0.42, cerca: 6, eco: 0.12, vaiven: 0.08 }, parlante: { gan: 0.42, cerca: 6, eco: 0.1 }, fuego: { gan: 0.42, cerca: 6, eco: 0.08, vaiven: 0.06 }, vueltaChori: { gan: 0.36, cerca: 5, eco: 0.06, vaiven: 0.1 }, silla: { gan: 0.36, cerca: 6, eco: 0.08, vaiven: 0.08 },
+  obturador: { gan: 0.6, cerca: 6, eco: 0.08, vaiven: 0.06, pausa: 0.06 }, caja: { gan: 0.42, bus: 'ui', eco: 0.08 }, objetivo: { gan: 0.5, bus: 'ui', eco: 0.12, agacha: [1, 5] }, conquista: { gan: 0.6, bus: 'ui', eco: 0.3, agacha: [2.4, 9] },
+  corneta: { gan: 0.4, cerca: 9, eco: 0.35, vaiven: 0.06 }, bocinaLimo: { gan: 0.42, cerca: 9, eco: 0.35, vaiven: 0.02 }, handy: { gan: 0.42, cerca: 8, eco: 0.08, vaiven: 0.03 },
+  aplauso: { gan: 0.42, cerca: 9, eco: 0.2, vaiven: 0.05 }, copas: { gan: 0.3, cerca: 6, eco: 0.14, vaiven: 0.1 }, martillo: { gan: 0.4, cerca: 9, eco: 0.35, vaiven: 0.06 }, maullido: { gan: 0.34, cerca: 6, eco: 0.14, vaiven: 0.12, pausa: 1 }, mueble: { gan: 0.42, cerca: 7, eco: 0.16, vaiven: 0.12 },
+  noArranca: { gan: 0.4, cerca: 8, eco: 0.2, vaiven: 0.06 }, aviso: { gan: 0.34, bus: 'ui', eco: 0.2 }, aire: { gan: 0.44, cerca: 8, eco: 0.2, vaiven: 0.06 },
+  cantito: { gan: 0.5, bus: 'voces', cerca: 10, eco: 0.3, vaiven: 0.03, pausa: 1 }, risas: { gan: 0.4, bus: 'voces', cerca: 8, eco: 0.2, vaiven: 0.06, pausa: 1 }, esfuerzo: { gan: 0.4, bus: 'voces', cerca: 7, eco: 0.12, vaiven: 0.1, pausa: 0.4 },
 } as const satisfies Record<string, Def>
-export type SfxName = keyof typeof DEFS
+export type SfxName = Exclude<keyof typeof DEFS, 'cosa'> | `cosa/${VentaId}`
+const YA_SUENAN: Readonly<Record<string, string>> = { 'cosa/cafe': 'cafe', 'cosa/vidrios': 'rociador' }
+const defDe = (n: SfxName): Def => DEFS[n.startsWith('cosa/') ? 'cosa' : n as keyof typeof DEFS]
 
 class Nucleo {
   readonly mezcla: Mezcla
   readonly musica: Musica
   readonly motores: Motores
+  readonly focos: Focos
   private readonly ambiente: Ambiente
   private readonly piletas: Record<'efectos' | 'voces' | 'ui', Pileta>
   private readonly oyente: Oyente = { x: 0, z: 0, yaw: 0, altura: 0 }
@@ -61,6 +77,7 @@ class Nucleo {
     this.piletas = { efectos: new Pileta(m, 'efectos', 14), voces: new Pileta(m, 'voces', 5), ui: new Pileta(m, 'ui', 5) }
     const lejanos = new Pileta(m, 'ambiente', 8)
     this.musica = new Musica(m, banco)
+    this.focos = new Focos(m, banco, this.musica)
     this.motores = new Motores(m, banco, this.piletas.efectos)
     this.ambiente = new Ambiente(m, banco, lejanos)
   }
@@ -68,16 +85,17 @@ class Nucleo {
     Object.assign(this.oyente, { x: l.x, z: l.z, yaw: l.yaw, altura: s.altitude })
     this.mezcla.pulso()
     this.motores.update(dt, this.oyente, trafico)
-    this.musica.update(s.tension)
+    this.focos.update(dt, this.oyente)
+    this.musica.update(s.tension, !!s.menu)
     this.ambiente.update(dt, this.oyente, s, this.musica.barrio)
   }
-  play(nombre: SfxName, at?: { x: number; z: number }, cuanto?: number) {
-    const d: Def = DEFS[nombre], t = this.mezcla.ctx.currentTime, previo = this.ultimo.get(nombre)
+  play(nombre: SfxName, at?: { x: number; z: number }, cuanto?: number, espera = 0) {
+    const d = defDe(nombre), t = this.mezcla.ctx.currentTime, previo = this.ultimo.get(nombre)
     if (previo && t - previo.t < (d.pausa ?? 0.03)) return
     const l = at && ubicar(this.oyente, at.x, at.z, this.l, d.cerca)
     const km = nombre === 'trueno' ? (l ? l.dist / 1000 : cuanto ?? 0.4) : 0
-    const grupo = nombre === 'dale' && (cuanto ?? 0) >= 3 ? 'daleTriple' : km > 1.2 ? 'truenoLejos' : nombre
-    const ids = this.banco.get(grupo) ? [grupo] : this.banco.variantes(grupo)
+    const grupo = nombre === 'dale' && (cuanto ?? 0) >= 3 ? 'daleTriple' : km > 1.2 ? 'truenoLejos' : d.nivel ? `${nombre}/${cuanto ?? 1}` : YA_SUENAN[nombre] ?? nombre
+    const ids = this.banco.get(grupo) ? [grupo] : this.banco.variantes(d.nivel ? `${grupo}/` : grupo)
     if (!ids.length) return
     let cual = Math.floor(this.r() * ids.length)
     if (cual === previo?.cual) cual = (cual + 1) % ids.length
@@ -86,7 +104,7 @@ class Nucleo {
     let tono = 1 + (this.r() - 0.5) * (d.vaiven ?? 0)
     if (d.canta) tono = 2 ** (Math.min(8, Math.max(0, cuanto ?? 0)) / 12)
     if (nombre === 'sensor') tono = 0.95 + 0.6 * Math.max(0, Math.min(1, cuanto ?? 0))
-    const demora = Math.min(9, km * 1000 / 343), cerca = km ? 1 / (1 + km * 0.7) : l?.gan ?? 1
+    const demora = espera + Math.min(9, km * 1000 / 343), cerca = km ? 1 / (1 + km * 0.7) : l?.gan ?? 1
     this.piletas[d.bus === 'ui' || d.bus === 'voces' ? d.bus : 'efectos'].tirar(this.banco.get(ids[cual]), {
       gan: d.gan * cerca * fuerza ** 1.2, pan: l?.pan, tono, demora, eco: Math.max(d.eco ?? 0, l && d.eco ? l.eco * 0.8 : 0) * (d.bus === 'ui' ? 0.5 : 1),
       corte: Math.min(km ? 9000 / (1 + km * 2.2) : l?.corte ?? 18000, d.fuerza ? 3500 + 15000 * fuerza : 18000),
@@ -108,7 +126,8 @@ export function createSound(offline?: { ctx: BaseAudioContext; banco: Banco }): 
     unlock() { abierto = true; if (vivo && vivo.state !== 'running') void vivo.resume() },
     setMuted(m) { mudo = m; nucleo.mezcla.silenciar(m) },
     update(dt, l, trafico, s) { if (!vivo || vivo.state === 'running') nucleo.update(dt, l, trafico, s) },
-    play(nombre, at, cuanto) { if (!mudo && (!vivo || vivo.state === 'running')) nucleo.play(nombre, at, cuanto) },
+    play(nombre, at, cuanto, espera) { if (!mudo && (!vivo || vivo.state === 'running')) nucleo.play(nombre, at, cuanto, espera) },
+    loop: (nombre, at, nivel) => nucleo.focos.poner(nombre, at, nivel),
     music(m) { nucleo.musica.poner(m) },
     place(id) { nucleo.musica.mudar(id) },
     engine(on) { nucleo.motores.conductor(on) },

@@ -1,5 +1,6 @@
 import { abajo, type Acorde, acordes, con, conducir, despejar, frase, grave, type Nota, type Tema, ubicarSeccion } from './armonia'
 import { ACORDES_ESTRIBILLO, ACORDES_ESTROFA, congas, crearCumbia, ESTRIBILLO, ESTROFA, guira, LA_MENOR, linea, repique } from './cumbia'
+import { crearBolero, crearCierre, crearComparsa, crearFiesta, crearManejo, crearMapa, crearPersecucion, crearSigilo } from './animos'
 import { crearChacarera } from './barrios/mataderos'
 import { crearElectrotango } from './barrios/madero'
 import { crearMurga } from './barrios/nunez'
@@ -68,7 +69,11 @@ function crearTension(): Tema {
   }
 }
 
-export const TEMAS = { titulo: crearPortada, tension: crearTension } as const
+export const TEMAS = { titulo: crearPortada, tension: crearTension, persecucion: crearPersecucion, novia: crearBolero, mapa: crearMapa, cierre: crearCierre, manejo: crearManejo, sigilo: crearSigilo } as const
+export const BANDAS = {
+  tango: crearTango, folclore: () => crearChacarera(false), cumbia: () => crearCumbia(false), murga: () => crearMurga(false), vals: () => crearVals(false), fiesta: crearFiesta, comparsa: crearComparsa,
+} as const
+export type Banda = keyof typeof BANDAS
 export const CALLES: Record<BarrioId, (noche: boolean) => Tema> = {
   boca: crearCumbia, mataderos: crearChacarera, santelmo: (noche) => (noche ? crearTango() : crearMilonga()), palermo: crearCasa,
   nunez: crearMurga, recoleta: crearVals, madero: crearElectrotango, obelisco: crearFinal,

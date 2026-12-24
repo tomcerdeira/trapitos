@@ -1,6 +1,6 @@
 import { azar, entre, filtrar, golpeEnv, hz, largo, mezclar, modo, type Onda, rafaga, SR, suave, sumar, terminar, vacia } from './dsp'
 
-function marimba(o: Onda, t: number, midi: number, a = 1, caida = 0.24) {
+export function marimba(o: Onda, t: number, midi: number, a = 1, caida = 0.24) {
   const f = hz(midi)
   modo(o, t, f, caida, a, 0.0012)
   modo(o, t, f * 3.93, caida * 0.22, a * 0.3, 0.0004)

@@ -7,6 +7,8 @@ import type { FolkName } from '../../people/clips'
 import type { Crowd } from '../../people/types'
 import { BELLOWS, bandoneonEnd, bellows, coffeeCup, hat } from '../../play/handProps'
 import { MOVE, type P3, type Parts, printed, prop, propMaterial, stuff } from '../../play/propTools'
+import type { Foco } from '../../sound/focos'
+import type { Sound } from '../../sound/sound'
 import { Kit, type Pintura } from './kit'
 import { conBrillo } from './materiales'
 
@@ -135,6 +137,7 @@ const ELLAS: readonly FolkName[] = ['f01', 'f08', 'f12']
 class Plantel {
   readonly gente: Persona[]
   private readonly mudas: THREE.BatchedMesh
+  private focos: readonly Foco[] | null = null
   constructor(readonly grupo: THREE.Group, lista: readonly Puesta[]) {
     grupo.updateMatrixWorld()
     this.gente = lista.map((p, i) => new Persona(p, new THREE.Matrix4().multiplyMatrices(grupo.matrixWorld, p.lugar), i))
@@ -152,7 +155,13 @@ class Plantel {
     this.mudas.setVisibleAt(i, presencia < 1)
     this.mudas.setColorAt(i, tinte.set(1, 1, 1, presencia))
   }
-  cerrar(): void { this.mudas.dispose() }
+  sonar(sound: Pick<Sound, 'loop'>): void {
+    if (this.focos) return
+    const quien = (...papeles: Papel[]) => this.gente.find((p) => papeles.includes(p.puesta.papel))
+    const tango = quien('bandoneon'), folclore = quien('bombo', 'guitarra'), charla = quien('mesa', 'vende')
+    this.focos = [...(tango ? [sound.loop('tango', tango)] : []), ...(folclore ? [sound.loop('folclore', folclore)] : []), ...(charla ? [sound.loop('murmullo', charla)] : [])]
+  }
+  cerrar(): void { this.focos?.forEach((f) => f.stop()); this.mudas.dispose() }
 }
 
 const { sin, cos, PI, abs, max, min } = Math
@@ -306,7 +315,7 @@ function tocar(playing: Playing, pone: (prenda: Prenda, donde: THREE.Matrix4) =>
   for (const s of [1, -1]) pone(s > 0 ? 'tapa' : 'tapaOtra', mano.makeTranslation(s * (BELLOWS * abre + 0.036), y - 0.01, z + 0.05))
 }
 
-export function createElenco(crowd: Pick<Crowd, 'baked'>): System {
+export function createElenco(crowd: Pick<Crowd, 'baked'>, sound: Pick<Sound, 'loop'>): System {
   const root = new THREE.Group()
   root.name = 'elenco'
   const tandas = new Map<FolkName, { batch: Batch; reposo: THREE.Matrix4 }>()
@@ -339,6 +348,7 @@ export function createElenco(crowd: Pick<Crowd, 'baked'>): System {
     root,
     update(f) {
       for (const p of planteles) if (!p.grupo.parent) { p.cerrar(); planteles.delete(p) }
+      for (const p of planteles) p.sonar(sound)
       const cerca: Persona[] = []
       const { x, y, z } = f.camera.position
       root.position.set(Math.round(x), 0, Math.round(z))
