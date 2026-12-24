@@ -54,7 +54,6 @@ function flag(m: Model) {
   for (const y of [0.955, 0.71, 0.47]) m.add(white, lathe([[0.0145, -0.006], [0.0155, 0], [0.0145, 0.006]], 8), [0, y, 0])
 }
 
-/** The wide side goes along z, so the bag hangs beside the leg. */
 function sack(m: Model, look: Look, w: number, h: number, d: number, top: number, soft: number, square: number) {
   const wall = (inset: number) => (u: number, v: number): P3 => {
     const low = 1 - v

@@ -26,7 +26,6 @@ function coiled() {
 }
 
 const BUN = { at: new THREE.Vector3(0, 0.176, -0.07), size: 0.058, lean: -0.62 }
-/** Hair twisted into a bun: three ropes that spiral up to the middle. */
 function bun() {
   return sheet(36, 16, (i, j) => {
     const [a, k] = [i / 36 * Math.PI * 2, j / 16]

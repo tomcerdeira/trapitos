@@ -9,7 +9,6 @@ const REACH = 0.235
 const NEAR = 5
 
 const loose = new WeakMap<THREE.BufferAttribute | THREE.InterleavedBufferAttribute, ReadonlySet<number>>()
-/** Small separate bits of the model, like the ribbon that ties the vest. The uv attribute names the model, whatever its shape. */
 export function ribbon(g: THREE.BufferGeometry): ReadonlySet<number> {
   const known = loose.get(g.attributes.uv)
   if (known) return known
@@ -30,7 +29,6 @@ export function ribbon(g: THREE.BufferGeometry): ReadonlySet<number> {
   return found
 }
 
-/** Depth of the torso seen along one axis, smoothed so that nothing laid on it falls into a fold. */
 class Relief {
   private cells: Float32Array
   private nu: number
@@ -113,10 +111,8 @@ export class Surface {
     }
   }
 
-  /** The chest at a given place, seen from the front. */
   chest(x: number, z: number, lift = 0): THREE.Vector3 { return new THREE.Vector3(x, -this.front.at(x, z) - lift, z) }
 
-  /** Moves a point out of the body by the shortest way, until it is `lift` above the cloth. */
   clear(p: THREE.Vector3, lift: number): THREE.Vector3 {
     const ways: [number, 'y' | 'z', number][] = [
       [this.front.at(p.x, p.z) + p.y + lift, 'y', -1],
@@ -129,7 +125,6 @@ export class Surface {
     return p
   }
 
-  /** Distance from the spine to the cloth at one height, for things that go around the waist. */
   girth(angle: number, z: number): number {
     const p = this.body.geometry.attributes.position
     const [s, c] = [Math.sin(angle), -Math.cos(angle)]
@@ -143,7 +138,6 @@ export class Surface {
     return out
   }
 
-  /** Copies bones and sleeve folds of the nearest cloth to every vertex. Vertices of one `part` move as one. */
   dress(g: THREE.BufferGeometry, part?: (i: number) => THREE.Vector3): THREE.BufferGeometry {
     const src = this.body.geometry
     const { skinIndex, skinWeight } = src.attributes
@@ -192,7 +186,6 @@ export class Surface {
     return best.map(([i, d]) => [i, 1 / (d + 1e-5) / total])
   }
 
-  /** A hidden and empty mesh that bends with the body, ready for a dressed geometry. */
   hang(material: THREE.Material): THREE.SkinnedMesh {
     const g = new THREE.BufferGeometry()
     for (const [name, size] of [['position', 3], ['skinIndex', 4], ['skinWeight', 4]] as const) g.setAttribute(name, new THREE.Float32BufferAttribute([], size))

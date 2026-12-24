@@ -81,7 +81,6 @@ export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare) {
   function sync(a: Npc, seconds = 2, offset = 0) {
     if (a instanceof Person) animate.push(t => { a.playing.at = (t / seconds + offset) % 1 })
   }
-  /** `straight` keeps the item level with the body instead of turning with the fist. */
   function held(a: Npc, item: THREE.Object3D, straight = false) {
     a.root.add(item)
     item.visible = false
@@ -94,7 +93,6 @@ export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare) {
       if (!straight) item.quaternion.setFromRotationMatrix(grip)
     })
   }
-  /** Some clips have no head track: there the item stays where the head was last. */
   function onHead(a: Npc, item: THREE.Object3D) {
     item.position.set(0, 1.58, 0.03)
     animate.push(() => {
@@ -104,7 +102,6 @@ export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare) {
       item.quaternion.setFromRotationMatrix(head)
     })
   }
-  /** The crowd picks the clip from the speed; this one wins while the actor walks with something in the hands. */
   function carrying(a: Npc, clip: string) {
     const mood = a.mood
     animate.push(() => {

@@ -6,7 +6,7 @@ import type { FolkName } from './clips'
 
 type Box = readonly [u0: number, v0: number, u1: number, v1: number]
 type Color = readonly [number, number, number]
-export type Pixels = Uint8ClampedArray | Uint8Array
+type Pixels = Uint8ClampedArray | Uint8Array
 
 interface Plan { hair: Box; strands?: boolean; lashes?: Box; tail?: Box[]; fair?: boolean; cropped?: boolean }
 const PLANS: Partial<Record<FolkName, Plan>> = {
@@ -77,7 +77,6 @@ function* weigh(map: Pixels, size: number, plan: Plan): Generator<void, Float32A
   return out
 }
 
-/** Average brightness of the hair near each cell, so patches with other light end up alike. */
 function shades(map: Pixels, size: number, weight: Float32Array): Float32Array {
   const [sum, count] = [new Float32Array(CELLS * CELLS), new Float32Array(CELLS * CELLS)]
   const [total, all] = [[0, 0], [1e-6, 1e-6]]

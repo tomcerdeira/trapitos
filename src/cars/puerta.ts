@@ -12,12 +12,10 @@ const STEEL: Look = { color: '#84878b', rough: 0.4, metal: 0.8 }
 const PAINT: Look = { paint: 1, rough: 0.42, metal: 0.2 }
 const BLACKOUT: Look = { color: '#141517', rough: 0.55 }
 
-const spot = (x: number, y: number, z: number, rx = 0, ry = 0, rz = 0) => new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz)).setPosition(x, y, z)
+export const spot = (x: number, y: number, z: number, rx = 0, ry = 0, rz = 0) => new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz)).setPosition(x, y, z)
 
-/** Draws on the inner side of the door: every point goes by z, height and depth from the outer skin. */
 class Panel {
   constructor(readonly soup: Soup, readonly o: Outline, readonly m = new THREE.Matrix4()) {}
-  /** The outer skin bulges, the lining is flat from the sill to the belt line. */
   x(y: number, depth: number) {
     const [low, high] = [sillOf(this.o), beltOf(this.o)]
     const skin = skinAt(this.o, y)
@@ -108,7 +106,6 @@ function speaker(p: Panel, z: number, y: number) {
   for (const r of [0.03, 0.044]) p.put(new THREE.TorusGeometry(r, 0.0016, 3, 14), STEEL, spot(x - 0.008, y, z, 0, Math.PI / 2))
 }
 
-/** `cased`: the window frame is black instead of painted. */
 export function doorGeometry(o: Outline, cranked: boolean, cased: boolean): THREE.BufferGeometry {
   const s = new Soup()
   const p = new Panel(s, o)

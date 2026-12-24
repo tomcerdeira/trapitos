@@ -136,7 +136,6 @@ function bordes(alfa: (x: number, y: number) => number, w: number, h: number): P
   }
   return lazos
 }
-/** Outline of a letter of the game font, traced once from a canvas. Height 1 is one capital letter. */
 export function letra(l: string) {
   const hecha = letras.get(l)
   if (hecha) return hecha

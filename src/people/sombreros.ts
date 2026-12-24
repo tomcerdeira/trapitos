@@ -19,7 +19,6 @@ function picture(w: number, h: number, draw: (g: CanvasRenderingContext2D) => vo
 }
 
 const BOINA = { cols: 34, rim: 36, nape: 3 }
-/** Out from the head and up from the headband, in meters. The last rows close the top toward the center. */
 const FELT: readonly (readonly [number, number, number])[] = [[0.002, -0.004, 1], [0.0055, -0.003, 1], [0.0055, 0.013, 1], [0.011, 0.018, 1], [0.024, 0.026, 1], [0.031, 0.036, 1], [0.03, 0.046, 1], [0.022, 0.053, 0.97], [0.01, 0.055, 0.86], [0, 0.055, 0.66], [0, 0.055, 0.36], [0, 0.055, 0]]
 
 function makeBoina(): THREE.Mesh {
@@ -57,7 +56,7 @@ function makeBoina(): THREE.Mesh {
   return mesh([crown, stem], new THREE.MeshPhysicalMaterial({ map: felt, vertexColors: true, roughness: 1, specularIntensity: 0.1, side: THREE.DoubleSide }))
 }
 
-export interface CapLook { cloth: string; thread: string; under: string; word: string }
+interface CapLook { cloth: string; thread: string; under: string; word: string }
 type Skin = (turn: number, up: number, lift: number) => THREE.Vector3
 interface CapShape { skin: Skin; rim: (turn: number) => number; long: number }
 const BRIM_V = 0.3
@@ -147,7 +146,6 @@ const LEVEL = 0.084
 const FACE = 0.1245
 const POINTS = 18
 const outline = (grow: number) => new THREE.CatmullRomCurve3(LENS.map(([x, y]) => new THREE.Vector3(x + Math.sign(x) * grow, y + Math.sign(y) * grow, 0)), true, 'catmullrom', 0.45).getPoints(POINTS).slice(0, -1)
-/** Wraps a flat front piece around the face. */
 function wrap(g: THREE.BufferGeometry, side: number): THREE.BufferGeometry {
   const p = g.attributes.position
   for (let i = 0; i < p.count; i++) { const x = p.getX(i) + EYE; p.setXYZ(i, x * side, p.getY(i) + LEVEL, p.getZ(i) + FACE - x * x * 4.4) }

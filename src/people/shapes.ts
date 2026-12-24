@@ -44,7 +44,6 @@ export const plate = (shape: THREE.Shape, depth: number, bevel = 0.003, curveSeg
 
 export function outline(pts: readonly P2[]): THREE.Shape { return new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y))) }
 
-/** A grid bent by `at`. With `closed` the two edges in u share vertices, so no seam shows. */
 export function sheet(nu: number, nv: number, at: (u: number, v: number) => P3, closed = false): Geo {
   const cols = closed ? nu : nu + 1
   const pos: number[] = [], uv: number[] = [], index: number[] = []
@@ -61,7 +60,6 @@ export function sheet(nu: number, nv: number, at: (u: number, v: number) => P3, 
   return g
 }
 
-/** Point of a rounded rectangle: k = 2 is an ellipse, more is squarer. */
 export function squircle(u: number, rx: number, rz: number, k = 4): P2 {
   const a = u * Math.PI * 2
   const [c, s] = [Math.cos(a), Math.sin(a)]
@@ -109,7 +107,6 @@ export class Model {
     return all
   }
 
-  /** One mesh for every plain part and one for each print. */
   group<T extends THREE.Group>(into: T): T {
     this.whole ??= { plain: coloured(this.soup((k) => !k.print)), prints: this.split((k) => !!k.print) }
     show(into, this.whole.plain, painted())
@@ -142,7 +139,6 @@ export function coloured(soup: Soup): Geo {
   return g.setAttribute('color', g.getAttribute('aCol'))
 }
 
-/** Vertex colour, roughness and metalness from the Soup. The instance colour only dyes the parts marked with `tint`. */
 export function painted(): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide })
   m.onBeforeCompile = (shader) => {
@@ -168,7 +164,6 @@ function paint(k: Look): THREE.MeshStandardMaterial {
   return m
 }
 
-/** J handle and thin shaft along y, with the fist at the origin. */
 export function crook(model: Model, look: Look, r: number, drop: number, hook: number) {
   model.add(look, tube([[0, 0.05, 0], [0, 0, 0], [0, -drop * 0.6, 0], [0, -drop, 0], [0, -drop - hook * 0.75, hook * 0.35], [0, -drop - hook, hook], [0, -drop - hook * 0.75, hook * 1.65], [0, -drop - hook * 0.15, hook * 1.95]], r, 18, 8))
   model.add(look, ball(r, 8), [0, -drop - hook * 0.15, hook * 1.95])

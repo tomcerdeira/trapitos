@@ -96,7 +96,6 @@ export function buildVehicle(key: VehicleKey, r: Recipe): VehicleModel {
 }
 
 const TRUCK_SEAT: P3 = [0.505, 1.708, 1.49]
-/** z of the driver where the default leaves them behind the pillar or against the windshield. */
 const SEAT_Z: Partial<Record<VehicleKey, number>> = { offroad: -0.06, minivan: 0.5, pickup: 0.45 }
 const gutted: readonly ModelName[] = ['sedan', 'hatch', 'coupe', 'minivan', 'offroad', 'pickup', 'sport']
 function clearing(meshes: THREE.Mesh[], turn: THREE.Matrix4, len: number, outline: Outline) {
@@ -117,7 +116,6 @@ function clearing(meshes: THREE.Mesh[], turn: THREE.Matrix4, len: number, outlin
   return { part, outside }
 }
 
-/** The big flat triangles are glass, and so is whatever continues them without a crease. */
 function splitPanes(o: THREE.Mesh, m: THREE.Matrix4, body: Soup, glass: Soup, outside: (p: THREE.Vector3) => boolean) {
   const g = o.geometry.toNonIndexed()
   const p = g.attributes.position

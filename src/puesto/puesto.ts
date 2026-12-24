@@ -41,7 +41,6 @@ const AGUA = pintura('#2c4a55', 0.04)
 const LANAS = ['#6d3f3a', '#3f4d57', '#b6a88c'].map((c) => pintura(c, 1))
 const BALANCEADO = ['#7a5230', '#8f6338', '#6a4326'].map((c) => pintura(c, 0.9))
 
-/** Old blanket: flat where the dog lies, rumpled at the edges. */
 function frazada(o: Obra) {
   const [N, M] = [10, 22]
   const punto = (i: number, j: number): P3 => {

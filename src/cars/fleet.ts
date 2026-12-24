@@ -50,7 +50,6 @@ class Batch {
   }
 }
 
-/** Door lining and cabin details, drawn only on a car that has the door open, the window down or the glass broken. */
 interface Inside { door: Batch; cabin: Batch; hinge: readonly [number, number] }
 interface Bank { model: VehicleModel; inside: Inside | null; body: Batch; mid: Batch; far: Batch; glass: Batch | null; wheel: Batch | null }
 const NEAR_COPIES = 26

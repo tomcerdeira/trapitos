@@ -91,7 +91,6 @@ const e = new THREE.Euler(0, 0, 0, 'YXZ')
 const DISTANT = 4
 const CLOSE = 14
 const SHARP = 11
-/** From here traffic draws the far body, which has its own rider. */
 const REMOTE = 85
 const TALL = 1.62
 const CUSHION = 0.56
@@ -295,7 +294,6 @@ gl_FragColor = vec4(vec3(1.0, 0.86, 0.62) * a * uHaz, 1.0);
     if (dist < CLOSE && !a.reaction && a.dims.len < 6 && (a.plan.driver.name === 'Mamá al volante' || a.id % 4 === 0)) this.passenger(a, dist, t)
   }
 
-  /** Fills `pose` with what this driver does now. */
   private read(a: Auto, t: number, exit: number, focus: THREE.Vector3) {
     const dx = focus.x - a.x, dz = focus.z - a.z
     const target = Math.atan2(dx * Math.cos(a.heading) - dz * Math.sin(a.heading), dx * Math.sin(a.heading) + dz * Math.cos(a.heading))
@@ -332,7 +330,6 @@ gl_FragColor = vec4(vec3(1.0, 0.86, 0.62) * a * uHaz, 1.0);
     this.root.add(...made.meshes)
     return made
   }
-  /** Stands in until the crowd model arrives. */
   private sketch(a: Auto, dist: number): boolean {
     const driver = this.drivers[dist > CLOSE ? DISTANT : driverFace(a.plan)]
     const { reach, wave } = pose

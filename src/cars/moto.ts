@@ -2,11 +2,10 @@ import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { lettering } from './fileteado'
 import { limbOf, loft, pillow, V } from './formas'
-import { fullFace, type Pose, rider } from './jinete'
+import { at, fullFace, type Pose, rider } from './jinete'
 import { KIND, type Look, Soup } from './soup'
 import { finish, type VehicleModel, type WheelSpot } from './vehicles'
 
-const at = (x: number, y: number, z: number, rx = 0, s: [number, number, number] = [1, 1, 1]) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, 0, 0)), V(...s))
 const METAL: Look = { color: '#b9bcc0', rough: 0.25, metal: 0.9 }
 const DARK: Look = { color: '#17181a', rough: 0.7 }
 const WICKER: Look = { color: '#8a6a42', rough: 0.9 }
@@ -148,7 +147,6 @@ function rack(s: Soup) {
   for (const z of [-0.54, -0.63, -0.72, -0.81]) limbTo(s, V(-0.145, 0.885, z), V(0.145, 0.885, z), 0.0075)
 }
 
-/** Mudguard that follows a wheel, from one angle to another. Zero is the top and positive turns to the back. */
 function guard(axle: THREE.Vector3, r: number, wide: number, from: number, to: number): THREE.BufferGeometry {
   const rim = [-1, -0.6, 0, 0.6, 1]
   return loft(Array.from({ length: 12 }, (_, k) => {
@@ -253,7 +251,6 @@ export const HELMET = V(0, 1.602, -0.082)
 export const CRANK = V(0, 0.29, -0.05)
 export const PEDAL = { x: 0.125, arm: 0.165 }
 
-/** Cheap rider for the time before the crowd model arrives. */
 export function standIn(key: 'moto' | 'bici'): THREE.BufferGeometry {
   const s = new Soup()
   rider(s, key === 'moto' ? COURIER : CYCLIST, key === 'moto')
@@ -261,7 +258,6 @@ export function standIn(key: 'moto' | 'bici'): THREE.BufferGeometry {
   return g.setAttribute('color', g.attributes.aCol)
 }
 
-/** Chainring, arms and pedals around the axle, left arm up. */
 function crankset(): Soup {
   const s = new Soup()
   s.add(new THREE.TorusGeometry(0.095, 0.008, 5, 24).rotateY(Math.PI / 2), METAL, at(-0.05, 0, 0))

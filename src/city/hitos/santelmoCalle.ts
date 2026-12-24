@@ -229,7 +229,6 @@ const anillo = (x: number, y: number, z: number, rx: number, rz: number, n: numb
   return [x + s * rx * q, y, z + c * rz * q]
 })
 type Nudo = readonly [punto: THREE.Vector3, radio: number]
-/** Round sleeve that follows its knots. Folds grow where it bends. */
 export function manga(k: Kit, nudos: readonly Nudo[], p: Color, seg = 10, arruga = 0, dorso: Color | null = null): void {
   const filas = nudos.map(([q, r], i): P3[] => {
     const t = nudos[Math.min(nudos.length - 1, i + 1)][0].clone().sub(nudos[Math.max(0, i - 1)][0]).normalize()
@@ -243,7 +242,6 @@ export function manga(k: Kit, nudos: readonly Nudo[], p: Color, seg = 10, arruga
   })
   tela(k, filas, p, dorso)
 }
-/** Knots along two bones, with a soft bend at the joint. */
 export function dosHuesos(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, radios: readonly number[]): Nudo[] {
   const curva = new THREE.CatmullRomCurve3([a, a.clone().lerp(b, 0.55), b, b.clone().lerp(c, 0.45), c])
   return radios.map((r, i) => [curva.getPoint(i / (radios.length - 1)), r])
@@ -268,7 +266,6 @@ const MELENAS: Record<Pelo, readonly Carne[]> = {
 }
 const suave = THREE.MathUtils.smoothstep
 const CUMBRE = 0.15
-/** Casts one ray from the axis of the head onto its skin. Above the eyes `alto` keeps growing over the dome. */
 function rayo(l: readonly Carne[], blando: number, a: number, alto: number): P3 {
   const e = Math.max(0, alto - CUMBRE) / 0.08
   const [y, dx, dy, dz] = [Math.min(alto, CUMBRE), Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)]
@@ -287,7 +284,6 @@ const NACE: Record<Pelo, readonly P2[]> = {
   suelto: [[0, 0.19], [0.35, 0.182], [0.62, 0.172], [0.8, 0.15], [0.93, 0.105], [1.05, 0.05], [1.18, 0], [1.4, -0.045], [1.75, -0.06], [2.1, -0.064], [2.6, -0.068], [Math.PI, -0.07]],
 }
 const MECHON = [0, 0.07, 0.2, 0.42, 0.66, 0.86, 1]
-/** The hair starts flush with the skin along its own line, so it has no edge. */
 function melena(nombre: Pelo): P3[][] {
   const nace = NACE[nombre]
   const giros = vuelta(nace.map(([a]) => a))
@@ -310,9 +306,7 @@ function mano(k: Kit, s: number, p: Pintura, dedos: boolean): void {
 }
 
 export interface Ropa extends Vestuario { piel: Pintura; bota?: Pintura; bronce?: boolean }
-/** `aparte` draws what only this figure has: its own legs, a scarf in the hand. */
 export interface Postura { papel?: Papel; izq?: P3; der?: P3; paso?: number; soloTorso?: boolean; sentado?: boolean; mira?: number; aparte?: (k: Kit) => void }
-/** Close to the skin of the people that take their place. */
 export const PIEL = ['#c98f6b', '#c08662', '#d09a78', '#b98260'].map((c) => pintura(c, 0.62))
 
 let craneo: P3[][] | null = null

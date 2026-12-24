@@ -11,7 +11,6 @@ const plank = (color = '#9a7048', rough = 0.72) => printed('madera', color, roug
 const clear = (color: string, see = 0.45) => stuff(color, 0.06, 0, { see })
 
 const power = (x: number, k: number) => sign(x) * abs(x) ** k
-/** A stuffed cushion: round at the edges, a little fuller in the middle. */
 function pillow(p: Parts, s: Stuff, w: number, h: number, d: number, at: Place, cord?: Stuff) {
   const edge = (a: number, k: number): readonly [number, number] => [power(cos(a), 0.34) * w / 2 * k, power(sin(a), 0.34) * d / 2 * k]
   p.at(at, () => {
@@ -19,7 +18,6 @@ function pillow(p: Parts, s: Stuff, w: number, h: number, d: number, at: Place, 
     if (cord) p.tube(cord, Array.from({ length: 28 }, (_, i): P3 => { const [x, z] = edge(i / 28 * TAU, 1.004); return [x, 0, z] }), 0.0065, undefined, 56, 6, true)
   })
 }
-/** The cloth of a table: flat on top, and folds that open toward the floor. */
 function tablecloth(p: Parts, s: Stuff, w: number, d: number, top: number, fall: number) {
   const half = (w + d) * 2
   const edge = (u: number): readonly [number, number, number, number] => {
@@ -223,7 +221,6 @@ function parasol(p: Parts, color: string, pole: number) {
     p.lathe(stuff('#4a4c4e', 0.8, 0.2), [[0, 0], [0.24, 0], [0.245, 0.02], [0.2, 0.055], [0.05, 0.075], [0.034, 0.09], [0.034, 0.26], [0.0215, 0.262]], undefined, 28)
   })
 }
-/** Two chairs face each other along x, 0.86 m from the middle. */
 export const terrace = (parent: THREE.Object3D, at: P3, kind: 'cafe' | 'vino') => prop(parent, `terraza-${kind}`, (p) => {
   const TOP = 0.74
   parasol(p, kind === 'cafe' ? '#2f5a4a' : '#23445a', -0.02)

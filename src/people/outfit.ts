@@ -43,7 +43,6 @@ function zoneOf(u: number, v: number): Zone {
 }
 const SEQUIN = { wide: 5.6, tall: 3.9, radius: 3.5 }
 const chance = (a: number, b: number) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s) }
-/** Round sequins sewn in rows that overlap like scales: tilt, whether it is the edge, and brightness. */
 function sequin(x: number, y: number): readonly [number, number, boolean, number] {
   const { wide, tall, radius } = SEQUIN
   for (const r of [1, 0, -1]) {
@@ -56,7 +55,6 @@ function sequin(x: number, y: number): readonly [number, number, boolean, number
   }
   return [0, 0, true, 0]
 }
-/** The torso borrows its folds from a trouser leg, once for the chest and once for the back. */
 const crease = (u: number, v: number): readonly [number, number] => {
   const fit = (t: number) => { const m = ((t % 2) + 2) % 2; return m > 1 ? 2 - m : m }
   return [0.04 + 0.2 * fit((u - 0.3) / 0.42), 0.13 + 0.25 * fit(v < 0.42 ? (v - 0.06) / 0.36 : (v - 0.42) / 0.32)]
@@ -285,7 +283,6 @@ export class Outfit {
     this.g.putImageData(out, 0, 0)
   }
 
-  /** Prints a pattern by where the cloth is on the body, so it runs on across seams and folds. */
   private stamp(print: Print) {
     const { width: W, height: H } = this.g.canvas
     const image = this.g.getImageData(0, 0, W, H), d = image.data, cloth = d.slice()
@@ -483,7 +480,6 @@ export class Head {
     this.cheek.needsUpdate = true
   }
 
-  /** The model wears a cap: without it, the visor goes away and the crown shrinks to the skull under the hair. */
   private bareHead() {
     const { g, hair } = this
     const w = g.canvas.width

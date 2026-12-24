@@ -124,7 +124,6 @@ const LYING: Partial<Record<BotinId, Lie>> = {
   estereo: [0, 0.35, 0, 1], celu: [-Math.PI / 2, 0, 0.5, 1], campera: [-1.05, 0, 0.12, 0.62], termo: [0, 0.6, Math.PI / 2, 1],
   guitarra: [-0.32, 0, 0.1, 0.72], herramientas: [0, 0.12, 0, 0.8], matafuego: [0, 0.5, Math.PI / 2, 0.9],
 }
-/** Rests on y = 0, centered over the seat, in the pose that the thing takes when somebody drops it there. */
 export function lootGeometry(id: BotinId) {
   const [rx, ry, rz, size] = LYING[id] ?? FLAT
   const g = prop(makeBotin(id)).build()
@@ -157,10 +156,8 @@ const X = new THREE.Vector3(1, 0, 0)
 const Y = new THREE.Vector3(0, 1, 0)
 const UP = new THREE.Quaternion()
 
-/** What the person at the wheel does in this frame. `out` and `steps` go from 0 (seated) to 1 (standing in the street). */
 export interface DriverPose { yaw: number; nod: number; steer: number; panic: number; reach: number; wave: number; sway: number; turn: number; out: number; steps: Record<Side, number>; floor: number; mood: number; rider: boolean }
 
-/** Somebody astride a bike, in the space of the bike. `grip` is the left one, `feet` are the balls of the feet, and a `helmet` fixes the center of the head. */
 export interface RidePose { hip: THREE.Vector3; helmet: THREE.Vector3 | null; lean: number; grip: THREE.Vector3; feet: Record<Side, THREE.Vector3>; yaw: number; nod: number }
 
 function boneMatrix({ data, width }: { data: ArrayLike<number>; width: number }, row: number, bone: number, out = new THREE.Matrix4()) {
@@ -169,7 +166,6 @@ function boneMatrix({ data, width }: { data: ArrayLike<number>; width: number },
   return out.set(...a, ...b, ...c, 0, 0, 0, 1)
 }
 
-/** Center of the skin that each bone shares with its parent: the fallback where a joint never bends. */
 function seams(g: THREE.BufferGeometry): THREE.Vector3[] {
   const { position: p, skinIndex, skinWeight } = g.attributes
   const sums = PARENTS.map(() => new THREE.Vector4())
@@ -185,7 +181,6 @@ function seams(g: THREE.BufferGeometry): THREE.Vector3[] {
   return sums.map((s) => new THREE.Vector3(s.x, s.y, s.z).divideScalar(s.w || 1))
 }
 
-/** The baked crowd keeps no skeleton: a joint is the point that a bone and its parent move alike in every pose. */
 function jointsOf(b: Baked): THREE.Vector3[] {
   const sheet = b.texture.image as { data: Float32Array; width: number; height: number }
   const centers = seams(b.near)
@@ -226,7 +221,6 @@ function skeleton(joints: readonly THREE.Vector3[]): THREE.Object3D {
 const cellOf = (bone: string, coarse: number) => HEAD.test(bone) ? 0.0042 * Math.min(coarse, 1.6) : (/Finger/.test(bone) ? 0.007 : /Hand/.test(bone) ? 0.011 : 0.017) * coarse
 
 interface Cut { up: number[]; down: number[] }
-/** Joins vertices that share a bone, a cell and a patch of the texture. `down` holds what the car hides. */
 function cut(g: THREE.BufferGeometry, stand: readonly THREE.Matrix4[], coarse: number, hidden: RegExp): Cut {
   const { position: p, uv, skinIndex, skinWeight } = g.attributes
   const cells = new Map<string, number>()
@@ -269,7 +263,6 @@ const held = new THREE.Vector3()
 const spin = new THREE.Quaternion()
 const world = new THREE.Matrix4()
 
-/** A crowd person at the wheel: same mesh and dyes as the one that walks away, with a skeleton posed here. */
 export class Conductor {
   readonly meshes: THREE.InstancedMesh[]
   readonly tall: number

@@ -10,8 +10,6 @@ import { MOVE, type P3, type Parts, printed, prop, propMaterial, stuff } from '.
 import { Kit, type Pintura } from './kit'
 import { conBrillo } from './materiales'
 
-// The people of the markets. Far away each one is a cheap figure from the landmark; near the camera
-// a person of the crowd takes the same place, with the same colors and a hat or a garment on top.
 
 export type Papel = 'vende' | 'compra' | 'mira' | 'mesa' | 'tango' | 'tangoElla' | 'zamba' | 'bombo' | 'guitarra' | 'bandoneon' | 'jinete' | 'peon'
 export interface Vestuario {
@@ -24,7 +22,6 @@ const GUION: Record<Papel, readonly FolkClip[]> = {
   vende: ['habla', 'quieto', 'escucha'], compra: ['escucha', 'habla', 'quieto'], mira: ['aplaude', 'quieto'], mesa: ['mesa'],
   tango: ['tango'], tangoElla: ['tangoElla'], zamba: ['zamba'], bombo: ['bombo'], guitarra: ['guitarra'], bandoneon: ['fuelleSentado'], jinete: ['monta'], peon: ['quieto', 'escucha'],
 }
-/** Distance from each dancer to the center of the couple, and how fast they go around it. */
 const RONDA: Partial<Record<Papel, readonly [radio: number, paso: number]>> = { tango: [0.295, Math.PI / 2], tangoElla: [0.295, Math.PI / 2], zamba: [0.75, 0.45] }
 
 const CUPO = 24
@@ -41,7 +38,6 @@ export function convocar(k: Kit, sitio: string): void {
   porKit.set(k, lista)
   porSitio.set(sitio, lista)
 }
-/** False when the landmark has no cast: then the figure stays in its walls, like the bronze rider. */
 export function citar(k: Kit, papel: Papel, ropa: Vestuario, dibujar: (k: Kit) => void): boolean {
   const lista = porKit.get(k)
   if (!lista) return false
@@ -52,7 +48,6 @@ export function citar(k: Kit, papel: Papel, ropa: Vestuario, dibujar: (k: Kit) =
   lista.push({ lugar: new THREE.Matrix4().makeBasis(x.sub(o), y.sub(o), z.sub(o)).setPosition(o), papel, ropa, muda: suyo.geometria('liso') })
   return true
 }
-/** Goes in `vivo`: the figures hang from the group of the landmark and leave with it. */
 export function presentar(grupo: THREE.Group): () => void {
   planteles.add(new Plantel(grupo, porSitio.get(grupo.name) ?? []))
   return () => {}
@@ -176,7 +171,6 @@ const ELLA: Molde = [
   [1.08, 0.104, 0.108, 0.132, 0.149, 0.153, 0.14, 0.125], [1.16, 0.096, 0.103, 0.119, 0.135, 0.142, 0.131, 0.115], [1.24, 0.1, 0.118, 0.151, 0.144, 0.171, 0.151, 0.132],
   [1.32, 0.095, 0.114, 0.152, 0.15, 0.19, 0.154, 0.13], [1.4, 0.07, 0.09, 0.114, 0.165, 0.2, 0.15, 0.12],
 ]
-/** A point around the chest: angle from the front, height, and how far it stands off the shirt. */
 function contorno(a: number, y: number, sale: number, molde = EL): P3 {
   const i = min(molde.length - 1, max(1, molde.findIndex((q) => q[0] >= y) + (y > molde[molde.length - 1][0] ? molde.length : 0)))
   const [p, q] = [molde[i - 1], molde[i]], t = min(1, max(0, (y - p[0]) / (q[0] - p[0])))
@@ -245,7 +239,6 @@ const PRESTADAS = {
 type Prenda = keyof typeof HECHAS | keyof typeof PRESTADAS
 const PIEZAS = 110
 
-/** Every hat, garment and instrument in one draw call. */
 class Guardarropa {
   readonly mesh: THREE.BatchedMesh
   private readonly formas = new Map<Prenda, number>()
@@ -276,12 +269,10 @@ class Guardarropa {
   }
 }
 
-/** From the hand of the crowd to a grip: y leaves on the side of the thumb, z looks ahead. */
 const PUNO = new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, -1, 0)).multiply(new THREE.Matrix4().makeRotationX(-0.2))
 const [pieza, mano, pecho] = [new THREE.Matrix4(), new THREE.Matrix4(), new THREE.Matrix4()]
 const FIELTRO = { fedora: new THREE.Color('#24262d'), boina: new THREE.Color('#6f2430') }
 const tono = new THREE.Color()
-/** The color of the instance multiplies the one of the shape: this turns the shape into `c`. */
 const tenir = (c: THREE.Color, b: THREE.Color) => tono.setRGB(c.r / b.r, c.g / b.g, c.b / b.b)
 
 function equipar(g: Guardarropa, p: Persona, m: THREE.Matrix4, playing: Playing, reposo: THREE.Matrix4): void {
@@ -298,7 +289,6 @@ function equipar(g: Guardarropa, p: Persona, m: THREE.Matrix4, playing: Playing,
     for (const prenda of ['delantal', 'chaleco', 'panuelo', 'poncho'] as const) if (ropa[prenda] && !(ella && prenda === 'panuelo')) pone(prenda === 'delantal' && ella ? 'delantalElla' : prenda, pecho, ropa[prenda])
   }
   if (ropa.pollera) {
-    // The waist follows the body and the hem stays over the feet.
     const { x, z } = talle.set(0, CINTURA, 0).applyMatrix4(pecho)
     pone(papel === 'zamba' ? 'pollera' : 'polleraCorta', mano.makeShear(0, 0, x / CINTURA, z / CINTURA, 0, 0), ropa.pollera)
   }

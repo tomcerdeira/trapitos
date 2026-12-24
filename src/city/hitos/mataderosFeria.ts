@@ -80,7 +80,6 @@ export function caballo(k: Kit, p: Pintura, crin: Pintura, baja: boolean, paso: 
   for (const [x, z, d] of [[-0.14, 0.55, 0.3], [0.14, 0.55, -0.12], [-0.15, -0.6, -0.26], [0.15, -0.6, 0.2]] as const) pata(k, x, z, d * paso, z < 0, p, p === crin)
 }
 
-/** Blankets, sheepskin and girth that follow the back of the horse. */
 function recado(k: Kit, manta: Pintura, cojinillo: Pintura, bronce: boolean): void {
   const capa = (z0: number, z1: number, abre: number, sube: number, p: Color, onda: number) => tela(k, Array.from({ length: 7 }, (_, i) => Array.from({ length: 13 }, (__, j): P3 => {
     const [t, z] = [(j / 6 - 1) * abre, z1 + ((z0 - z1) * i) / 6]
@@ -97,7 +96,6 @@ function recado(k: Kit, manta: Pintura, cojinillo: Pintura, bronce: boolean): vo
 interface Gaucho { poncho: Pintura; bombacha: Pintura; bota: Pintura; piel: Pintura; sombrero: Pintura; cuero: Pintura }
 const ESTRIBO = new THREE.TorusGeometry(0.062, 0.008, 5, 14)
 const LAZO = new THREE.TorusGeometry(0.17, 0.012, 5, 18)
-/** Legs around the horse, in the space of the rider. */
 function montadas(k: Kit, g: Gaucho): void {
   k.en(0, -0.66, 0.04, 0, () => {
     for (const s of [-1, 1]) {
@@ -156,7 +154,6 @@ const ALZA: P3 = [0.1, 0.42, 0.2]
 function panuelito(k: Kit): void {
   tela(k, [0, 1].map((i) => [-1, 0, 1].map((j): P3 => [-0.19 - ALZA[0] + j * (0.07 - 0.05 * i), 1.52 + 0.28 * i, ALZA[2] + 0.03])), BLANCO, BLANCO)
 }
-/** They turn around the point halfway between them. */
 function pareja(k: Kit): void {
   const baila = (giro: number, r: Ropa) => k.en(0, 0, 0, giro, () => gente(k, 0, 0, -0.75, 0, r, { papel: 'zamba', izq: ALZA, der: [0.02, -0.38, -0.12], paso: 0.12, mira: 0, aparte: panuelito }))
   baila(Math.PI / 2 - 0.2, { torso: BLANCO, piernas: NEGRO, bota: BOTA, chaleco: CUERO, panuelo: ROJO, piel: PIEL[1], pelo: PELOS[0], sombrero: NEGRO })

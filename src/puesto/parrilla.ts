@@ -63,7 +63,6 @@ export function provoleta(o: Obra, x: number, y: number, z: number) {
   o.torno([[0, 0], [0.058, 0], [0.068, 0.022], [0.064, 0.022], [0.058, 0.01]], 18, 'hollin', HIERRO, [x, y, z]).torno([[0.06, 0.012], [0.052, 0.018], [0.02, 0.0165], [0, 0.018]], 16, 'pan', pintura('#fff0c0', 0.35), [x, y, z])
   o.curva([[x + 0.066, y + 0.018, z], [x + 0.12, y + 0.026, z + 0.01], [x + 0.17, y + 0.03, z + 0.02]], 0.007, HIERRO, 'metal', 5, 6)
 }
-/** Iron cage where the wood burns down to embers. */
 export function brasero(o: Obra, x: number, y: number, z: number, w: number, d: number, r: Rng) {
   for (const h of [0.02, 0.2]) for (const s of [-1, 1]) { o.cano([x - w / 2, y + h, z + (s * d) / 2], [x + w / 2, y + h, z + (s * d) / 2], 0.006, HIERRO, 'hollin', 0.006, 6); o.cano([x + (s * w) / 2, y + h, z - d / 2], [x + (s * w) / 2, y + h, z + d / 2], 0.006, HIERRO, 'hollin', 0.006, 6) }
   for (const s of [-1, 1]) for (let i = 0; i < 8; i++) { const q = z - d / 2 + (i * d) / 7; o.cano([x + (s * w) / 2, y, q], [x + (s * w) / 2, y + 0.21, q], 0.0045, HIERRO, 'hollin', 0.0045, 5, false) }

@@ -36,7 +36,6 @@ export function lamina(filas: readonly (readonly P3[])[], dorso = false): THREE.
   }
   return g
 }
-/** Soft flat bar along a curve. `medidas` gives the width along x and the thickness across it at each point. */
 export function fleje(eje: readonly P3[], medidas: readonly P2[], pasos: number, lados = 8): THREE.BufferGeometry {
   const curva = new THREE.CatmullRomCurve3(eje.map((q) => V(...q)))
   const filas = Array.from({ length: pasos + 1 }, (_, i): P3[] => {

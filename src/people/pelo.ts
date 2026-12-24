@@ -15,7 +15,7 @@ const SKULL = [
   [103, 97, 90, 79, 77, 79, 84, 83, 83],
   [103, 97, 90, 79, 77, 80, 82, 81, 81],
 ]
-export const CENTER = new THREE.Vector3(0, 0.085, 0.015)
+const CENTER = new THREE.Vector3(0, 0.085, 0.015)
 /** Elevation in degrees where the hair ends, for the same columns. */
 const HAIRLINE = [37, 37, 33, 15, 13, -5, -19, -24, -26]
 const DEG = Math.PI / 180
@@ -32,7 +32,6 @@ const radius = (turn: number, up: number) => {
 }
 const edge = (turn: number) => row(HAIRLINE, turn)
 
-/** Point of the scalp, raised by `lift` meters. */
 export function scalp(turn: number, up: number, lift = 0): THREE.Vector3 {
   const [a, e] = [turn * DEG, up * DEG]
   return new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)).multiplyScalar(radius(turn, up) + lift).add(CENTER)
@@ -81,7 +80,6 @@ interface Lock { turn: number; up: number; long: number; wide: number; rise: num
 const WHORL = scalp(172, 66).sub(CENTER).normalize()
 const BENDS = 3
 
-/** A flat lock that leaves the scalp and falls away from the whorl. */
 function lock({ turn, up, long, wide, rise, sway, kind, shade }: Lock): THREE.BufferGeometry {
   const root = scalp(turn, up, volume(turn, up) * 0.55)
   const out = root.clone().sub(CENTER).normalize()

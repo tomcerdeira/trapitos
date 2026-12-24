@@ -12,7 +12,6 @@ const PATTERN = { plain: 0, fur: 1, wing: 2, neck: 3, print: 4, net: 5, wood: 6,
 export const PROP = { hat: 1, trash: 2, bag: 3, paper: 4 } as const
 export const EAR = { floppy: 1, pointed: 2 } as const
 export const WING = { folded: 1, open: 2 } as const
-/** Height of the pigeon's soles over its origin. */
 export const SOLE = .03
 export const MARKING = { under: 0, saddle: 1, patches: 2, tabby: 3 } as const
 
@@ -150,7 +149,6 @@ class Form {
     }
   }
 
-  /** Without this the joint shows a crease. */
   weld(body: readonly [number, number], limb: readonly [number, number], reach: number) {
     const { position: p, normal: n } = this.data
     for (let i = limb[0] * 3; i < limb[1] * 3; i += 3) {

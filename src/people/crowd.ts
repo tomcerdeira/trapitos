@@ -120,7 +120,6 @@ class Multitud implements Crowd {
   setFans(goal: FanGoal | null) { this.fans = goal }
   baked(name: FolkName) { return this.batches.get(name)?.baked ?? null }
   positions(): Vec2[] { return this.people }
-  /** The closest of your people. */
   mate(at: Vec2): Npc | null {
     const d = (a: Actor) => Math.hypot(a.x - at.x, a.z - at.z)
     return this.actors.filter((a) => a.role === 'mio' && d(a) < 65).sort((a, b) => d(a) - d(b))[0] ?? null

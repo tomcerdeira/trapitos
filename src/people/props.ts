@@ -268,7 +268,7 @@ export class CrowdProps {
 }
 const PHONE_GRIP = new THREE.Matrix4().makeRotationZ(Math.PI / 2).setPosition(-0.0, 0.035, 0.012)
 
-export function phoneScreen(g: Pen, x: number, y: number, w: number, h: number) {
+function phoneScreen(g: Pen, x: number, y: number, w: number, h: number) {
   const round = (color: string, a: number, b: number, c: number, d: number, r = 7) => { g.fillStyle = color; g.beginPath(); g.roundRect(x + a, y + b, c, d, r); g.fill() }
   g.fillStyle = '#e6dfd3'; g.fillRect(x, y, w, h)
   g.fillStyle = '#23594f'; g.fillRect(x, y, w, 40)

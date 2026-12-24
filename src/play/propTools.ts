@@ -46,7 +46,6 @@ function specks(g: G, w: number, h: number, colors: readonly string[], n: number
   for (let i = 0; i < n; i++) disc(g, colors[i % colors.length], r() * w, r() * h, size * (0.3 + r()), size * (0.3 + r()))
   g.restore()
 }
-/** Letters by hand: each one leans, jumps and gets a second brush pass. */
 function brushed(g: G, text: string, x: number, y: number, size: number, c: string, max: number) {
   const r = seeded(text.length * 31 + size)
   g.font = `800 ${size}px "Archivo Variable", sans-serif`
@@ -266,7 +265,6 @@ export function propMaterial(): THREE.MeshStandardMaterial {
 const cellOf = ([x, y, w, h]: Drawing): Cell => [(x + 1) / SHEET[0], 1 - (y + h - 1) / SHEET[1], (w - 2) / SHEET[0], (h - 2) / SHEET[1]]
 const curve = (points: readonly P3[], closed = false) => new THREE.CatmullRomCurve3(points.map(V), closed)
 
-/** Flattens the outline into its own box, so a picture fills it once. */
 function fit(g: THREE.BufferGeometry): THREE.BufferGeometry {
   g.computeBoundingBox()
   const { min, max } = g.boundingBox!
@@ -275,7 +273,6 @@ function fit(g: THREE.BufferGeometry): THREE.BufferGeometry {
   return g
 }
 
-/** A curved surface from u and v. The normals come from the function itself, so closed shapes show no seam. */
 function surface(at: Sheet, nu: number, nv: number): THREE.BufferGeometry {
   const pos: number[] = [], nor: number[] = [], uv: number[] = [], index: number[] = []
   const e = 1e-3
@@ -298,7 +295,6 @@ export class Parts {
   readonly soup = new Soup()
   private base = new THREE.Matrix4()
 
-  /** `detail` scales the sides and steps of every round shape: 1 for things seen up close. */
   constructor(private detail: number) {}
   private sides(n: number, least = 3) { return n <= least ? n : Math.max(least, Math.round(n * this.detail)) }
 
@@ -309,7 +305,6 @@ export class Parts {
     g.dispose()
     return this
   }
-  /** Everything built inside `build` moves and turns together. */
   at([x, y, z, rx = 0, ry = 0, rz = 0]: Place, build: () => void, scale = 1): this {
     const before = this.base.clone()
     this.base.multiply(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), new THREE.Vector3().setScalar(scale)))
@@ -345,9 +340,7 @@ export class Parts {
     return this.put(s, fit(g.translate(0, 0, bevel - depth / 2)), at)
   }
   sheet(s: Stuff, form: Sheet, nu: number, nv: number, at?: Place): this { return this.put(s, surface(form, this.sides(nu), this.sides(nv)), at) }
-  /** A flat picture that looks to +z. */
   card(s: Stuff, w: number, h: number, at?: Place): this { return this.put(s, new THREE.PlaneGeometry(w, h), at) }
-  /** A flat strap along a path, `w` wide, with its flat side to `face`. */
   strap(s: Stuff, points: readonly P3[], w: number, face: P3, at?: Place, steps = points.length * 5): this {
     const path = curve(points), out = V(face), side = new THREE.Vector3()
     return this.sheet(s, (u, v) => {
@@ -399,7 +392,6 @@ function cloud(): THREE.CanvasTexture {
   }
   return new THREE.CanvasTexture(c)
 }
-/** A soft puff that always faces the camera. The picture is shared, the material is not: each puff fades alone. */
 export function smoke(parent: THREE.Object3D, color: string) {
   const puff = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffs.map ??= cloud(), color, transparent: true, depthWrite: false }))
   parent.add(puff)

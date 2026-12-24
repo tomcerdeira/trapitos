@@ -5,7 +5,6 @@ const { sin, cos, exp, abs, PI, max, min, sqrt } = Math
 const TAU = PI * 2
 const soft = (x: number) => { const k = min(1, max(0, x)); return k * k * (3 - 2 * k) }
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k
-/** Reads a table of rows sorted by their first number, with a smooth curve through the rows. */
 function along(rows: readonly (readonly number[])[], x: number, column: number): number {
   const last = rows.length - 1, i = min(last, max(1, rows.findIndex((r) => r[0] >= x) + (x > rows[last][0] ? last + 1 : 0)))
   const [a, b] = [rows[i - 1], rows[i]], before = rows[max(0, i - 2)], after = rows[min(last, i + 1)], wide = b[0] - a[0]
@@ -334,7 +333,6 @@ export const weddingDress = (parent: THREE.Object3D) => prop(parent, 'vestido', 
   for (const s of [-1, 1]) p.ball(stuff('#d9cfbf', 0.3), 0.034, 0.02, 0.012, [s * 0.03, WAIST, -0.145, 0, s * -0.2, s * 0.4], 12)
   for (let i = 0; i < 9; i++) p.ball(stuff('#f1ece2', 0.15), 0.0045, 0.0045, 0.0045, [0, WAIST + 0.04 + i * 0.028, -along(TORSO_F, WAIST + 0.04 + i * 0.028, 3) - 0.007], 8)
 }, { shadow: true, detail: 0.85 })
-/** On the head joint. */
 export const veil = (parent: THREE.Object3D) => prop(parent, 'velo', (p) => {
   const net = stuff('#f7f3ec', 0.8, 0, { see: 0.42, move: MOVE.hem })
   p.sheet(net, (u, v) => {

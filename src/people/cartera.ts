@@ -7,13 +7,11 @@ import { makeRamo } from './props'
 import { hair } from './style'
 
 const { lerp } = THREE.MathUtils
-/** From the front ring of the bag, over the right shoulder, to the back ring. */
 const STRAP: readonly [number, number, number][] = [[0.204, -0.218, 0.108], [0.178, -0.165, 0.122], [0.06, 0.01, 0.138], [-0.045, 0.175, 0.117], [-0.1, 0.272, -0.01], [-0.07, 0.195, -0.097], [0.03, 0.03, -0.133], [0.165, -0.15, -0.108], [0.204, -0.218, -0.088]]
 
 const SIZE = { wide: 0.115, tall: 0.082, deep: 0.036 }
 const superellipse = (a: number, power: number) => { const [c, s] = [Math.cos(a), Math.sin(a)]; return [Math.sign(c) * Math.abs(c) ** power, Math.sign(s) * Math.abs(s) ** power] as const }
 
-/** Columns of the leather texture: plain leather, stitched strap and the flap with its seam. */
 function leatherPaint() {
   const c = document.createElement('canvas')
   c.width = 512

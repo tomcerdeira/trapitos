@@ -9,7 +9,6 @@ const NECKLACE = [[0.1, 0.915], [0.092, 0.84], [0.07, 0.755], [0.038, 0.685], [0
 const LINKS = 80
 const LINK = { long: 0.0051 * METER, wide: 0.003 * METER, wire: 0.0009 * METER }
 
-/** A curb chain: every link is flat on the chest, turned a little over the one before. */
 function chainLinks(on: Surface): THREE.BufferGeometry {
   const half = NECKLACE.map(([x, z]) => new THREE.Vector3(x, 0, z))
   const path = new THREE.CatmullRomCurve3([...half, ...half.slice(0, -1).reverse().map((p) => p.clone().setX(-p.x))])
@@ -46,7 +45,6 @@ function chainLinks(on: Surface): THREE.BufferGeometry {
 
 const WAIST = { height: 0.262, turns: 56 }
 const BAG = { half: 0.64, up: 0.048 * METER, down: 0.072 * METER, deep: 0.05 * METER }
-/** Horizontal strips of the pouch texture: bag above, belt below. */
 const FACE = 0.72
 
 function waistline(on: Surface) {

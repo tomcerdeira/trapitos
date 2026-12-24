@@ -3,7 +3,7 @@ import { grip } from './bust'
 import { type Hoop, limbOf, pillow, V } from './formas'
 import type { Look, Soup } from './soup'
 
-const at = (x: number, y: number, z: number, rx = 0, s: [number, number, number] = [1, 1, 1]) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, 0, 0)), V(...s))
+export const at = (x: number, y: number, z: number, rx = 0, s: [number, number, number] = [1, 1, 1]) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, 0, 0)), V(...s))
 const SKIN: Look = { color: '#b57f5c', rough: 0.6 }
 const BLACK: Look = { color: '#17181a', rough: 0.7 }
 const HAIR: Look = { color: '#2a1a12', rough: 0.95 }
@@ -32,7 +32,6 @@ function sleeve({ path, sizes, fold, sides }: Sleeve, from: number, to: number, 
   return limbOf(hoops, sides, V(1, 0, 0), (a, k) => fold(a, from + (to - from) * k))
 }
 
-/** Path from `a` (0) to `c` (2) with a soft bend at `b` (1). */
 function jointed(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3): (t: number) => THREE.Vector3 {
   const [enter, leave] = [a.clone().lerp(b, 0.75), b.clone().lerp(c, 0.25)]
   const tip = b.clone().multiplyScalar(1.35).addScaledVector(enter.clone().add(leave), -0.175)
@@ -127,7 +126,6 @@ export function rider(s: Soup, p: Pose, helmet: boolean) {
   if (!helmet) bareHead(s, c)
 }
 
-/** Point of the helmet shell by azimuth (0 is the front) and height angle. */
 function shell(az: number, el: number, out: number): THREE.Vector3 {
   const [front, ring] = [Math.max(0, Math.cos(az)), Math.cos(el < 0 ? el * 0.72 : el)]
   const chin = 0.03 * front ** 2 * THREE.MathUtils.smoothstep(-el, 0.12, 0.5)

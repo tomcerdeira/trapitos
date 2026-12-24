@@ -34,7 +34,6 @@ export const SHOULDER = [0.19, -0.275, -0.03] as const
 export const ELBOW = [0.28, -0.48, 0.13] as const
 export const GRIP = [0.16, -0.338, 0.429] as const
 
-/** Skull, cheeks, jaw and chin over the directions of a sphere. */
 function skull(d: THREE.Vector3): THREE.Vector3 {
   const low = Math.max(0, -d.y)
   const front = smoothstep(d.z, -0.35, 0.5)
@@ -62,7 +61,6 @@ function shaped(round: number, tall: number, keep: (p: THREE.Vector3, d: THREE.V
   g.computeVertexNormals()
   return g
 }
-/** Grows out of the skull above a hairline that goes from the forehead over the ears to the nape. */
 const hairCap = (round: number, tall: number) => shaped(round, tall, (p) => {
   const line = p.z > 0.02 ? THREE.MathUtils.lerp(0.005, 0.071, smoothstep(p.z, 0.02, 0.07)) : THREE.MathUtils.lerp(-0.068, 0.005, smoothstep(p.z, -0.05, 0.02))
   return THREE.MathUtils.lerp(-0.006, 0.013, smoothstep(p.y - line, -0.012, 0.022))
@@ -117,7 +115,6 @@ const sleeve = (r: number, length: number) => {
   const profile = [[0, -h - r * 0.8], [r * 0.6, -h - r * 0.55], [r * 0.82, -h], [r * 0.9, -h * 0.4], [r * 1.04, h * 0.35], [r, h], [r * 0.7, h + r * 0.65], [0, h + r * 0.9]]
   return new THREE.LatheGeometry(profile.map(([x, y]) => new THREE.Vector2(x, y)), 10)
 }
-/** From the thick end `a` to the thin end `b`. */
 export const limb = (s: Soup, a: THREE.Vector3, b: THREE.Vector3, r: number, color: string, paint = 0) => {
   const d = a.clone().sub(b)
   s.add(sleeve(r, d.length()), { color, paint, rough: 0.85 }, new THREE.Matrix4().compose(a.clone().add(b).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(P(0, 1, 0), d.normalize()), P(1, 1, 1)))

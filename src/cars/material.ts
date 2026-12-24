@@ -116,7 +116,6 @@ const sideOf = (o: Omit<Outline, 'ends'>, deep: number) => {
   const [low, high] = [beltOf(o) - 0.06, Math.max(...o.hole.map(([, y]) => y))]
   return new THREE.Vector4(skinAt(o, low), low, (skinAt(o, low) - skinAt(o, high)) / (high - low), deep)
 }
-/** Distance to an outline, positive inside. */
 const WITHIN = /* glsl */ `
 float within(vec2 p, vec2 line[${CORNERS}]) {
   float d = 1e3, s = -1.;
@@ -129,7 +128,6 @@ float within(vec2 p, vec2 line[${CORNERS}]) {
   }
   return s * sqrt(d);
 }`
-/** Distance to the closest side of an outline and how far along it that is. */
 const ALONG = /* glsl */ `
 vec2 along(vec2 p, vec2 line[${CORNERS}]) {
   float d = 1e3, run = 0., place = 0.;

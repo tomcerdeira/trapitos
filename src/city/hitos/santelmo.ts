@@ -52,7 +52,6 @@ function muretes(k: Kit, pts: readonly P2[]): void {
   })
 }
 const TRAJE = pintura('#0f0d0d', 0.85)
-/** The couple holds hands around the origin; near the camera they turn around it. */
 function tango(k: Kit): void {
   k.en(0.45, 0.225, 0.475, 1.4, () => {
     gente(k, 0, 0, -0.295, 0, { torso: TRAJE, piernas: TRAJE, piel: PIEL[1], pelo: PELOS[0], sombrero: TELAS[7] }, { papel: 'tango', izq: [-0.12, -0.18, 0.44], der: [0.28, 0, 0.32], paso: 0.2 })

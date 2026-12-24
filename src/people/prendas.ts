@@ -2,10 +2,8 @@ import * as THREE from 'three'
 import { merged, sheet, tinted } from './malla'
 import { METER, type Surface } from './superficie'
 
-/** Without a depth, the point rests on the chest. */
 type P3 = readonly [x: number, y: number | null, z: number]
 type P2 = readonly [x: number, z: number]
-/** Columns of the cloth texture. */
 const CLOTH = { plain: 0, stitched: 1, satin: 2, button: 3, tie: 4, rib: 5 } as const
 type Cloth = keyof typeof CLOTH
 const COLUMNS = 8
@@ -67,7 +65,7 @@ const CORE = new THREE.Vector3(0, 0.03, 0.6)
 
 interface Strip { cloth: Cloth; color: string; long: number; wide?: number; lift: number; bend?: number; mirror?: boolean; joined?: boolean }
 
-export class Tailor {
+class Tailor {
   private parts: THREE.BufferGeometry[] = []
   constructor(private on: Surface) {}
   done() { return this.on.dress(merged(this.parts)) }
@@ -76,7 +74,6 @@ export class Tailor {
     return (t: number) => c.getPoint(t)
   }
 
-  /** Cloth between two edges, with a rounded border and real thickness. `bend` raises it along the first edge, like a fold. */
   strip(first: readonly P3[], second: readonly P3[], o: Strip) {
     const wide = o.wide ?? 5
     const [a, b] = [this.curve(first), this.curve(second)]
@@ -103,7 +100,6 @@ export class Tailor {
       this.parts.push(piece)
     }
   }
-  /** Whether the normals look away from the body. */
   private facing(normals: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, at: (i: number, j: number) => THREE.Vector3, rows: number) {
     const n = new THREE.Vector3()
     const columns = normals.count / (rows + 1)

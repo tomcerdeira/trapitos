@@ -1,11 +1,10 @@
 import * as THREE from 'three'
 import { beltOf, type Outline, outlines, sillOf, skinAt } from './contornos'
 import { limbOf, loft, pillow, V } from './formas'
-import { farCard, jamb, RUBBER, VINYL } from './puerta'
+import { farCard, jamb, RUBBER, spot as at, VINYL } from './puerta'
 import { KIND, type Look, Soup } from './soup'
 import type { VehicleKey } from './vehicles'
 
-const at = (x: number, y: number, z: number, rx = 0, ry = 0, rz = 0) => new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz)).setPosition(x, y, z)
 const DARK: Look = { color: '#202128', rough: 0.78 }
 const TRIM: Look = { color: '#51545a', rough: 0.5, metal: 0.3 }
 const CLOTH: Look = { color: '#34363b', rough: 0.95 }
@@ -14,7 +13,6 @@ const WEBBING: Look = { color: '#1b1b1d', rough: 0.85 }
 const CHROME: Look = { color: '#b9bcc0', rough: 0.25, metal: 0.9 }
 type P3 = readonly [number, number, number]
 
-/** Cushion, back with side bolsters and headrest. `y` and `z` are the eyes of whoever sits there. */
 export function seat(s: Soup, x: number, y: number, z: number, wide = 0.49) {
   const wing = (u: number) => Math.max(0, Math.abs(u) - 0.55) / 0.45
   const across = wide > 0.6 ? 10 : 8
@@ -32,7 +30,6 @@ export function seat(s: Soup, x: number, y: number, z: number, wide = 0.49) {
   }
 }
 
-/** How far down and how deep the dashboard goes, to stay behind each windshield. */
 const DASH: Partial<Record<VehicleKey, readonly [drop: number, depth: number]>> = { offroad: [0.29, 0.07], minivan: [0.24, 0.45], pickup: [0.24, 0.33], fiat147: [0.23, 0.16], coupe: [0.23, 0.16], tow: [0.3, 0.1], campeones: [0.3, 0.1] }
 
 function dashboard(s: Soup, x: number, top: number, face: number, depth: number, half: number) {
@@ -130,7 +127,6 @@ function sides(s: Soup, o: Outline) {
   for (const side of [-1, 1]) s.add(g, VINYL, new THREE.Matrix4().makeScale(side, 1, 1))
 }
 
-/** The simple models carry a painted deck at window height and block seats. This takes them out to make room for the cabin. */
 export function gut(g: THREE.BufferGeometry, fit: THREE.Matrix4, o: Outline, height: number): THREE.BufferGeometry {
   const flat = g.toNonIndexed()
   const p = flat.attributes.position
@@ -150,7 +146,6 @@ export function gut(g: THREE.BufferGeometry, fit: THREE.Matrix4, o: Outline, hei
   return flat.setIndex(kept)
 }
 
-/** The truck brings its own wheel, fixed to the cab. The one that turns takes its place. */
 export function unwheel(g: THREE.BufferGeometry, fit: THREE.Matrix4, [x, y, z]: P3): THREE.BufferGeometry {
   const flat = g.toNonIndexed()
   const p = flat.attributes.position

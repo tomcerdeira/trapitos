@@ -66,7 +66,6 @@ function celu(m: Model) {
 }
 
 const SHOULDER = 0.205
-/** Front or back of the jacket, hung by the collar. */
 function panel(side: 1 | -1, front: boolean) {
   return sheet(12, 15, (u, v) => {
     const drop = v * 0.62

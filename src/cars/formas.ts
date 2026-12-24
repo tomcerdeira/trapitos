@@ -23,7 +23,6 @@ export function loft(rings: THREE.Vector3[][], caps = true): THREE.BufferGeometr
 }
 
 export interface Hoop { at: THREE.Vector3; w: number; d: number }
-/** Tube along the hoops. `w` is the half width across `side`, `d` the half depth: positive sines face the front of a leg and the back of a torso. `fold` moves the skin by angle and position. */
 export function limbOf(hoops: Hoop[], n: number, side = V(1, 0, 0), fold: (angle: number, t: number) => number = () => 0): THREE.BufferGeometry {
   return loft(hoops.map(({ at, w, d }, k) => {
     const along = hoops[Math.min(hoops.length - 1, k + 1)].at.clone().sub(hoops[Math.max(0, k - 1)].at).normalize()
@@ -38,7 +37,6 @@ export function limbOf(hoops: Hoop[], n: number, side = V(1, 0, 0), fold: (angle
 }
 
 type Warp = (p: THREE.Vector3, u: THREE.Vector3) => void
-/** Soft box. `warp` receives each vertex and its place in the box, from -1 to 1. */
 export function pillow(w: number, h: number, d: number, cuts: readonly [number, number, number], round: number, warp?: Warp): THREE.BufferGeometry {
   const box = new THREE.BoxGeometry(w, h, d, ...cuts)
   box.deleteAttribute('normal')
@@ -76,7 +74,6 @@ export function inset(poly: readonly P2[], by: number): P2[] {
 const unit = (a: P2, b: P2): P2 => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l] }
 const area = (poly: readonly P2[]) => poly.reduce((sum, p, i) => { const q = poly[(i + 1) % poly.length]; return sum + p[0] * q[1] - q[0] * p[1] }, 0)
 
-/** Part of the outline above (`side` 1) or below (`side` -1) a height. */
 export function clip(poly: readonly P2[], y: number, side: 1 | -1): P2[] {
   const out = (p: P2) => (p[1] - y) * side < 0
   return poly.flatMap((p, i) => {
