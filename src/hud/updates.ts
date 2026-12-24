@@ -7,6 +7,7 @@ interface Update { pic: string; name: string; what: readonly string[] }
 
 /** Newest first. Each update adds one entry here and its picture in src/hud/updates (640x300). */
 const UPDATES: readonly Update[] = [
+  { pic: 'sonido', name: 'Subí el volumen', what: ['Cada momento tiene su música: la persecución, el mapa, tu novia, el cierre del día.', 'Las bandas de la vereda tocan ahí mismo. Acercate y escuchá.', 'El mate, el trapo, el silbato y cada cosa que vendés tienen su sonido.', 'Tus conos, tu parlante, tu parrilla y tu perro también.'] },
   { pic: 'calle', name: 'La calle, más viva', what: ['Gente en serio al volante, en bici y en moto.', 'Cada barrio tiene su escena en la vereda: tango, asado, mozos y fotos de novios.', 'A veces pasa algo raro: una marcha, una mudanza o la copa.', 'Probate la ropa en el celu y guardá tus fotos en el álbum.'] },
   { pic: 'navidad', name: 'Regalo de Navidad', what: ['Jugá el 24 o el 25 de diciembre y te llevás el gorro de Papá Noel.', 'Es gratis y te lo quedás para siempre.', 'Te lo ponés y te lo sacás desde el celu, en Ropa.'] },
   { pic: 'banda', name: 'Tu propia banda', what: ['Contratá gente desde el celu y poné a alguien en cada esquina.', 'Vos elegís cuánto te toca. Si apretás mucho, te traicionan.', 'Otras bandas atacan tus esquinas y el comisario pide plata.', 'Tu gente junta plata aunque cierres el juego. Cada día seguido te guarda más.'] },
