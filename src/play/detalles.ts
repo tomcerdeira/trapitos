@@ -23,7 +23,6 @@ export function whistle({ sound, player, save }: World): void {
   if (silbato) sound.play('silba', player.pos, silbato)
   else sound.play('silbido', player.pos)
 }
-/** Sweet talk is heard once you have bought some. */
 export function sweetTalk({ sound, player, save }: World, wait = 0): void {
   if (save.self.labia) sound.play('chamuyo', player.pos, save.self.labia, wait)
 }
@@ -44,7 +43,6 @@ export function bought({ sound }: World, what: SelfUp | SpotUp, level: number): 
   }
 }
 
-/** The small sounds of the player and of the things on their spot. */
 export function createDetalles(w: World, rincon: Rincon): { update(dt: number, power: boolean): void } {
   let stride = 0, wasFast = false, gesture: string | null = null, held = 0, turn = TURN_EVERY
   const puestos = new Map<string, { key: string; foco: Foco }>()

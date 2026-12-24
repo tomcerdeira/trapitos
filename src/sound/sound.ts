@@ -17,7 +17,6 @@ export interface Sound {
   update(dt: number, l: Listener, traffic: readonly Emitter[], s: { hours: number; rain: number; indoors?: boolean; altitude: number; crowd: number; tension: number; match: number; menu?: boolean }): void
   /** `amount`: strength (crash, hit, steps), upgrade level (mate, silba, trapazo, chamuyo), closeness 0-1 (sensor), streak (good, clavado), 3 or more = "dale, dale, daaale", km (thunder with no place). */
   play(name: SfxName, at?: { x: number; z: number }, amount?: number, wait?: number): void
-  /** A sound or a band that stays in one place until `stop`. */
   loop(name: FocoName, at: { x: number; z: number }, level?: number): Foco
   music(mood: Animo): void
   place(id: BarrioId): void

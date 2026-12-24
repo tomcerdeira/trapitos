@@ -4,7 +4,6 @@ import type { Rng } from './dsp'
 
 interface Momento { a: Acorde; voces: readonly number[]; k: number; vuelta: number; r: Rng }
 interface Pieza { bpm: number; swing?: number; nivel: number; acordes: readonly Acorde[]; canto: Nota[][]; voces: readonly (Instrumento | null)[]; fuerza?: number; base: (m: Momento) => Nota[] }
-/** One tune over a loop of chords. Each time round, another instrument takes the tune, or nobody does. */
 const pieza = (p: Pieza) => (): Tema => {
   let voces: number[] = []
   return {

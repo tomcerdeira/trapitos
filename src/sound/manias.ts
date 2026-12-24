@@ -10,7 +10,6 @@ export function cebar(): Onda[] {
   for (const f of [620, 1480]) modo(o, 1.3, f, 0.03, 0.4, 0.0005)
   return terminar([o], 0.004, 0.1)
 }
-/** Starts 0.7 s into the gesture, when the straw gets to the mouth. */
 export function mate(nivel: number): Onda[] {
   const r = azar(3310 + nivel), o = vacia(2.3), tragos = [1, 2, 2, 3][nivel - 1]
   const sorbo = (t0: number, d: number, seco: number, a: number) => {

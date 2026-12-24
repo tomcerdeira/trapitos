@@ -56,7 +56,6 @@ export class Musica {
   }
 
   poner(a: Animo) { this.pedido = a }
-  /** The band that plays in the street, the nearest one, or none. */
   escuchar(v: EnVivo | null) { this.pedida = v }
   mudar(b: BarrioId) {
     if (b === this.lugar) { void this.b.pedir(b); return }

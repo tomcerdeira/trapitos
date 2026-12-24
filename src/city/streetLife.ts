@@ -227,7 +227,6 @@ export function createStreetLife({ city, crowd, player, look, traffic, sound }: 
     dress(dogs, add(dogs, tint, anchor), pose, [kind ? 1 : .62, kind ? 0 : .35, kind === 2 ? EAR.pointed : EAR.floppy, (kind === 2 ? .8 : .35) + (alert ? .25 : 0)], pattern)
   }
 
-  /** Each animal and each building site speaks up now and then, and only close to the player. */
   function voice(p: Spot, t: number, name: 'maullido' | 'ladrido' | 'martillo', wants: boolean, every: number) {
     if (!wants || t < (p.speaks ??= t + every * (p.seed % 1)) || hypot(player.pos.x - p.x, player.pos.z - p.z) > 22) return
     p.speaks = t + every * (.7 + .6 * Math.random())

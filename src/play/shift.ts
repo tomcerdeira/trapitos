@@ -558,7 +558,6 @@ export class Shift {
 
   get tension(): number { return this.duel || this.heat.stars || this.threats.current ? 1 : this.encargo?.driving ? 0.7 : 0 }
 
-  /** The music of the moment, or null for the music of the street. */
   get mood(): 'tension' | 'novia' | 'persecucion' | 'manejo' | 'sigilo' | null {
     if (this.duel) return 'tension'
     if (this.novia?.talking) return 'novia'

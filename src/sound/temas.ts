@@ -70,7 +70,6 @@ function crearTension(): Tema {
 }
 
 export const TEMAS = { titulo: crearPortada, tension: crearTension, persecucion: crearPersecucion, novia: crearBolero, mapa: crearMapa, cierre: crearCierre, manejo: crearManejo, sigilo: crearSigilo } as const
-/** Music that comes from a place in the street. */
 export const BANDAS = {
   tango: crearTango, folclore: () => crearChacarera(false), cumbia: () => crearCumbia(false), murga: () => crearMurga(false), vals: () => crearVals(false), fiesta: crearFiesta, comparsa: crearComparsa,
 } as const

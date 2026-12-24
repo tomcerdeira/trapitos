@@ -49,7 +49,6 @@ export interface Mezcla {
   readonly sala: GainNode
   silenciar(m: boolean): void
   agachar(segundos: number, db: number, cuando: number): void
-  /** How much of the score is heard, 0 to 1, and whether a menu covers it. */
   fondo(nivel: number, tapado: boolean): void
   lugar(pesos: Record<Espacio, number>): void
   pulso(): void

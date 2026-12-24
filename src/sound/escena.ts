@@ -97,7 +97,6 @@ export function mueble(i: number): Onda[] {
   return terminar([o], 0.004, 0.1)
 }
 
-/** Sizzle and fire of a grill. */
 export function brasa(): Onda[] {
   const dur = 6, r = azar(3500), x = cerrarLazo(blanco(largo(dur + 0.4), r)), onda = (t: number) => 0.6 + 0.4 * Math.sin(2 * Math.PI * 2 * t / dur) * Math.sin(2 * Math.PI * 5 * t / dur)
   const o = multiplicar(filtrarLazo(x, 'banda', 4800, 0.5), (t) => 0.4 * onda(t))
@@ -111,7 +110,6 @@ export function jadeo(): Onda[] {
   for (const t of [5, 5.16, 5.34, 5.9, 6.05]) sumarLazo(o, rafaga(r, 0.09, 3400, 1, 0.012, 0.018), t, 0.8)
   return [o]
 }
-/** Engine that turns over and does not start. */
 export function noArranca(): Onda[] {
   const dur = 2.6, r = azar(3520), o = vacia(dur)
   for (let t = 0.05, k = 0; t < 1.6; k++, t += 0.115 + 0.002 * k) { bombazo(o, t, 105, 62, 0.04, 0.9); sumar(o, rafaga(r, 0.1, 720, 1, 0.012, 0.024), t, 1.3) }
