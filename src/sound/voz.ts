@@ -149,6 +149,18 @@ const PREGONES: readonly (readonly [readonly Fono[], Melodia])[] = [
 ]
 export const pregon = (i: number): Onda[] => terminar([gritar(PREGONES[i][0], PREGONES[i][1], { semilla: 151 + i, escala: [1, 1.05, 0.96, 1.03, 0.98][i], aspereza: 0.9 })], 0.004, 0.08)
 
+/** Yamila's voice: higher, sharper, and it climbs at the end of each question. */
+const ELLA: Partial<Timbre> = { escala: 1.17, aspereza: 0.55, aire: 0.7 }
+export function reclamo(i: number): Onda[] {
+  const r = azar(401 + i * 7), k = [1, 1.08, 0.95, 1.13, 1.03][i]
+  return terminar([jerga(r, [6, 8, 5, 9, 7][i], 268 * k, 0.082, { ...ELLA, semilla: 401 + i })], 0.004, 0.07)
+}
+/** The same voice when she softens: lower and slower. */
+export function ternura(i: number): Onda[] {
+  const r = azar(431 + i * 5)
+  return terminar([filtrar(jerga(r, 5 + i, 214, 0.115, { ...ELLA, semilla: 431 + i, aspereza: 0.15, aire: 1.3 }), 'lp', 3400, 0.7)], 0.01, 0.1)
+}
+
 const goool = (dur: number, f0: number, tm: Partial<Timbre>) =>
   gritar([G, v('o', dur), { ...L, d: 0.16 }], [[0, f0 * 0.8], [0.12, f0], [0.55, f0 * 1.07], [0.85, f0 * 0.98], [1, f0 * 0.78]], tm)
 

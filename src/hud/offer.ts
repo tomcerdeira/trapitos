@@ -16,8 +16,8 @@ export function askOffer(host: HTMLElement, q: OfferAsk, input: Input | null): {
   let left = q.seconds
   let last = performance.now()
   const title = q.title ?? '¿Qué le ofrecés?'
-  const box = h('div.bandeja', { role: 'group', 'aria-label': title }, h('p', {}, title),
-    h('div', {}, ...q.options.map((o, i) => h('button', { type: 'button', onclick: () => finish(i) }, h('kbd.tecla', {}, String(i + 1)), o.pic ? pic(o.pic) : null, h('b.fina', {}, o.name), h('span', {}, plata(o.price))))), h('u', {}, bar))
+  const box = h(q.options.some((o) => o.price !== undefined) ? 'div.bandeja' : 'div.bandeja.dichos', { role: 'group', 'aria-label': title }, h('p', {}, title),
+    h('div', {}, ...q.options.map((o, i) => h('button', { type: 'button', onclick: () => finish(i) }, h('kbd.tecla', {}, String(i + 1)), o.pic ? pic(o.pic) : null, h('b.fina', {}, o.name), o.price === undefined ? null : h('span', {}, plata(o.price))))), h('u', {}, bar))
   host.append(box)
   function finish(i: number | null) {
     if (over || (i !== null && !q.options[i])) return

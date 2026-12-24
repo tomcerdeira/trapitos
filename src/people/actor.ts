@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import type { Vec2 } from '../core/types'
 import type { City } from '../city/city'
-import type { FolkClip } from './bake'
+import { type FolkClip, NOVIA_CLIPS } from './bake'
 import { detour } from './detour'
 import { route, shortcut } from './nav'
 import { Person } from './person'
@@ -9,7 +9,7 @@ import { type NearBoxes, clearLine, slide } from './solid'
 import type { Npc, NpcRole } from './types'
 import { casting } from './wardrobe'
 
-const STILL: Record<Npc['mood'], FolkClip> = { camina: 'quieto', corre: 'quieto', quieto: 'quieto', trabaja: 'trabaja', golpe: 'golpe', festeja: 'festeja', habla: 'habla', guardia: 'guardia', trapazo: 'trapazo', cae: 'cae', dobla: 'dobla' }
+const STILL: Record<Npc['mood'], FolkClip> = { camina: 'quieto', corre: 'quieto', quieto: 'quieto', trabaja: 'trabaja', golpe: 'golpe', festeja: 'festeja', habla: 'habla', guardia: 'guardia', trapazo: 'trapazo', cae: 'cae', dobla: 'dobla', ...NOVIA_CLIPS }
 const BUSY: readonly Npc['mood'][] = ['golpe', 'trapazo', 'cae', 'dobla']
 export const RADIUS = 0.32
 const ARRIVED = 0.6

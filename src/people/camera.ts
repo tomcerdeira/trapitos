@@ -286,7 +286,7 @@ class Rig implements CameraRig {
 
   /** Free shoulder: right by preference, left if there is a wall on that side. */
   private shoulder(dt: number, base: THREE.Vector3, right: THREE.Vector3): number {
-    const want = (this.tall ? 0.42 : 1.05) * Math.min(1, this.zoom)
+    const want = this.stage?.at ? 0 : (this.tall ? 0.42 : 1.05) * Math.min(1, this.zoom)
     const room = (s: number) => Math.min(want, Math.max(0, freeArm(this.city, base, base.clone().addScaledVector(right, s * (want + 0.1))) - 0.1))
     const [now, other] = [room(this.side), room(-this.side)]
     if (other > now + want * 0.35) this.side = -this.side
@@ -397,6 +397,7 @@ class Rig implements CameraRig {
     // Looks a little toward where they are going.
     const lead = Math.min(0.55, p.speed * 0.085)
     const goal = new THREE.Vector3(p.pos.x + Math.sin(p.heading) * lead, p.pos.y, p.pos.z + Math.cos(p.heading) * lead)
+    if (this.stage?.at) goal.set(this.stage.at.x, p.pos.y, this.stage.at.z)
     this.pivot.step(goal, 13, dt)
     const off = this.pivot.x.clone().sub(p.pos)
     if (off.length() > 1.1) this.pivot.x.copy(p.pos).add(off.setLength(1.1))

@@ -5,7 +5,7 @@ import type { Vec2 } from '../core/types'
 import type { Input } from '../core/inputTypes'
 import type { GuideState } from '../cars/types'
 
-export interface Blip { x: number; z: number; kind: 'lugar' | 'busca' | 'cliente' | 'chorro' | 'policia' | 'grua' | 'mision' | 'jefe' | 'kiosco' }
+export interface Blip { x: number; z: number; kind: 'lugar' | 'busca' | 'cliente' | 'chorro' | 'policia' | 'grua' | 'mision' | 'jefe' | 'kiosco' | 'novia' }
 export interface HudState {
   money: number
   today: number
@@ -26,6 +26,8 @@ export interface HudState {
   trip?: { left: number; total: number; meters: number; damage: number } | null
   /** Bladder from 0 to 1. `watched`: someone is close enough to see. */
   pee?: { full: number; peeing: boolean; watched: boolean } | null
+  /** How angry the girlfriend is, from 0 to 1. */
+  enojo?: number | null
 }
 /** Marker already projected to pixels by the caller, even if it falls outside the screen. */
 export interface Marker {
@@ -46,7 +48,7 @@ export type Controls = 'teclado' | 'tactil'
 export interface PauseActions { resume(): void; mute(): boolean; title(): void; credits(): void; muted?: boolean; tutorial?: { active: boolean; toggle(): void } }
 export type LessonId = 'mover' | 'silbar' | 'guiar' | 'frenar' | 'precio' | Leccion
 export interface PriceAsk { plan: CarPlan; amounts: Record<Exclude<Price, 'partido'>, number> & { partido?: number }; seconds: number }
-export interface OfferAsk { title?: string; options: { name: string; price: number; pic?: BotinId }[]; seconds: number; valid?: () => boolean }
+export interface OfferAsk { title?: string; options: { name: string; /** Without prices they are things to say. */ price?: number; pic?: BotinId }[]; seconds: number; valid?: () => boolean }
 export type Compra = 'self' | 'spot' | 'ropa' | 'cosa'
 export interface Hud {
   mount(input: Input): void

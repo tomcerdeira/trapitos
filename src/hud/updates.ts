@@ -5,6 +5,7 @@ const PICS = import.meta.glob<string>('./updates/*.webp', { eager: true, query: 
 
 /** Newest first. Each update adds one entry here and its picture in src/hud/updates (640x300). */
 const UPDATES: readonly { pic: string; name: string; what: readonly string[] }[] = [
+  { pic: 'novia', name: 'Yamila te busca', what: ['A veces tu novia aparece y te pide explicaciones.', 'Contestá bien. Sabe cuánto ganaste y qué ropa llevás.', 'Si la calmás, cobrás más. Si la dejás plantada, se acuerda.', 'Las flores ayudan.'] },
   { pic: 'botin', name: 'Lo que había en el auto', what: ['Si no te pagan y rompés el vidrio, elegís qué llevarte.', 'Hay nueve cosas, desde un estéreo hasta una empanada de ayer.', 'Lo robado aparece en el celu. Ofrecelo a otros que manejan.', 'Cuanto más caro el barrio, más te pagan.'] },
   { pic: 'selfie', name: 'Selfies, barrios con vida y una urgencia', what: ['Sacate una selfie con el celu y compartila.', 'Cada barrio tiene sus autos y sus cosas en la vereda.', 'Rayar, romper vidrios y pelear a trapazos se ve mucho mejor.', '¿Te estás meando? Buscá dónde esconderte antes de que sea tarde.'] },
   { pic: 'ayudantes', name: 'Tu primer día y tus ayudantes', what: ['El primer día es más corto y siempre trae una sorpresa.', 'Tu próximo barrio está siempre a la vista, debajo de la plata.', 'Los que manejan se acuerdan de vos, para bien o para mal.', 'Contratá ayudantes en el mapa. Trabajan tus otros barrios.'] },

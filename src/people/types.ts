@@ -3,14 +3,14 @@ import type { Frame, System, Vec2 } from '../core/types'
 import type { Puesta } from '../ropa'
 import type { BotinId } from '../ventas'
 import type { Box, Car } from '../cars/types'
-import type { Baked } from './bake'
+import type { Baked, NoviaClip } from './bake'
 import type { Dye } from './batch'
 import type { Seat } from './camera'
 import type { FolkName } from './clips'
 import type { Slot } from '../city/slots'
 
 export type Gesture = 'silbar' | 'dale' | 'adelante' | 'izquierda' | 'derecha' | 'ahi' | 'cobrar' | 'festejo' | 'bronca' | 'latigazo' | 'charla' | 'mate'
-  | 'reves' | 'giro' | 'raya' | 'cascotazo' | 'manotea' | 'botin' | 'agacha' | 'tumba' | 'mear' | 'sacude' | 'aprieta' | 'selfieTrapo' | 'selfiePulgar' | 'selfieDedos'
+  | 'reves' | 'giro' | 'raya' | 'cascotazo' | 'manotea' | 'botin' | 'agacha' | 'tumba' | 'mear' | 'sacude' | 'aprieta' | 'perdon' | 'inocente' | 'hombros' | 'paga' | 'regala' | 'abrazo' | 'selfieTrapo' | 'selfiePulgar' | 'selfieDedos'
 export type PlayerMode = 'libre' | 'guiar' | 'quieto' | 'manejar'
 
 export interface Player extends System {
@@ -36,8 +36,8 @@ export interface Player extends System {
   setObstacles(near: (x: number, z: number, r: number) => Box[]): void
 }
 
-export type NpcRole = 'peaton' | 'chorro' | 'rival' | 'policia' | 'conductor' | 'jefe'
-export interface Npc { readonly id: number; role: NpcRole; x: number; z: number; heading: number; readonly root: THREE.Object3D; mood: 'camina' | 'corre' | 'quieto' | 'trabaja' | 'golpe' | 'festeja' | 'habla' | 'guardia' | 'trapazo' | 'cae' | 'dobla' }
+export type NpcRole = 'peaton' | 'chorro' | 'rival' | 'policia' | 'conductor' | 'jefe' | 'novia'
+export interface Npc { readonly id: number; role: NpcRole; x: number; z: number; heading: number; readonly root: THREE.Object3D; mood: 'camina' | 'corre' | 'quieto' | 'trabaja' | 'golpe' | 'festeja' | 'habla' | 'guardia' | 'trapazo' | 'cae' | 'dobla' | NoviaClip }
 /** Where the fans walk to, or away from, and the shirts they wear with their weight. */
 export type FanGoal = Vec2 & { away: boolean; shirts: readonly (readonly [Dye, number])[] }
 export interface Crowd extends System {
@@ -45,6 +45,8 @@ export interface Crowd extends System {
   setDensity(n: number): void
   positions(): Vec2[]
   setFans(goal: FanGoal | null): void
+  /** Passers-by fade out around a scene, so nobody walks in front of it. */
+  scene: Vec2 | null
   baked(name: FolkName): Baked | null
   /** A character controlled by the game. */
   spawn(role: NpcRole, x: number, z: number): Npc
@@ -56,7 +58,7 @@ export interface Crowd extends System {
   setObstacles(near: (x: number, z: number, r: number) => Box[]): void
 }
 
-export interface Stage { yaw: number; pitch: number; zoom: number; /** Meters the camera goes down. */ low?: number }
+export interface Stage { yaw: number; pitch: number; zoom: number; /** Meters the camera goes down. */ low?: number; /** What it looks at, up to a meter from the player. */ at?: Vec2 }
 export interface CameraRig {
   update(f: Frame, look: { dx: number; dy: number; zoom: number }): void
   /** Behind the player, with spring and wall collision. */

@@ -12,8 +12,10 @@ import { cornerOf, corners } from './nav'
 import { Pelea } from './pelea'
 import type { Person } from './person'
 import { CrowdProps } from './props'
+import { Cartera } from './cartera'
 import { type NearBoxes, clearSpot, slide, solids } from './solid'
 import type { Crowd, FanGoal, Npc, NpcRole } from './types'
+import { NOVIA } from './wardrobe'
 import { Walker } from './walkers'
 
 const MAX = 80
@@ -23,6 +25,8 @@ const REACH = 70
 const ROOM = 26
 export const CALM = 34
 const SLICE_MS = 2.2
+/** Meters around a scene without passers-by. */
+const STAGE = 3.4
 const SHARE: Record<Quality, number> = { alta: 1, media: 0.62, baja: 0.36, minima: 0.26 }
 const SHARP: Record<Quality, number> = { alta: 11, media: 7, baja: 4, minima: 3 }
 const BARE: Dress = { shirt: NO_DYE, pants: NO_DYE, hair: NO_DYE }
@@ -36,10 +40,12 @@ class Multitud implements Crowd {
   private dogPlay: Playing = { track: null!, at: 0, prev: null, prevAt: 0, mix: 0 }
   private props = new CrowdProps()
   private pelea = new Pelea()
+  private cartera = new Cartera()
   private jobs: Generator<void, void>[] = []
   private target = CALM
   private neighbors = Infinity
   private fans: FanGoal | null = null
+  scene: Vec2 | null = null
   private near: NearBoxes = (x, z, r) => solids.near(x, z, r)
   private dt = 1 / 60
   private turn = 0
@@ -51,7 +57,7 @@ class Multitud implements Crowd {
   private people: Vec2[] = []
 
   constructor(private city: City) {
-    this.root.add(...this.props.meshes, this.pelea.root)
+    this.root.add(...this.props.meshes, this.pelea.root, this.cartera.root)
     void this.load()
   }
 
@@ -62,7 +68,7 @@ class Multitud implements Crowd {
     for (const name of FOLK) this.jobs.push(this.prepare(name, await folkModel(name), all))
   }
   private *prepare(name: FolkName, scene: THREE.Group, all: ReadonlyMap<string, THREE.AnimationClip>): Generator<void, void> {
-    const b = new Batch(yield* bakePerson(scene, all), ROOM)
+    const b = new Batch(yield* bakePerson(scene, all, name === NOVIA), ROOM)
     this.batches.set(name, b)
     this.root.add(...b.meshes)
   }
@@ -187,7 +193,12 @@ class Multitud implements Crowd {
     const near = (p: Person) => Math.hypot(p.x - x, p.z - z)
     for (const w of [...this.walkers].sort((a, b) => near(a) - near(b))) if (this.show(w, f) && w.dog) this.showDog(w, w.dog)
     let armed: Actor | null = null
-    for (const a of this.actors) if (this.show(a, f) && RAGS[a.role]) armed = a
+    this.cartera.root.visible = false
+    for (const a of this.actors) {
+      if (!this.show(a, f)) continue
+      if (RAGS[a.role]) armed = a
+      if (a.role === 'novia') this.cartera.wear(this.m, this.origin, a.playing, a.clip === 'huele')
+    }
     this.pelea.update(this.dt, f.t, armed, armed ? RAGS[(armed as Actor).role]! : 0, U.uWind.value)
     for (const b of this.batches.values()) b.flush()
     this.dogs?.flush()
@@ -200,7 +211,8 @@ class Multitud implements Crowd {
     p.animate(batch, this.dt)
     const d = Math.hypot(p.x - f.camera.position.x, p.z - f.camera.position.z)
     this.sphere.center.set(p.x, p.y + 1, p.z)
-    p.fade = Math.min(1, p.fade + this.dt * 1.6)
+    const aside = !!this.scene && !(p instanceof Actor) && Math.hypot(p.x - this.scene.x, p.z - this.scene.z) < STAGE
+    p.fade = Math.min(1, Math.max(0, p.fade + this.dt * (aside ? -2.6 : 1.6)))
     const fade = Math.min(p.fade, (REACH + 10 - d) / 14)
     // Behind the camera and close it is still drawn: its shadow may enter the frame.
     if (fade <= 0 || f.altitude > 140 || (d > 9 && !this.frustum.intersectsSphere(this.sphere))) return false
