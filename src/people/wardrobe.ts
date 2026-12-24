@@ -30,7 +30,9 @@ export const kit = (shirt: string, shorts: string, band = false): Dress => ({ sh
 
 export const NOVIA: FolkName = 'f08'
 const PLAIN: Dress = { shirt: NO_DYE, pants: NO_DYE, hair: NO_DYE }
-export function casting(role: NpcRole, r: Rng): { model: FolkName; dress: Dress; tall: number; wide: number } {
+export interface Look { model: FolkName; shirt: string; pants: string; hair?: string; tall?: number }
+export function casting(role: NpcRole, r: Rng, look?: Look): { model: FolkName; dress: Dress; tall: number; wide: number } {
+  if (look) return { model: look.model, dress: { shirt: dye(look.shirt), pants: dye(look.pants), hair: look.hair ? dye(look.hair, 0.8) : NO_DYE }, tall: look.tall ?? 1, wide: 1 }
   switch (role) {
     case 'chorro': return { model: 'chorro', dress: { ...PLAIN, shirt: dye('#2b2e36'), pants: dye('#1a1c21') }, tall: 0.98, wide: 1 }
     case 'rival': return { model: 'rival', dress: PLAIN, tall: 1.01, wide: 1.03 }

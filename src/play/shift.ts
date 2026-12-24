@@ -4,14 +4,16 @@ import type { Frame } from '../core/types'
 import { VENUES } from '../futbol/venues'
 import type { Blip, HudState, LessonId } from '../hud/types'
 import { planAt } from '../cars/flota'
-import { BARRIOS, CARDS, type Card, type CarPlan, type Conocido, GOALS, GOAL_VENTA, NO_SPOT, type Goal, type Rng, type Stats, choriIncome, conHincha, crashCost, emptyStats, goalBonus, helperCost, canHire, isOpen, pick, planCar, planVuelta, plata, priceFor, recordar, seeded, shuffled } from '../rules'
+import { BARRIOS, CARDS, type Card, type CarPlan, type Conocido, GOALS, GOAL_VENTA, NO_SPOT, type Goal, type Rng, type Stats, choriIncome, conHincha, crashCost, emptyStats, goalBonus, isOpen, pick, planCar, planVuelta, plata, priceFor, recordar, seeded, shuffled } from '../rules'
+import { type Lugar, aguanta, costoBanda, defendida, esquinaDe, hayLugar, libre, mias, perdida, sucesoDe, trapito } from '../imperio'
 import { PRENDA_BONUS, falta, meta, puedeIr, prenda } from '../ropa'
 import { SABOR } from '../sabor'
 import { COSAS, abierta, lleva, precio } from '../ventas'
 import { Desquite } from './desquite'
-import { Duel, jefe } from './duel'
+import { type Contrincante, Duel, jefe } from './duel'
 import { Encargo } from './encargo'
 import { Encounters, thanks, wantsValet } from './encounters'
+import { Comisario, Gente, contrincante } from './gente'
 import { Heat } from './heat'
 import { Job, type JobResult, perfectKerb } from './job'
 import { Matchday } from './matchday'
@@ -61,6 +63,8 @@ const PRACTICE_PRICE_SECONDS = 12
 const VISIT_FIRST = [60, 150] as const
 const VISIT_AGAIN = [70, 300] as const
 const VISIT_DAYS = 0.55
+const ALARM = [60, 200] as const
+const BANDA_SECOND_LEVEL = 3
 const FED = { seconds: 90, pay: 1.2 }
 
 export class Shift {
@@ -75,6 +79,10 @@ export class Shift {
   private meada: Meada | null = null
   novia: Novia | null = null
   private visit = Infinity
+  private gente: Gente
+  private comisario: Comisario | null = null
+  private alarm: number
+  private asking = false
   private fed = 0
   private urge: number
   private fear = 0
@@ -131,16 +139,46 @@ export class Shift {
     w.look.env.hours = DAY_START
     this.stories = [...shuffled(this.rng, CARDS), SABOR[home.barrio.id].historia]
     if (!firstDay && (!w.save.novia || this.rng() < VISIT_DAYS)) { const [a, b] = w.save.novia ? VISIT_AGAIN : VISIT_FIRST; this.visit = a + this.rng() * (b - a) }
+    this.alarm = ALARM[0] + this.rng() * (ALARM[1] - ALARM[0])
+    this.gente = new Gente(w, this.rng, home, (l) => this.takeOn(l, false))
     this.openSlots()
   }
 
-  challenge(done: (won: boolean) => void): void {
+  private ringside(): { x: number; z: number } {
     const { city, player } = this.w
     const { edge } = this.home
     const { t } = city.onEdge(edge, player.pos.x, player.pos.z)
     const ahead = edge.dx * Math.sin(player.heading) + edge.dz * Math.cos(player.heading) < 0 ? -1 : 1
     const fits = t + ahead * BOSS_AT > 0 && t + ahead * BOSS_AT < edge.length
-    this.duel = new Duel(this.w, jefe(this.w, city.pointOn(edge, t + (fits ? ahead : -ahead) * BOSS_AT, 0), this.level), (won) => { this.duel = null; done(won) })
+    return city.pointOn(edge, t + (fits ? ahead : -ahead) * BOSS_AT, 0)
+  }
+  private fight(foe: Contrincante, done: (won: boolean) => void) { this.duel = new Duel(this.w, foe, (won) => { this.duel = null; done(won) }) }
+  challenge(done: (won: boolean) => void): void { this.fight(jefe(this.w, this.ringside(), this.level), done) }
+
+  takeOn(l: Lugar, defending: boolean): void {
+    const { w } = this
+    const e = esquinaDe(w.save, l)
+    if (!e || this.duel) return
+    this.job?.cancel()
+    const { who, line, look } = contrincante(e)
+    const loot = costoBanda(e)
+    if (!defending) this.gente.clear(l)
+    const foe = (hp: number, says: string): Contrincante => {
+      const at = this.ringside()
+      return { npc: w.crowd.spawn(look ? 'traidor' : 'rival', at.x, at.z, look), who, line: says, hp, goal: defending ? 'Defendé tu esquina' : 'Recuperá la esquina', lost: 'Se quedó con la esquina' }
+    }
+    const end = (won: boolean) => {
+      if (won) {
+        w.update(defending ? defendida(w.save, l) : libre(w.save, l))
+        this.earn(loot)
+        w.hud.shout('La esquina es tuya', 'bien', `+${plata(loot)}`)
+        w.sound.play('compra')
+      } else if (defending) w.update(perdida(w.save, l))
+      this.gente.refresh()
+    }
+    const hp = 3 + Math.floor(this.level / 2)
+    const alone = !!look || this.level < BANDA_SECOND_LEVEL
+    this.fight(foe(hp, line), (won) => won && !alone ? this.fight(foe(hp, '¡Ahora te toca conmigo!'), end) : end(won))
   }
 
   private free() { return this.home.slots.filter((s) => this.w.traffic.isFree(s)) }
@@ -162,7 +200,7 @@ export class Shift {
     const s = this.free().sort((a, b) => near(a, p) - near(b, p))[0]
     return s && near(s, p) < CALL_RANGE ? s : null
   }
-  private get busy() { return !!this.job || !!this.valet || !!this.duel || !!this.encargo?.driving || !!this.desquite || !!this.meada?.peeing || !!this.novia?.talking || this.ventas.busy }
+  private get busy() { return !!this.job || !!this.valet || !!this.duel || !!this.encargo?.driving || !!this.desquite || !!this.meada?.peeing || !!this.novia?.talking || this.asking || this.ventas.busy }
 
   private whistle(slot: Slot) {
     const { w } = this
@@ -377,11 +415,14 @@ export class Shift {
     else if (this.canPeek && w.input.pressed('mirar')) w.peek()
     this.errand(f.dt)
     this.owners(f.dt)
-    const handsFull = this.job?.phase === 'guiar' || this.job?.phase === 'cobrar' || !!this.valet || !!this.encargo || !!this.rival?.near || !!this.desquite || (!!this.meada && !this.meada.over) || !!this.novia?.active || this.ventas.busy
-    this.ventas.update(f.dt, !this.busy && !this.trouble)
+    const handsFull = this.job?.phase === 'guiar' || this.job?.phase === 'cobrar' || !!this.valet || !!this.encargo || !!this.rival?.near || !!this.desquite || (!!this.meada && !this.meada.over) || !!this.novia?.active || !!this.comisario?.active || this.asking || this.ventas.busy
+    this.gente.update(f.dt, !handsFull && !this.job && !this.trouble && !this.ventas.prompts.length)
+    if (this.duel) return
+    this.ventas.update(f.dt, !this.busy && !this.trouble && !this.gente.prompts.length)
     if (this.treat === 'espera' && !handsFull && !this.job && !this.trouble && !practicing(w.save) && (this.stats.parked >= TREAT_CARS || (this.stats.parked && this.t > TREAT_AT))) { this.treat = 'llega'; this.encounters.limo() }
     this.nature(f.dt, handsFull)
     this.girlfriend(f.dt, handsFull)
+    this.business(f.dt, handsFull)
     this.passerby(f.dt, handsFull || !!this.job || !!this.trouble)
     this.encounters.update(f.dt, handsFull || !!this.matchday?.rush)
     this.threats.update(f.dt, this.parked, 2500 * this.home.barrio.mult, handsFull || this.heat.stars > 0, whipped)
@@ -414,6 +455,40 @@ export class Shift {
     })
   }
 
+  private business(dt: number, handsFull: boolean) {
+    const { w } = this
+    if (this.comisario && !this.comisario.over) { this.comisario.update(dt, this.busy || !!this.job || !!this.encargo || this.heat.stars > 0 || !!this.threats.current); return }
+    if (practicing(w.save) || (this.alarm -= dt) > 0) return
+    if (handsFull || this.job || this.trouble || this.ended || w.player.mode !== 'libre') return
+    this.alarm = Infinity
+    const what = sucesoDe(w.save, this.rng)
+    if (!what) return
+    w.update({ suceso: w.save.day })
+    if (what.que === 'comisario') this.comisario = new Comisario(w, this.rng, () => this.heat.add(1.1))
+    else void this.attacked(what.en)
+  }
+  private async attacked(l: Lugar) {
+    const { w } = this
+    const e = mias(w.save).find((x) => x.barrio === l.barrio && x.n === l.n)
+    if (!e) return
+    const { name } = trapito(e.quien)
+    const cost = costoBanda(e)
+    const here = l.barrio === this.home.barrio.id
+    const place = BARRIOS.find((b) => b.id === l.barrio)!.name
+    this.asking = true
+    w.sound.play('telefono')
+    const pays = w.save.money >= cost
+    const i = await w.hud.choice('Atacan tu esquina', `${name} pide ayuda. Una banda quiere la esquina de ${place}.`, [here ? 'Pelear a trapazos' : `Ir a ${place}`, ...(pays ? [`Pagarles ${plata(cost)}`] : []), `Que lo arregle ${name}`])
+    this.asking = false
+    if (this.gone) return
+    if (i === 0) return w.fightFor(l, true)
+    if (pays && i === 1) { this.earn(-cost); w.hud.shout(`-${plata(cost)}`, 'neutro', 'Se fueron con la plata'); return }
+    const held = aguanta(e, this.rng)
+    w.update(held ? defendida(w.save, l) : perdida(w.save, l))
+    w.sound.play(held ? 'bien' : 'mal')
+    w.hud.shout(held ? `${name} aguantó` : `Perdiste la esquina de ${place}`, held ? 'bien' : 'mal', held ? 'Los echó a trapazos' : 'Podés ir a recuperarla')
+  }
+
   private passerby(dt: number, busy: boolean) {
     if (busy || (this.chatter -= dt) > 0) return
     this.chatter = PASSERBY_EVERY + this.rng() * 20
@@ -424,7 +499,7 @@ export class Shift {
     this.w.sound.play('pregon', { x: this.w.player.pos.x + 6, z: this.w.player.pos.z + 4 })
   }
 
-  private get trouble(): Trouble | null { return this.duel ?? this.valet ?? this.desquite ?? (this.encargo?.driving ? this.encargo : null) ?? (this.heat.stars ? this.heat : null) ?? this.threats.current ?? (this.meada?.over === false ? this.meada : null) ?? (this.novia?.active ? this.novia : null) ?? this.encargo }
+  private get trouble(): Trouble | null { return this.duel ?? this.valet ?? this.desquite ?? (this.encargo?.driving ? this.encargo : null) ?? (this.heat.stars ? this.heat : null) ?? this.threats.current ?? (this.meada?.over === false ? this.meada : null) ?? (this.novia?.active ? this.novia : null) ?? (this.comisario?.active ? this.comisario : null) ?? this.encargo }
 
   get lesson(): LessonId | null {
     const { save } = this.w
@@ -439,7 +514,7 @@ export class Shift {
 
   get route() { return this.encargo?.route }
   get blips(): Blip[] {
-    const list: Blip[] = [...(this.trouble?.blips ?? []), ...(this.rival?.blips ?? [])]
+    const list: Blip[] = [...(this.trouble?.blips ?? []), ...(this.rival?.blips ?? []), ...(this.duel ? [] : this.gente.blips)]
     if (this.ventas.busy || this.novia?.talking) return list
     if (this.duel || this.valet || this.encargo?.driving || this.job?.phase === 'guiar' || this.job?.phase === 'cobrar') return list
     if (this.job) return [...list, { x: this.job.slot.x, z: this.job.slot.z, kind: 'lugar' }, { x: this.job.car.x, z: this.job.car.z, kind: 'cliente' }]
@@ -465,15 +540,15 @@ export class Shift {
     const { save } = this.w
     const b = BARRIOS.find((x) => !save.owned.includes(x.id))
     return {
-      telefono: COSAS.some((c) => !save.cosas.includes(c.id) && abierta(save, c) && save.money >= c.cost) || (!!b && falta(save, b.id).some((r) => save.money >= prenda(r).cost)),
-      mapa: (!!b && puedeIr(save, b.id)) || BARRIOS.some((x) => canHire(save, x.id) && save.money >= helperCost(x)),
+      telefono: hayLugar(save) || COSAS.some((c) => !save.cosas.includes(c.id) && abierta(save, c) && save.money >= c.cost) || (!!b && falta(save, b.id).some((r) => save.money >= prenda(r).cost)),
+      mapa: !!b && puedeIr(save, b.id),
     }
   }
 
   private prompts(slot: Slot | null): HudState['prompts'] {
     if (this.job?.phase === 'guiar') return (this.job.state?.progress ?? 0) > 0.72 ? [{ action: 'ahi', label: '¡Ahí!' }] : []
     if (this.ventas.busy) return this.ventas.prompts
-    return [...(!this.trouble && !this.busy ? this.ventas.prompts : []), ...(slot ? [{ action: 'silbar' as const, label: 'Silbar' }] : []), ...(this.canPeek ? [{ action: 'mirar' as const, label: 'Mirar el partido' }] : []), ...(this.trouble?.prompts ?? [])]
+    return [...(!this.trouble && !this.busy && !this.gente.prompts.length ? this.ventas.prompts : []), ...(slot ? [{ action: 'silbar' as const, label: 'Silbar' }] : []), ...(!this.trouble && !this.busy ? this.gente.prompts : []), ...(this.canPeek ? [{ action: 'mirar' as const, label: 'Mirar el partido' }] : []), ...(this.trouble?.prompts ?? [])]
   }
 
   hud(): HudState {
@@ -486,5 +561,5 @@ export class Shift {
       prompts: this.prompts(slot), objective: this.objective(slot), guide: g ? { ...g, perfect: perfectKerb(w.save.self.trapo) } : null,
     }
   }
-  quit(): void { this.gone = true; this.job?.cancel(); this.valet?.close(); this.rival?.close(); this.desquite?.close(); this.meada?.clean(); this.novia?.close(); this.duel?.close(); this.encargo?.close(); this.threats.clear(); this.ventas.close(); this.heat.close(); this.encounters.clear(); this.matchday?.close() }
+  quit(): void { this.gone = true; this.job?.cancel(); this.valet?.close(); this.rival?.close(); this.desquite?.close(); this.meada?.clean(); this.novia?.close(); this.comisario?.close(); this.gente.clear(); this.duel?.close(); this.encargo?.close(); this.threats.clear(); this.ventas.close(); this.heat.close(); this.encounters.clear(); this.matchday?.close() }
 }
