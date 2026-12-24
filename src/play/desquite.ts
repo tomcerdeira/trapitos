@@ -52,7 +52,6 @@ export class Desquite implements Trouble {
   private blows = 0
   private swinging = false
   private grabbed = false
-  /** Around the bumper when the good side is the other one. */
   private detour: { x: number; z: number }[] = []
   private owner: Npc
 
@@ -100,7 +99,6 @@ export class Desquite implements Trouble {
     else if (plan === 'gomas') this.deflate()
   }
 
-  // ---------- The scene ----------
 
   /** A point beside the car: `along` its length, `out` from its side. */
   private beside(along: number, out: number) {
@@ -108,7 +106,6 @@ export class Desquite implements Trouble {
     const [s, c, w] = [Math.sin(heading), Math.cos(heading), this.side * (plan.spec.width / 2 + out)]
     return { x: x + s * along + c * w, z: z + c * along - s * w }
   }
-  /** Trees and posts that would be in the middle of the scene on that side. */
   private inTheWay(plan: Venganza, side: 1 | -1) {
     const { car } = this
     this.side = side

@@ -36,7 +36,6 @@ function parasol(color: string): Levels {
   return [join([...cafe(), post(0.022, 0.022, 2.5, [0, 0, 0], STEEL, 8), ...slices])]
 }
 
-/** Round clump of leaves on a pot. */
 function bush(x: number, y: number, r: number, seed: number, tones: readonly string[], n = 46): Part[] {
   const rng = seeded(seed)
   return [ball(r * 0.82, [x, y, 0], f('#34502a', 0.95), 8), ...Array.from({ length: n }, (_, i) => {
@@ -51,7 +50,6 @@ const sandwichBoard = (): Levels => [join([-1, 1].flatMap((k) => {
   const on = (x: number, y: number, out: number, size: readonly [number, number, number], c: string) => box(size, [x, y, k * (0.27 - y * 0.2 + out)], f(c, 0.9), [-k * 0.2, 0, 0])
   return [on(0, 0.48, 0, [0.56, 0.95, 0.03], '#7a4e2c'), on(0, 0.5, 0.012, [0.46, 0.78, 0.02], '#1c2320'), on(0, 0.78, 0.024, [0.3, 0.05, 0.008], '#f0c04a'), ...[0.62, 0.5, 0.38, 0.27].map((y, i) => on((i % 2) * 0.04 - 0.03, y, 0.024, [0.22 + ((i * 7) % 4) * 0.04, 0.018, 0.008], '#e9e4d6'))]
 }))]
-/** Oil drum turned into a grill, with the bag of coal. */
 function grill(): Levels {
   const drum = f('#4a3a30', 0.8, 0.2)
   const meat = ['#7a3a22', '#8d4a2a', '#65301d', '#9a5a30']
@@ -63,7 +61,6 @@ function grill(): Levels {
     box([0.36, 0.52, 0.22], [0.86, 0.26, 0.02], f('#b9a47c', 0.95), [0, 0.3, 0.06]), box([0.2, 0.16, 0.012], [0.89, 0.3, 0.135], f('#a3261f', 0.9), [0, 0.3, 0.06]),
   ])]
 }
-/** Slatted crate full of balls: fruit or the heads of flowers. */
 function crate(x: number, y: number, z: number, color: string, seed: number, far: boolean): Part[] {
   const rng = seeded(seed)
   const wood = f('#b08a58', 0.9)
@@ -76,7 +73,6 @@ const greengrocer = (): Levels => [false, true].map((far) => join([
   ...crate(-0.56, 0.42, 0.05, '#c8321f', 1, far), ...crate(0, 0.42, 0.05, '#e8861c', 2, far), ...crate(0.56, 0.42, 0.05, '#6f9a2e', 3, far), ...crate(-0.56, 0.02, 0.1, '#e8c52a', 4, far), ...crate(0, 0.02, 0.1, '#5a2a4a', 5, far), ...crate(0.56, 0.02, 0.1, '#b9743a', 6, far),
   box([1.75, 0.04, 0.42], [0, 0.4, 0.03], f('#7c5a38', 0.9)), ...[-0.84, 0.84].map((x) => box([0.05, 0.4, 0.38], [x, 0.2, 0.03], f('#7c5a38', 0.9))),
 ]))
-/** Green flower stand: buckets on three steps under a sheet metal roof. */
 function flowerStand(): Levels {
   const paint = f('#1f5a3c', 0.5, 0.1)
   const rng = seeded(21)
@@ -103,7 +99,6 @@ function bicycle(): Levels {
     box([0.34, 0.2, 0.26], [0.56, 0.85, 0], f('#a9743f', 0.9)),
   ])]
 }
-/** Two chairs out on the sidewalk and a crate with the mate and the thermos. */
 const mateada = (): Levels => {
   const chair = (x: number, k: number): Part[] => { const c = f(k > 0 ? '#2f6fa5' : '#b8392c', 0.6); return [box([0.42, 0.035, 0.4], [x, 0.44, 0], c), ...[-0.18, 0.18].flatMap((z) => [box([0.035, 0.44, 0.035], [x + k * 0.18, 0.22, z], c), box([0.035, 0.92, 0.035], [x - k * 0.18, 0.46, z], c)]), ...[0.62, 0.8].map((y) => box([0.02, 0.09, 0.36], [x - k * 0.18, y, 0], c))] }
   return [join([...chair(-0.6, 1), ...chair(0.6, -1), box([0.4, 0.34, 0.34], [0, 0.17, 0], f('#a98656', 0.9)), post(0.035, 0.045, 0.09, [-0.08, 0.34, 0.04], f('#6b3f22'), 8), post(0.05, 0.05, 0.27, [0.08, 0.34, -0.03], f('#2c6a8f', 0.4), 10)])]

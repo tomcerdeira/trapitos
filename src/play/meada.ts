@@ -25,7 +25,6 @@ const DRIP = 0.45
 
 interface Hideout { at: Vec2; face: Vec2; box: Box }
 
-/** Nature calls: find something to hide behind and go before it is too late. */
 export class Meada implements Trouble {
   over = false
   private full = START

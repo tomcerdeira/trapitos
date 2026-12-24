@@ -1,7 +1,6 @@
 import { h, show } from './dom'
 import type { HudState } from './types'
 
-/** Bladder: a glass that fills up and empties. */
 export function createBladder() {
   const level = h('i')
   const number = h('b.fina')

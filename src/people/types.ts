@@ -76,7 +76,6 @@ export interface CameraRig {
   foe: Vec2 | null
   /** Framing of a scene: where it looks and how close. */
   stage: Stage | null
-  /** The camera goes to the end of the player's arm. */
   selfie(p: Player): void
   shake(k: number): void
   /** Directional hit (from the hitter to the receiver): the camera gives way to that side and comes back. `k` from 0 to 1. */

@@ -8,7 +8,6 @@ const FROM = { ahead: 0.21, up: 0.85 }
 const PUDDLE = 0.62
 const UP = new THREE.Vector3(0, 1, 0)
 
-/** The stream, its splash and the puddle it leaves. */
 export class Chorro {
   readonly root = new THREE.Group()
   private wet = new THREE.MeshStandardMaterial({ color: '#f2cf3a', emissive: '#8a6a08', emissiveIntensity: 0.5, roughness: 0.08, transparent: true, opacity: 0.82 })

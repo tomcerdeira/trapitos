@@ -202,7 +202,6 @@ function torreta(k: Kit, w: number) {
 }
 
 const manzana = (city: City) => manzanaEn(city, -58.3648, -34.6356)
-/** The stadium block and the training ground next to it: grass, seen from the air. */
 export const predio = (city: City): Block[] => [manzana(city), manzanaEn(city, -58.3664, -34.6333)]
 const EXPLANADA: readonly P2[] = [[-96, -57], [93, -57], [93, 63], [96, 67], [-96, 64]]
 export function lugar(city: City): { x: number; z: number; giro: number } {

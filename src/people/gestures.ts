@@ -77,7 +77,6 @@ function latigazo(t: number): Pose {
   }
 }
 
-/** Backhand: the rag comes from the other side. */
 function reves(t: number): Pose {
   const at = keys(t, [[0, [0.1, 0, 0.7]], [0.2, [-0.52, 0.34, 0.5]], [WHIP_HIT, [0.42, 0.2, 0.92]], [0.46, [0.98, 0.12, 0.1]], [0.64, [0.8, -0.35, -0.3]], [0.95, [0.24, -0.72, 0.3]]])
   const wind = hold(t, 0, 0.18, 0.22, WHIP_HIT)
@@ -89,7 +88,6 @@ function reves(t: number): Pose {
   }
 }
 const TURN = [0.08, 0.5] as const
-/** A full turn with the rag out: the end of a combo. */
 function giro(t: number): Pose {
   const k = hold(t, 0, 0.12, 0.52, 0.95)
   return {
@@ -252,7 +250,6 @@ export const GESTURES: Record<Gesture, GestureDef> = {
     dur: 1.2,
     pose: (t) => { const k = Math.abs(Math.sin(t * TAU * 2.5)) * hold(t, 0, 0.1, 0.7, 0.9); return { ...GESTURES.mear.pose(0), spine: [4 * k, 0, 0], head: [14, 0, 0], hip: [0, -0.05 * k, 0.05 + 0.03 * k] } },
   },
-  /** Knees together: cannot hold it any more. */
   aprieta: {
     dur: 1, hold: true,
     pose: (t) => { const b = Math.sin(t * TAU * 2.4); return { spine: [20, b * 4, 0], head: [-14, 0, b * 5], hip: [0, -0.1 + b * 0.02, -0.06], hipTurn: b * 7, footL: [-0.09, 0, 0.06], footR: [0.09, 0, -0.03], L: { at: [-0.1, -0.7, 0.36], elbow: 30, fingers: [-0.4, -0.8, 0.2], palm: [0, 0, -1], curl: FIST }, R: { at: [-0.06, -0.72, 0.38], elbow: 30, fingers: [-0.4, -0.8, 0.2], palm: [0, 0, -1], curl: FIST } } },
@@ -323,7 +320,6 @@ export const FOLK_POSES = {
     const shake = Math.sin(k * TAU * 2) * ease((k - 0.5) * 4)
     return { spine: [-22 * d, 0, 0], head: [mix(0, 22, d) - 34 * fly, shake * 14, shake * 5], hip: [0, -0.74 * d, -0.42 * d], footL: [0.14 * d, 0.16 * fly, 0.2 * d], footR: [-0.14 * d, 0.24 * fly, 0.12 * d], R: { at: mix3([0.7, 0.4, 0.2], [0.42, -0.72, -0.42], d), elbow: 40, fingers: [0.5, -0.2, -0.8], palm: [0, -1, 0], curl: OPEN }, L: { at: mix3([0.7, 0.5, 0.3], [0.42, -0.72, -0.42], d), elbow: 40, fingers: [0.5, -0.2, -0.8], palm: [0, -1, 0], curl: OPEN } }
   },
-  /** Hit in the belly: folds in two. */
   dobla: (k: number): Pose => {
     const hit = hold(k, 0, 0.1, 0.45, 0.95)
     const jolt = hold(k, 0, 0.08, 0.12, 0.3)

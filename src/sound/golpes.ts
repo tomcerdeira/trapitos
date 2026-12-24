@@ -89,7 +89,6 @@ export function choque(i: number): Onda[] {
   }
   return terminar([izq, der].map((c) => saturar(c, 1.15)), 0.0008, 0.3)
 }
-/** A key along the paint: the metal catches and lets go. */
 export function rayon(i: number): Onda[] {
   const dur = 0.42, r = azar(860 + i), o = vacia(dur), x = blanco(largo(dur), r)
   const forma = (t: number) => suave(t / 0.03) * (1 - suave((t - dur + 0.1) / 0.1)) * (0.55 + 0.45 * Math.sin(2 * Math.PI * (74 + 9 * i) * t + 3 * Math.sin(t * 40)))
@@ -116,14 +115,12 @@ export function estallido(i: number): Onda[] {
     return saturar(c, 1.1)
   }), 0.0006, 0.2)
 }
-/** Air out of the valve. */
 export function desinfla(i: number): Onda[] {
   const dur = 0.95, r = azar(920 + i)
   const o = multiplicar(filtrar(blanco(largo(dur), r), 'banda', (t) => 6800 - 3000 * (t / dur), 0.8), (t) => suave(t / 0.02) * Math.exp(-t * 2.1) * (0.85 + 0.15 * Math.sin(t * 210)))
   modo(o, 0, 2400, 0.006, 0.5, 0.0002)
   return terminar([o], 0.001, 0.12)
 }
-/** A body on the pavement. */
 export function desplome(i: number): Onda[] {
   const r = azar(940 + i), o = vacia(0.7)
   for (const [t, a] of [[0.002, 1], [0.11, 0.55]] as const) { bombazo(o, t, 170, 52, 0.07, 1.1 * a, 0.03); sumar(o, rafaga(r, 0.2, 620, 0.6, 0.001, 0.035), t, 2 * a) }

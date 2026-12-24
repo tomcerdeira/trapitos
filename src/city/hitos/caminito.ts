@@ -131,7 +131,6 @@ function guirnalda(k: Kit, a: P2, b: P2, y: number) {
   for (let i = 0; i < n; i++) { k.barra('liso', at(i), at(i + 1), 0.015, HIERRO); const p = at(i + 0.5); k.caja('liso', p.x, p.y - 0.08, p.z, 0.075, 0.1, 0.075, GUIRNALDA) }
 }
 
-/** Back rooms, laundry lines and trees in the middle of the block. */
 function fondos(k: Kit, p: P2[], semilla: number, fino: boolean) {
   const rng = seeded(semilla)
   const centro = encoger(p, 12)

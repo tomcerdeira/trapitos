@@ -10,7 +10,6 @@ const TOUCH = 1.35
 const WINDUP = 0.75
 const FLIGHT = 0.24
 const BACK = { speed: 4.6, seconds: 0.45 }
-/** When the body reaches the ground. */
 const THUD = 0.38
 const STUCK_SECONDS = 1.6
 const FALL_SECONDS = 1.3

@@ -12,7 +12,6 @@ interface Mote { p: THREE.Vector3; v: THREE.Vector3; age: number; life: number; 
 
 const spread = (k: number) => (Math.random() - 0.5) * 2 * k
 
-/** What flies off a car that gets hurt: glass that stays on the ground, sparks and air. */
 export class Esquirlas {
   readonly root = new THREE.Group()
   private glass: THREE.InstancedMesh

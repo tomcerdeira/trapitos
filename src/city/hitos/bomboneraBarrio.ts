@@ -86,7 +86,6 @@ function vias(k: Kit, fino: boolean) {
   }
 }
 
-/** Pavement by the curved stands: joints, a painted fence, buses and food stalls. */
 function explanada(k: Kit, rng: Rng) {
   for (let x = -94; x < 96; x += 6) k.tramo('liso', x, x + 0.16, 0.18, 0.2, 57.5, 64, JUNTA, 'Y')
   for (let z = -54; z < 64; z += 6) k.tramo('liso', 78, 95.5, 0.18, 0.2, z, z + 0.16, JUNTA, 'Y')

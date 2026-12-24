@@ -26,7 +26,6 @@ export function makeLlave(): THREE.Group {
   g.scale.setScalar(0.001)
   return g
 }
-/** Half a brick. */
 export function makeCascote(): THREE.Group {
   const g = new THREE.Group()
   const geo = new THREE.BoxGeometry(0.15, 0.085, 0.1, 5, 3, 4)

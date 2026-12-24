@@ -13,7 +13,6 @@ export function rociador(i: number): Onda[] {
   }
   return terminar([o], 0.001, 0.05)
 }
-/** A stream against the wall and the puddle under it. */
 export function pis(i: number): Onda[] {
   const dur = 0.62, r = azar(2150 + i), forma = (t: number) => suave(t / 0.09) * (1 - suave((t - dur + 0.12) / 0.12))
   const o = multiplicar(filtrar(blanco(largo(dur), r), 'banda', (t) => 2300 + 500 * Math.sin(t * 17 + i), 0.7), (t) => 0.5 * forma(t) * (0.8 + 0.2 * Math.sin(t * 90)))
