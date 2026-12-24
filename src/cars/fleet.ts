@@ -123,7 +123,7 @@ export class Fleet {
       s[0] = Math.max(a.blinker > 0 ? tick : 0, alarm)
       s[1] = Math.max(a.blinker < 0 || a.blinker > 1 ? tick : 0, alarm)
     }
-    s[2] = a.side * (Math.min(1.99, a.dirt) + 2 * (Math.round(a.scratch * 31) + 32 * a.cracks))
+    s[2] = a.side * (Math.min(1.99, Math.abs(a.dirt)) + 2 * (Math.round(a.scratch * 31) + 32 * a.cracks + (a.dirt < 0 ? 128 : 0)))
     s[3] = a.skin * 0.25
   }
 }

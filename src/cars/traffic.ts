@@ -283,7 +283,7 @@ class CityTraffic implements Traffic, TrafficSounds {
     a.blinker = a.backing = a.slide = a.spinRate = 0
   }
   headlights(car: Car) { (car as Auto).flash = 0.75 }
-  wash(car: Car) { const a = car as Auto; a.dirt = a.dirt > 1 ? 1 : 0 }
+  wash(car: Car) { const a = car as Auto; a.dirt = Math.abs(a.dirt) > 1 ? -Math.abs(a.dirt) : 0 }
   damage(car: Car, what: 'rayado' | 'vidrio' | 'gomas' | null, from: Vec2, part = 1) {
     const a = car as Auto
     a.side = (from.x - a.x) * Math.cos(a.heading) - (from.z - a.z) * Math.sin(a.heading) < 0 ? -1 : 1

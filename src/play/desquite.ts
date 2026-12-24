@@ -80,8 +80,9 @@ export class Desquite implements Trouble {
     // Game time, not a timer: the menu must not open over the pause.
     if (this.wait > 0 && (this.wait -= dt) <= 0) void this.ask()
     if (!plan) return
+    if (!this.side) this.left -= dt
+    if (this.left < 0 || car.state !== 'estacionado') { w.hud.shout('Se te pasó la bronca', 'neutro'); return this.close() }
     if (!this.side) {
-      if ((this.left -= dt) < 0 || car.state !== 'estacionado') { w.hud.shout('Se te pasó la bronca', 'neutro'); return this.close() }
       if (!this.reach() || !w.input.pressed('usar')) return
       if (plan === 'auto') return this.finish(plan, ACTOS[plan])
       this.begin(plan)

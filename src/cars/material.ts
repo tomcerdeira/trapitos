@@ -21,9 +21,11 @@ float carNoise(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0
   return mix(mix(mix(carHash(i), carHash(i + vec3(1,0,0)), f.x), mix(carHash(i + vec3(0,1,0)), carHash(i + vec3(1,1,0)), f.x), f.y),
     mix(mix(carHash(i + vec3(0,0,1)), carHash(i + vec3(1,0,1)), f.x), mix(carHash(i + vec3(0,1,1)), carHash(i + vec3(1,1,1)), f.x), f.y), f.z); }
 float carDirt;`
-/** aMisc.z = side * (grime and wear, 0 to 2 + 2 * (scratch steps, 0 to 31 + 32 * window hits, 0 to 3)). */
+/** aMisc.z = side * (grime and wear, 0 to 2 + 2 * (scratch steps, 0 to 31 + 32 * window hits, 0 to 3, + 128 if washed)). */
 const HARM = /* glsl */ `
 float harm = floor(abs(vMisc.z) * 0.5 + 0.001);
+float washed = step(128.0, harm);
+harm -= 128.0 * washed;
 float harmed = step(0.15, vLocal.x * sign(vMisc.z));`
 
 const COLOR = (livery: Livery) => /* glsl */ `
@@ -34,7 +36,7 @@ diffuseColor.rgb *= vCol * mix(vec3(1.0), tint, vMat.x);
 float low = 1.0 - smoothstep(0.1, 0.72, vLocal.y);
 float grime = carNoise(vLocal * vec3(7.0, 9.0, 5.0)) * 0.6 + carNoise(vLocal * 31.0) * 0.4;
 ${HARM}
-float used = abs(vMisc.z) - 2.0 * harm, worn = max(0.0, used - 1.0) * vMat.x;
+float used = abs(vMisc.z) - 2.0 * harm - 256.0 * washed, worn = max(0.0, used - 1.0) * vMat.x;
 if (worn > 0.01) {
   vec3 id = vec3(floor(dot(vTint, vec3(37.0, 71.0, 113.0)) * 9.0));
   float sun = smoothstep(0.75, 1.35, vLocal.y + 0.35 * carNoise(vLocal * 3.1 + id));
@@ -44,7 +46,7 @@ if (worn > 0.01) {
   float blot = carNoise(vLocal * 4.3 + id) * 0.6 + carNoise(vLocal * 13.0 + id) * 0.28 + carNoise(vLocal * 41.0) * 0.12;
   float rust = smoothstep(0.0, 0.05, blot - (0.86 - 0.34 * worn * (1.0 - smoothstep(0.2, 0.75, vLocal.y)) - 0.13 * worn));
   diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.16, 0.055, 0.02), vec3(0.33, 0.13, 0.04), carNoise(vLocal * 60.0)), rust);
-  used = 1.0;
+  used = washed > 0.5 ? 0.12 : 1.0;
   worn = max(rust, max(door, sun * 0.5) * worn);
 }
 carDirt = clamp(min(used, 1.0) * (low * (0.35 + grime) + 0.1 * grime), 0.0, 0.85) * (1.0 - step(0.05, vMat.w));

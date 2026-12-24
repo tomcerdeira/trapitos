@@ -390,7 +390,7 @@ export class Shift {
   }
 
   private nature(dt: number, handsFull: boolean) {
-    if (this.meada && !this.meada.over) { this.meada.update(dt, !!this.job && this.job.phase !== 'llega' && this.job.phase !== 'espera'); return }
+    if (this.meada && !this.meada.over) { this.meada.update(dt, !!this.desquite || !!this.valet || !!this.encargo?.driving || (!!this.job && this.job.phase !== 'llega' && this.job.phase !== 'espera')); return }
     if (this.treat || practicing(this.w.save) || (this.urge -= dt) > 0) return
     if (handsFull || this.job || this.trouble || this.ended || this.w.player.mode !== 'libre') return
     this.urge = PEE_AGAIN[0] + this.rng() * (PEE_AGAIN[1] - PEE_AGAIN[0])
