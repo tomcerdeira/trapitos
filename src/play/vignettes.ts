@@ -1,17 +1,22 @@
 import * as THREE from 'three'
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import { model } from '../assets'
-import { Auto } from '../cars/auto'
+import { Auto, openings } from '../cars/auto'
 import { diques } from '../city/terrain/lugares'
 import { EN } from '../hud/en'
 import { attachment } from '../people/cartera'
 import { Person } from '../people/person'
-import { makeGoods } from '../people/props'
+import { makeGoods, makeMate } from '../people/props'
 import type { Npc } from '../people/types'
 import { dye } from '../people/wardrobe'
 import { planCar, seeded, type BarrioId } from '../rules'
+import {
+  apron, bandoneonEnd, bellows, BELLOWS, brush, choripan, clipboard, coffeeCup, doubleBass, drinkingGlass, faceCream, flag, handbag, type HatKind, hat, magnifier, microphone,
+  newsCamera, palette, photoCamera, protestSign, tongs, tray, trophy, veil, weddingDress, weddingSuit,
+} from './handProps'
+import { cream, gold, ink, propMaterial, red, sky, smoke } from './propTools'
 import { sceneSpot } from './sceneSpot'
-import { bag, cream, gold, hat, ink, prop, red, sky, stall, terrace, trophy } from './streetProps'
+import { carBow, collar, container, easel, garageDoor, leash, marchBanner, sofa, stall, terrace } from './streetProps'
 import { near, type Cuadra, type World } from './world'
 
 export const RARE = {
@@ -31,6 +36,9 @@ for (const [title, sub, en, detail] of Object.values(RARE)) { EN[title] = en; EN
 
 const half = Math.PI / 2
 const { sin, cos } = Math
+/** The hand looks down its own fist. This turns it so that y leaves on the thumb side and z ahead, as the props are modeled. */
+const FIST = new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, -1, 0)).multiply(new THREE.Matrix4().makeRotationX(-0.2))
+const GOWN = '#efe9de'
 
 export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare) {
   const { city, crowd, traffic, player } = w
@@ -73,70 +81,80 @@ export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare) {
   function sync(a: Npc, seconds = 2, offset = 0) {
     if (a instanceof Person) animate.push(t => { a.playing.at = (t / seconds + offset) % 1 })
   }
-  function held(a: Npc, item: THREE.Object3D) {
+  /** `straight` keeps the item level with the body instead of turning with the fist. */
+  function held(a: Npc, item: THREE.Object3D, straight = false) {
     a.root.add(item)
     item.visible = false
+    const grip = new THREE.Matrix4()
     animate.push(() => {
-      if (!(a instanceof Person) || !a.playing.track?.hands.length) { item.visible = false; return }
-      item.visible = true
-      item.position.setFromMatrixPosition(attachment(a.playing, 'hands'))
+      item.visible = a instanceof Person && !!a.playing.track?.hands.length
+      if (!(a instanceof Person) || !item.visible) return
+      grip.copy(attachment(a.playing, 'hands')).multiply(FIST)
+      item.position.setFromMatrixPosition(grip)
+      if (!straight) item.quaternion.setFromRotationMatrix(grip)
     })
   }
-  function wearHat(a: Npc, color: string) {
+  /** Some clips have no head track: there the item stays where the head was last. */
+  function onHead(a: Npc, item: THREE.Object3D) {
+    item.position.set(0, 1.58, 0.03)
+    animate.push(() => {
+      if (!(a instanceof Person) || !a.playing.track?.head) return
+      const head = attachment(a.playing, 'head')
+      item.position.setFromMatrixPosition(head)
+      item.quaternion.setFromRotationMatrix(head)
+    })
+  }
+  /** The crowd picks the clip from the speed; this one wins while the actor walks with something in the hands. */
+  function carrying(a: Npc, clip: string) {
+    const mood = a.mood
+    animate.push(() => {
+      const track = a instanceof Person && a.mood === mood && crowd.baked(a.model)?.tracks.get(clip)
+      if (a instanceof Person && track && a.playing.track) a.playing.track = track
+    })
+  }
+  function wearHat(a: Npc, kind: HatKind) {
     if (a instanceof Person) a.model = 'm01'
-    hat(a.root, color)
+    onHead(a, hat(a.root, kind))
   }
-  function flag(x: number, color: string, stripe = cream) {
-    const a = person(x, kind === 'nunez' ? 'hincha' : 'festeja', color)
-    if (kind === 'nunez') sync(a)
-    const pole = prop(a.root, 0, 0, 0, ({ rod, box }) => {
-      rod(cream, 0, 0.44, 0, 0.021, 1.72)
-      for (const i of [-1, 0, 1]) box(i ? color : stripe, 0.48, 0.98 + i * 0.2, 0, 0.96, 0.2, 0.022)
-    })
-    held(a, pole)
-    animate.push(t => { pole.rotation.z = 0.33 * sin(3 * t + x); pole.rotation.y = 0.43 * sin(5 * t) })
+  function flagBearer(x: number, shirt: string, kind: Parameters<typeof flag>[1]) {
+    const a = person(x, 'asta', shirt)
+    sync(a, 2.6, Math.abs(x) * 0.3)
+    held(a, flag(a.root, kind))
   }
   function camera(x: number, yaw: number, tv = false, z = 0) {
-    const a = person(x, 'filma', tv ? ink : '#dc8339', yaw, z)
-    const lens = prop(a.root, 0, 0, 0, ({ box, ball }) => {
-      box(ink, 0, 0, 0, 0.25, 0.16, tv ? 0.43 : 0.1)
-      ball('#426381', 0, 0, tv ? 0.21 : 0.055, 0.078)
-      box(tv ? red : cream, 0.07, 0.1, 0, 0.08, 0.045, 0.05)
-    })
-    held(a, lens)
+    const a = person(x, tv ? 'camarografo' : 'retrata', tv ? ink : '#b0713c', yaw, z)
+    sync(a, 3.6, Math.abs(x) * 0.2)
+    const machine = tv ? newsCamera(a.root) : photoCamera(a.root)
+    if (tv) held(a, machine, true)
+    else onHead(a, machine)
     if (!tv) {
-      const flash = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 5), new THREE.MeshBasicMaterial({ color: 'white' }))
-      flash.position.set(0.07, 0.1, 0.08)
-      lens.add(flash)
+      const flash = new THREE.Mesh(new THREE.SphereGeometry(0.045, 14, 8).scale(1, 0.7, 0.4), new THREE.MeshBasicMaterial({ color: 'white' }))
+      flash.position.set(0, 0.146, 0.225)
+      machine.add(flash)
       animate.push(t => { flash.visible = (t + Math.abs(x)) % 4 < 0.1 })
     }
   }
   function interview(tv: boolean) {
-    const a = person(-0.54, 'microfono', tv ? '#38629c' : '#ec5993', half, 0, true)
+    const a = person(-0.54, 'microfono', tv ? '#3d5a80' : '#a85a74', half, 0, true)
     sync(a, 4)
-    const mic = prop(a.root, 0, 0, 0, ({ rod, ball, box }) => {
-      rod(ink, 0, 0.08, 0, 0.026, 0.25)
-      box(cream, 0, 0.17, 0, 0.11, 0.1, 0.11)
-      ball(red, 0, 0.26, 0, 0.082)
-    })
-    held(a, mic)
+    held(a, microphone(a.root, tv))
     const guest = person(0.53, 'habla', gold, -half)
     if (tv) {
       person(-2.1, 'filma', cream, 1.17, -0.36, true)
       person(1.83, 'filma', sky, -1.26, -0.32)
     }
     animate.push(t => {
-      mic.rotation.x = 0.16 + 0.76 * sin(half * t)
       guest.mood = sin(half * t) > 0 ? 'habla' : 'quieto'
     })
     camera(2.55, -2, tv, 1.05)
   }
   function couple() {
     const lead = person(-0.38, 'tango', ink)
-    const partner = person(0.38, 'tango', red, 0, 0, true)
+    const partner = person(0.38, 'tangoElla', red, 0, 0, true)
+    carrying(partner, 'tangoElla')
     if (lead instanceof Person) { lead.model = 'm08'; lead.dress.pants = dye(ink) }
     if (partner instanceof Person) partner.dress.pants = dye('#501426')
-    hat(lead.root, ink)
+    onHead(lead, hat(lead.root, 'tango'))
     sync(lead)
     sync(partner)
     animate.push(t => {
@@ -145,19 +163,16 @@ export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare) {
     })
   }
   function guests() {
-    const bride = person(-0.4, 'habla', '#ffffff', -0.55, 0, true)
-    held(bride, makeGoods('flores'))
-    prop(bride.root, 0, 0, 0, ({ rod, ball }) => {
-      rod('#fffaf1', 0, 0.53, 0, 0.44, 0.94, 0.16)
-      rod(cream, 0, 0.09, 0, 0.45, 0.065, 0.43)
-      for (let i = -2; i <= 2; i++) ball(cream, i * 0.047, 1.72 - i * i * 0.012, 0.035, 0.035)
-    })
-    const groom = person(0.38, 'quieto', ink, -1.02)
-    if (groom instanceof Person) { groom.model = 'm08'; groom.dress.pants = dye(ink) }
-    prop(groom.root, 0, 1.44, 0.126, ({ box, ball }) => {
-      for (const s of [-1, 1]) box(cream, s * 0.039, 0, 0, 0.08, 0.046, 0.04, s * 0.28)
-      ball(red, 0.11, -0.09, 0.02, 0.043)
-    })
+    const bride = person(-0.4, 'ramo', GOWN, -0.55, 0, true)
+    if (bride instanceof Person) bride.dress.pants = dye(GOWN)
+    const flowers = makeGoods('flores')
+    flowers.rotation.set(0.5, 0, -half)
+    held(bride, new THREE.Group().add(flowers), true)
+    weddingDress(bride.root)
+    onHead(bride, veil(bride.root))
+    const groom = person(0.38, 'novio', ink, -1.02)
+    if (groom instanceof Person) { groom.model = 'm08'; groom.dress.shirt = groom.dress.pants = dye('#12141a') }
+    weddingSuit(groom.root)
     animate.push(t => {
       const pose = Math.max(0, cos(half * (t - 1.6)))
       bride.heading = heading + 0.8 - pose * 1.93
@@ -165,19 +180,19 @@ export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare) {
     })
     person(-1.84, 'aplaude', sky, half, -0.43)
     person(2.96, 'aplaude', ink, -half)
-    const lady = person(1.6, 'quieto', '#ae769d', -0.56, 0, true)
+    const lady = person(1.6, 'quieto', '#8d6f86', -0.56, 0, true)
     if (lady instanceof Person) lady.dress.hair = dye('#dbd9ce')
-    held(lady, bag(lady.root, '#56223c'))
+    held(lady, handbag(lady.root), true)
     animate.push(t => { lady.heading = heading - 0.56 + 0.42 * sin(t) })
   }
   function confetti() {
-    const bits = new THREE.InstancedMesh(new THREE.BoxGeometry(0.075, 0.13, 0.012), new THREE.MeshBasicMaterial(), small ? 24 : 64)
+    const bits = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.018, 0.042), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.8 }), small ? 40 : 150)
     const o = new THREE.Object3D()
     for (let i = 0; i < bits.count; i++) bits.setColorAt(i, new THREE.Color([sky, cream, gold][i % 3]))
     stage.add(bits)
     animate.push(t => {
       for (let i = 0; i < bits.count; i++) {
-        o.position.set(4 * sin(i * 13) + sin(t + i), 4.6 - (t * 1.55 + i * 2.31) % 4.6, cos(i * 7))
+        o.position.set(4 * sin(i * 13) + sin(t + i), 4.6 - (t * (0.75 + (i % 5) * 0.09) + i * 2.31) % 4.6, 1.3 * cos(i * 7) + 0.2 * sin(t * 1.3 + i))
         o.rotation.set(t * 4 + i, i, t * 3)
         o.updateMatrix()
         bits.setMatrixAt(i, o.matrix)
@@ -205,99 +220,71 @@ export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare) {
       }
       if (!small) camera(1.8, -1.85, false, 0.58)
       const painter = person(3.8, 'pinta', cream, -1.14)
-      wearHat(painter, red)
-      prop(painter.root, 0, 0, 0.64, ({ box }) => {
-        for (const s of [-1, 1]) box('#70341d', 0.24 * s, 0.81, 0, 0.045, 1.7, 0.06, s * 0.21)
-        box(cream, 0, 1.24, 0, 0.92, 0.74, 0.05)
-        box(sky, 0, 1.33, 0, 0.85, 0.48, 0.06)
-        for (let i = -1; i <= 1; i++) {
-          box([gold, red, '#188678'][i + 1], i * 0.25, 1.18, 0, 0.25, 0.37 + 0.1 * i, 0.07)
-          box(ink, i * 0.25, 1.21, 0, 0.09, 0.1, 0.08)
-        }
-      })
-      const brush = prop(painter.root, 0, 0, 0, ({ rod }) => {
-        rod(ink, 0, 0.045, 0, 0.014, 0.32)
-        rod(red, 0, 0.23, 0, 0.026, 0.075, 0.018)
-      })
-      held(painter, brush)
-      brush.rotation.x = half
-      animate.push(() => { brush.scale.y = (0.6 - brush.position.z) / 0.267 })
+      wearHat(painter, 'pintor')
+      easel(painter.root)
+      palette(painter.root).position.set(0.115, 1.115, 0.35)
+      held(painter, brush(painter.root))
       break
     }
     case 'mataderos': {
-      const gaucho = person(-3.5, 'toma', '#904327', 0.46)
-      wearHat(gaucho, '#4b301e')
+      const gaucho = person(-3.5, 'matea', '#7d4a34', 0.46)
+      sync(gaucho, 4.5)
+      wearHat(gaucho, 'gaucho')
+      const mate = makeMate()
+      mate.scale.setScalar(1)
+      mate.rotation.y = Math.PI
+      held(gaucho, new THREE.Group().add(mate), true)
+      animate.push(() => { mate.visible = true })
       stall(stage, 0, 'food')
-      const cook = person(0, 'cocina', red)
-      wearHat(cook, cream)
-      const tongs = prop(cook.root, 0, 0, 0, ({ box }) => {
-        for (const s of [-1, 1]) box('#ced1cb', 0.021 * s, 0, 0.1, 0.018, 0.03, 0.32)
-      })
-      held(cook, tongs)
-      tongs.rotation.x = 0.38
+      const cook = person(-0.2, 'cocina', '#8a3b36')
+      wearHat(cook, 'cocina')
+      held(cook, tongs(cook.root))
       for (let i = 0; i < (small ? 4 : 8); i++) {
-        const puff = new THREE.Mesh(new THREE.IcosahedronGeometry(1), new THREE.MeshBasicMaterial({ color: '#e9ded0', transparent: true, depthWrite: false }))
-        stage.add(puff)
+        const puff = smoke(stage, '#e9ded0')
         animate.push(t => {
           const rise = (t * 0.46 + i * 0.39) % 1
-          puff.position.set(0.29 + 0.19 * sin(4 * i) + rise * 0.72, 1.07 + 1.8 * rise, 0.5 + 0.14 * sin(t + i))
-          puff.scale.setScalar(0.07 + rise * 0.29)
-          puff.material.opacity = 0.29 * (1 - rise)
+          puff.position.set(-0.3 + 0.07 * sin(4 * i) - rise * 0.75, 0.98 + 1.8 * rise, 0.5 + 0.14 * sin(t + i))
+          puff.scale.setScalar(0.34 + rise * 0.95)
+          puff.material.rotation = i + rise
+          puff.material.opacity = 0.2 * Math.min(1, rise * 5) * (1 - rise)
         })
       }
       for (const x of [-1.65, 1.65, 2.7]) {
         const diner = person(x, 'come', x < 0 ? gold : x < 2 ? sky : cream, x < 0 ? 0.73 : -0.75, 0.2, x > 2)
         sync(diner, 3.8, Math.abs(x) * 0.35 + (x < 0 ? 0.4 : 0))
-        held(diner, prop(diner.root, 0, 0, 0, ({ box }) => {
-          box('#df983e', 0, 0.027, 0, 0.25, 0.076, 0.094)
-          box('#983622', 0, 0.061, 0, 0.29, 0.042, 0.056)
-          box(cream, 0, 0.02, 0, 0.096, 0.101, 0.1)
-        }))
+        held(diner, choripan(diner.root))
       }
       break
     }
     case 'santelmo': {
       couple()
       const band = person(-1.96, 'fuelle', '#6b192a')
-      const bellows = prop(band.root, 0, 1.18, 0.35, ({ box }) => {
-        box(red, 0, 0, 0, 0.63, 0.29, 0.25)
-        for (let i = -5; i <= 5; i++) box(ink, i * 0.06, 0, 0, 0.029, 0.32, 0.28)
-      })
-      const ends = [-1, 1].map(s => prop(bellows, 0, 0, 0, ({ box, ball }) => {
-        box('#56231c', 0, 0, 0, 0.104, 0.34, 0.3)
-        for (let i = -2; i <= 2; i++) for (const z of [-0.06, 0.02, 0.1]) ball(cream, s * 0.053, i * 0.05, z, 0.014)
-        for (const y of [-0.14, 0.14]) box(gold, 0, y, 0.15, 0.104, 0.02, 0.01)
-      }))
+      const folds = bellows(band.root)
+      const ends = ([-1, 1] as const).map(s => bandoneonEnd(folds, s))
       animate.push(() => {
         if (!(band instanceof Person) || !band.playing.track?.hands.length) return
         const hand = attachment(band.playing, 'hands').elements
-        bellows.position.set(0, hand[13], hand[14])
-        bellows.scale.x = Math.max(0.4, (Math.abs(hand[12]) - 0.11) / 0.315)
+        folds.position.set(0, hand[13] - 0.01, hand[14] + 0.05)
+        folds.scale.x = Math.max(0.3, (Math.abs(hand[12]) - 0.105) / BELLOWS)
         ends.forEach((end, i) => {
-          end.scale.x = 1 / bellows.scale.x
-          end.position.x = (i ? 1 : -1) * (0.315 + 0.052 * end.scale.x)
+          end.scale.x = 1 / folds.scale.x
+          end.position.x = (i ? 1 : -1) * (BELLOWS + 0.036 * end.scale.x)
         })
       })
       const bass = person(-3.72, 'contrabajo', ink, 0.36)
-      const instrument = prop(bass.root, 0.23, 0, 0.34, ({ rod, ball, box }) => {
-        ball('#974320', 0, 0.46, 0, 0.34)
-        ball('#974320', 0, 0.93, 0, 0.24)
-        rod(ink, 0, 1.33, 0, 0.055, 1.39)
-        box(cream, 0, 0.71, 0.26, 0.18, 0.04, 0.065)
-        for (let i = 0; i < 4; i++) {
-          box(cream, (i - 1.5) * 0.022, 1.22, 0.235, 0.007, 1.06, 0.007)
-          ball(gold, (i % 2 ? 1 : -1) * 0.072, 1.8 + i * 0.06, 0, 0.028)
-        }
-        rod(ink, 0, 0.09, 0, 0.017, 0.18)
-      })
-      instrument.scale.z = 0.56
+      if (bass instanceof Person) bass.model = 'm08'
+      const instrument = doubleBass(bass.root)
+      instrument.position.set(0.13, 0, 0.42)
+      instrument.rotation.set(-0.12, 0.12, 0.03)
       stall(stage, 2.9, 'antiques')
       person(2.9, 'habla', '#816146')
       break
     }
     case 'palermo': {
-      stall(stage, 3.9, 'cafe')
-      person(3.9, 'habla', cream)
+      terrace(stage, [3.6, 0, 0], 'cafe')
+      const client = person(4.46, 'mesa', cream, -half)
+      sync(client, 6)
+      held(client, coffeeCup(client.root), true)
       person(2.3, 'filma', '#d4558a', 0.85, 0, true)
       const walker = person(-2, 'correa', '#ba8347')
       const grip = new THREE.Vector3()
@@ -316,7 +303,8 @@ export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare) {
         stage.add(dog)
         const scale = 0.91 + i * 0.13
         dog.scale.multiplyScalar(scale)
-        const leash = prop(stage, 0, 0, 0, ({ rod }) => rod([red, gold, sky][i + 1], 0, 0.5, 0, 0.014, 1))
+        const color = ['#7a2a2e', '#2e3b4a', '#6b4a2c'][i + 1], strap = leash(stage, color), band = collar(stage, color)
+        band.scale.setScalar(scale)
         const legs = ['L_Thigh', 'R_Thigh', 'L_UpperArm', 'R_UpperArm', 'Tail'].map(n => dog.getObjectByName('beagle_' + n)!)
         const swing = new THREE.Quaternion(), axis = new THREE.Vector3(0, 0, 1), line = new THREE.Vector3()
         const rest = legs.map(o => o.quaternion.clone())
@@ -326,9 +314,11 @@ export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare) {
           dog.position.set(-1.65 + 2.98 * sin(phase), 0, 0.67 * i + 0.12 * sin(t * 3 + i))
           dog.rotation.y = yaw
           line.set(0.17 * scale * sin(yaw), 0.4 * scale, 0.17 * scale * cos(yaw)).add(dog.position).sub(grip)
-          leash.position.copy(grip)
-          leash.scale.y = line.length()
-          leash.quaternion.setFromUnitVectors(THREE.Object3D.DEFAULT_UP, line.normalize())
+          band.position.copy(line).add(grip)
+          band.rotation.set(0.75, yaw, 0, 'YXZ')
+          strap.position.copy(grip)
+          strap.scale.y = line.length()
+          strap.quaternion.setFromUnitVectors(THREE.Object3D.DEFAULT_UP, line.normalize())
           legs.forEach((o, j) => {
             const angle = 0.4 * sin(13 * t + i + (j % 2) * Math.PI + (j >= 2 ? half : 0))
             o.quaternion.copy(rest[j]).multiply(swing.setFromAxisAngle(j === 4 ? THREE.Object3D.DEFAULT_UP : axis, angle))
@@ -339,24 +329,15 @@ export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare) {
       break
     }
     case 'nunez': {
-      flag(-3.6, cream, red)
-      flag(3.2, red)
+      flagBearer(-3.6, cream, 'club')
+      flagBearer(3.2, red, 'clubBlanca')
       stall(stage, 0, 'fans')
       sync(person(0, 'hincha', red))
       for (const s of [-1, 1]) {
         const fan = person(s * 1.55, 'hincha', cream, -s * 0.4, 0, true)
         sync(fan)
         sync(person(s * 2.43, 'aplaude', red, -s * 0.37, -0.35), 1)
-        const paint = prop(fan.root, 0, 0, 0, ({ box }) => {
-          for (const cheek of [-1, 1]) box(red, cheek * 0.063, 0.042, 0.086, 0.05, 0.022, 0.027, -0.42)
-        })
-        animate.push(() => {
-          if (!(fan instanceof Person) || !fan.playing.track?.head) { paint.visible = false; return }
-          paint.visible = true
-          const head = attachment(fan.playing, 'head')
-          paint.position.setFromMatrixPosition(head)
-          paint.quaternion.setFromRotationMatrix(head)
-        })
+        onHead(fan, faceCream(fan.root))
       }
       break
     }
@@ -365,21 +346,17 @@ export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare) {
       const docks = diques(city)
       const dock = docks.reduce((a, b) => city.toBlock(a, origin.x, origin.z).dist < city.toBlock(b, origin.x, origin.z).dist ? a : b)
       for (const s of [-1, 1]) {
-        terrace(stage, s * 2.8)
-        const guest = person(3.66 * s, 'habla', s > 0 ? ink : '#38629c', -s * half, -0.38)
+        terrace(stage, [s * 2.8, 0, -0.42], 'vino')
+        const guest = person(3.66 * s, 'mesa', s > 0 ? ink : '#4a6078', -s * half, -0.42)
+        sync(guest, 6.4, s * 0.2)
+        held(guest, drinkingGlass(guest.root), true)
         const waiter = person(s * 0.62, 'bandeja', cream)
         if (waiter instanceof Person) { waiter.model = 'm08'; waiter.dress.pants = dye(ink) }
-        held(waiter, prop(waiter.root, 0, 0, 0, ({ rod }) => {
-          rod(ink, 0, 0.04, 0, 0.29, 0.034, 0.31)
-          for (const x of [-0.15, 0, 0.15]) {
-            rod(cream, x, 0.12, 0, 0.025, 0.13, 0.017)
-            rod(red, x, 0.21, 0, 0.038, 0.12, 0.066)
-          }
-        }))
+        held(waiter, tray(waiter.root), true)
+        apron(waiter.root)
         animate.push(t => {
           const phase = t * 0.83 + s
           place(waiter, s * (1.73 + 1.06 * sin(phase)), 0.76, s * half * Math.tanh(6 * cos(phase)))
-          guest.heading = heading - s * (half - 0.46 * Math.max(0, sin(phase)))
         })
       }
       const visitor = person(0, 'filma', gold, 0, -0.44, true)
@@ -387,20 +364,14 @@ export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare) {
       animate.push(t => { visitor.heading = water + 0.36 * sin(t * 0.62) })
       break
     }
-    case 'obelisco': interview(true); flag(-3.3, sky); flag(4, sky); confetti(); break
+    case 'obelisco': interview(true); flagBearer(-3.3, sky, 'argentina'); flagBearer(4, cream, 'argentina'); confetti(); break
     case 'inspector': {
-      const inspector = person(-5, 'habla', '#b8ce24', half, 0.7)
-      held(inspector, prop(inspector.root, 0, 0, 0, ({ box }) => {
-        box(ink, 0, 0, 0, 0.26, 0.36, 0.03)
-        box(cream, 0, 0, 0, 0.22, 0.32, 0.04)
-      }))
+      const inspector = person(-5, 'habla', '#a9b04a', half, 0.7)
+      held(inspector, clipboard(inspector.root))
       animate.push(t => place(inspector, 5 * sin(0.42 * t - half), 0.76, half * Math.sin(0.42 * t)))
       for (const s of [-1, 1]) {
         const vendor = person(s, 'habla', s > 0 ? red : sky)
-        prop(stage, 3.5 * s, 0.56, 0.26, ({ box }) => {
-          box('#326b56', 0, 0, 0, 1.55, 1.12, 0.67)
-          box(ink, 0, 0.56, 0, 1.64, 0.09, 0.75)
-        })
+        container(stage, [3.5 * s, 0, 0.26])
         animate.push(t => {
           const hide = Math.max(0, Math.min(1, 3 * sin(t * 0.42) + 0.5))
           place(vendor, s * (1 + hide * 2.5), -0.52, s * half * (hide < 1 ? 1 : -1))
@@ -413,15 +384,12 @@ export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare) {
       guests()
       for (let i = 0; i < 2; i++) {
         const car = pass('sedan', i + 17)
-        const bow = prop(stage, 0, 0, 0, ({ box, ball }) => {
-          for (const s of [-1, 1]) box(red, s * 0.26, 0, 0, 0.58, 0.19, 0.22, s * 0.35)
-          ball(cream, 0, 0, 0, 0.15)
-        })
+        const bow = carBow(stage), roof = ((car instanceof Auto && openings[car.key]?.[3]) || 1.3) + 0.07 - stage.position.y
         let next = i
         animate.push(t => {
           bow.visible = traffic.cars.includes(car) && near(car, origin) < 55
           if (!bow.visible) return
-          bow.position.set(car.x - origin.x, 1.42, car.z - origin.z).applyAxisAngle(THREE.Object3D.DEFAULT_UP, -heading)
+          bow.position.set(car.x - origin.x, roof, car.z - origin.z).applyAxisAngle(THREE.Object3D.DEFAULT_UP, -heading)
           bow.rotation.y = car.heading - heading
           if (t > next) { traffic.honk(car); next = t + 6 }
         })
@@ -430,15 +398,13 @@ export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare) {
     }
     case 'marcha': {
       for (const s of [-1, 1]) {
-        const protester = person(s * 1.2, 'festeja', s > 0 ? red : ink)
-        const sign = prop(protester.root, 0, 0, 0, ({ box }) => {
-          box('#875522', 0, 0.4, 0, 0.036, 1.35, 0.04)
-          box(gold, 0, 0.94, 0, 1.13, 0.56, 0.05)
-          box(ink, 0, 0.94, 0, 0.74, 0.08, 0.065)
-          for (const i of [-1, 1]) box(ink, 0.29, 0.94 + i * 0.085, 0, 0.28, 0.08, 0.066, -i * 0.76)
-        })
-        held(protester, sign)
+        const protester = person(s * 0.62, 'asta', s > 0 ? red : ink, 0, -0.42)
+        sync(protester, 2.8, s * 0.2)
+        held(protester, protestSign(protester.root, s > 0 ? 'cartelBache' : 'cartelCalle'))
+        person(s * 1.44, 'ramo', s > 0 ? '#5c6b58' : '#8a7a64', 0, 0.3)
       }
+      const banner = marchBanner(stage)
+      banner.position.set(0, 0.02, 0.51)
       let scan = 0
       animate.push(t => {
         if (t < scan) return
@@ -453,20 +419,15 @@ export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare) {
     }
     case 'mudanza': {
       pass('flete', 23)
-      const a = person(-1.2, 'camina', '#da7722'), b = person(1.2, 'camina', '#da7722')
-      const sofa = prop(stage, 0, 0.76, 0, ({ box }) => {
-        box('#297575', 0, 0, 0, 2, 0.32, 0.77)
-        box('#235f63', 0, 0.33, -0.34, 2, 0.59, 0.18)
-        for (const s of [-1, 1]) {
-          box('#48928a', s * 0.43, 0.2, 0.08, 0.84, 0.16, 0.58)
-          box('#235f63', s * 0.94, 0.21, 0, 0.18, 0.46, 0.76)
-        }
-      })
+      const a = person(-1.36, 'camina', '#b56a34'), b = person(1.36, 'camina', '#b56a34')
+      carrying(a, 'empuja')
+      carrying(b, 'empuja')
+      const couch = sofa(stage, [0, 0.5, 0])
       animate.push(t => {
-        sofa.position.x = 2.75 * sin(t * 0.56)
-        sofa.rotation.z = 0.06 * sin(t * 4)
-        place(a, sofa.position.x - 1.22, 0, half)
-        place(b, sofa.position.x + 1.22, 0, -half)
+        couch.position.x = 2.75 * sin(t * 0.56)
+        couch.rotation.z = 0.025 * sin(t * 4)
+        place(a, couch.position.x - 1.36, 0, half)
+        place(b, couch.position.x + 1.36, 0, -half)
       })
       break
     }
@@ -474,14 +435,14 @@ export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare) {
       const bus = traffic.hail('bondi', origin)
       cleanup.push(() => traffic.dismiss(bus))
       for (let i = 0; i < 3; i++) {
-        const puff = new THREE.Mesh(new THREE.IcosahedronGeometry(1), new THREE.MeshBasicMaterial({ color: '#9b9a94', transparent: true, depthWrite: false }))
-        stage.add(puff)
+        const puff = smoke(stage, '#9b9a94')
         animate.push(t => {
           puff.visible = bus.state === 'listo'
           const rise = (t * 0.54 + i / 3) % 1
           puff.position.set(bus.x - origin.x - 4.6 * sin(bus.heading), 1.6 + 3 * rise, bus.z - origin.z - 4.6 * cos(bus.heading)).applyAxisAngle(THREE.Object3D.DEFAULT_UP, -heading)
-          puff.scale.setScalar(0.18 + 0.52 * rise)
-          puff.material.opacity = 0.72 * (1 - rise)
+          puff.scale.setScalar(0.6 + 1.7 * rise)
+          puff.material.rotation = i * 2 + rise
+          puff.material.opacity = 0.85 * (1 - rise)
         })
       }
       for (let i = 0; i < (small ? 3 : 5); i++) {
@@ -496,13 +457,7 @@ export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare) {
     case 'entrevista': interview(false); break
     case 'garage': {
       const owner = person(0, 'habla', '#b43e21')
-      prop(stage, 0, 1.1, -0.81, ({ box }) => {
-        for (let i = -5; i <= 5; i++) box('#655f58', 0, i * 0.2, 0, 2.75, 0.19, 0.1)
-        box(cream, 0, 0.22, 0.07, 0.7, 0.7, 0.04)
-        for (let i = -1; i <= 1; i++) box(ink, 0, 0.22 + i * 0.17, 0.1, 0.28, 0.045, 0.04)
-        box(ink, -0.14, 0.22, 0.1, 0.045, 0.38, 0.04)
-        box(red, 0, 0.22, 0.13, 0.8, 0.08, 0.04, 0.78)
-      })
+      garageDoor(stage)
       animate.push(t => {
         owner.heading = Math.atan2(player.pos.x - owner.x, player.pos.z - owner.z)
         owner.mood = sin(2 * t) > 0 ? 'guardia' : 'habla'
@@ -510,28 +465,27 @@ export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare) {
       break
     }
     case 'despedida': {
-      const groom = person(0, 'aplaude', '#fa5386')
-      wearHat(groom, gold)
+      const groom = person(0, 'festejado', '#b5677c')
+      wearHat(groom, 'novio')
       for (const s of [-1, 1]) person(s * 1.45, 'aplaude', ink, -s * half)
       camera(-3, half)
       confetti()
       break
     }
     case 'coleccionista': {
-      const a = person(0, 'trabaja', '#754634')
-      const glass = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.023, 6, 18), new THREE.MeshStandardMaterial({ color: gold }))
-      a.root.add(glass)
-      prop(glass, 0, -0.22, 0, ({ rod }) => rod(ink, 0, 0, 0, 0.026, 0.22))
+      const a = person(0, 'lupa', '#6d4a3c')
+      if (a instanceof Person) a.model = 'm14'
+      held(a, magnifier(a.root))
       animate.push(t => {
-        place(a, 1.24 * sin(t * 0.65), walk - 0.46)
-        glass.position.set(-0.23, 0.92 + 0.1 * sin(3 * t), 0.67)
+        place(a, 1.24 * Math.max(-1, Math.min(1, 1.6 * sin(t * 0.65))), walk - 0.46)
       })
       break
     }
     case 'copa': {
-      const captain = person(0, 'festeja', sky)
-      held(captain, trophy(captain.root))
-      flag(-2.2, sky)
+      const captain = person(0, 'levanta', sky)
+      sync(captain, 2.4)
+      held(captain, trophy(captain.root), true)
+      flagBearer(-2.2, sky, 'argentina')
       person(2, 'aplaude', cream, -half)
       confetti()
       break
@@ -541,7 +495,8 @@ export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare) {
   let time = 0
   function dispose(root: THREE.Object3D) {
     root.traverse(o => {
-      if (o instanceof THREE.Mesh) { o.geometry.dispose(); o.material.dispose() }
+      if (o instanceof THREE.Mesh) { o.geometry.dispose(); if (o.material !== propMaterial()) o.material.dispose() }
+      if (o instanceof THREE.Sprite) o.material.dispose()
     })
   }
   return {
