@@ -96,6 +96,7 @@ export function buildVehicle(key: VehicleKey, r: Recipe): VehicleModel {
 }
 
 const TRUCK_SEAT: P3 = [0.505, 1.708, 1.49]
+const BUS_SEAT: P3 = [0.46, 1.62, 3.42]
 const SEAT_Z: Partial<Record<VehicleKey, number>> = { offroad: -0.06, minivan: 0.5, pickup: 0.45 }
 const gutted: readonly ModelName[] = ['sedan', 'hatch', 'coupe', 'minivan', 'offroad', 'pickup', 'sport']
 function clearing(meshes: THREE.Mesh[], turn: THREE.Matrix4, len: number, outline: Outline) {
@@ -179,7 +180,7 @@ export function finish(key: VehicleKey, p: Parts): VehicleModel {
   if (p.glass.triangles) all.append(new Soup().add(p.glass.build(), { color: '#0a0d10', rough: 0.08 }))
   if (p.wheel) for (const w of wheels) all.append(new Soup().append(p.wheel.soup).move((x, y, z) => { const k = (w.r / p.wheel!.r) * (w.x < 0 ? -1 : 1); return [x * k + w.x, y * Math.abs(k) + w.y, z * k + w.z] }))
   p.shell?.(all)
-  const place: P3 | null = p.seat !== undefined ? p.seat : key === 'truck' ? TRUCK_SEAT : [Math.min(0.42, width * 0.21), Math.min(height - 0.27, 2.1), SEAT_Z[key] ?? len * (key === 'tow' ? 0.3 : key === 'campeones' ? 0.4 : key === 'limo' ? 0.24 : 0.03)]
+  const place: P3 | null = p.seat !== undefined ? p.seat : key === 'truck' ? TRUCK_SEAT : key === 'campeones' ? BUS_SEAT : [Math.min(0.42, width * 0.21), Math.min(height - 0.27, 2.1), SEAT_Z[key] ?? len * (key === 'tow' ? 0.3 : key === 'limo' ? 0.24 : 0.03)]
   if (place && key !== 'ufo' && key !== 'colectivo' && key !== 'campeones') cabin(body, key, place, key === 'limo' ? 1.73 : width)
   const light = (k: number) => (p.livery === 'dibujo' ? all.coarse(k, true) : all.coarse(k, false).bake(p.sample ?? p.atlas!.sample)).build()
   const wheelGeo = p.wheel ? p.wheel.soup.coarse(p.wheel.r * 0.035, true).build() : null
