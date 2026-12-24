@@ -1,5 +1,6 @@
 import type * as THREE from 'three'
 import { type Finish, GLOW, ball, box, join, lathe, pipe, plate, post } from './shape'
+import { DETAILS } from './details'
 import { newsstand, shelter } from './stops'
 
 const GALVA: Finish = { color: '#8b9092', rough: 0.5, metal: 0.55 }
@@ -121,11 +122,12 @@ function fountain(): Levels {
 
 export const MAKERS = {
   led: () => lamp(false), sodio: () => lamp(true), farola, semaforoA: () => light(true), semaforoB: () => light(false), chapa: nameplate, tacho: bin, contenedor: dumpster, kiosco: newsstand,
-  refugio: shelter, parada: stopPole, bolardo: bollard, poste: woodPole, bicis: bikeRack, banco: bench, buzon: mailbox, caja: cabinet, cazuela: pit, fuente: fountain,
+  refugio: shelter, parada: stopPole, bolardo: bollard, poste: woodPole, bicis: bikeRack, banco: bench, buzon: mailbox, caja: cabinet, cazuela: pit, fuente: fountain, ...DETAILS,
 } satisfies Record<string, Maker>
 export type Furniture = keyof typeof MAKERS
 /** Meters at which it changes level and at which it disappears. */
 export const RANGE: Record<Furniture, [number, number]> = {
   led: [70, 400], sodio: [70, 400], farola: [45, 260], semaforoA: [60, 300], semaforoB: [60, 300], chapa: [90, 90], tacho: [40, 120], contenedor: [55, 260], kiosco: [70, 300],
   refugio: [70, 300], parada: [120, 120], bolardo: [80, 80], poste: [60, 400], bicis: [90, 90], banco: [110, 110], buzon: [140, 140], caja: [140, 140], cazuela: [70, 70], fuente: [300, 300],
+  mesa: [80, 80], sombrilla: [130, 130], toldito: [130, 130], maceton: [90, 90], pizarra: [70, 70], parrilla: [80, 80], cajones: [16, 80], florista: [22, 130], bici: [80, 80], mateada: [80, 80], bolsas: [70, 70],
 }

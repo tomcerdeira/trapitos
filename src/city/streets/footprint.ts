@@ -14,6 +14,8 @@ export const FOOT: Record<Furniture, readonly Foot[]> = {
   kiosco: [{ x: 0, z: 0, hx: 1.35, hz: 0.7 }, { x: 1.54, z: -0.85, hx: 0.31, hz: 0.04, turn: 0.95 }, { x: -1.54, z: -0.85, hx: 0.31, hz: 0.04, turn: -0.95 }],
   refugio: [{ x: -0.13, z: -0.66, hx: 1.8, hz: 0.04 }, { x: -0.45, z: -0.36, hx: 1.15, hz: 0.2 }, { x: 2.02, z: 0.02, hx: 0.1, hz: 0.68 }, { x: -2.5, z: 0.2, hx: pole[0].hx, hz: pole[0].hz }],
   banco: [{ x: 0, z: -0.06, hx: 0.88, hz: 0.3 }], bicis: [-1.1, -0.37, 0.37, 1.1].map((x) => ({ x, z: 0, hx: 0.03, hz: 0.35 })),
+  mesa: [{ x: 0, z: 0, hx: 0.86, hz: 0.34 }], sombrilla: [{ x: 0, z: 0, hx: 0.86, hz: 0.34 }], toldito: [{ x: 0, z: 0, hx: 0.86, hz: 0.34 }], maceton: [{ x: 0, z: 0, hx: 0.68, hz: 0.28 }], pizarra: [{ x: 0, z: 0, hx: 0.28, hz: 0.24 }],
+  parrilla: [{ x: 0.22, z: 0, hx: 0.8, hz: 0.27 }], cajones: [{ x: 0, z: 0.06, hx: 0.88, hz: 0.25 }], florista: [{ x: 0, z: 0, hx: 1, hz: 0.52 }], bici: [{ x: 0, z: 0, hx: 0.88, hz: 0.2 }], mateada: [{ x: 0, z: 0, hx: 0.82, hz: 0.22 }], bolsas: [{ x: -0.05, z: 0.05, hx: 0.6, hz: 0.24 }],
   fuente: [0, 1, 2].map((i) => ({ x: 0, z: 0, hx: 3.4, hz: 1.85, turn: (i * Math.PI) / 3 })),
 }
 
