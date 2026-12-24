@@ -1,18 +1,15 @@
 import * as THREE from 'three'
-import type { City } from '../city/city'
 import type { Frame, Vec2 } from '../core/types'
 import { attachment } from '../people/cartera'
 import { Person } from '../people/person'
 import type { Crowd, Gesture, Npc, Player } from '../people/types'
-import { doorstep } from '../play/cuadra'
-import type { Cuadra } from '../play/world'
 import { type BarrioId, type Save, seeded } from '../rules'
 import { Obra } from './obra'
 import { CELESTE } from './paleta'
 import { choripan } from './parrilla'
-import { alMundo, type Sitio } from './sitio'
+import { alMundo } from './sitio'
 
-export interface Progreso { save: Save; here: BarrioId; cuadras: ReadonlyMap<BarrioId, Cuadra> }
+export interface Progreso { save: Save; here: BarrioId }
 type Frente = { origen: Vec2; giro: number }
 
 const COPIA: Partial<Record<Gesture, Npc['mood']>> = {
@@ -32,9 +29,7 @@ function enMano(npc: Npc, objeto: THREE.Mesh) {
 }
 
 export class Gente {
-  private puestos: Frente[] = []
   private ayudante: Npc | null = null
-  private calle = 0
   private gesto: Gesture | null = null
   private inicio = 0
   private intentos = 0
@@ -45,30 +40,12 @@ export class Gente {
   private pedido: THREE.Mesh
   private trapo: THREE.Mesh
 
-  constructor(private city: City, private crowd: Crowd, private player: Player, material: THREE.Material) {
+  constructor(private crowd: Crowd, private player: Player, material: THREE.Material) {
     const o = new Obra()
     choripan(o, 0, 0, 0, 0, seeded(17))
     this.pedido = new THREE.Mesh(o.solido.geometria('liso'), material)
     const tela = new Obra().caja(0.18, 0.36, 0.014, 'tela', CELESTE, [0, -0.16, 0, 0, -0.15])
     this.trapo = new THREE.Mesh(tela.solido.geometria('liso'), material)
-  }
-
-  contratar({ save, here, cuadras }: Progreso, sitio: Sitio) {
-    this.puestos = []
-    for (const id of save.ayudantes) {
-      const c = cuadras.get(id)
-      if (!c || !save.owned.includes(id)) continue
-      if (id === here) {
-        this.puestos.push({ origen: alMundo(sitio, sitio.centro.silla ?? 0, 1.55), giro: sitio.giro + Math.PI })
-        continue
-      }
-      const p = doorstep(this.city, c)
-      const { t, side } = this.city.onEdge(c.edge, p.x, p.z)
-      const origen = this.city.pointOn(c.edge, t, Math.sign(side) * (c.edge.road / 2 + 0.52))
-      this.puestos.push({ origen, giro: Math.atan2(c.edge.dz * side, -c.edge.dx * side) })
-    }
-    if (this.ayudante) this.crowd.remove(this.ayudante)
-    this.ayudante = null
   }
 
   atender(frente: Frente | null) {
@@ -96,17 +73,17 @@ export class Gente {
     const dx = p.pos.x - a.x, dz = p.pos.z - a.z
     const d = Math.hypot(dx, dz)
     if (d > 4) this.saludo = false
-    const cerca = d < 9 && !p.sitting && p.mode !== 'manejar'
-    const giro = cerca ? Math.atan2(dx, dz) : this.calle + 0.65 * Math.sin(f.t * 1.4)
+    if (d > 9 || p.sitting || p.mode === 'manejar' || a.mood === 'camina') { enMano(a, this.trapo); return }
+    const giro = Math.atan2(dx, dz)
     if (a instanceof Person) a.turnTo(giro, 12, f.dt)
-    if (cerca && !this.saludo && Math.abs(d - (this.cinco ? 1 : 0.93)) < 0.09 && p.mode === 'libre' && p.speed < 0.2 && !p.currentGesture &&
+    if (!this.saludo && Math.abs(d - (this.cinco ? 1 : 0.93)) < 0.09 && p.mode === 'libre' && p.speed < 0.2 && !p.currentGesture &&
         Math.cos(p.heading - giro) < -0.85 && Math.cos(a.heading - giro) > 0.95) {
       p.heading = giro + Math.PI
       p.gesture(this.cinco ? 'chocaCinco' : 'saludoMano')
       this.cinco = !this.cinco
       this.saludo = true
     }
-    const g = cerca ? p.currentGesture : null
+    const g = p.currentGesture
     if (g !== this.gesto) {
       this.gesto = g
       this.inicio = f.t
@@ -130,20 +107,12 @@ export class Gente {
 
   update(f: Frame) {
     const cerca = (p: Vec2) => f.altitude < 85 && Math.hypot(p.x - f.focus.x, p.z - f.focus.z) < 65
-    if (this.ayudante && !cerca(this.ayudante)) {
-      this.crowd.remove(this.ayudante)
-      this.ayudante = null
-    }
-    if (!this.ayudante) {
-      const sitio = this.puestos.find((s) => cerca(s.origen))
-      if (sitio) {
-        const a = this.ayudante = this.crowd.spawn('peaton', sitio.origen.x, sitio.origen.z)
-        this.saludo = false
-        this.gesto = null
-        this.calle = a.heading = sitio.giro
-        a.mood = 'habla'
-        a.root.add(this.trapo)
-      }
+    const mio = this.crowd.mate(f.focus)
+    if (mio !== this.ayudante) {
+      this.ayudante = mio
+      this.saludo = false
+      this.gesto = null
+      if (mio) mio.root.add(this.trapo); else this.trapo.removeFromParent()
     }
     if (this.ayudante) this.imitar(this.ayudante, f)
     const [cocinero, cliente] = this.fila

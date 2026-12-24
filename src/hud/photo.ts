@@ -5,7 +5,7 @@ import { shareButtons } from './results'
 import type { Sheets } from './sheet'
 import type { Hud, SelfiePose } from './types'
 
-const POSES: [SelfiePose, string][] = [['selfieTrapo', 'Trapo arriba'], ['selfiePulgar', 'Pulgar'], ['selfieDedos', 'Dedos en V'], ['selfieBeso', 'Beso'], ['selfieFuerza', 'Fuerza'], ['selfieSaludo', 'Saludo']]
+const POSES: [SelfiePose, string][] = [['selfieTrapo', 'Trapo arriba'], ['selfiePulgar', 'Pulgar'], ['selfieDedos', 'Dedos en V'], ['selfieBeso', 'Beso'], ['selfieFuerza', 'Músculo'], ['selfieSaludo', 'Saludo']]
 const COMPANY: [PhotoPartner | null, string][] = [[null, 'Solo'], ['novia', 'Con Yamila'], ['perro', 'Con el perro'], ['ayudante', 'Con ayudante']]
 
 export function createPhoto(host: HTMLElement): { set: Hud['photo']; off(): void } {

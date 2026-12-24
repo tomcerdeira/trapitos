@@ -1,5 +1,6 @@
 import { type EventName, EVENTS } from './events'
 import { device } from './hud/dom'
+import { mias } from './imperio'
 import { finished } from './play/tutorial'
 import type { Save } from './rules'
 
@@ -33,6 +34,10 @@ const reached = (s: Save): EventName[] => EVENTS.filter((e) => {
     case 'vende': return s.cosas.length > 0
     case 'ropa': return s.ropa.length > 0
     case 'desafio': return s.daily !== null
+    case 'gente': return mias(s).length >= Number(n)
+    case 'traicion': return s.esquinas.some((c) => c.contra && c.quien !== null)
+    case 'banda': return s.esquinas.some((c) => c.contra && c.quien === null)
+    case 'racha': return s.racha >= Number(n)
     default: return false
   }
 })

@@ -18,12 +18,12 @@ import { type NearBoxes, clearSpot, slide, solids } from './solid'
 import type { Crowd, FanGoal, GuestPose, Npc, NpcRole, PhotoPartner } from './types'
 import { rivalCap, tattoo } from './style'
 import { StreetProps } from './streetProps'
-import { dye } from './wardrobe'
+import { type Look, dye } from './wardrobe'
 import { type Shelter, Walker } from './walkers'
 
 const ZERO = new THREE.Vector3()
 const MAX = 80
-const RAGS: Partial<Record<NpcRole, number>> = { rival: 3, jefe: 4 }
+const RAGS: Partial<Record<NpcRole, number>> = { rival: 3, traidor: 3, jefe: 4 }
 const FAN_SHARE = 0.75
 const REACH = 70
 const ROOM = 26
@@ -120,9 +120,14 @@ class Multitud implements Crowd {
   setFans(goal: FanGoal | null) { this.fans = goal }
   baked(name: FolkName) { return this.batches.get(name)?.baked ?? null }
   positions(): Vec2[] { return this.people }
-  spawn(role: NpcRole, x: number, z: number): Npc {
+  /** The closest of your people. */
+  mate(at: Vec2): Npc | null {
+    const d = (a: Actor) => Math.hypot(a.x - at.x, a.z - at.z)
+    return this.actors.filter((a) => a.role === 'mio' && d(a) < 65).sort((a, b) => d(a) - d(b))[0] ?? null
+  }
+  spawn(role: NpcRole, x: number, z: number, look?: Look): Npc {
     const p = clearSpot(this.city, { x, z }, 0.35)
-    const a = new Actor(role, p.x, p.z)
+    const a = new Actor(role, p.x, p.z, look)
     a.floor = a.y = this.city.groundAt(p.x, p.z)
     this.actors.push(a)
     this.root.add(a.root)
@@ -314,8 +319,9 @@ class Multitud implements Crowd {
     if (this.guest?.role !== role) {
       this.guest = new Actor(role, x, z)
       if (partner === 'ayudante') {
-        this.guest.model = 'm01'
-        this.guest.dress = { ...BARE, shirt: dye('#4775b5'), pants: dye('#213044') }
+        const mate = this.actors.find((a) => a.role === 'mio')
+        this.guest.model = mate?.model ?? 'm01'
+        this.guest.dress = mate?.dress ?? { ...BARE, shirt: dye('#4775b5'), pants: dye('#213044') }
       }
       this.guest.set(partner === 'novia' ? 'foto' : 'burla')
       this.guest.fade = 1

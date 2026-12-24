@@ -1,4 +1,5 @@
 // Game rules and data. No three or DOM.
+import type { Esquina } from './imperio'
 import type { Visita } from './novia'
 import type { Puesta, RopaId } from './ropa'
 import type { BotinId, CosaId } from './ventas'
@@ -199,11 +200,6 @@ export const upCost = (u: Upgrade<string>, lvl: number, mult = 1) => Math.round(
 
 export const choriIncome = (barrio: Barrio, lvl: number) => 500 * lvl * barrio.mult
 
-export const helperCost = (b: Barrio): number => 30_000 * b.mult
-export const helperPay = (b: Barrio): number => 10_000 * b.mult
-export const canHire = (s: Save, id: BarrioId): boolean => s.owned.length > 1 && s.owned.includes(id) && !s.ayudantes.includes(id)
-export const helpersPaid = (s: Save, here: BarrioId): number => s.ayudantes.filter((id) => id !== here).reduce((sum, id) => sum + helperPay(barrioById(id)), 0)
-
 export interface Stats { parked: number; perfect: number; crashes: number; maxCombo: number; row: number; best: number; picantes: number; earned: number; sold: number }
 export const emptyStats = (): Stats => ({ parked: 0, perfect: 0, crashes: 0, maxCombo: 0, row: 0, best: Infinity, picantes: 0, earned: 0, sold: 0 })
 
@@ -288,16 +284,23 @@ export interface Save {
   novedad: number
   conocidos: readonly Conocido[]
   novia: Visita | null
-  ayudantes: readonly BarrioId[]
+  esquinas: readonly Esquina[]
+  calma: number // days the police stay quiet
+  bronca: boolean // the police want their money and did not get it
+  asado: number // last day with a barbecue
+  suceso: number // last day with an attack or a police visit
+  visto: number // last real day, for the money made while away
+  racha: number // real days in a row
+  rulo: 'mañana' | 'llega' | null // Rulo asked for work on day 1 and starts on day 2
   tutorial: Tutorial | null
 }
 
-export const NOVEDAD = 2
+export const NOVEDAD = 3
 
 export const newSave = (): Save => ({
   money: 0, total: 0, day: 1, best: null,
   self: { trapo: 0, llantas: 0, labia: 0, mate: 0, silbato: 0 },
-  owned: ['boca'], spots: {}, daily: null, muted: false, ropa: [], puesta: {}, cosas: [], botin: [], novedad: NOVEDAD, conocidos: [], novia: null, ayudantes: [], tutorial: { autos: 0, vistas: [] },
+  owned: ['boca'], spots: {}, daily: null, muted: false, ropa: [], puesta: {}, cosas: [], botin: [], novedad: NOVEDAD, conocidos: [], novia: null, esquinas: [], calma: 0, bronca: false, asado: 0, suceso: 0, visto: 0, racha: 0, rulo: null, tutorial: { autos: 0, vistas: [] },
 })
 
 export const NO_SPOT: Record<SpotUp, number> = { conos: 0, parlante: 0, chori: 0, perro: 0 }

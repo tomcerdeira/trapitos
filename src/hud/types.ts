@@ -1,4 +1,5 @@
 import type { Barrio, BarrioId, CarPlan, Leccion, Price, Save, SelfUp, SpotUp, Stats } from '../rules'
+import type { Lugar, Orden } from '../imperio'
 import type { Meta, RopaId } from '../ropa'
 import type { BotinId, CosaId } from '../ventas'
 import type { Vec2 } from '../core/types'
@@ -41,7 +42,7 @@ export interface PauseActions { resume(): void; mute(): boolean; title(): void; 
 export type LessonId = 'mover' | 'silbar' | 'guiar' | 'frenar' | 'precio' | Leccion
 export interface PriceAsk { plan: CarPlan; amounts: Record<Exclude<Price, 'partido'>, number> & { partido?: number }; seconds: number }
 export interface OfferAsk { title?: string; options: { name: string; price?: number; pic?: BotinId }[]; seconds: number; valid?: () => boolean }
-export type Compra = 'self' | 'spot' | 'ropa' | 'cosa'
+export type Compra = 'self' | 'spot' | 'ropa' | 'cosa' | 'gente'
 export interface Hud {
   mount(input: Input): void
   set(s: HudState): void
@@ -53,15 +54,15 @@ export interface Hud {
   loading(f: number, text: string): void
   loadFailed(e: unknown): void
   title(on: boolean, save: Save, reto: number | null, a: { play(): void; daily(): void; credits(): void; updates(): void; mute(): void }): void
-  cityMap(save: Save, a: { select(id: BarrioId): void; travel(id: BarrioId): void; shop(id: BarrioId): void; hire(id: BarrioId): void; close(): void; at?: BarrioId } | null): void
+  cityMap(save: Save, a: { select(id: BarrioId): void; travel(id: BarrioId): void; shop(id: BarrioId): void; crew(id: BarrioId): void; close(): void; at?: BarrioId } | null): void
   placeBarrios(at: (id: BarrioId) => { x: number; y: number; visible: boolean }): void
   askPrice(q: PriceAsk): Promise<Price>
   offer(q: OfferAsk): Promise<number | null>
   say(who: string, text: string, seconds?: number): void
   shout(text: string, tone: 'bien' | 'mal' | 'plata' | 'neutro', sub?: string): void
   choice(title: string, text: string, options: string[]): Promise<number>
-  phone(save: Save, barrio: Barrio, a: { buy(group: Compra, id: SelfUp | SpotUp | RopaId | CosaId): void; wear(id: RopaId): void; map(): void; photo(): void; close(): void }, open?: Compra): void
-  dayEnd(r: { stats: Stats; day: number; money: number; helpers: number; meta: Meta | null; known: boolean; rank: string; card: HTMLCanvasElement }, a: { share(): Promise<string>; tweet(): void; next(): void }): void
+  phone(save: Save, barrio: Barrio, a: { buy(group: Compra, id: SelfUp | SpotUp | RopaId | CosaId): void; wear(id: RopaId): void; order(o: Orden): void; fight(l: Lugar): void; map(): void; photo(): void; close(): void }, open?: Compra): void
+  dayEnd(r: { stats: Stats; day: number; money: number; night: { total: number; lines: string[] }; meta: Meta | null; known: boolean; rank: string; card: HTMLCanvasElement }, a: { share(): Promise<string>; tweet(): void; next(): void }): void
   daily(r: { n: number; cms: (number | null)[] | null; card: HTMLCanvasElement | null }, a: { start(): void; share(): Promise<string>; tweet(): void; close(): void }): void
   credits(): void
   updates(): void

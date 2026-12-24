@@ -71,10 +71,9 @@ class PuestoImpl implements Puesto {
   private techo = this.mallas(refugio())
   private cartel: ReturnType<typeof cartel> | null = null
   private decoracion = ''
-  private contratos = ''
 
   constructor(private city: City, crowd: Crowd, player: Player) {
-    this.gente = new Gente(city, crowd, player, this.lamina)
+    this.gente = new Gente(crowd, player, this.lamina)
     this.luz.color.setScalar(ARDOR)
     this.perro.malla.visible = false
     this.root.add(this.humo.humo, this.humo.chispas, this.muestra(), this.cucha, this.perro.malla)
@@ -137,11 +136,6 @@ class PuestoImpl implements Puesto {
 
   private decorar(progreso: Progreso, mudanza: boolean) {
     const { save, here } = progreso
-    const contratos = [here, ...save.ayudantes.filter((id) => save.owned.includes(id))].join()
-    if (mudanza || contratos !== this.contratos) {
-      this.gente.contratar(progreso, this.sitio!)
-      this.contratos = contratos
-    }
     const clave = [here, rankOf(save.total), ...save.owned].join()
     if (!mudanza && this.decoracion === clave) return
     this.sombra = save.total >= 900_000

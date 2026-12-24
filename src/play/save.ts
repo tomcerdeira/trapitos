@@ -1,15 +1,18 @@
+import { heredar } from '../imperio'
 import { VESTIR, vestirPara } from '../ropa'
-import { type Save, newSave } from '../rules'
+import { type BarrioId, type Save, newSave } from '../rules'
 import { inherited } from './tutorial'
 
 const KEY = 'trapitos-v1'
+type Raw = Partial<Save> & { ayudantes?: BarrioId[] }
 
 export function loadSave(): Save {
   try {
-    const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<Save> | null
+    const found = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Raw | null
     const base = newSave()
-    if (!raw) return base
-    const save = { ...base, novedad: 0, tutorial: inherited(raw.total ?? 0, raw.owned?.length ?? 1), ...raw, self: { ...base.self, ...raw.self } }
+    if (!found) return base
+    const { ayudantes = [], ...raw } = found
+    const save: Save = { ...base, esquinas: heredar(ayudantes), novedad: 0, tutorial: inherited(raw.total ?? 0, raw.owned?.length ?? 1), ...raw, self: { ...base.self, ...raw.self } }
     if (raw.ropa) return save
     // Save from before the clothes: already has what its barrios require.
     const dressed = { ...save, ropa: [...new Set(save.owned.flatMap((b) => VESTIR[b]))] }

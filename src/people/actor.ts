@@ -7,7 +7,7 @@ import { route, shortcut } from './nav'
 import { Person } from './person'
 import { type NearBoxes, clearLine, slide } from './solid'
 import type { Npc, NpcRole } from './types'
-import { casting } from './wardrobe'
+import { type Look, casting } from './wardrobe'
 
 const HITS: readonly Npc['mood'][] = ['golpe', 'trapazo', 'cae', 'dobla']
 const BUSY: readonly Npc['mood'][] = [...HITS, 'apreton', 'chocaCinco', 'tango', 'correa', 'bandeja']
@@ -29,9 +29,9 @@ export class Actor extends Person implements Npc {
   private last: Vec2
   private stuck = 0
 
-  constructor(public role: NpcRole, x: number, z: number) {
+  constructor(public role: NpcRole, x: number, z: number, look?: Look) {
     super()
-    const c = casting(role, Math.random, barrioAt(x, z))
+    const c = casting(role, Math.random, barrioAt(x, z), look)
     this.model = c.model
     this.dress = c.dress
     this.tall = c.tall

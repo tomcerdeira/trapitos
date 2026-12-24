@@ -15,7 +15,7 @@ const STUCK_SECONDS = 1.6
 const FALL_SECONDS = 1.3
 const LINES = ['Esta cuadra tiene dueño, pichón.', '¿Quién te mandó? ¿Tu vieja?', 'Acá el trapo lo tengo yo.']
 
-interface Contrincante {
+export interface Contrincante {
   npc: Npc
   who: string
   line: string
