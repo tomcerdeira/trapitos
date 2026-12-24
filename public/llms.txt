@@ -1,0 +1,33 @@
+# Trapitos
+
+> A free 3D browser game set in Buenos Aires. You play a trapito, one of the people who wave a rag on the street, guide drivers into a parking spot and ask for a tip.
+
+Trapitos runs in the browser on a computer or a phone. There is nothing to install, no account and no ads. It needs WebGL 2. The menus are in English or Spanish. The voices are in Argentine Spanish. Tomás Cerdeira made it, and the code is open source under the MIT license.
+
+How a day works: whistle at a car, wave it back towards the kerb, shout "¡ahí!" at the right moment and choose how much to charge. The closer the car ends up to the kerb, the better the tip. If a driver does not pay, you can scratch the car, let the tyres down or drive it away. With the money you buy clothes and upgrades, and you take over new neighbourhoods.
+
+The eight neighbourhoods, in order: La Boca, Mataderos, San Telmo, Palermo, Núñez, Recoleta, Puerto Madero and El Obelisco. Each one has a rival boss, a dress rule, and its own music and events.
+
+Computer controls:
+
+- W A S D: walk, or guide the car while it parks
+- Shift: run
+- Q: whistle at a car
+- E: use, talk, offer
+- Space: shout "¡Ahí!" to stop the car
+- F: whip the rag
+- 1 2 3: choose a price
+- Tab: open the phone
+- M: open the city map
+- P: photo mode
+- Esc: pause
+
+On a phone, the left thumb walks, the right thumb looks around, and the actions are buttons on the screen. Gamepads work too.
+
+## Links
+
+- [Landing page](https://www.trapitos.xyz/): what the game is, in English and Spanish
+- [Play](https://www.trapitos.xyz/play/): the game itself
+- [Source code](https://github.com/tomcerdeira/trapitos): TypeScript and three.js
+- [3D model credits](https://github.com/tomcerdeira/trapitos/blob/main/src/credits.ts): authors and licenses
+- [Tomás Cerdeira on X](https://x.com/t0m_c): the author

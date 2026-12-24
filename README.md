@@ -2,7 +2,7 @@
 
 A 3D browser game set in Buenos Aires. You play a *trapito*, one of the people who wave a rag on the street, guide drivers into a parking spot and ask for a tip.
 
-**[Play it here](https://trapitos-ba.vercel.app)**. It is free and there is nothing to install.
+**[Play it here](https://www.trapitos.xyz)**. It is free and there is nothing to install.
 
 ![La Boca](docs/la-boca.jpg)
 

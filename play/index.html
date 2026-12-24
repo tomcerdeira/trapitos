@@ -4,15 +4,18 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#14121f" />
-    <title>Trapitos</title>
+    <title>Play Trapitos, a free 3D browser game set in Buenos Aires</title>
+    <meta name="apple-mobile-web-app-title" content="Trapitos" />
+    <link rel="canonical" href="https://www.trapitos.xyz/play/" />
+    <link rel="describedby" type="text/plain" href="/llms.txt" />
     <link rel="icon" type="image/png" href="/icon.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Trapitos" />
     <meta property="og:title" content="Trapitos" />
     <meta property="og:description" content="Dale, dale, dale... ¡ahí! How many centimetres from the kerb can you park it?" />
-    <meta property="og:url" content="https://trapitos-ba.vercel.app/play/" />
-    <meta property="og:image" content="https://trapitos-ba.vercel.app/og.jpg" />
+    <meta property="og:url" content="https://www.trapitos.xyz/play/" />
+    <meta property="og:image" content="https://www.trapitos.xyz/og.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="A trapito waves his rag at a truck on a street in La Boca, Buenos Aires" />
@@ -23,6 +26,13 @@
   <body>
     <canvas id="c" aria-label="Trapitos game"></canvas>
     <div id="ui"></div>
+    <noscript>
+      <main lang="en" style="position:relative;max-width:36em;padding:40px;color:#f6eedd;font:18px/1.5 system-ui">
+        <h1>Trapitos</h1>
+        <p>A free 3D game in your browser. You are a trapito in Buenos Aires: you wave a rag, guide drivers into a parking spot and ask for a tip.</p>
+        <p>The game needs JavaScript and WebGL 2. Turn on JavaScript to play, or <a href="/" style="color:inherit">read about the game</a>.</p>
+      </main>
+    </noscript>
     <script type="module" src="../src/app.ts"></script>
   </body>
 </html>
