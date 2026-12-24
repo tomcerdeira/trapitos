@@ -421,8 +421,7 @@ export class Shift {
     this.gente.update(f.dt, !handsFull && !this.job && !this.trouble && !this.ventas.prompts.length)
     if (this.duel) return
     this.ventas.update(f.dt, !this.busy && !this.trouble && !this.gente.prompts.length)
-    if (this.treat !== 'llega' && !this.pitched && puedePedir(w.save) && !handsFull && !this.job && !this.trouble && !practicing(w.save) && w.player.mode === 'libre' && (this.stats.parked >= RULO_CARS || (this.stats.parked && this.t > TREAT_AT))) { this.pitched = true; this.caller = new Rulo(w) }
-    if (this.treat === 'espera' && !handsFull && !this.job && !this.trouble && !practicing(w.save) && (this.stats.parked >= TREAT_CARS || (this.stats.parked && this.t > TREAT_AT))) { this.treat = 'llega'; this.encounters.limo() }
+    if (!handsFull && !this.job && !this.trouble && !practicing(w.save)) this.firstDay()
     this.nature(f.dt, handsFull)
     this.girlfriend(f.dt, handsFull)
     this.business(f.dt, handsFull)
@@ -433,6 +432,14 @@ export class Shift {
     if (this.lesson === 'guardado' && (this.savedFor += f.dt) > SAVED_SECONDS) w.update(learn(w.save, 'guardado'))
     const over = this.t > this.seconds + (this.treat ? TREAT_WAIT : 0)
     if (!this.ended && over && !this.busy && !this.caller?.active && !this.heat.stars) { this.ended = true; this.over() }
+  }
+
+  /** Rulo comes before the limousine. */
+  private firstDay() {
+    const { w, stats: { parked } } = this
+    const late = parked > 0 && this.t > TREAT_AT
+    if (this.treat !== 'llega' && !this.pitched && puedePedir(w.save) && w.player.mode === 'libre' && (parked >= RULO_CARS || late)) { this.pitched = true; this.caller = new Rulo(w) }
+    else if (this.treat === 'espera' && (parked >= TREAT_CARS || late)) { this.treat = 'llega'; this.encounters.limo() }
   }
 
   private nature(dt: number, handsFull: boolean) {
