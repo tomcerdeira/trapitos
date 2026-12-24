@@ -32,7 +32,7 @@ const reached = (s: Save): EventName[] => EVENTS.filter((e) => {
     case 'dia': return s.day >= Number(n)
     case 'barrio': return s.owned.length >= Number(n)
     case 'vende': return s.cosas.length > 0
-    case 'ropa': return s.ropa.length > 0
+    case 'ropa': return s.ropa.some((id) => id !== 'navidad')
     case 'desafio': return s.daily !== null
     case 'gente': return mias(s).length >= Number(n)
     case 'traicion': return s.esquinas.some((c) => c.contra && c.quien !== null)

@@ -110,6 +110,7 @@ class Trapito implements Player {
     const k = clamp(Math.round(zapatillas), 0, 4)
     this.outfit.wear(puesta, k)
     this.hats.boina.visible = puesta.cabeza === 'boina'
+    this.hats.navidad.visible = puesta.cabeza === 'navidad'
     this.hats.pelo.visible = puesta.cabeza !== 'gorra'
     this.headLook.cap(puesta.cabeza === 'gorra')
     this.hats.anteojos.visible = puesta.cara === 'anteojos'
