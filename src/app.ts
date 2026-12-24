@@ -9,8 +9,9 @@ import { createStreets } from './city/streets'
 import { createTerrain } from './city/terrain'
 import { createInput } from './core/input'
 import type { Frame } from './core/types'
+import type { SelfiePose } from './hud/types'
 import { U } from './core/uniforms'
-import { challengeUrl, drawCard, shareNative, shiftText, tweetUrl } from './hud/card'
+import { challengeUrl, download, drawCard, drawShot, shareNative, shiftText, toPng, tweetUrl } from './hud/card'
 import { createFront } from './hud/front'
 import { createHud } from './hud/hud'
 import { Stadium } from './futbol/stadium'
@@ -82,6 +83,7 @@ const world: World = {
   streetName: (e) => streets.streetName(e),
   goHome: () => void fly(3.4),
   peek: () => void peek(),
+  slow(k, seconds) { slowly = { k, left: seconds } },
   bark() { puesto.bark(); sound.play('ladrido', puesto.dogAt() ?? player.pos) },
   get save() { return save },
   update(patch) { save = { ...save, ...patch }; writeSave(save); countProgress(save) },
@@ -282,12 +284,41 @@ function openPhone() {
     close() { hud.close(); if (shopping) openMap(); else mode = 'juego' },
   }, from === 'mapa' ? 'ropa' : taught === 'celu' ? 'cosa' : taught ?? undefined)
 }
+/** Null: normal camera. Undefined: not taking pictures. */
+let framing: SelfiePose | null | undefined
 function openPhoto() {
   mode = 'panel'
+  framing = null
   rig.free(true)
   hud.photo(true, {
-    shoot: () => void look.capture().then((b) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'trapitos.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000) }),
-    close() { hud.photo(false, { shoot() {}, close() {} }); rig.free(false); if (shopping) return openMap(); rig.follow(player); mode = 'juego' },
+    selfie: shopping ? undefined : (pose) => {
+      if (pose && !framing) rig.selfie(player)
+      if (!pose) { rig.follow(player); rig.free(true) }
+      framing = pose
+    },
+    shoot: () => void takeShot(),
+    close() { framing = undefined; hud.photo(false, { shoot() {}, close() {} }); rig.free(false); if (shopping) return openMap(); rig.follow(player); mode = 'juego' },
+  })
+}
+async function takeShot() {
+  const taken = await photo()
+  if (!taken || hud.open) return
+  const place = BARRIOS.find((b) => b.id === here)!.name
+  const card = await drawShot(taken, framing ? 'Selfie de trapito en' : 'Trapitos en', place)
+  if (framing === undefined) return
+  const text = framing ? `Mi selfie de trapito en ${place}.` : `Una foto de ${place} en Trapitos.`
+  const png = await toPng(card)
+  sound.play('compra')
+  hud.shot(card, {
+    share: () => share(card, text, null),
+    async tweet() {
+      const copied = await navigator.clipboard?.write([new ClipboardItem({ 'image/png': png })]).then(() => true, () => false) ?? false
+      if (!copied) download(png)
+      open(tweetUrl(text, challengeUrl(null)), '_blank', 'noopener')
+      return copied
+    },
+    save: () => download(png),
+    again: () => hud.close(),
   })
 }
 
@@ -350,9 +381,14 @@ const f: Frame = { dt: 0, t: 0, camera, focus: new THREE.Vector3(center.x, 0, ce
 
 let shown = true
 let before: Mode = mode
-function step(dt: number) {
+let slowly = { k: 1, left: 0 }
+function step(real: number) {
+  const dt = slowly.left > 0 ? real * slowly.k : real
+  slowly.left -= real
   if (shown !== (mode === 'juego')) hud.visible((shown = mode === 'juego'))
+  input.viewing = mode === 'cancha' || (framing !== undefined && !hud.open)
   input.enabled = mode === 'juego' && !hud.open
+  if (framing) player.gesture(framing)
   f.dt = dt
   f.t += dt
   f.quality = look.quality

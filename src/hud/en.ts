@@ -105,6 +105,11 @@ export const EN: Record<string, string> = {
   '¡GOOOOL!': 'GOOOOAL!', 'Propinas x3 mientras dure el festejo': 'Tips x3 while the party lasts',
   'Subió el dólar': 'The dollar went up', 'Remarcás todo: +25%': 'You reprice everything: +25%',
   'Te están filmando': "You're on camera", 'Clavá el próximo y pagan x4': 'Nail the next one for x4',
+  'Selfies, barrios con vida y una urgencia': 'Selfies, livelier barrios and an emergency',
+  'Sacate una selfie con el celu y compartila.': 'Take a selfie with your phone and share it.',
+  'Cada barrio tiene sus autos y sus cosas en la vereda.': 'Every barrio has its own cars and its own things on the sidewalk.',
+  'Rayar, romper vidrios y pelear a trapazos se ve mucho mejor.': 'Scratching cars, breaking windows and rag fights look much better.',
+  '¿Te estás meando? Buscá dónde esconderte antes de que sea tarde.': 'Need to pee? Find a place to hide before it is too late.',
   'Tu primer día y tus ayudantes': 'Your first day, and helpers',
   'El primer día es más corto y siempre trae una sorpresa.': 'The first day is shorter and always has a surprise.',
   'Tu próximo barrio está siempre a la vista, debajo de la plata.': 'Your next barrio is always in view, under your money.',
@@ -331,8 +336,15 @@ export const EN: Record<string, string> = {
   'Pulgar abajo': 'Thumb down', 'A los costados': 'Sideways', 'Soltar': 'Let go', 'Frenar': 'Brake',
   'Con un auto entrando': 'While a car backs in', 'Seguir': 'Resume', 'Volver al inicio': 'Back to title',
 
+  // Nature calls
+  '¡Me estoy meando!': "I'm gonna pee myself!", 'Buscá un árbol o algo que te tape': 'Find a tree or something to hide behind', 'Buscá dónde esconderte para mear': 'Find a place to hide and pee',
+  'Acá no te ve nadie': 'Nobody can see you here', 'Mantené apretado para mear': 'Hold to pee', '¡Viene gente! Cortá': 'People coming! Hold it', 'Mear acá': 'Pee here', 'Mear igual': 'Pee anyway', 'Mear': 'Pee', 'Vejiga': 'Bladder', 'La última gotita': 'The last drop',
+  '¡Qué alivio!': 'What a relief!', '¡Te vieron!': 'They saw you!', 'Alguien llamó a la policía': 'Someone called the police', 'Te measte encima': 'You peed yourself', 'Perdiste la racha': 'You lost your streak',
+
   // Photo
   'Modo foto': 'Photo mode', 'Volver': 'Back', 'Sacar la foto': 'Take the photo',
+  'Trapo arriba': 'Rag up', 'Pulgar': 'Thumbs up', 'Dedos en V': 'Peace sign', 'Tu foto': 'Your photo', 'Guardar': 'Save', 'Sacar otra': 'Take another',
+  'Selfie de trapito en': 'Trapito selfie in', 'Trapitos en': 'Trapitos in', 'La foto quedó copiada. Pegala en el posteo.': 'The photo is copied. Paste it in the post.', 'La foto quedó guardada. Sumala al posteo.': 'The photo is saved. Add it to the post.',
   'Arrastrá y pellizcá': 'Drag and pinch', 'Arrastrá y usá la rueda': 'Drag and use the wheel',
 
   // Results and sharing
@@ -464,6 +476,8 @@ export const PATTERNS: [RegExp, (...groups: string[]) => string][] = [
   [/^Desafío (\d+): (\d+)\u00a0cm de promedio$/, (n, cm) => `Challenge ${n}: ${cm}\u00a0cm average`],
   [/^Desafío (\d+)$/, (n) => `Challenge ${n}`],
   [/^Trapitos, desafío (\d+)\n(.+)\nPromedio: (\d+) cm$/, (n, grid, cm) => `Trapitos, challenge ${n}\n${grid}\nAverage: ${cm} cm`],
+  [/^Mi selfie de trapito en (.+)\.$/, (b) => `My trapito selfie in ${b}.`],
+  [/^Una foto de (.+) en Trapitos\.$/, (b) => `A photo of ${b} in Trapitos.`],
   [/^Hice (\$[\d.]+) de trapito en (.+?)( y dejé un auto a \d+ cm)?\.\n\n¿Lo estacionás más cerca\?$/,
     (money, b, best) => `I made ${money} as a trapito in ${b}${best.replace(/^ y dejé un auto a (\d+) cm$/, ' and parked a car $1 cm from the curb')}.\n\nCan you park it closer?`],
 

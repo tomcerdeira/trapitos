@@ -17,6 +17,30 @@ export function makeMate(): THREE.Group {
   return g
 }
 
+/** Key held between two fingers. +y goes out along the fingers. */
+export function makeLlave(): THREE.Group {
+  const g = new THREE.Group()
+  const metal = new THREE.MeshStandardMaterial({ color: '#d2cfc4', roughness: 0.25, metalness: 1 })
+  g.add(new THREE.Mesh(new THREE.TorusGeometry(0.013, 0.004, 8, 20).translate(0, 0.02, 0), metal), new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.062, 0.003).translate(0, 0.062, 0), metal), new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.016, 0.003).translate(0.006, 0.084, 0), metal))
+  g.visible = false
+  g.scale.setScalar(0.001)
+  return g
+}
+export function makeCascote(): THREE.Group {
+  const g = new THREE.Group()
+  const geo = new THREE.BoxGeometry(0.15, 0.085, 0.1, 5, 3, 4)
+  const p = geo.attributes.position as THREE.BufferAttribute
+  const bite = (i: number) => { const n = Math.sin(p.getX(i) * 91.7 + p.getY(i) * 153.1 + p.getZ(i) * 71.3) * 43758.5; return n - Math.floor(n) - 0.5 }
+  for (let i = 0; i < p.count; i++) { const d = bite(i) * (p.getX(i) > 0.05 ? 0.035 : 0.007); p.setXYZ(i, p.getX(i) + d, p.getY(i) + d * 0.5, p.getZ(i) - d * 0.6) }
+  geo.translate(0, 0.045, 0).computeVertexNormals()
+  const brick = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: '#5a2a1b', roughness: 0.95, flatShading: true }))
+  brick.castShadow = true
+  g.add(brick)
+  g.visible = false
+  g.scale.setScalar(0.001)
+  return g
+}
+
 const NECK = 0.4
 const PROPS = 20
 

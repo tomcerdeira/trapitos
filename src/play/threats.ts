@@ -38,6 +38,8 @@ class Thief implements Trouble {
     this.stun = 0.9
     this.npc.mood = 'golpe'
     this.w.sound.play('golpe', this.npc)
+    this.w.slow(0.1, 0.07)
+    this.w.crowd.burst({ x: this.npc.x, y: this.w.player.pos.y + 1.2, z: this.npc.z }, { x: 0, z: 0 })
     this.w.rig.punch({ x: this.npc.x - this.w.player.pos.x, z: this.npc.z - this.w.player.pos.z }, 0.6)
     if (this.hits < this.need) return
     this.npc.mood = 'corre'

@@ -25,7 +25,7 @@ function fit(g: G, line: string, max: number, size: number, weight: number, stre
   if (w > max) g.font = face(weight, stretch, (size * max) / w)
 }
 
-async function cover(g: G, photo: Blob | HTMLCanvasElement | null) {
+async function cover(g: G, photo: Blob | ImageBitmap | null, W: number, H: number) {
   const back = g.createLinearGradient(0, 0, W, H)
   back.addColorStop(0, '#e39a5a'); back.addColorStop(0.5, '#8a4048'); back.addColorStop(1, '#1b1b38')
   g.fillStyle = back; g.fillRect(0, 0, W, H)
@@ -34,13 +34,15 @@ async function cover(g: G, photo: Blob | HTMLCanvasElement | null) {
     const k = Math.max(W / im.width, H / im.height)
     g.drawImage(im, (W - im.width * k) / 2, (H - im.height * k) / 2, im.width * k, im.height * k)
   }
+}
+function shade(g: G) {
   const side = g.createLinearGradient(0, H, W * 0.42, H * 0.12)
   side.addColorStop(0, 'rgba(10,9,18,.9)'); side.addColorStop(0.5, 'rgba(10,9,18,.5)'); side.addColorStop(1, 'rgba(10,9,18,0)')
   g.fillStyle = side; g.fillRect(0, 0, W, H)
 }
 
 /** City bus frame: double line and scrolls in the corners. */
-function frame(g: G) {
+function frame(g: G, W: number, H: number) {
   const m = 24
   for (const [w, c] of [[7, INK], [3.4, '#ffc944']] as const) { g.strokeStyle = c; g.lineWidth = w; g.strokeRect(m, m, W - m * 2, H - m * 2) }
   g.strokeStyle = 'rgba(255,250,235,.8)'; g.lineWidth = 1.2; g.strokeRect(m + 9, m + 9, W - m * 2 - 18, H - m * 2 - 18)
@@ -75,15 +77,48 @@ function squares(g: G, cms: (number | null)[], x: number, y: number) {
   g.textAlign = 'left'; g.textBaseline = 'alphabetic'
 }
 
+const fonts = () => Promise.all(['900 extra-condensed 40px', '600 20px', 'italic 800 19px'].map((f) => document.fonts.load(`${f} "Archivo Variable"`)))
+
+/** The picture with frame and signature: tall for stories if the phone is upright, wide if not. */
+export async function drawShot(photo: Blob, title: string, place: string): Promise<HTMLCanvasElement> {
+  await fonts()
+  const im = await createImageBitmap(photo)
+  const cv = document.createElement('canvas')
+  const tall = im.height > im.width
+  const [w, hgt] = tall ? [1080, 1920] : [1600, 900]
+  cv.width = w
+  cv.height = hgt
+  const g = cv.getContext('2d')!
+  await cover(g, im, w, hgt)
+  const low = g.createLinearGradient(0, hgt, 0, hgt - 420)
+  low.addColorStop(0, 'rgba(10,9,18,.75)'); low.addColorStop(1, 'rgba(10,9,18,0)')
+  g.fillStyle = low; g.fillRect(0, hgt - 420, w, 420)
+  frame(g, w, hgt)
+  g.shadowColor = 'rgba(8,6,14,.7)'; g.shadowBlur = 16; g.shadowOffsetY = 3
+  const base = hgt - 104
+  fit(g, t(place), w * 0.52, 132, 900, 'extra-condensed')
+  g.fillStyle = '#ffd25a'
+  g.fillText(t(place), 70, base)
+  g.font = face(700, 'normal', 34)
+  g.fillStyle = '#fff'
+  g.fillText(t(title), 74, base - 122)
+  g.font = face(600, 'normal', 24)
+  g.fillText(location.host, 74, base + 42)
+  const logo = w * 0.3
+  paintLogo(g, w - logo - 62, hgt - (logo * LOGO.h) / LOGO.w - 62, logo)
+  return cv
+}
+
 /** 1200x675 poster to share. */
-export async function drawCard(photo: Blob | HTMLCanvasElement | null, d: CardData): Promise<HTMLCanvasElement> {
-  await Promise.all(['900 extra-condensed 40px', '600 20px', 'italic 800 19px'].map((f) => document.fonts.load(`${f} "Archivo Variable"`)))
+export async function drawCard(photo: Blob | null, d: CardData): Promise<HTMLCanvasElement> {
+  await fonts()
   const cv = document.createElement('canvas')
   cv.width = W
   cv.height = H
   const g = cv.getContext('2d')!
-  await cover(g, photo)
-  frame(g)
+  await cover(g, photo, W, H)
+  shade(g)
+  frame(g, W, H)
   const logo = 380
   paintLogo(g, W - logo - 58, H - (logo * LOGO.h) / LOGO.w - 58, logo)
   const x = 74
@@ -110,8 +145,17 @@ export const challengeUrl = (cm: number | null) => `${location.origin}${location
 export const shiftText = (earned: number, best: number, barrio: string) =>
   `Hice ${plata(earned)} de trapito en ${barrio}${Number.isFinite(best) ? ` y dejé un auto a ${best} cm` : ''}.\n\n¿Lo estacionás más cerca?`
 
+export const toPng = (cv: HTMLCanvasElement) => new Promise<Blob>((ok, no) => cv.toBlob((b) => (b ? ok(b) : no(new Error('No se pudo crear la imagen'))), 'image/png'))
+export function download(blob: Blob): void {
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = 'trapitos.png'
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000)
+}
+
 export async function shareNative(cv: HTMLCanvasElement, text: string, url: string): Promise<'shared' | 'saved' | 'cancelled'> {
-  const blob = await new Promise<Blob>((ok, no) => cv.toBlob((b) => (b ? ok(b) : no(new Error('No se pudo crear la imagen'))), 'image/png'))
+  const blob = await toPng(cv)
   const file = new File([blob], 'trapitos.png', { type: 'image/png' })
   if (navigator.canShare?.({ files: [file] })) {
     try {
@@ -122,11 +166,7 @@ export async function shareNative(cv: HTMLCanvasElement, text: string, url: stri
       throw e
     }
   }
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(blob)
-  a.download = file.name
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(a.href), 5000)
+  download(blob)
   return 'saved'
 }
 

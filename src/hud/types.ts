@@ -24,6 +24,8 @@ export interface HudState {
   guide: (GuideState & { perfect: number; side?: 1 | -1; view?: 1 | -1 }) | null
   /** Driving errand: seconds left and total, metres to the destination, damage from 0 to 1. */
   trip?: { left: number; total: number; meters: number; damage: number } | null
+  /** Bladder from 0 to 1. `watched`: someone is close enough to see. */
+  pee?: { full: number; peeing: boolean; watched: boolean } | null
 }
 /** Marker already projected to pixels by the caller, even if it falls outside the screen. */
 export interface Marker {
@@ -38,6 +40,7 @@ export interface Marker {
   /** Behind the camera (projected z > 1): x and y come out mirrored and the HUD corrects them. */
   behind?: boolean
 }
+export type SelfiePose = 'selfieTrapo' | 'selfiePulgar' | 'selfieDedos'
 export type Controls = 'teclado' | 'tactil'
 /** `mute` changes the sound and returns whether it ended up muted. `muted` is the state on opening. */
 export interface PauseActions { resume(): void; mute(): boolean; title(): void; credits(): void; muted?: boolean; tutorial?: { active: boolean; toggle(): void } }
@@ -78,7 +81,10 @@ export interface Hud {
   news(a: { play(): void; close(): void }): void
   welcome(a: { start(): void; skip(): void }): void
   tele(s: { score: string; inside: string; goal: string | null } | null, leave?: () => void): void
-  photo(on: boolean, a: { shoot(): void; close(): void }): void
+  /** Without `selfie` there is no front camera. null goes back to the normal one. */
+  photo(on: boolean, a: { shoot(): void; close(): void; selfie?(pose: SelfiePose | null): void }): void
+  /** The picture just taken. `tweet` returns whether the picture was copied. */
+  shot(card: HTMLCanvasElement, a: { share(): Promise<string>; tweet(): Promise<boolean>; save(): void; again(): void }): void
   close(): void
   readonly open: boolean
 }

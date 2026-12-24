@@ -5,6 +5,7 @@ import { encoger, lados } from './fachada'
 import { PELOS, PIEL, TELAS, figura } from './figuras'
 import { deUna, type Kit, type P2, type Pintura, V, pintura } from './kit'
 import { GRANITO, HIERRO, MADERA, vidrio } from './paleta'
+import { arboleda, copasLejos, dentro } from './parque'
 import type { Hito } from './sitios'
 
 const VIVOS = ['#1e63a8', '#e9ab22', '#bf3527', '#2d8354', '#df6f24', '#2a9b96', '#cf5f86', '#6b4c9a', '#e6d9b0', '#7fae3c'].map((c) => pintura(c, 0.85))
@@ -130,6 +131,26 @@ function guirnalda(k: Kit, a: P2, b: P2, y: number) {
   for (let i = 0; i < n; i++) { k.barra('liso', at(i), at(i + 1), 0.015, HIERRO); const p = at(i + 0.5); k.caja('liso', p.x, p.y - 0.08, p.z, 0.075, 0.1, 0.075, GUIRNALDA) }
 }
 
+function fondos(k: Kit, p: P2[], semilla: number, fino: boolean) {
+  const rng = seeded(semilla)
+  const centro = encoger(p, 12)
+  const [xs, zs] = [centro.map((q) => q[0]), centro.map((q) => q[1])]
+  const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)]
+  const puestos: [number, number, number][] = []
+  for (let i = 0; i < 400 && puestos.length < 26; i++) {
+    const [x, z] = [x0 + rng() * (x1 - x0), z0 + rng() * (z1 - z0)]
+    if (!dentro(x, z, centro) || puestos.some(([a, b]) => Math.hypot(a - x, b - z) < 8.5)) continue
+    puestos.push([x, z, 5])
+    const [w, d, h] = [4 + rng() * 3.5, 3.4 + rng() * 2.6, rng() < 0.25 ? 5.4 : 2.7]
+    k.en(x, 0.18, z, rng() < 0.5 ? 0.4 : 0.4 + Math.PI / 2, () => {
+      if (rng() < 0.3) { for (const s of [-3, 3]) k.barra('liso', V(s, 0, 0), V(s, 2.1, 0), 0.08, HIERRO); for (let j = -2; j < 3; j++) k.caja('liso', j * 1.1, 1.65, 0, 0.8, 0.8, 0.03, pick(rng, VIVOS)); return }
+      k.caja('liso', 0, h / 2, 0, w, h, d, pick(rng, [...FONDOS, ...VIVOS]), 'XxZz').caja('liso', 0, h + 0.06, 0, w + 0.4, 0.12, d + 0.4, pick(rng, TECHOS))
+    })
+  }
+  if (fino) arboleda(k, centro, 9, puestos, ['tipa', 'platano'], rng, [6, 9])
+  else copasLejos(k, centro, 9, puestos, rng)
+}
+
 export function caminito(city: City): Hito {
   const [sur, norte] = [manzanaEn(city, -58.36288, -34.63942), manzanaEn(city, -58.36257, -34.63921)]
   const o = { x: 6523, z: 2703 }
@@ -141,11 +162,12 @@ export function caminito(city: City): Hito {
     lejos(k) {
       for (const [p, s] of [[ps, 1880], [pn, 1959]] as const) {
         k.piso('liso', p, 0.18, PATIO)
+        fondos(k, p, s, false)
         deUna(borde(k, p, 9, s, (q, x, c) => q.tramo('liso', x - c.w / 2, x + c.w / 2, 0.1, 3.1, -c.fondo, 0, c.muro, 'XxZ').tramo('liso', x - c.w / 2, x + c.w / 2, 3.1, c.h, -c.fondo, 0, c.alto, 'XxZ').tramo('liso', x - c.w / 2, x + c.w / 2, 0.1, c.h, -c.fondo, 0, c.fondoP, 'z').quad('liso', [x - c.w / 2, c.h + 0.5, 0.4], [x + c.w / 2, c.h + 0.5, 0.4], [x + c.w / 2, c.h, -c.fondo], [x - c.w / 2, c.h, -c.fondo], c.techo)))
       }
     },
     *cerca(k) {
-      for (const [p, s] of [[ps, 1880], [pn, 1959]] as const) { k.piso('tiles', encoger(p, 0.1), 0.18, PATIO); yield* borde(k, p, 9, s, conventillo) }
+      for (const [p, s] of [[ps, 1880], [pn, 1959]] as const) { k.piso('tiles', encoger(p, 0.1), 0.18, PATIO); yield* borde(k, p, 9, s, conventillo); fondos(k, p, s, true); yield }
       k.en(68, 0, 13, -0.5, () => tablado(k))
       yield
       for (const [a, b] of [[[-31, -13], [-30, -3]], [[-14, -7], [-12, 4]], [[2, 7], [6, 14]], [[20, 8], [22, 16]], [[40, 10], [42, 18]], [[58, 10], [60, 19]]] as [P2, P2][]) guirnalda(k, a, b, 5.4)

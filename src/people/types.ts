@@ -9,6 +9,7 @@ import type { FolkName } from './clips'
 import type { Slot } from '../city/slots'
 
 export type Gesture = 'silbar' | 'dale' | 'adelante' | 'izquierda' | 'derecha' | 'ahi' | 'cobrar' | 'festejo' | 'bronca' | 'latigazo' | 'charla' | 'mate'
+  | 'reves' | 'giro' | 'raya' | 'cascotazo' | 'manotea' | 'agacha' | 'tumba' | 'mear' | 'sacude' | 'aprieta' | 'selfieTrapo' | 'selfiePulgar' | 'selfieDedos'
 export type PlayerMode = 'libre' | 'guiar' | 'quieto' | 'manejar'
 
 export interface Player extends System {
@@ -21,7 +22,9 @@ export interface Player extends System {
   /** Looks toward a point while not walking. */
   face(p: Vec2 | null): void
   /** Got hit from `from`: bends over, steps back and loses control for a moment. */
-  hurt(from: Vec2): void
+  hurt(from: Vec2, down?: boolean): void
+  /** Goes to an exact place, straight and past any object, and then faces that way. `null` lets go. */
+  stand(at: Vec2 | null, face?: Vec2, speed?: number): void
   guard(on: boolean): void
   lunge(at: Vec2): void
   teleport(x: number, z: number, heading: number): void
@@ -31,7 +34,7 @@ export interface Player extends System {
 }
 
 export type NpcRole = 'peaton' | 'chorro' | 'rival' | 'policia' | 'conductor' | 'jefe'
-export interface Npc { readonly id: number; role: NpcRole; x: number; z: number; heading: number; readonly root: THREE.Object3D; mood: 'camina' | 'corre' | 'quieto' | 'trabaja' | 'golpe' | 'festeja' | 'habla' | 'guardia' | 'trapazo' | 'cae' }
+export interface Npc { readonly id: number; role: NpcRole; x: number; z: number; heading: number; readonly root: THREE.Object3D; mood: 'camina' | 'corre' | 'quieto' | 'trabaja' | 'golpe' | 'festeja' | 'habla' | 'guardia' | 'trapazo' | 'cae' | 'dobla' }
 /** Where the fans walk to, or away from, and the shirts they wear with their weight. */
 export type FanGoal = Vec2 & { away: boolean; shirts: readonly (readonly [Dye, number])[] }
 export interface Crowd extends System {
@@ -50,6 +53,7 @@ export interface Crowd extends System {
   setObstacles(near: (x: number, z: number, r: number) => Box[]): void
 }
 
+export interface Stage { yaw: number; pitch: number; zoom: number; /** Meters the camera goes down. */ low?: number }
 export interface CameraRig {
   update(f: Frame, look: { dx: number; dy: number; zoom: number }): void
   /** Behind the player, with spring and wall collision. */
@@ -70,6 +74,9 @@ export interface CameraRig {
   /** Camera heading: movement is relative to this. */
   readonly yaw: number
   foe: Vec2 | null
+  /** Framing of a scene: where it looks and how close. */
+  stage: Stage | null
+  selfie(p: Player): void
   shake(k: number): void
   /** Directional hit (from the hitter to the receiver): the camera gives way to that side and comes back. `k` from 0 to 1. */
   punch(dir: Vec2, k: number): void

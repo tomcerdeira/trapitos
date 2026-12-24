@@ -9,7 +9,9 @@ const WALLS: Record<Zone['palette'], number[]> = {
   casco: hex('d3b183 c48d7a e3d9c1 b3b99b bab4a6 b46c50 9aabb0 d9c79d c9a29a a8a08e e6e0d0 cfa765'),
   paris: hex('d6ccb8 cbc1ae ddd5c4 c2b8a6 d0c8b9 b9ae9b e2dccd'),
   gris: hex('c8c2b4 b2ab9d d4cdbe a39b8d c3b596 bdb7ad 9c9a94 d9d4c8 b7a88c a98f78'),
-  barrio: hex('d9cfb8 c7b08c d2b39a e4dfd2 b8bfae bfa58f a9b4b5 cdbf9f dcd0c0 b98f74 c9c5ba 9db09a'),
+  barrio: hex('d9cfb8 c7b08c d2b39a e4dfd2 b8bfae bfa58f a9b4b5 cdbf9f dcd0c0 b98f74 c9c5ba 9db09a 8fb7c4 d98f72 e6c56a 7fa88c c4705a'),
+  soho: hex('efe9dc e0a458 c4603f 3f7d78 2f4a4d d98c8c f2ead6 8fae7f 5b7fa3 b5533c e8c9a0 3a3f45 d9b44a'),
+  norte: hex('f1ece1 e2d9c8 b4674a d8cbb4 a55a42 cfd3d2 e9dfc9 8e9a9c c9a27c f4f1ea'),
 }
 const BRICKS = hex('9a5a43 8b4d3a a8674c 94604c 7f4938')
 const GLASS = hex('8fa3ad 7f97a3 9fb0b4 7d8f9e a5aaa6 6f8796')

@@ -23,17 +23,18 @@ export class Acting {
 
   get current(): Gesture | null { return this.name }
   get whip(): number { return this.def?.whip?.(this.t) ?? 0 }
+  get spin(): number { return this.def?.spin?.(this.t) ?? 0 }
   get prop(): GestureDef['prop'] { return this.def?.prop }
 
   play(g: Gesture) {
-    if (this.def === HURT && this.t < 0.45) return
+    if ((this.def === HURT && this.t < 0.45) || (this.name === 'tumba' && this.t < this.def!.dur)) return
     const d = GESTURES[g]
     if (d.hold) this.asked = true
     if (g === this.name) return
     if (d.hold && this.def && !this.def.hold && this.t < this.def.dur * 0.8) return
     this.begin(g, d)
   }
-  hurt() { this.begin(null, HURT) }
+  hurt(down = false) { this.begin(down ? 'tumba' : null, down ? GESTURES.tumba : HURT) }
   private begin(g: Gesture | null, d: GestureDef | null) {
     this.name = g
     this.def = d

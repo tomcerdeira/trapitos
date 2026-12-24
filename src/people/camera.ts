@@ -7,10 +7,10 @@ import { Arrival, type Via, arrive } from './arrival'
 import { Flight, type Ride, ascend, descend } from './flight'
 import { Framing } from './framing'
 import { type NearBoxes, angleTo, duty, nearest, pushBoxes, solids, thin, topOf } from './solid'
-import type { CameraRig, Player } from './types'
+import type { CameraRig, Player, Stage } from './types'
 import { AIR, Glide, type View, freeArm, newView } from './view'
 
-type Mode = 'seguir' | 'guiar' | 'manejar' | 'cielo' | 'vuelo' | 'palco'
+type Mode = 'seguir' | 'guiar' | 'manejar' | 'cielo' | 'vuelo' | 'palco' | 'selfie'
 type Look = { dx: number; dy: number; zoom: number }
 
 const clamp = THREE.MathUtils.clamp
@@ -24,12 +24,18 @@ const EASE = 4
 const HURRY = 3
 /** Closer than this, a car or a trunk gets in the way in the frame. */
 const LENS = 1.5
+const FIGHT_ZOOM = 0.72
 const BESIDE = 0.55
 const limit = (from: number, to: number, down: number, up: number, dt: number) => (to < from ? Math.max(to, from - down * dt) : Math.min(to, from + up * dt))
 
 class Rig implements CameraRig {
   yaw = 0
-  foe: Vec2 | null = null
+  private _foe: Vec2 | null = null
+  get foe() { return this._foe }
+  set foe(f: Vec2 | null) { if (this._foe && !f) this.zoom = 1; this._foe = f }
+  private _stage: Stage | null = null
+  get stage() { return this._stage }
+  set stage(s: Stage | null) { if (this._stage && !s) this.zoom = 1; this._stage = s; this.idle = 9 }
   private pitch = 0.05
   private mode: Mode = 'cielo'
   private view = newView()
@@ -59,6 +65,7 @@ class Rig implements CameraRig {
   private orbit = { yaw: 0, pitch: 0 }
   private center = new THREE.Vector3()
   private altitude = 900
+  private drop = 0
   private spin = 0.6
   private fov = 46
   private flight: Ride | null = null
@@ -114,6 +121,21 @@ class Rig implements CameraRig {
     this.lag.set(first.pos)
     this.aim.set(first.look)
     this.fov = first.fov
+  }
+  /** Turns the player to the camera: what was in front is now behind. */
+  selfie(p: Player) { this.isFree = false; p.heading = angleTo(0, this.yaw + Math.PI); this.player = p; this.enter('selfie'); this.blend = 1; this.pitch = 0.06; this.zoom = 1 }
+  /** From the phone: a bit above the eyes, on the side of the arm that holds it. */
+  private atArm(out: View) {
+    const { pos, heading } = this.player!
+    const [s, c] = [Math.sin(heading), Math.cos(heading)]
+    const reach = (this.tall ? 1 : 0.86) * this.zoom
+    const side = this.tall ? 0.1 : 0.2
+    out.look.set(pos.x + c * -(this.tall ? 0.02 : 0.12), pos.y + 1.53, pos.z - s * -(this.tall ? 0.02 : 0.12))
+    out.pos.set(pos.x + (s * Math.cos(this.pitch) * reach) + c * side, pos.y + 1.56 + Math.sin(this.pitch) * reach, pos.z + (c * Math.cos(this.pitch) * reach) - s * side)
+    this.city.collide(out.pos, 0.15)
+    this.yaw = Math.atan2(out.pos.x - pos.x, out.pos.z - pos.z)
+    out.fov = this.tall ? 78 : 60
+    out.roll = 0
   }
   drive(car: Car) {
     if (this.mode === 'manejar' && this.car === car) return
@@ -223,6 +245,7 @@ class Rig implements CameraRig {
     else if (this.mode === 'manejar') this.chaseCar(dt, goal)
     else if (this.mode === 'cielo') this.drift(dt, goal)
     else if (this.mode === 'palco') this.sit(dt, goal)
+    else if (this.mode === 'selfie') this.atArm(goal)
     else if (this.flight) this.flight.step(dt * this.pace, goal)
     else Object.assign(goal, this.snapshot())
     this.mixIn(dt, goal)
@@ -242,6 +265,12 @@ class Rig implements CameraRig {
     }
     if (this.mode === 'cielo') { this.spin -= look.dx * 0.6; return }
     if (this.mode === 'vuelo') return
+    if (this.mode === 'selfie') {
+      this.player!.heading = angleTo(0, this.player!.heading - look.dx)
+      this.pitch = clamp(this.pitch + look.dy, -0.35, 0.5)
+      this.zoom = clamp(this.zoom * Math.exp(look.zoom * 0.18), 0.8, 1.6)
+      return
+    }
     if (this.mode === 'palco') {
       const back = this.idle > 1.5 ? 0.9 : 0
       this.orbit = { yaw: clamp(damp(this.orbit.yaw - look.dx, 0, back, dt), -1, 1), pitch: clamp(damp(this.orbit.pitch + look.dy, 0, back, dt), -0.45, 0.45) }
@@ -271,7 +300,7 @@ class Rig implements CameraRig {
     const dir = forward(this.yaw, this.pitch, new THREE.Vector3())
     const right = new THREE.Vector3(-Math.cos(this.yaw), 0, Math.sin(this.yaw))
     const want = (this.tall ? 4.6 : 4.1) * this.zoom + this.kick * 0.6
-    const base = this.pivot.x.clone().setY(this.pivot.x.y + PIVOT)
+    const base = this.pivot.x.clone().setY(this.pivot.x.y + PIVOT - this.drop)
     // The pivot spring can push into the wall when the player is right against it.
     this.city.collide(base, AIR + 0.03)
     const origin = base.clone().addScaledVector(right, this.shoulder(dt, base, right))
@@ -372,14 +401,20 @@ class Rig implements CameraRig {
     const off = this.pivot.x.clone().sub(p.pos)
     if (off.length() > 1.1) this.pivot.x.copy(p.pos).add(off.setLength(1.1))
     this.kick = damp(this.kick, clamp((p.speed - 4.6) / 1.9, 0, 1), 4, dt)
-    if (this.foe && !this.isFree && this.idle > 0.6) {
+    if (this.stage && this.idle > 0.6) {
+      this.yaw = angleTo(0, this.yaw + angleTo(this.yaw, this.stage.yaw) * (1 - Math.exp(-dt * 4)))
+      this.pitch = damp(this.pitch, this.stage.pitch, 4, dt)
+      this.zoom = damp(this.zoom, this.stage.zoom, 4, dt)
+    } else if (this.foe && !this.isFree && this.idle > 0.6) {
       this.yaw = angleTo(0, this.yaw + angleTo(this.yaw, Math.atan2(this.foe.x - p.pos.x, this.foe.z - p.pos.z) + this.side * BESIDE) * (1 - Math.exp(-dt * 3.5)))
       this.pitch = damp(this.pitch, 0.05, 2, dt)
+      this.zoom = damp(this.zoom, FIGHT_ZOOM, 2, dt)
     } else if (!this.isFree && this.idle > 1.1 && p.speed > 1) {
       const turn = angleTo(this.yaw, p.heading)
       if (Math.abs(turn) < 2.3) this.yaw = angleTo(0, this.yaw + turn * (1 - Math.exp(-dt * 0.32 * p.speed)))
       this.pitch = damp(this.pitch, 0.05, 0.8, dt)
     }
+    this.drop = damp(this.drop, this.stage?.low ?? 0, 4, dt)
     this.behind(this.fresh ? 0 : dt, p.speed, out)
     this.fresh = false
   }

@@ -14,25 +14,27 @@ export interface Zone {
   wear: number
   /** Patios with grass, trees and pools. */
   green: number
-  palette: 'boca' | 'casco' | 'paris' | 'gris' | 'barrio'
+  palette: 'boca' | 'casco' | 'paris' | 'gris' | 'barrio' | 'soho' | 'norte'
+  /** What people put on the front: pots by the door and on balconies, flower boxes under windows, chairs outside, awnings over shops. */
+  life: { pots: number; boxes: number; seats: number; awnings: number }
 }
 
 const { chapa, colonial, frances, racional, balconero, vidrio, dock, ph, galpon } = STYLE
 const c = (style: StyleId, weight: number, min: number, max: number): Choice => ({ style, weight, min, max })
-const zone = (name: string, palette: Zone['palette'], wide: number, shops: number, wear: number, green: number, choices: Choice[]): Zone => ({ name, palette, wide, shops, wear, green, choices })
+const zone = (name: string, palette: Zone['palette'], wide: number, shops: number, wear: number, green: number, choices: Choice[], pots: number, boxes: number, seats: number, awnings: number): Zone => ({ name, palette, wide, shops, wear, green, choices, life: { pots, boxes, seats, awnings } })
 
-const BOCA = zone('boca', 'boca', 1, 0.42, 0.45, 0.25, [c(chapa, 9, 1, 2), c(colonial, 1.6, 0, 1), c(ph, 1.4, 0, 1), c(racional, 0.4, 2, 4), c(galpon, 0.35, 0, 0)])
-const CASCO = zone('casco', 'casco', 1, 0.5, 0.65, 0.2, [c(colonial, 6, 0, 2), c(frances, 1, 2, 3), c(racional, 0.9, 3, 7), c(ph, 1, 0, 1)])
-const CENTRO = zone('centro', 'gris', 1.35, 0.85, 0.5, 0.05, [c(racional, 4, 8, 18), c(frances, 3.4, 5, 9), c(vidrio, 0.55, 10, 22), c(colonial, 0.35, 1, 2)])
-const ONCE = zone('once', 'gris', 1.1, 0.75, 0.6, 0.12, [c(racional, 3.6, 5, 11), c(frances, 2.3, 3, 6), c(colonial, 1.3, 1, 2), c(balconero, 1.1, 7, 12)])
-const RECOLETA = zone('recoleta', 'paris', 1.3, 0.4, 0.15, 0.4, [c(frances, 5, 4, 7), c(racional, 1.7, 7, 12), c(balconero, 1.1, 8, 14)])
-const PALERMO = zone('palermo', 'casco', 1.05, 0.5, 0.3, 0.6, [c(balconero, 1.6, 5, 11), c(racional, 1.9, 4, 9), c(colonial, 1.8, 0, 1), c(ph, 2, 0, 1), c(frances, 0.7, 2, 4)])
-const NORTE = zone('norte', 'gris', 1.5, 0.35, 0.15, 0.8, [c(balconero, 5, 8, 20), c(racional, 2, 5, 11), c(ph, 1.6, 0, 1)])
-const MEDIO = zone('medio', 'gris', 1.1, 0.5, 0.4, 0.4, [c(racional, 2.2, 3, 9), c(balconero, 1.8, 5, 11), c(ph, 3.4, 0, 1), c(colonial, 1, 0, 1)])
-const DOCKS = zone('docks', 'paris', 3.4, 0.7, 0.1, 0.3, [c(dock, 1, 3, 3)])
-const TORRES = zone('torres', 'gris', 2.7, 0.5, 0.02, 0.9, [c(vidrio, 3, 14, 40), c(balconero, 2, 10, 26)])
-const BARRIO = zone('barrio', 'barrio', 1, 0.2, 0.5, 0.6, [c(ph, 7.5, 0, 1), c(colonial, 1, 0, 0), c(racional, 0.9, 2, 4), c(galpon, 0.55, 0, 0), c(balconero, 0.22, 4, 8)])
-const FABRIL = zone('fabril', 'barrio', 1.5, 0.15, 0.85, 0.3, [c(galpon, 4, 0, 1), c(ph, 4, 0, 1), c(racional, 0.5, 1, 3)])
+const BOCA = zone('boca', 'boca', 1, 0.42, 0.45, 0.25, [c(chapa, 9, 1, 2), c(colonial, 1.6, 0, 1), c(ph, 1.4, 0, 1), c(racional, 0.4, 2, 4), c(galpon, 0.35, 0, 0)], 0.6, 0.54, 0.6, 0.45)
+const CASCO = zone('casco', 'casco', 1, 0.5, 0.65, 0.2, [c(colonial, 6, 0, 2), c(frances, 1, 2, 3), c(racional, 0.9, 3, 7), c(ph, 1, 0, 1)], 0.45, 0.32, 0.35, 0.6)
+const CENTRO = zone('centro', 'gris', 1.35, 0.85, 0.5, 0.05, [c(racional, 4, 8, 18), c(frances, 3.4, 5, 9), c(vidrio, 0.55, 10, 22), c(colonial, 0.35, 1, 2)], 0.3, 0.12, 0, 0.7)
+const ONCE = zone('once', 'gris', 1.1, 0.75, 0.6, 0.12, [c(racional, 3.6, 5, 11), c(frances, 2.3, 3, 6), c(colonial, 1.3, 1, 2), c(balconero, 1.1, 7, 12)], 0.3, 0.16, 0.12, 0.65)
+const RECOLETA = zone('recoleta', 'paris', 1.3, 0.4, 0.15, 0.4, [c(frances, 5, 4, 7), c(racional, 1.7, 7, 12), c(balconero, 1.1, 8, 14)], 0.6, 0.3, 0, 0.85)
+const PALERMO = zone('palermo', 'soho', 1.05, 0.5, 0.3, 0.6, [c(balconero, 1.6, 5, 11), c(racional, 1.9, 4, 9), c(colonial, 1.8, 0, 1), c(ph, 2, 0, 1), c(frances, 0.7, 2, 4)], 0.65, 0.45, 0.2, 0.85)
+const NORTE = zone('norte', 'norte', 1.5, 0.5, 0.15, 0.8, [c(balconero, 5, 8, 20), c(racional, 2, 5, 11), c(ph, 1.6, 0, 1)], 0.6, 0.4, 0, 0.75)
+const MEDIO = zone('medio', 'gris', 1.1, 0.5, 0.4, 0.4, [c(racional, 2.2, 3, 9), c(balconero, 1.8, 5, 11), c(ph, 3.4, 0, 1), c(colonial, 1, 0, 1)], 0.4, 0.25, 0.15, 0.55)
+const DOCKS = zone('docks', 'paris', 3.4, 0.7, 0.1, 0.3, [c(dock, 1, 3, 3)], 0.6, 0, 0, 0.8)
+const TORRES = zone('torres', 'gris', 2.7, 0.5, 0.02, 0.9, [c(vidrio, 3, 14, 40), c(balconero, 2, 10, 26)], 0.5, 0, 0, 0.6)
+const BARRIO = zone('barrio', 'barrio', 1, 0.32, 0.5, 0.6, [c(ph, 7.5, 0, 1), c(colonial, 1, 0, 0), c(racional, 0.9, 2, 4), c(galpon, 0.55, 0, 0), c(balconero, 0.22, 4, 8)], 0.5, 0.36, 0.45, 0.55)
+const FABRIL = zone('fabril', 'barrio', 1.5, 0.15, 0.85, 0.3, [c(galpon, 4, 0, 1), c(ph, 4, 0, 1), c(racional, 0.5, 1, 3)], 0.3, 0.15, 0.3, 0.4)
 
 const PLACES: [Zone, number, number, number][] = [
   [BOCA, -58.363, -34.6345, 950], [FABRIL, -58.375, -34.647, 900], [FABRIL, -58.402, -34.652, 1100],

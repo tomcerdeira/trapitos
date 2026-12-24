@@ -5,7 +5,8 @@ import type { Frame, Glow, Vec2 } from '../core/types'
 import { U } from '../core/uniforms'
 import { type CarPlan, planCar, seeded } from '../rules'
 import type { Auto, Hail } from './auto'
-import { buildCatalog, keyFor } from './catalog'
+import { buildCatalog } from './catalog'
+import { keyAt } from './flota'
 import { Caller, FAINT } from './caller'
 import { Movers } from './crowdfill'
 import { driveStep } from './drive'
@@ -32,7 +33,6 @@ const SETTLE = 1.6
 /** Seconds since the whistle: enters a few meters away, and failing that, is already there. */
 const SHORT = 8.5
 const LIMIT = 12
-const FLAT = 0.065
 const still: GuideState = { progress: 0, kerb: 0, rear: 0, front: 0, angle: 0, bumps: 0, bumped: false, drift: 0 }
 
 /** Added to the contract: horn, hurried drivers and hits, for the sound. */
@@ -111,7 +111,7 @@ class CityTraffic implements Traffic, TrafficSounds {
   setRush(k: number) { this.movers.rush = k }
 
   spawnSeeker(plan: CarPlan, slot: Slot): Car {
-    const a = this.movers.make(plan, keyFor(plan, this.rng))
+    const a = this.movers.make(plan, keyAt(plan, this.rng, slot), slot)
     a.state = 'busca'
     const to = this.targetLane(slot)
     if (!this.caller.send(a, to, this.clock, undefined, FAINT)) this.enterFrom(a, to.lane, to.s, 48)
@@ -283,13 +283,22 @@ class CityTraffic implements Traffic, TrafficSounds {
     a.blinker = a.backing = a.slide = a.spinRate = 0
   }
   headlights(car: Car) { (car as Auto).flash = 0.75 }
-  wash(car: Car) { (car as Auto).dirt = 0 }
+  wash(car: Car) { const a = car as Auto; a.dirt = Math.abs(a.dirt) > 1 ? -Math.abs(a.dirt) : 0 }
   damage(car: Car, what: 'rayado' | 'vidrio' | 'gomas' | null, from: Vec2, part = 1) {
     const a = car as Auto
     a.side = (from.x - a.x) * Math.cos(a.heading) - (from.z - a.z) * Math.sin(a.heading) < 0 ? -1 : 1
-    if (what === 'rayado') a.scratch = part
-    else if (what === 'vidrio') { a.broken = true; a.alarm = 6 }
-    a.y = what === 'gomas' ? -FLAT : 0
+    const [s, c] = [Math.sin(a.heading), Math.cos(a.heading)]
+    const out = { x: c * a.side, z: -s * a.side }
+    const at = (along: number, y: number, wide = 0.5) => ({ x: a.x + s * along + out.x * a.dims.width * wide, y, z: a.z + c * along + out.z * a.dims.width * wide })
+    if (what === 'rayado') { a.scratch = part; this.fx.debris.chips(at(a.side * (1.35 - 2.7 * part), 0.8), out, 2) }
+    else if (what === 'vidrio') {
+      a.cracks = Math.round(part * 3)
+      a.shove(0, -a.side * 0.3)
+      const pane = at(0.2, this.fx.paneOf(a), 0.42)
+      if (part < 1) this.fx.debris.chips(pane, out, 7)
+      else { a.alarm = 6; this.fx.debris.shatter(pane, out, this.city.groundAt(pane.x + out.x * 0.5, pane.z + out.z * 0.5)) }
+    } else if (what === 'gomas') { a.flat = part; a.shove(0, -a.side * 0.12); this.fx.debris.hiss({ x: from.x - out.x * 0.4, y: 0.32, z: from.z - out.z * 0.4 }, out) }
+    else a.flat = 0
   }
   honk(car: Car) { (car as Auto).flash = 0.25; this.onHonk?.(car) }
 
@@ -317,7 +326,7 @@ class CityTraffic implements Traffic, TrafficSounds {
   private special(kind: Hail): Auto {
     const plan = planCar(this.rng, 0, 'sedan')
     const h = HAIL[kind]
-    const a = this.movers.make({ ...plan, spec: { ...plan.spec, name: h.name }, color: '#ffffff' }, h.key)
+    const a = this.movers.make({ ...plan, spec: { ...plan.spec, name: h.name }, color: '#ffffff' }, h.key, this.focus)
     a.hail = kind
     return a
   }
@@ -469,7 +478,7 @@ class CityTraffic implements Traffic, TrafficSounds {
     // Near to far: so each pass cuts the list where it stops seeing (look/trim).
     const away = (a: Auto) => Math.hypot(a.x - cam.x, a.z - cam.z, cam.y)
     for (const { a, dist } of this.cars.map((a) => ({ a, dist: away(a) })).sort((p, q) => p.dist - q.dist)) {
-      if (a.moving || a.alarm > 0 || Math.abs(a.pitch) + Math.abs(a.roll) > 0.0005) a.settle(dt)
+      if (a.moving || a.alarm > 0 || a.sinking || Math.abs(a.pitch) + Math.abs(a.roll) > 0.0005) a.settle(dt)
       const visible = this.seen(a.x, a.z, a.dims.len * 0.75)
       if (!visible && dist > 34) continue
       a.wasNear = dist < lod + (a.wasNear ? 3 : 0)

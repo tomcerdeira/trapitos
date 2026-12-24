@@ -5,7 +5,7 @@ import { type Kit, type P2, type Pintura, V, pintura } from './kit'
 import { GRANITO, HIERRO_VERDE, MADERA } from './paleta'
 
 const FAROL = pintura('#fff4de', 0.4, 0, '#ffd49a', 7)
-const dentro = (x: number, z: number, p: readonly P2[]): boolean => {
+export const dentro = (x: number, z: number, p: readonly P2[]): boolean => {
   let hit = false
   for (let i = 0, j = p.length - 1; i < p.length; j = i++) if (p[i][1] > z !== p[j][1] > z && x < ((p[j][0] - p[i][0]) * (z - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]) hit = !hit
   return hit

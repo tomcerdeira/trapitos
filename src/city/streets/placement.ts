@@ -4,6 +4,7 @@ import { type Rng, seeded } from '../../rules'
 import type { Block, City, Edge } from '../city'
 import type { FurniturePool, TreePool } from './catalog'
 import { TREE_TO_KERB } from './catalog'
+import { mixAt } from './details'
 import { LAMP_HEAD } from './furniture'
 import type { Furniture } from './furniture'
 import { lightTint } from './furnitureMaterial'
@@ -113,6 +114,9 @@ function plantSide(p: Planter, city: City, b: Block, s: Side, info: SideInfo) {
     taken.push({ t, r: 1.1 })
   }
   if (rng() < 0.5) put('tacho', from + (to - from) * rng(), 0.5, 0.75)
+  const { fill, street: built, park } = mixAt(info.zone)
+  const kinds = b.kind === 1 ? park : built
+  for (let t = from + 1.5; t < to; t += 2.2) if (rng() < fill) put(kinds[Math.floor(rng() * kinds.length)], t, 1.15, 0.7)
 }
 
 /** Corner items: street sign and bollards on the arc. */

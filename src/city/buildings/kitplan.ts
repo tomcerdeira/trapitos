@@ -1,6 +1,7 @@
 import { type Rng, pick, seeded } from '../../rules'
 import { area, inset, inside } from './geom'
 import type { BlockPlan, Volume } from './plan'
+import type { Zone } from './zones'
 import { type Wall, on, wallsOf } from './shell'
 import { FACE, FLAG, HOME, ROOF, SPECS, STYLE, shopTop } from './styles'
 import { ARTS } from './murals'
@@ -43,7 +44,7 @@ function railing(k: KitList, w: Wall, u0: number, u1: number, y: number, out: nu
 }
 
 /** French balconies: one per bay, or continuous on the first floor. */
-function frenchBalconies(k: KitList, v: Volume, w: Wall, rng: Rng) {
+function frenchBalconies(k: KitList, v: Volume, w: Wall, rng: Rng, pots: number) {
   const bw = w.len / w.bays
   const mode = v.seed % 4
   const iron = pick(rng, IRON)
@@ -58,16 +59,16 @@ function frenchBalconies(k: KitList, v: Volume, w: Wall, rng: Rng) {
       k.add('balcony', w, u, y, 0, [width, 1, 0.55], v.trim)
       for (const s of [-1, 1]) k.add('console', w, u + s * (width / 2 - 0.18), y - 0.2, 0, [0.8, 0.8, 0.45], v.trim)
       railing(k, w, u - width / 2 + 0.04, u + width / 2 - 0.04, y, 0.5, RAIL.iron, iron)
-      if (rng() < 0.16) k.add('pots', w, u + (rng() - 0.5) * 0.7, y + 0.03, 0.28, [1, 1, 1], 0xffffff, rng())
+      if (rng() < pots * 0.6) k.add('pots', w, u + (rng() - 0.5) * 0.7, y + 0.03, 0.28, [1, 1, 1], 0xffffff, rng())
     }
   }
 }
 
-function modernBalconies(k: KitList, v: Volume, rng: Rng) {
+function modernBalconies(k: KitList, v: Volume, rng: Rng, pots: number) {
   const { rails, solid } = slabs(v)
   const row = v.seed % 3 === 0 ? RAIL.bars : RAIL.glass
   for (const r of rails) railing(k, r.w, r.u0 + 0.05, r.u1 - 0.05, r.y + 0.03, r.out - 0.06, row, pick(rng, IRON))
-  for (const r of [...rails, ...solid]) for (let u = r.u0 + 0.7; u < r.u1 - 0.5; u += 2.4) if (rng() < 0.3) k.add('pots', r.w, u + rng() * 0.8, r.y + 0.03, r.out - 0.35, [1.2, 1.2 + rng() * 0.6, 1.1], 0xffffff, rng())
+  for (const r of [...rails, ...solid]) for (let u = r.u0 + 0.7; u < r.u1 - 0.5; u += 2.4) if (rng() < pots) k.add('pots', r.w, u + rng() * 0.8, r.y + 0.03, r.out - 0.35, [1.2, 1.2 + rng() * 0.6, 1.1], 0xffffff, rng())
 }
 
 function acUnits(k: KitList, v: Volume, w: Wall, rng: Rng) {
@@ -92,7 +93,7 @@ function shopRuns(v: Volume, w: Wall): [number, number][] {
   }
   return out
 }
-function shopFronts(k: KitList, v: Volume, w: Wall, rng: Rng, lights: ShopLight[]) {
+function shopFronts(k: KitList, v: Volume, w: Wall, rng: Rng, lights: ShopLight[], awnings: number) {
   const bw = w.len / w.bays
   const g = SPECS[v.style].ground
   const top = shopTop(g)
@@ -103,7 +104,7 @@ function shopFronts(k: KitList, v: Volume, w: Wall, rng: Rng, lights: ShopLight[
     k.add('board', w, u, top + 0.45, 0, [Math.min(width - 0.24, bh * 8), bh, 1], 0xffffff, sign)
     if (rng() < 0.4) k.add('blade', w, b1 * bw - 0.2, g + 0.35, 0, [1, 1, 1], 0xffffff, SIGNS + (sign % 8))
     if (v.flags & FLAG.closed) continue
-    if (rng() < 0.45) k.add('awning', w, u, top + 0.06, 0, [width - 0.1, 1, 1.05 + rng() * 0.4], pick(rng, CLOTH), rng())
+    if (rng() < awnings) k.add('awning', w, u, top + 0.06, 0, [width - 0.1, 1, 1.05 + rng() * 0.4], pick(rng, CLOTH), rng())
     const p = on(w, u, 0, 1.6)
     lights.push([p[0], p[2], Math.floor(rng() * 4)])
   }
@@ -154,26 +155,26 @@ function paintedWall(k: KitList, v: Volume, w: Wall, rng: Rng) {
   }
 }
 /** What piles up next to the door: meters, intercom, pots and the odd chair on the sidewalk. */
-function doorstep(k: KitList, v: Volume, w: Wall, rng: Rng, lively: number) {
+function doorstep(k: KitList, v: Volume, w: Wall, rng: Rng, life: Zone['life']) {
   if (v.style === STYLE.vidrio || v.style === STYLE.galpon || w.i !== v.main) return
   const bw = w.len / w.bays
   const door = (v.door + 0.5) * bw
   const free = (u: number) => u > 0.4 && u < w.len - 0.4
   const s = rng() < 0.5 ? 1 : -1
   if (free(door + s * 1.02)) k.add('meter', w, door + s * 1.02, 0.45, 0, [1, 1, 1], pick(rng, [0x8f9694, 0xb9b4a6, 0x6f7a78, 0xa7a094]))
-  if (rng() < 0.3 + lively && free(door - s * 0.95)) k.add('pots', w, door - s * 0.95, 0.15, 0.28, [1.5, 1.5 + rng() * 0.8, 1.5], 0xffffff, rng())
-  if (rng() < lively) { const u = door - s * (1.9 + rng()); if (free(u)) k.add('seat', w, u, 0.15, 0.5, [s, 1, 1], pick(rng, SEATS)) }
+  if (rng() < 0.3 + life.pots && free(door - s * 0.95)) k.add('pots', w, door - s * 0.95, 0.15, 0.28, [1.5, 1.5 + rng() * 0.8, 1.5], 0xffffff, rng())
+  if (rng() < life.seats) { const u = door - s * (1.9 + rng()); if (free(u)) k.add('seat', w, u, 0.15, 0.5, [s, 1, 1], pick(rng, SEATS)) }
 }
 const SEATS = [0x2f6fa5, 0xb8392c, 0xd9a02e, 0x2f8a5c, 0x8a5a36]
 /** Planters with flowers under the windows. */
-function windowBoxes(k: KitList, v: Volume, w: Wall, rng: Rng, lively: number) {
-  if (v.style !== STYLE.chapa && v.style !== STYLE.colonial && v.style !== STYLE.ph) return
+function windowBoxes(k: KitList, v: Volume, w: Wall, rng: Rng, boxes: number) {
+  if (v.style > STYLE.racional && v.style !== STYLE.ph) return
   const [bw, spec] = [w.len / w.bays, SPECS[v.style]]
   const width = Math.min(spec.w, bw - 0.5)
   const upper = !(v.flags & FLAG.balconies) && !hasGallery(v)
   for (let f = -1; f < (upper ? v.floors : 0); f++) for (let b = 0; b < w.bays; b++) {
     if (f < 0 && (v.flags & FLAG.shop || (w.i === v.main && (b === v.door || b === v.garage)))) continue
-    if (rng() < lively * 0.9) k.add('flowers', w, (b + 0.5) * bw, f < 0 ? HOME.y - 0.2 : floorY(v, f) + spec.sill - 0.18, 0.02, [width, 1, 1], 0xffffff)
+    if (rng() < boxes) k.add('flowers', w, (b + 0.5) * bw, f < 0 ? HOME.y - 0.2 : floorY(v, f) + spec.sill - 0.18, 0.02, [width, 1, 1], 0xffffff)
   }
 }
 
@@ -192,25 +193,25 @@ function roofStuff(k: KitList, v: Volume, rng: Rng) {
 export function planKit(p: BlockPlan): { kit: KitList; lights: ShopLight[] } {
   const k = new KitList()
   const lights: ShopLight[] = []
-  const lively = p.zone.palette === 'boca' ? 0.6 : p.zone.palette === 'casco' ? 0.35 : 0.12
+  const { life } = p.zone
   for (const v of p.volumes) {
     const rng = seeded(v.seed * 517 + Math.floor(Math.abs(v.poly[0] * 13 + v.poly[1] * 7)))
     for (const w of wallsOf(v)) {
       decals(k, v, w, rng)
       if (w.face !== FACE.front || w.bays < 1 || w.len < 2) continue
-      if (v.style === STYLE.frances || (v.style === STYLE.colonial && v.floors > 0)) if (v.flags & FLAG.balconies) frenchBalconies(k, v, w, rng)
+      if (v.style === STYLE.frances || (v.style === STYLE.colonial && v.floors > 0)) if (v.flags & FLAG.balconies) frenchBalconies(k, v, w, rng, life.pots)
       acUnits(k, v, w, rng)
       if (v.balusters) for (const [a, b] of pairs(balusterPosts(w))) k.add('baluster', w, (a + b) / 2, v.top + 0.1, -0.1, [b - a - 0.3, 1, 1], v.trim)
       if (v.base > 0) continue
-      doorstep(k, v, w, rng, lively)
-      windowBoxes(k, v, w, rng, lively)
-      if (v.flags & FLAG.shop) shopFronts(k, v, w, rng, lights)
+      doorstep(k, v, w, rng, life)
+      windowBoxes(k, v, w, rng, life.boxes)
+      if (v.flags & FLAG.shop) shopFronts(k, v, w, rng, lights, life.awnings)
       else homeFront(k, v, w, rng)
       if (hasGallery(v) && w.i === v.main && w.len > 4) for (let f = 0; f < v.floors; f++) railing(k, w, 0.2, w.len - 0.2, floorY(v, f), 0.98, RAIL.wood, v.trim)
       if (hasGallery(v) && w.i === v.main && w.len > 5) for (let f = 0; f < v.floors; f++) if (rng() < 0.6) k.add('laundry', w, w.len * (0.3 + rng() * 0.4), floorY(v, f) + 0.75, 0.84, [0.55, 0.85, 1], 0xffffff, rng())
       if (w.i === v.main && rng() < 0.4 && v.style !== STYLE.vidrio) k.add('lamp', w, (v.door + 0.5) * (w.len / w.bays) + 1, 2.75, 0, [1, 1, 1], 0xffffff)
     }
-    modernBalconies(k, v, rng)
+    modernBalconies(k, v, rng, life.pots)
     roofStuff(k, v, rng)
   }
   return { kit: k, lights }

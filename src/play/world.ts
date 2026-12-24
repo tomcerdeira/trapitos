@@ -27,6 +27,8 @@ export interface World {
   /** Flies back to the block. */
   goHome(): void
   peek(): void
+  /** The whole world runs at `k` for those real seconds. */
+  slow(k: number, seconds: number): void
   /** The block's dog barks. */
   bark(): void
   readonly save: Save

@@ -40,6 +40,8 @@ const DEFS = {
   ovni: { gan: 0.5, cerca: 30, eco: 0.5, agacha: [3.5, 7] }, sensor: { gan: 0.17, bus: 'ui', pausa: 0.05 }, paloma: { gan: 0.4, cerca: 5, eco: 0.15, vaiven: 0.08 }, persiana: { gan: 0.5, cerca: 7, eco: 0.25, vaiven: 0.05 },
   rociador: { gan: 0.3, cerca: 6, eco: 0.06, vaiven: 0.08 }, limpiavidrios: { gan: 0.32, cerca: 6, eco: 0.08, vaiven: 0.12, pausa: 0.2 }, ofrecer: { gan: 0.4, bus: 'ui', eco: 0.08 }, venta: { gan: 0.32, cerca: 7, eco: 0.06, vaiven: 0.06 },
   cafe: { gan: 0.36, cerca: 6, eco: 0.06, vaiven: 0.05 }, ropa: { gan: 0.42, eco: 0.06, vaiven: 0.08 }, pregon: { gan: 0.5, bus: 'voces', cerca: 8, eco: 0.26, vaiven: 0.07, agacha: [0.8, 5], pausa: 0.6 },
+  rayon: { gan: 0.3, cerca: 6, eco: 0.1, vaiven: 0.1, pausa: 0.2 }, vidrio: { gan: 0.7, cerca: 7, eco: 0.2, vaiven: 0.08 }, estallido: { gan: 0.9, cerca: 8, eco: 0.3, vaiven: 0.05, agacha: [0.7, 5] },
+  desinfla: { gan: 0.42, cerca: 6, eco: 0.06, vaiven: 0.1 }, desplome: { gan: 0.85, cerca: 7, eco: 0.18, vaiven: 0.1 }, pis: { gan: 0.26, cerca: 5, eco: 0.1, vaiven: 0.06, pausa: 0.3 },
   apagon: { gan: 0.6, eco: 0.3, agacha: [1, 8] },
 } as const satisfies Record<string, Def>
 export type SfxName = keyof typeof DEFS

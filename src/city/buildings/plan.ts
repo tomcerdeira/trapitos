@@ -197,8 +197,33 @@ function massesOf(lot: Lot, volumes: Volume[]): Mass[] {
   return volumes.filter((v) => v.street || v.base > 0).map((v) => mass(v, v.base > 0 ? v.poly : lot.poly))
 }
 
-/** Everything built on a block, always the same for the same id. */
-export function planBlock(b: SourceBlock, avenue: IsAvenue): BlockPlan {
+/** What every backyard piles up: sheds, back rooms and trees, from the rear wall to the house. Own dice, so the houses do not change. */
+function backyards(id: number, rears: Yard['rears'], zone: Zone): { volumes: Volume[]; trees: [number, number, number][] } {
+  const rng = seeded(id * 7919 + 13)
+  const volumes: Volume[] = []
+  const trees: [number, number, number][] = []
+  for (const { poly } of rears) {
+    const [wide, deep] = [edge(poly, 0), edge(poly, 1)]
+    const spot = (u: number, v: number): [number, number] => [0, 1].map((k) => (poly[k] * (1 - u) + poly[2 + k] * u) * (1 - v / deep) + (poly[6 + k] * (1 - u) + poly[4 + k] * u) * (v / deep)) as [number, number]
+    for (let v = deep; v > 3.6 && wide > 4; ) {
+      const d = Math.min(v - 0.6, 3 + rng() * (deep > 22 ? 7 : 3.4))
+      if (rng() < 0.7) {
+        const w = rng() < 0.4 ? 1 : 0.45 + rng() * 0.35
+        const u = rng() < 0.5 ? 0 : 1 - w
+        const quad = [...spot(u, v - d), ...spot(u + w, v - d), ...spot(u + w, v), ...spot(u, v)]
+        const lot: Lot = { poly: quad, faces: Array(4).fill(FACE.back), width: w * wide, depth: d, corner: false, side: 0, rear: null }
+        const style = rng() < 0.35 ? STYLE.galpon : STYLE.ph
+        volumes.push({ ...baseVolume({ ...lot, faces: [FACE.front, FACE.back, FACE.back, FACE.back] }, style, 0, zone, false, rng), faces: lot.faces, top: (rng() < 0.2 ? 5 : 2.5) + rng() * 0.6, floors: 0, flags: 0, garage: 255, door: 255, parapet: 0.12, balusters: false, street: false, shape: style === STYLE.galpon ? 'gable' : 'flat' })
+        if (w < 0.7 && rng() < 0.3 + zone.green * 0.4) trees.push([...spot(u ? 0.2 : 0.8, v - d / 2), 1.2 + rng() * 1.1])
+      } else if (rng() < 0.35 + zone.green * 0.6) trees.push([...spot(0.3 + rng() * 0.4, v - d / 2), Math.min(wide / 2.6, 1.7 + rng() * 1.8)])
+      v -= d + 1.4 + rng() * 4
+    }
+  }
+  return { volumes, trees }
+}
+
+/** Everything built on a block, always the same for the same id. `full` adds the backyards, which from very far are painted. */
+export function planBlock(b: SourceBlock, avenue: IsAvenue, full = true): BlockPlan {
   const rng = seeded(b.id * 9973 + 71)
   const zone = zoneAt(b.cx, b.cz, rng)
   if (b.kind === 2) return planEstate(b, zone, rng)
@@ -215,5 +240,6 @@ export function planBlock(b: SourceBlock, avenue: IsAvenue): BlockPlan {
     if (rng() > zone.green * 0.75 || room < 2) return []
     return [[(poly[0] + poly[4]) / 2, (poly[1] + poly[5]) / 2, Math.min(room, 1.8 + rng() * 2.4)]]
   })
-  return { id: b.id, cx: b.cx, cz: b.cz, zone, volumes, masses, yard: { outline, angle: mainAngle(outline), green: zone.green, corners: cutCorners(outline, lots), rears }, trees }
+  const extra = full ? backyards(b.id, rears, zone) : { volumes: [], trees: [] }
+  return { id: b.id, cx: b.cx, cz: b.cz, zone, volumes: [...volumes, ...extra.volumes], masses, yard: { outline, angle: mainAngle(outline), green: zone.green, corners: cutCorners(outline, lots), rears }, trees: [...trees, ...extra.trees] }
 }

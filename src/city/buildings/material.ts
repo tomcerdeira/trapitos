@@ -45,7 +45,7 @@ vec3 sfN=normalize(vWn);
   float open=mix(.5,1.,smoothstep(0.,16.,vWp.y));
   if(face<=${FACE.back}){ sf.ao=face==${FACE.back}?open*.85:open; facade(sf,vFuv,dim,sty,col,tr,ext,vec3(dot(view,T),dot(view,B),dot(view,N)),vec3(dot(uSunDir,T),dot(uSunDir,B),dot(uSunDir,N)),dist); }
   else if(face==${FACE.roof}) sf.col=roofColor(int(sty.x),lin(col.rgb),vFuv,dim.xy,sty.z,sf);
-  else if(face==${FACE.yard}){ sf.ao=.5; sf.col=yardColor(vFuv,dim.xy,ext.z/150.,sty.z,sf); }
+  else if(face==${FACE.yard}){ sf.ao=.68; sf.col=yardColor(vFuv,dim.xy,ext.z/150.,sty.z,sf); float up=smoothstep(28.,70.,cameraPosition.y); if(up>0.) sf.col=mix(sf.col,copas(sf.col,vWp.xz,.2+.2*ext.z/150.,length(fwidth(vWp.xz)),.5),up); }
   else if(face==${FACE.walk}){ vec4 t=tx(${LAYER.tiles}.,vFuv,TILE[${LAYER.tiles}]); sf.col=lin(col.rgb)*(t.r*1.3+.3); sf.n=vec3(t.ba*2.-1.,1.); sf.ao=.75; }
   else if(face==${FACE.leaf}) sf.col=leaves(lin(col.rgb),vWp,N,view,dist,sf);
   else { float dirt=ext.z/255.; sf.col=wallPaint(int(sty.y),lin(col.rgb),vFuv,1e3,sty.z,dirt,sf); sf.col*=mix(1.,.62,(1.-smoothstep(.0,.35,sfN.y))*dirt*.35); if(face==${FACE.prop}){ sf.rough=.45; } sf.ao=mix(open,1.,.4); if(sfN.y<-.5) sf.ao*=.55; }
@@ -61,7 +61,7 @@ const base = (lod: Lod, ring: Ring, key: string, compile: (s: Shader) => void, e
 }
 export const nearMaterial = (lod: Lod, ring: Ring): THREE.MeshStandardMaterial => base(lod, ring, 'edificios', (s) => hook(
   s, NEAR_VERTEX, 'vFuv=aFuv; vDim=aDim; vSty=aSty; vCol=aCol; vTrim=aTrim; vExt=aExt; vWp=(modelMatrix*vec4(transformed,1.)).xyz; vWn=normalize(mat3(modelMatrix)*normal);',
-  `${NEAR_VARYINGS}\n${COMMON}\n${ROOM}\n${FACADE}`, NEAR_MAIN,
+  `${NEAR_VARYINGS}\n${COMMON}\n${ROOM}\n${FACADE}\n${COPAS}`, NEAR_MAIN,
 ))
 
 // The normal comes from the camera-relative position: with world meters, rounding fills it with noise up close.
@@ -78,7 +78,8 @@ vec3 sfN=normalize(cross(dFdx(vRel),dFdy(vRel)));
     bool up=sfN.y>.5; float along=abs(sfN.x*c+sfN.z*k), across=abs(sfN.z*c-sfN.x*k); // the front or the side, never a measured heading
     vec2 uv=up?r:vec2(across>along?r.x:r.y,vWp.y); vec3 gx=dFdx(vRel), gy=dFdy(vRel);
     gDx=vec2(length(gx.xz),gx.y); gDy=vec2(length(gy.xz),gy.y); if(up){ gDx=gx.xz; gDy=gy.xz; } gFw=max(length(gDx),length(gDy))*.8+1e-4;
-    if(up&&kind==${FAR_YARD}){ sf.ao=.45; sf.col=yardColor(r,vec2(0.),vRoof.r/150.,seed,sf); if(vRoof.r>179.) sf.col=copas(sf.col,vWp.xz,.55,length(fwidth(vWp.xz)),.5); }
+    if(up&&kind==${FAR_YARD}){ sf.ao=.62; sf.col=yardColor(r,vec2(0.),vRoof.r/150.,seed,sf); if(vRoof.r<=179.){ vec2 q=r/vec2(8.66,9.); vec2 id=floor(q); vec3 h=h32(id+seed*3.); vec2 f=abs(q-id-.5)*vec2(8.66,9.); vec3 rt=h.y<.4?vec3(.33,.12,.07):h.y<.7?vec3(mix(.26,.46,h.z)):vec3(.2,.14,.1); float in_=min(3.9-h.x*2.-f.x,3.6-h.y*1.6-f.y); sf.col=mix(sf.col,rt,aa(in_)*step(h.x,.72)); }
+      sf.col=copas(sf.col,vWp.xz,vRoof.r>179.?.55:.12+.2*vRoof.r/150.,length(fwidth(vWp.xz)),.5); }
     else if(up){ float id=floor(r.x/8.66); vec3 h=h32(vec2(id,seed)); int kk=h.x<.5?kind:h.x<.68?1:h.x<.88?0:h.x<.95?3:4;
       vec3 rt=h.x<.5?lin(vRoof.rgb):kk==1?mix(vec3(.38,.13,.07),vec3(.45,.17,.095),h.y):kk==0?vec3(mix(.33,.56,h.y)):kk==3?vec3(.3,.3,.31):vec3(.11,.17,.05);
       sf.col=roofColor(kk,rt*(.8+.4*h.z),r,vec2(0.),seed+id,sf); vec2 q=vec2(fract(r.x/8.66)*8.66,mod(r.y+h.y*9.,13.)); float edge=min(min(q.x,8.66-q.x),min(q.y,13.-q.y)); float fade=1.-smoothstep(2.,6.,gFw); sf.col*=1.-.45*aa(.3-edge)*fade;

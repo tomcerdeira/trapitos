@@ -5,6 +5,7 @@ import type { Dims, Parking } from './parking'
 import type { Box, Car, CarState } from './types'
 import type { VehicleKey } from './vehicles'
 
+const FLAT = 0.065
 export type Hail = 'patrulla' | 'grua' | 'bondi'
 let ids = 0
 /** A vehicle in the world: what the game sees plus what driving and drawing need. */
@@ -68,15 +69,19 @@ export class Auto implements Car {
   // Drawing
   readonly tint: [number, number, number] = [1, 1, 1]
   y = 0
+  /** Tires: 0 full, 1 flat. */
+  flat = 0
   pitch = 0
   roll = 0
   private pitchV = 0
   private rollV = 0
   spin = 0
   steer = 0
+  /** See `dirtAt`. Negative: worn but washed. */
   dirt = 0.4
   scratch = 0
-  broken = false
+  /** Hits on the window: 1 and 2 crack it, 3 takes it out. */
+  cracks = 0
   side: 1 | -1 = 1
   skin = 0
   /** 1 left, -1 right, 2 hazards. */
@@ -92,6 +97,7 @@ export class Auto implements Car {
 
   constructor(public plan: CarPlan, readonly key: VehicleKey, readonly dims: Dims) { this.tilt = dims.width < 1 ? 0.45 : 0.12 }
 
+  get sinking() { return Math.abs(this.y + FLAT * this.flat) > 1e-3 }
   get moving() { return this.state !== 'estacionado' }
   /** It is outside the lanes: the rest steer around it like an obstacle. */
   get loose() { return this.moving && !this.lane && !this.turn }
@@ -114,7 +120,9 @@ export class Auto implements Car {
     const h = Math.min(dt, 0.033)
     this.pitchV += ((-a * 0.0055 * soft - this.pitch) * 90 - this.pitchV * 9) * h
     const lean = this.dims.width < 1 ? -0.075 : 0.0075 * soft
-    this.rollV += ((this.speed * turn * lean - this.roll) * 80 - this.rollV * 8) * h
+    this.y += (-FLAT * this.flat - this.y) * Math.min(1, dt * 3.5)
+    const sag = -this.side * 0.05 * this.flat * (1.25 - this.flat)
+    this.rollV += ((this.speed * turn * lean + sag - this.roll) * 80 - this.rollV * 8) * h
     this.pitch = Math.max(-0.09, Math.min(0.09, this.pitch + this.pitchV * h))
     this.roll = Math.max(-this.tilt, Math.min(this.tilt, this.roll + this.rollV * h))
     this.spin = (this.spin + (this.speed * dt) / 0.31) % (Math.PI * 2)

@@ -92,7 +92,7 @@ export class Job {
   }
 
   private waitPlayer() {
-    if (near(this.w.player.pos, this.slot) < REACH) {
+    if (this.w.player.mode === 'libre' && near(this.w.player.pos, this.slot) < REACH) {
       if (this.terms.keys) { this.phase = 'fin'; this.terms.keys(this.car, this.slot); return }
       this.phase = 'guiar'
       this.w.player.mode = 'guiar'
