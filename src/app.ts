@@ -82,6 +82,7 @@ const world: World = {
   streetName: (e) => streets.streetName(e),
   goHome: () => void fly(3.4),
   peek: () => void peek(),
+  slow(k, seconds) { slowly = { k, left: seconds } },
   bark() { puesto.bark(); sound.play('ladrido', puesto.dogAt() ?? player.pos) },
   get save() { return save },
   update(patch) { save = { ...save, ...patch }; writeSave(save); countProgress(save) },
@@ -350,7 +351,10 @@ const f: Frame = { dt: 0, t: 0, camera, focus: new THREE.Vector3(center.x, 0, ce
 
 let shown = true
 let before: Mode = mode
-function step(dt: number) {
+let slowly = { k: 1, left: 0 }
+function step(real: number) {
+  const dt = slowly.left > 0 ? real * slowly.k : real
+  slowly.left -= real
   if (shown !== (mode === 'juego')) hud.visible((shown = mode === 'juego'))
   input.enabled = mode === 'juego' && !hud.open
   f.dt = dt

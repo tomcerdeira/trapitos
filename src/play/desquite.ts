@@ -2,21 +2,29 @@ import type { Car } from '../cars/types'
 import type { Blip, HudState } from '../hud/types'
 import type { Npc } from '../people/types'
 import { type Rng, pick, plata } from '../rules'
+import { overlaps, solids } from '../people/solid'
 import { type Dano, type Trouble, type World, near } from './world'
 
 type Venganza = Dano | 'auto'
-interface Acto { label: string; done: string; taps: number; sound: Parameters<World['sound']['play']>[0]; heat: number }
+interface Acto { label: string; done: string; taps: number; heat: number }
 
 const REACH = 3
 const SECONDS = 22
 const WAIT = 1.3
+/** From the side of the car to the body. */
+const STAND = 0.44
+const WALK_SECONDS = 2.2
+/** Share of the car per second. */
+const SCRATCH = 0.55
+const HIT_AT = 0.29
+const GRAB_AT = 0.5
 const NOT_THESE = ['limo', 'bus', 'ufo', 'flete']
 const ORDER: Venganza[] = ['rayado', 'vidrio', 'gomas', 'auto']
 const ACTOS: Record<Venganza, Acto> = {
-  rayado: { label: 'Rayarle el auto', done: 'De punta a punta', taps: 5, sound: 'limpiavidrios', heat: 0.3 },
-  vidrio: { label: 'Romper el vidrio y manotear', done: '¡Crash!', taps: 3, sound: 'golpe', heat: 1.1 },
-  gomas: { label: 'Desinflarle las gomas', done: 'Quedó en llanta', taps: 4, sound: 'rociador', heat: 0.2 },
-  auto: { label: 'Llevarte el auto', done: '', taps: 1, sound: 'puerta', heat: 2 },
+  rayado: { label: 'Rayarle el auto', done: 'De punta a punta', taps: 5, heat: 0.3 },
+  vidrio: { label: 'Romper el vidrio y manotear', done: '¡Crash!', taps: 3, heat: 1.1 },
+  gomas: { label: 'Desinflarle las gomas', done: 'Quedó en llanta', taps: 4, heat: 0.2 },
+  auto: { label: 'Llevarte el auto', done: '', taps: 1, heat: 2 },
 }
 const PROMPT: Record<Venganza, string> = { rayado: 'Rayar', vidrio: 'Pegarle al vidrio', gomas: 'Desinflar', auto: 'Subir' }
 const LET_GO = 'Dejarlo ir'
@@ -37,6 +45,15 @@ export class Desquite implements Trouble {
   private left = SECONDS
   private wait = WAIT
   private taps = 0
+  private side: 0 | 1 | -1 = 0
+  private t = 0
+  private beat = 0
+  private part = 0
+  private blows = 0
+  private swinging = false
+  private grabbed = false
+  /** Around the bumper when the good side is the other one. */
+  private detour: { x: number; z: number }[] = []
   private owner: Npc
 
   constructor(private w: World, private rng: Rng, readonly car: Car, private rate: number, private done: (what: Venganza, money: number, heat: number) => void) {
@@ -63,15 +80,110 @@ export class Desquite implements Trouble {
     // Game time, not a timer: the menu must not open over the pause.
     if (this.wait > 0 && (this.wait -= dt) <= 0) void this.ask()
     if (!plan) return
-    if ((this.left -= dt) < 0 || car.state !== 'estacionado') { w.hud.shout('Se te pasó la bronca', 'neutro'); return this.close() }
-    if (!this.reach() || !w.input.pressed('usar')) return
-    const acto = ACTOS[plan]
-    this.taps++
-    w.player.gesture(plan === 'vidrio' ? 'latigazo' : this.taps % 2 ? 'izquierda' : 'derecha')
-    w.sound.play(acto.sound, car)
-    if (plan === 'rayado') w.traffic.damage(car, 'rayado', w.player.pos, this.taps / acto.taps)
-    if (this.taps >= acto.taps) this.finish(plan, acto)
+    if (!this.side) {
+      if ((this.left -= dt) < 0 || car.state !== 'estacionado') { w.hud.shout('Se te pasó la bronca', 'neutro'); return this.close() }
+      if (!this.reach() || !w.input.pressed('usar')) return
+      if (plan === 'auto') return this.finish(plan, ACTOS[plan])
+      this.begin(plan)
+      this.taps = 1
+    } else if (w.input.pressed('usar') && this.taps < ACTOS[plan].taps) this.taps++
+    const [turn] = this.detour
+    if (turn) {
+      w.player.stand(turn, car, 4)
+      if (near(w.player.pos, turn) < 0.35) this.detour = this.detour.slice(1)
+      return
+    }
+    this.t += dt
+    if (plan === 'rayado') this.scratch(dt)
+    else if (plan === 'vidrio') this.smash()
+    else if (plan === 'gomas') this.deflate()
   }
+
+  // ---------- The scene ----------
+
+  /** A point beside the car: `along` its length, `out` from its side. */
+  private beside(along: number, out: number) {
+    const { x, z, heading, plan } = this.car
+    const [s, c, w] = [Math.sin(heading), Math.cos(heading), this.side * (plan.spec.width / 2 + out)]
+    return { x: x + s * along + c * w, z: z + c * along - s * w }
+  }
+  /** Trees and posts that would be in the middle of the scene on that side. */
+  private inTheWay(plan: Venganza, side: 1 | -1) {
+    const { car } = this
+    this.side = side
+    const spots = plan === 'rayado' ? [1.4, 0.7, 0, -0.7, -1.4] : plan === 'vidrio' ? [0.2] : [0.3, -0.3].map((k) => k * car.plan.spec.len)
+    return spots.map((along) => this.beside(along, STAND)).filter((p) => solids.near(p.x, p.z, 2).some((b) => near(b, car) > 0.8 && overlaps(b, p.x, p.z, 0.25))).length
+  }
+  private begin(plan: Venganza) {
+    const { w, car } = this
+    const { pos } = w.player
+    const mine = (pos.x - car.x) * Math.cos(car.heading) - (pos.z - car.z) * Math.sin(car.heading) < 0 ? -1 : 1
+    const other = mine === 1 ? -1 : 1
+    const swap = this.inTheWay(plan, mine) > this.inTheWay(plan, other)
+    this.side = swap ? other : mine
+    const end = Math.sign((pos.x - car.x) * Math.sin(car.heading) + (pos.z - car.z) * Math.cos(car.heading)) || 1
+    if (swap) this.detour = [this.beside(end * (car.plan.spec.len / 2 + 0.45), -car.plan.spec.width - STAND), this.beside(end * (car.plan.spec.len / 2 + 0.45), STAND)]
+    w.player.mode = 'quieto'
+    // The left hand on the car: on one side walks to the tail, on the other to the nose.
+    const facing = plan === 'rayado' ? car.heading + (this.side > 0 ? Math.PI : 0) : car.heading - (this.side * Math.PI) / 2
+    w.rig.stage = { yaw: facing + { rayado: 0.62, vidrio: 0.9, gomas: 0.75, auto: 0 }[plan], pitch: 0.1, zoom: plan === 'rayado' ? 0.74 : 0.66, low: { rayado: 0.3, vidrio: 0.12, gomas: 0.72, auto: 0 }[plan] }
+  }
+  private scratch(dt: number) {
+    const { w, car } = this
+    const goal = this.taps / ACTOS.rayado.taps
+    const from = this.beside(this.side * 1.35, STAND)
+    if (!this.part && near(w.player.pos, from) > 0.3 && this.t < WALK_SECONDS) return w.player.stand(from, this.beside(-this.side * 3, STAND), 3.4)
+    w.player.gesture('raya')
+    if (this.part < goal) {
+      this.part = Math.min(goal, this.part + dt * SCRATCH)
+      w.traffic.damage(car, 'rayado', w.player.pos, this.part)
+      w.sound.play('rayon', w.player.pos)
+    }
+    const along = this.side * (1.35 - 2.7 * this.part)
+    w.player.stand(this.beside(along + this.side * 0.12, STAND), this.beside(along - this.side * 3, STAND), 2)
+    if (this.part >= 1) this.finish('rayado', ACTOS.rayado)
+  }
+  private smash() {
+    const { w, car } = this
+    const at = this.beside(0.2, STAND)
+    w.player.stand(at, this.beside(0.2, -1), 3.4)
+    if (near(w.player.pos, at) > 0.25 && this.t < WALK_SECONDS) { this.beat = this.t; return }
+    const since = this.t - this.beat
+    if (this.blows === ACTOS.vidrio.taps) {
+      if (since > GRAB_AT && !this.grabbed) { this.grabbed = true; w.player.gesture('manotea') }
+      if (since > GRAB_AT + 1.1) this.finish('vidrio', ACTOS.vidrio)
+      return
+    }
+    if (!this.swinging && this.blows < this.taps && since > (this.blows ? 0.45 : 0.12)) { this.swinging = true; this.beat = this.t; w.player.gesture('cascotazo'); w.sound.play('whoosh', at, 0.6); return }
+    if (!this.swinging || since < HIT_AT) return
+    this.swinging = false
+    this.beat = this.t
+    this.blows++
+    const last = this.blows === ACTOS.vidrio.taps
+    w.traffic.damage(car, 'vidrio', w.player.pos, this.blows / ACTOS.vidrio.taps)
+    w.sound.play(last ? 'estallido' : 'vidrio', car)
+    if (last) w.sound.play('alarma', car)
+    w.rig.punch({ x: car.x - at.x, z: car.z - at.z }, last ? 0.9 : 0.5)
+    w.rig.shake(last ? 0.45 : 0.2)
+    if (last) w.slow(0.25, 0.55)
+  }
+  private deflate() {
+    const { w, car } = this
+    const { taps } = ACTOS.gomas
+    const wheel = this.blows < taps / 2 ? 0.3 : -0.3
+    const at = this.beside(car.plan.spec.len * wheel, STAND + 0.12)
+    w.player.stand(at, this.beside(car.plan.spec.len * wheel, -1), 2.6)
+    if (near(w.player.pos, at) > 0.25 && this.t - this.beat < WALK_SECONDS) return
+    w.player.gesture('agacha')
+    if (this.t - this.beat < (this.blows === taps ? 0.9 : 0.55)) return
+    if (this.blows === taps) return this.finish('gomas', ACTOS.gomas)
+    if (this.blows >= this.taps) return
+    this.blows++
+    this.beat = this.t
+    w.traffic.damage(car, 'gomas', w.player.pos, this.blows / taps)
+    w.sound.play('desinfla', w.player.pos)
+  }
+
   private stroll() {
     const { owner, car, w } = this
     const d = near(owner, car) || 1
@@ -80,14 +192,11 @@ export class Desquite implements Trouble {
   private reach() { const { car } = this; const p = this.w.player.pos; const [s, c] = [Math.sin(car.heading), Math.cos(car.heading)]; const [x, z] = [p.x - car.x, p.z - car.z]; return Math.abs(x * s + z * c) < car.plan.spec.len / 2 + 1 && Math.abs(x * c - z * s) < REACH }
 
   private finish(plan: Venganza, acto: Acto) {
-    const { w, car } = this
+    const { w } = this
     let money = 0
-    if (plan !== 'auto') w.traffic.damage(car, plan, w.player.pos)
     if (plan === 'vidrio') {
       const got = pick(this.rng, LOOT)
       money = Math.round((got.value * this.rate) / 100) * 100
-      w.sound.play('choque', car)
-      w.sound.play('alarma', car)
       w.hud.shout(money ? `+${plata(money)}` : acto.done, money ? 'plata' : 'neutro', got.text)
     } else if (acto.done) w.hud.shout(acto.done, 'bien', plan === 'rayado' ? 'El próximo te va a pagar más fácil' : 'Cuando vuelva, le cobrás el inflado')
     this.close()
@@ -98,15 +207,17 @@ export class Desquite implements Trouble {
     if (this.over) return
     this.over = true
     this.w.crowd.remove(this.owner)
+    if (this.side) { this.w.player.stand(null); this.w.rig.stage = null; this.w.player.mode = 'libre' }
     if (this.plan) return
     this.w.player.face(null)
     if (this.w.player.mode === 'quieto') this.w.player.mode = 'libre'
   }
   get blips(): Blip[] { return this.plan ? [{ x: this.car.x, z: this.car.z, kind: 'mision' }] : [] }
-  get objective() { return this.plan ? `Acercate al auto: ${Math.max(0, Math.ceil(this.left))} s` : null }
+  get objective() { return this.side ? ACTOS[this.plan!].label : this.plan ? `Acercate al auto: ${Math.max(0, Math.ceil(this.left))} s` : null }
   get prompts(): HudState['prompts'] {
-    if (!this.plan || !this.reach()) return []
+    if (!this.plan || (!this.side && !this.reach())) return []
     const n = ACTOS[this.plan].taps - this.taps
+    if (!n) return []
     return [{ action: 'usar', label: n > 1 ? `${PROMPT[this.plan]}: ${n}` : PROMPT[this.plan] }]
   }
 }

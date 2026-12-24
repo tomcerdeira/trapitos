@@ -12,7 +12,8 @@ import { type Capsule, Cloth } from './cloth'
 import { Locomotion, fitClip } from './motion'
 import { CH, PoseRig } from './pose'
 import { Head, Outfit, makeHats } from './outfit'
-import { makeMate } from './props'
+import { makeCascote, makeLlave, makeMate } from './props'
+import type { Prop } from './gestures'
 import { Rig, SIDES, type Side, detach } from './rig'
 import { type NearBoxes, angleTo, clearSpot, duty, overlaps, around, slide, solids } from './solid'
 import type { Gesture, Player, PlayerMode } from './types'
@@ -44,7 +45,10 @@ class Trapito implements Player {
   private loco: Locomotion
   private acting = new Acting()
   private cloth = new Cloth()
-  private mate = makeMate()
+  private props: Record<Prop, THREE.Group> = { mate: makeMate(), llave: makeLlave(), cascote: makeCascote() }
+  private spot: { at: Vec2; face?: Vec2; speed: number } | null = null
+  private basis = [new THREE.Vector3(), new THREE.Vector3()] as const
+  private grip = new THREE.Matrix4()
   private outfit: Outfit
   private headLook: Head
   private hats = makeHats()
@@ -71,7 +75,7 @@ class Trapito implements Player {
     this.headLook = new Head(head)
     this.body.add(...meshes)
     this.root.add(this.body, this.cloth.group)
-    this.body.add(this.mate, ...Object.values(this.hats))
+    this.body.add(...Object.values(this.props), ...Object.values(this.hats))
     this.rig = new Rig(bones)
     this.headRest = this.rig.rot[this.rig.id('Head')].clone().invert()
     this.poses = new PoseRig(this.rig)
@@ -119,15 +123,16 @@ class Trapito implements Player {
     this.cloth.reset()
   }
 
+  stand(at: Vec2 | null, face?: Vec2, speed = JOG) { this.spot = at && { at, face, speed } }
   guard(on: boolean) { this.acting.ready = on }
   lunge(at: Vec2) { this.aim = { at, t: LUNGE } }
-  hurt(from: Vec2) {
+  hurt(from: Vec2, down = false) {
     this.aim = null
     const [dx, dz] = [this.pos.x - from.x, this.pos.z - from.z]
     const l = Math.hypot(dx, dz) || 1
     this.blow = { x: dx / l, z: dz / l, t: 0 }
     this.vel = { x: (dx / l) * KNOCK, z: (dz / l) * KNOCK }
-    this.acting.hurt()
+    this.acting.hurt(down)
   }
   private settle() { const q = clearSpot(this.city, this.pos, RADIUS); this.pos.x = q.x; this.pos.z = q.z }
 
@@ -138,7 +143,7 @@ class Trapito implements Player {
     this.animate(dt, f.t, turning)
     this.root.position.set(0, 0, 0)
     this.body.position.copy(this.pos)
-    this.body.rotation.set(this.lean.pitch * 0.011, this.heading, 0, 'YXZ')
+    this.body.rotation.set(this.lean.pitch * 0.011, this.heading + this.acting.spin, 0, 'YXZ')
     this.body.updateMatrix()
     this.swingCloth(dt, f.t)
   }
@@ -153,6 +158,12 @@ class Trapito implements Player {
       return { x: (dx / d) * v, z: (dz / d) * v }
     }
     if (this._mode === 'guiar') return this.toPost()
+    if (this.spot) {
+      const [dx, dz] = [this.spot.at.x - this.pos.x, this.spot.at.z - this.pos.z]
+      const d = Math.hypot(dx, dz)
+      const v = Math.min(this.spot.speed, d * 7)
+      return d < 0.03 ? { x: 0, z: 0 } : { x: (dx / d) * v, z: (dz / d) * v }
+    }
     if (this._mode !== 'libre' || !this.input.enabled) return { x: 0, z: 0 }
     const { x, y } = this.input.move
     const m = Math.min(1, Math.hypot(x, y))
@@ -190,7 +201,11 @@ class Trapito implements Player {
     const k = Math.min(1, ((this.blow ? KNOCK / STUN : slowing ? BRAKE : ACCEL) * dt) / (gap || 1))
     this.vel = { x: this.vel.x + dx * k, z: this.vel.z + dz * k }
     const [ox, oz] = [this.pos.x, this.pos.z]
-    if (this.speed > 1e-3) {
+    if (this.spot) {
+      this.pos.x += this.vel.x * dt
+      this.pos.z += this.vel.z * dt
+      this.city.collide(this.pos, RADIUS)
+    } else if (this.speed > 1e-3) {
       const boxes = solids.near(this.pos.x, this.pos.z, 6)
       if (slide(this.city, this.pos, this.vel.x * dt, this.vel.z * dt, RADIUS, boxes)) this.vel = { x: (this.pos.x - ox) / dt, z: (this.pos.z - oz) / dt }
     } else {
@@ -216,6 +231,7 @@ class Trapito implements Player {
     let rate = 0
     if (this.blow) rate = 0
     else if (this.aim) { goal = Math.atan2(this.aim.at.x - this.pos.x, this.aim.at.z - this.pos.z); rate = 20 }
+    else if (this.spot?.face && Math.hypot(want.x, want.z) < 0.8) { goal = Math.atan2(this.spot.face.x - this.pos.x, this.spot.face.z - this.pos.z); rate = 12 }
     else if (Math.hypot(want.x, want.z) > 0.1) { goal = Math.atan2(want.x, want.z); rate = 15 - this.speed * 0.9 }
     else if (this.target && this._mode !== 'libre' || this.target && this.speed < 0.2) { goal = Math.atan2(this.target!.x - this.pos.x, this.target!.z - this.pos.z); rate = 7 }
     const diff = angleTo(this.heading, goal)
@@ -244,7 +260,7 @@ class Trapito implements Player {
     poses.legs(p, { L: this.lift.L + this.sink, R: this.lift.R + this.sink }, THREE.MathUtils.lerp(1, loco.warp, loco.moving))
     poses.arms(p)
     rig.skeletonRoot.updateMatrixWorld(true)
-    this.showMate(dt)
+    this.showProps(dt)
     this.holdHats()
   }
 
@@ -278,13 +294,20 @@ class Trapito implements Player {
     for (const o of Object.values(this.hats)) if (o.visible) { o.position.copy(this.rig.pos[i]); o.quaternion.multiplyQuaternions(this.rig.rot[i], this.headRest) }
   }
 
-  private showMate(dt: number) {
-    const on = this.acting.prop === 'mate'
-    const k = damp(this.mate.scale.x, on ? 1 : 0, on ? 12 : 9, dt)
-    this.mate.scale.setScalar(Math.max(k, 0.001))
-    this.mate.visible = k > 0.03
-    if (!this.mate.visible) return
-    this.rig.gripPoint('L', this.mate.position)
+  private showProps(dt: number) {
+    for (const [name, o] of Object.entries(this.props)) {
+      const on = this.acting.prop === name
+      const k = damp(o.scale.x, on ? 1 : 0, on ? 12 : 9, dt)
+      o.scale.setScalar(Math.max(k, 0.001))
+      o.visible = k > 0.03
+      if (!o.visible) continue
+      const [down, across] = this.basis
+      this.rig.gripPoint('L', o.position, down)
+      if (name === 'mate') continue
+      const palm = this.rig.palmOf('L')
+      across.crossVectors(palm, down).normalize()
+      o.quaternion.setFromRotationMatrix(this.grip.makeBasis(down, across, palm.crossVectors(down, across)))
+    }
   }
 
   private toWorld(v: THREE.Vector3) { return v.applyMatrix4(this.body.matrix) }

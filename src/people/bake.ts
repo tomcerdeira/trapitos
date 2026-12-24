@@ -7,7 +7,7 @@ import { Rig, detach } from './rig'
 // The crowd does not animate skeletons: each character bakes its cycles into a texture (3 texels per bone, one frame per row)
 // and the GPU blends. 45 people cost the same as one.
 
-export type FolkClip = 'camina' | 'canchero' | 'corre' | 'quieto' | 'celular' | 'celularCamina' | 'habla' | 'escucha' | 'perro' | 'trabaja' | 'golpe' | 'festeja' | 'guardia' | 'trapazo' | 'cae'
+export type FolkClip = 'camina' | 'canchero' | 'corre' | 'quieto' | 'celular' | 'celularCamina' | 'habla' | 'escucha' | 'perro' | 'trabaja' | 'golpe' | 'festeja' | 'guardia' | 'trapazo' | 'cae' | 'dobla'
 export interface Track { row: number; frames: number; seconds: number; /** Meters per cycle, 0 if not walking. */ stride: number; once: boolean; /** Hand per frame, in character space. */ hands: THREE.Matrix4[] }
 export interface Baked { texture: THREE.DataTexture; tracks: Map<string, Track>; near: THREE.BufferGeometry; far: THREE.BufferGeometry; source: THREE.MeshStandardMaterial }
 
@@ -20,6 +20,7 @@ const RECIPES: Record<FolkClip, Recipe> = {
   perro: { clip: 'walk', frames: 24, pose: 'perro', gait: true, hand: 'L' }, trabaja: { clip: 'idle', frames: 44, seconds: 2.6, pose: 'trabaja', still: true }, golpe: { clip: 'idle', frames: 40, seconds: 1.7, pose: 'golpe', still: true, once: true, hand: 'R' },
   festeja: { clip: 'festejo', frames: 72, hand: 'R' },
   guardia: { clip: 'idle', frames: 24, seconds: 1.1, pose: 'guardia', still: true, hand: 'R' }, trapazo: { clip: 'idle', frames: 48, seconds: TRAPAZO, pose: 'trapazo', still: true, once: true, hand: 'R' },
+  dobla: { clip: 'idle', frames: 32, seconds: 1.2, pose: 'dobla', still: true, once: true, hand: 'R' },
   cae: { clip: 'idle', frames: 28, seconds: 0.9, pose: 'cae', still: true, once: true, hand: 'R' },
 }
 

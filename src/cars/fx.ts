@@ -4,6 +4,7 @@ import type { Auto } from './auto'
 import type { Catalog } from './catalog'
 import { driverBust } from './bust'
 import { farMaterial } from './material'
+import { Esquirlas } from './esquirlas'
 import { Sprites } from './sprites'
 
 const PLATES = { cols: 4, rows: 12 }
@@ -100,6 +101,7 @@ interface Puff { x: number; y: number; z: number; vx: number; vz: number; age: n
 
 /** What goes with the cars: contact shadow, plates, drivers, beams, glints and smoke. */
 export class CarFx {
+  readonly debris = new Esquirlas()
   readonly root = new THREE.Group()
   private shadow: Copies
   private plate: Copies
@@ -123,7 +125,7 @@ export class CarFx {
     this.driver = new Copies(this.driverGeometry(), farMaterial('', null), 40)
     this.beamMat = this.beamMaterial()
     this.beam = new Copies(this.cone(), this.beamMat, 40, 3)
-    this.root.add(this.shadow.mesh, this.pool.mesh, this.plate.mesh, this.driver.mesh, this.beam.mesh, this.flares.points, this.smoke.points)
+    this.root.add(this.shadow.mesh, this.pool.mesh, this.plate.mesh, this.driver.mesh, this.beam.mesh, this.flares.points, this.smoke.points, this.debris.root)
   }
 
   private plateMaterial() {
@@ -235,6 +237,8 @@ gl_FragColor = vec4(vec3(1.0, 0.86, 0.62) * a * uHaz, 1.0);
     if (k >= 0) this.pool.mesh.setColorAt(k, poolTone.setScalar(night * 0.3))
   }
 
+  paneOf(a: Auto): number { return this.catalog.get(a.key)!.height * 0.77 }
+
   /** Exhaust puff. */
   puff(a: Auto) {
     if (this.puffs.length > 80) return
@@ -245,6 +249,7 @@ gl_FragColor = vec4(vec3(1.0, 0.86, 0.62) * a * uHaz, 1.0);
   }
 
   end(dt: number, night: number) {
+    this.debris.update(dt)
     this.smoke.begin()
     this.puffs = this.puffs.filter((o) => o.age < 1.5)
     const lit = 0.34 * (1 - night * 0.85)

@@ -89,6 +89,47 @@ export function choque(i: number): Onda[] {
   }
   return terminar([izq, der].map((c) => saturar(c, 1.15)), 0.0008, 0.3)
 }
+/** A key along the paint: the metal catches and lets go. */
+export function rayon(i: number): Onda[] {
+  const dur = 0.42, r = azar(860 + i), o = vacia(dur), x = blanco(largo(dur), r)
+  const forma = (t: number) => suave(t / 0.03) * (1 - suave((t - dur + 0.1) / 0.1)) * (0.55 + 0.45 * Math.sin(2 * Math.PI * (74 + 9 * i) * t + 3 * Math.sin(t * 40)))
+  for (const [f, q, a] of [[3300, 9, 1.5], [5100, 12, 1.2], [7600, 8, 0.7], [1500, 2, 0.4]] as const) sumar(o, multiplicar(filtrar(x, 'banda', (t) => f * (1 + 0.05 * Math.sin(t * 23 + i)), q), forma), 0, a)
+  return terminar([o], 0.004, 0.05)
+}
+/** One hit that cracks the window but does not take it out. */
+export function vidrio(i: number): Onda[] {
+  const r = azar(880 + i), o = vacia(0.5)
+  bombazo(o, 0.002, 300, 120, 0.03, 0.9)
+  sumar(o, rafaga(r, 0.06, 2600, 0.6, 0.0003, 0.008), 0.002, 2)
+  material(o, r, 0.003, 1500, 8200, 16, 0.03, 1.8)
+  for (let k = 0; k < 14; k++) material(o, r, 0.02 + r() ** 1.6 * 0.22, 3200, 10500, 2, 0.012, 0.6 * r())
+  return terminar([saturar(o, 1.2)])
+}
+export function estallido(i: number): Onda[] {
+  const dur = 1.7, r = azar(900 + i)
+  return terminar([0, 1].map(() => {
+    const c = vacia(dur)
+    bombazo(c, 0.002, 260, 90, 0.04, 0.8)
+    sumar(c, rafaga(r, 0.3, 5200, 0.5, 0.0004, 0.06), 0.002, 2.4)
+    material(c, r, 0.003, 1800, 11000, 40, 0.06, 2.6)
+    for (let k = 0; k < 130; k++) { const t = 0.03 + r() ** 1.7 * 1.2; material(c, r, t, 2600, 12500, 2, 0.03, 1.1 * r() * Math.exp(-t * 2)) }
+    return saturar(c, 1.1)
+  }), 0.0006, 0.2)
+}
+/** Air out of the valve. */
+export function desinfla(i: number): Onda[] {
+  const dur = 0.95, r = azar(920 + i)
+  const o = multiplicar(filtrar(blanco(largo(dur), r), 'banda', (t) => 6800 - 3000 * (t / dur), 0.8), (t) => suave(t / 0.02) * Math.exp(-t * 2.1) * (0.85 + 0.15 * Math.sin(t * 210)))
+  modo(o, 0, 2400, 0.006, 0.5, 0.0002)
+  return terminar([o], 0.001, 0.12)
+}
+/** A body on the pavement. */
+export function desplome(i: number): Onda[] {
+  const r = azar(940 + i), o = vacia(0.7)
+  for (const [t, a] of [[0.002, 1], [0.11, 0.55]] as const) { bombazo(o, t, 170, 52, 0.07, 1.1 * a, 0.03); sumar(o, rafaga(r, 0.2, 620, 0.6, 0.001, 0.035), t, 2 * a) }
+  sumar(o, rafaga(r, 0.3, 2300, 0.7, 0.03, 0.07), 0.04, 0.6)
+  return terminar([saturar(o, 1.5)])
+}
 /** Car door: rubber, solid metal and the double click of the lock. */
 export function puerta(i: number): Onda[] {
   const r = azar(760 + i), o = vacia(0.62)

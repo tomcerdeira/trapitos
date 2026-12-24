@@ -52,7 +52,7 @@ export const RECETAS: readonly Receta[] = [
   ...varios('bocina', 3, autos.bocina), ...varios('bocinaBondi', 2, autos.bocinaBondi), ...varios('freno', 2, autos.freno), ...varios('chirrido', 3, autos.chirrido), uno('aire', autos.aire),
   ...varios('toque', 3, golpes.toque), ...varios('choque', 2, golpes.choque), ...varios('puerta', 2, golpes.puerta), uno('sensor', ui.sensor),
   ...varios('moneda', 3, golpes.moneda), ...varios('billete', 3, golpes.billete), uno('clavado', ui.clavado), uno('bien', ui.bien), uno('mal', ui.mal), uno('compra', ui.compra), uno('telefono', ui.telefono),
-  ...varios('latigo', 3, golpes.latigo), ...varios('golpe', 3, golpes.golpe), { ...uno('alarma', autos.alarma), ...MITAD }, { ...uno('sirena', autos.sirena), ...MITAD },
+  ...varios('latigo', 3, golpes.latigo), ...varios('golpe', 3, golpes.golpe), ...varios('rayon', 3, golpes.rayon), ...varios('vidrio', 2, golpes.vidrio), uno('estallido', () => golpes.estallido(0)), ...varios('desinfla', 2, golpes.desinfla), ...varios('desplome', 2, golpes.desplome), ...varios('pis', 3, oficio.pis), { ...uno('alarma', autos.alarma), ...MITAD }, { ...uno('sirena', autos.sirena), ...MITAD },
   ...varios('gorrion', 5, fauna.gorrion), ...varios('benteveo', 2, fauna.benteveo), uno('hornero', fauna.hornero), ...varios('paloma', 2, fauna.paloma), ...varios('ladrido', 3, voz.ladrido), cama('grillos', fauna.grillos, true),
   cama('lluvia', camas.lluvia), cama('chapa', camas.lluviaChapa), cama('murmullo', voz.murmullo, true),
   ...[0, 1].flatMap((i): Receta[] => [{ id: `trueno${i}`, hacer: () => golpes.trueno(false, i), ...MITAD }, { id: `truenoLejos${i}`, hacer: () => golpes.trueno(true, i), ...MITAD }]),

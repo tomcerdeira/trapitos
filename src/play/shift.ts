@@ -39,6 +39,8 @@ const BACK = { bien: { pay: 1.5, fear: 4 }, mal: { pay: 0.7, fear: -5 } }
 const BACK_AGAIN = 0.2
 const FREE_SLOTS = 5
 const WHIP_PAUSE = 0.55
+const COMBO = ['latigazo', 'reves', 'giro'] as const
+const COMBO_SECONDS = 1.6
 const VALET_PAY = 2.6
 const CALL_EVERY = 55
 const STORY_PAY = 1500
@@ -89,6 +91,9 @@ export class Shift {
   private ended = false
   private gone = false
   private whip = 0
+  private lastWhip = -9
+  private whips = 0
+  private clock = 0
   private savedFor = 0
   private readonly seconds: number
   private treat: 'espera' | 'llega' | null
@@ -330,9 +335,12 @@ export class Shift {
   private swing(dt: number): boolean {
     const { w } = this
     this.whip = Math.max(0, this.whip - dt)
+    this.clock += dt
     if (this.whip || w.player.mode !== 'libre' || !w.input.pressed('latigazo')) return false
     this.whip = WHIP_PAUSE
-    w.player.gesture('latigazo')
+    this.whips = this.clock - this.lastWhip < COMBO_SECONDS ? (this.whips + 1) % COMBO.length : 0
+    this.lastWhip = this.clock
+    w.player.gesture(COMBO[this.whips])
     w.sound.play('latigo', { x: w.player.pos.x, z: w.player.pos.z })
     return true
   }
