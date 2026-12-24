@@ -1,7 +1,8 @@
 import type { Car } from '../cars/types'
 import type { Blip, HudState } from '../hud/types'
 import type { Npc } from '../people/types'
-import { type Rng, pick, plata } from '../rules'
+import type { Rng } from '../rules'
+import { type Botin, adentro } from '../ventas'
 import { overlaps, solids } from '../people/solid'
 import { type Dano, type Trouble, type World, near } from './world'
 
@@ -18,6 +19,11 @@ const WALK_SECONDS = 2.2
 const SCRATCH = 0.55
 const HIT_AT = 0.29
 const GRAB_AT = 0.5
+const GRAB_SECONDS = 7
+const DIG = 1
+const SHOW = 1.7
+/** Three quarters to the camera, with the left hand in sight. */
+const TO_CAMERA = Math.PI * 0.8
 const NOT_THESE = ['limo', 'bus', 'ufo', 'flete']
 const ORDER: Venganza[] = ['rayado', 'vidrio', 'gomas', 'auto']
 const ACTOS: Record<Venganza, Acto> = {
@@ -28,16 +34,6 @@ const ACTOS: Record<Venganza, Acto> = {
 }
 const PROMPT: Record<Venganza, string> = { rayado: 'Rayar', vidrio: 'Pegarle al vidrio', gomas: 'Desinflar', auto: 'Subir' }
 const LET_GO = 'Dejarlo ir'
-
-const LOOT: readonly { text: string; value: number }[] = [
-  { text: 'Un estéreo con cable y todo', value: 2.6 },
-  { text: 'Un termo de los caros', value: 2 },
-  { text: 'Las monedas del cenicero', value: 0.6 },
-  { text: 'Una campera de cuero', value: 2.3 },
-  { text: 'Un celu cargando', value: 3 },
-  { text: 'Una empanada de ayer', value: 0 },
-  { text: 'Un matafuego vencido', value: 0.5 },
-]
 
 export class Desquite implements Trouble {
   over = false
@@ -51,11 +47,12 @@ export class Desquite implements Trouble {
   private part = 0
   private blows = 0
   private swinging = false
-  private grabbed = false
+  private inside: Botin[] | null = null
+  private got: { item: Botin | null; at: number } | null = null
   private detour: { x: number; z: number }[] = []
   private owner: Npc
 
-  constructor(private w: World, private rng: Rng, readonly car: Car, private rate: number, private done: (what: Venganza, money: number, heat: number) => void) {
+  constructor(private w: World, private rng: Rng, readonly car: Car, private price: (b: Botin) => number, private done: (what: Venganza, heat: number) => void) {
     const h = car.heading
     this.owner = w.crowd.spawn('conductor', car.x + Math.cos(h) * 1.6, car.z - Math.sin(h) * 1.6)
     w.player.mode = 'quieto'
@@ -144,12 +141,13 @@ export class Desquite implements Trouble {
   private smash() {
     const { w, car } = this
     const at = this.beside(0.2, STAND)
-    w.player.stand(at, this.beside(0.2, -1), 3.4)
+    const show = this.got?.item && w.rig.stage ? w.rig.stage.yaw - TO_CAMERA : null
+    w.player.stand(at, show === null ? this.beside(0.2, -1) : { x: at.x + Math.sin(show) * 3, z: at.z + Math.cos(show) * 3 }, 3.4)
     if (near(w.player.pos, at) > 0.25 && this.t < WALK_SECONDS) { this.beat = this.t; return }
     const since = this.t - this.beat
     if (this.blows === ACTOS.vidrio.taps) {
-      if (since > GRAB_AT && !this.grabbed) { this.grabbed = true; w.player.gesture('manotea') }
-      if (since > GRAB_AT + 1.1) this.finish('vidrio', ACTOS.vidrio)
+      if (since > GRAB_AT && !this.inside) void this.rummage()
+      if (this.got && this.t > this.got.at) this.finish('vidrio', ACTOS.vidrio)
       return
     }
     if (!this.swinging && this.blows < this.taps && since > (this.blows ? 0.45 : 0.12)) { this.swinging = true; this.beat = this.t; w.player.gesture('cascotazo'); w.sound.play('whoosh', at, 0.6); return }
@@ -164,6 +162,21 @@ export class Desquite implements Trouble {
     w.rig.punch({ x: car.x - at.x, z: car.z - at.z }, last ? 0.9 : 0.5)
     w.rig.shake(last ? 0.45 : 0.2)
     if (last) w.slow(0.25, 0.55)
+  }
+  private async rummage() {
+    const { w } = this
+    const digging = this.t + DIG
+    const inside = this.inside = adentro(this.rng)
+    w.player.gesture('manotea')
+    const i = await w.hud.offer({ title: '¿Qué te llevás?', options: inside.map((b) => ({ name: b.name, price: this.price(b), pic: b.id })), seconds: GRAB_SECONDS, valid: () => !this.over })
+    if (this.over) return
+    const item = i === null ? null : inside[i]
+    this.got = { item, at: Math.max(this.t, digging) + (item ? SHOW : 0) }
+    if (!item) return
+    w.update({ botin: [...w.save.botin, item.id] })
+    w.sound.play('ropa', w.player.pos)
+    w.player.hold(item.id)
+    w.player.gesture('botin')
   }
   private deflate() {
     const { w, car } = this
@@ -191,14 +204,12 @@ export class Desquite implements Trouble {
 
   private finish(plan: Venganza, acto: Acto) {
     const { w } = this
-    let money = 0
     if (plan === 'vidrio') {
-      const got = pick(this.rng, LOOT)
-      money = Math.round((got.value * this.rate) / 100) * 100
-      w.hud.shout(money ? `+${plata(money)}` : acto.done, money ? 'plata' : 'neutro', got.text)
+      const item = this.got?.item
+      w.hud.shout(item?.name ?? 'No agarraste nada', item ? 'bien' : 'neutro', item ? 'Ofrecelo al próximo que estacione' : undefined)
     } else if (acto.done) w.hud.shout(acto.done, 'bien', plan === 'rayado' ? 'El próximo te va a pagar más fácil' : 'Cuando vuelva, le cobrás el inflado')
     this.close()
-    this.done(plan, money, acto.heat)
+    this.done(plan, acto.heat)
   }
 
   close(): void {

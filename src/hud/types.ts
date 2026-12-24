@@ -1,6 +1,6 @@
 import type { Barrio, BarrioId, CarPlan, Leccion, Price, Save, SelfUp, SpotUp, Stats } from '../rules'
 import type { Meta, RopaId } from '../ropa'
-import type { CosaId } from '../ventas'
+import type { BotinId, CosaId } from '../ventas'
 import type { Vec2 } from '../core/types'
 import type { Input } from '../core/inputTypes'
 import type { GuideState } from '../cars/types'
@@ -46,7 +46,7 @@ export type Controls = 'teclado' | 'tactil'
 export interface PauseActions { resume(): void; mute(): boolean; title(): void; credits(): void; muted?: boolean; tutorial?: { active: boolean; toggle(): void } }
 export type LessonId = 'mover' | 'silbar' | 'guiar' | 'frenar' | 'precio' | Leccion
 export interface PriceAsk { plan: CarPlan; amounts: Record<Exclude<Price, 'partido'>, number> & { partido?: number }; seconds: number }
-export interface OfferAsk { options: { name: string; price: number }[]; seconds: number }
+export interface OfferAsk { title?: string; options: { name: string; price: number; pic?: BotinId }[]; seconds: number; valid?: () => boolean }
 export type Compra = 'self' | 'spot' | 'ropa' | 'cosa'
 export interface Hud {
   mount(input: Input): void

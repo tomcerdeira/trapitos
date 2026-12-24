@@ -1,6 +1,7 @@
 import type * as THREE from 'three'
 import type { Frame, System, Vec2 } from '../core/types'
 import type { Puesta } from '../ropa'
+import type { BotinId } from '../ventas'
 import type { Box, Car } from '../cars/types'
 import type { Baked } from './bake'
 import type { Dye } from './batch'
@@ -9,7 +10,7 @@ import type { FolkName } from './clips'
 import type { Slot } from '../city/slots'
 
 export type Gesture = 'silbar' | 'dale' | 'adelante' | 'izquierda' | 'derecha' | 'ahi' | 'cobrar' | 'festejo' | 'bronca' | 'latigazo' | 'charla' | 'mate'
-  | 'reves' | 'giro' | 'raya' | 'cascotazo' | 'manotea' | 'agacha' | 'tumba' | 'mear' | 'sacude' | 'aprieta' | 'selfieTrapo' | 'selfiePulgar' | 'selfieDedos'
+  | 'reves' | 'giro' | 'raya' | 'cascotazo' | 'manotea' | 'botin' | 'agacha' | 'tumba' | 'mear' | 'sacude' | 'aprieta' | 'selfieTrapo' | 'selfiePulgar' | 'selfieDedos'
 export type PlayerMode = 'libre' | 'guiar' | 'quieto' | 'manejar'
 
 export interface Player extends System {
@@ -19,6 +20,8 @@ export interface Player extends System {
   mode: PlayerMode
   /** A gesture. Guiding ones are held while requested every frame; the rest run once. */
   gesture(g: Gesture): void
+  /** What the hand shows in the gesture 'botin'. */
+  hold(id: BotinId): void
   /** Looks toward a point while not walking. */
   face(p: Vec2 | null): void
   /** Got hit from `from`: bends over, steps back and loses control for a moment. */

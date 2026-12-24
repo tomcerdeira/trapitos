@@ -24,7 +24,7 @@ const FIST: Curl = [0.7, 0.8, 0.85, 0.9, 0.9]
 /** Fingertips together, pointing up. */
 const PINCH: Curl = [1.4, 0.6, 0.62, 0.68, 0.76]
 
-export type Prop = 'mate' | 'llave' | 'cascote'
+export type Prop = 'mate' | 'llave' | 'cascote' | 'botin'
 export interface GestureDef {
   /** Seconds. For the held ones, one cycle. */
   dur: number
@@ -231,6 +231,18 @@ export const GESTURES: Record<Gesture, GestureDef> = {
       return {
         spine: [38 * inn, dig * 9, 0], head: [-22 * inn, dig * 18, 0], hip: [0, -0.07 * inn, 0.1 * inn], footR: [-0.08, 0.12 * inn, -0.3 * inn],
         L: { at: mix3([0.1, -0.1, 0.5], [0.1 + dig * 0.14, -0.22 - Math.abs(dig) * 0.18, 0.93], inn), elbow: 42, fingers: [0, -0.4, 1], palm: [0, -1, 0], curl: t > 0.7 ? FIST : OPEN }, R: { at: mix3([0.3, -0.3, 0.4], [0.3, 0.02, 0.74], inn), elbow: 60, fingers: [-0.2, 0.2, 1], palm: [0, -1, 0], curl: FIST },
+      }
+    },
+  },
+  botin: {
+    dur: 1.7, prop: 'botin',
+    pose: (t) => {
+      const k = hold(t, 0, 0.3, 1.3, 1.7)
+      const weigh = Math.sin(t * TAU * 1.5) * k
+      return {
+        spine: [-3 * k, 6 * k, weigh * 2], head: [14 * k, 14 * k, -9 * k], hip: [0.02 * k, -0.015, 0], footL: [0.05, 0, 0.1 * k],
+        L: { at: [0.2, 0.02 + weigh * 0.03, 0.72], elbow: 34, fingers: [-0.3, 0.5, 1], palm: [-0.6, 0.7, 0], curl: [0.5, 0.6, 0.65, 0.7, 0.7] },
+        R: { at: [0.42, -0.62, 0.05], elbow: 48, fingers: [-0.5, -0.4, 0.5], palm: [-0.4, 0, -1], curl: FIST },
       }
     },
   },

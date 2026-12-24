@@ -3,7 +3,7 @@ import type { Blip, HudState } from '../hud/types'
 import type { Barrio, Rng } from '../rules'
 import { pick, plata } from '../rules'
 import { SABOR } from '../sabor'
-import { type CosaId, bandeja, cosa, necesita, precio, suerte } from '../ventas'
+import { type VentaId, bandeja, lleva, necesita, precio, robado, sinUno, suerte, venta } from '../ventas'
 import { pause } from './job'
 import { type World, near } from './world'
 
@@ -13,6 +13,7 @@ const LINGER = 26
 const GONE = 11
 const STROKES = 7
 const WIPE_SECONDS = 4.5
+const HAND_OVER = 1100
 
 const SI = ['Justo lo que necesitaba.', 'Me salvaste.', '¿Cómo supiste?', 'Dame dos. Bueno, uno.']
 const NO = ['No, gracias, jefe.', 'No es lo que necesito.', 'Paso, maestro.']
@@ -38,7 +39,7 @@ export class Ventas {
     if (f && near(f.car, p) < REACH + 1) return f.car
     return this.w.traffic.cars.filter((c) => (c.state === 'transito' || c.state === 'busca') && Math.abs(c.speed) < 0.4 && !this.served.has(c) && near(c, p) < REACH).sort((a, b) => near(a, p) - near(b, p))[0] ?? null
   }
-  private get open(): boolean { return !this.busy && this.w.save.cosas.length > 0 && this.w.player.mode === 'libre' }
+  private get open(): boolean { return !this.busy && lleva(this.w.save).length > 0 && this.w.player.mode === 'libre' }
 
   update(dt: number, free: boolean): void {
     if (this.fresh && ((this.fresh.left -= dt) < 0 || this.fresh.car.state !== 'estacionado')) this.fresh = null
@@ -60,31 +61,39 @@ export class Ventas {
     w.sound.play('ofrecer', w.player.pos)
     const need = necesita(rng, save, SABOR[this.barrio.id].quieren, w.look.env.weather === 'lluvia')
     const who = car.plan.driver.name
-    w.hud.say(who, pick(rng, cosa(need).pistas), 7)
+    w.hud.say(who, pick(rng, venta(need).pistas), 7)
     const list = bandeja(rng, save, need)
     const boost = this.boost()
-    const got = await w.hud.offer({ options: list.map((id) => ({ name: cosa(id).name, price: precio(this.barrio, cosa(id), boost) })), seconds: 7 })
+    const got = await w.hud.offer({ options: list.map((id) => ({ name: venta(id).name, price: precio(this.barrio, venta(id), boost) })), seconds: 7, valid: () => !this.over })
     if (this.over) return
     const id = got === null ? null : list[got]
     if (near(car, w.player.pos) > GONE) { w.hud.shout('Arrancó', 'neutro', 'Al que está en la calle, rapidito'); return this.done() }
     if (id && rng() < suerte(need, id)) {
       w.hud.say(who, pick(rng, id === need ? SI : BUENO), 2.5)
-      if (id === 'vidrios') { this.talking = false; this.wipe = { car, left: WIPE_SECONDS, n: 0, due: precio(this.barrio, cosa(id), boost) * (id === need ? 1.4 : 1) }; w.sound.play('rociador', car); return }
-      await this.sell(id, precio(this.barrio, cosa(id), boost) * (id === need ? 1.4 : 0.8))
+      if (id === 'vidrios') { this.talking = false; this.wipe = { car, left: WIPE_SECONDS, n: 0, due: precio(this.barrio, venta(id), boost) * (id === need ? 1.4 : 1) }; w.sound.play('rociador', car); return }
+      await this.sell(id, precio(this.barrio, venta(id), boost) * (id === need ? 1.4 : 0.8))
       return this.done()
     }
     w.player.gesture('bronca')
     // Asks for something you do not carry: that way you learn what is worth buying.
-    w.hud.say(who, save.cosas.includes(need) ? pick(rng, NO) : `¿No tenés ${cosa(need).name.toLowerCase()}?`, 3)
+    w.hud.say(who, lleva(save).includes(need) ? pick(rng, NO) : `¿No tenés ${venta(need).name.toLowerCase()}?`, 3)
     this.done()
   }
 
-  private async sell(id: CosaId, due: number) {
+  private async sell(id: VentaId, due: number) {
     const { w } = this
+    if (robado(id)) {
+      w.player.hold(id)
+      w.player.gesture('botin')
+      await pause(HAND_OVER)
+      if (this.over) return
+    }
     w.sound.play(id === 'cafe' ? 'cafe' : 'venta', w.player.pos)
     w.player.gesture('cobrar')
     await pause(450)
-    if (!this.over) this.pay(due)
+    if (this.over) return
+    if (robado(id)) w.update({ botin: sinUno(w.save.botin, id) })
+    this.pay(due)
   }
   private pay(due: number) {
     const paid = Math.round(due / 100) * 100

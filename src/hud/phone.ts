@@ -1,7 +1,7 @@
 import './phone.css'
 import { type Barrio, SELF_EFFECT, SELF_UPS, SPOT_EFFECT, SPOT_UPS, type Save, type SelfUp, type Upgrade, barrioById, plata, spotOf, upCost } from '../rules'
 import { type Prenda, ROPA, VESTIR, juntar } from '../ropa'
-import { COSAS, type Cosa, abierta } from '../ventas'
+import { BOTIN, COSAS, type Botin, type Cosa, abierta } from '../ventas'
 import { h } from './dom'
 import { pic, placeUrl } from './pics'
 import type { Sheets } from './sheet'
@@ -50,12 +50,16 @@ function goods(c: Cosa, save: Save, a: Actions): Item {
     button: own ? { text: 'La llevás' } : abierta(save, c) ? price(c.cost, save.money, 'Comprar', () => a.buy('cosa', c.id)) : { text: `Con ${c.barrios} barrios` },
   }
 }
+function stolen(b: Botin, save: Save): Item {
+  const n = save.botin.filter((id) => id === b.id).length
+  return { id: b.id, name: b.name, note: b.note, pic: b.id, tag: n > 1 ? `x${n}` : 'Del vidrio roto', button: { text: 'Se vende una vez' } }
+}
 
 function stock(shop: Shop, save: Save, barrio: Barrio, a: Actions): Item[] {
   const spot = spotOf(save, barrio.id)
   const self = (ids: SelfUp[]) => SELF_UPS.filter((u) => ids.includes(u.id)).map((u) => upgrade(u, save.self[u.id], upCost(u, save.self[u.id]), save.money, SELF_EFFECT[u.id], () => a.buy('self', u.id)))
   if (shop === 'ropa') return [...self(['trapo', 'llantas']), ...ROPA.map((r) => garment(r, save, a))]
-  if (shop === 'cosa') return COSAS.map((c) => goods(c, save, a))
+  if (shop === 'cosa') return [...BOTIN.filter((b) => save.botin.includes(b.id)).map((b) => stolen(b, save)), ...COSAS.map((c) => goods(c, save, a))]
   if (shop === 'self') return self(['labia', 'mate', 'silbato'])
   if (!save.owned.includes(barrio.id)) return []
   return SPOT_UPS.map((u) => upgrade(u, spot[u.id], upCost(u, spot[u.id], barrio.mult), save.money, SPOT_EFFECT[u.id], () => a.buy('spot', u.id)))

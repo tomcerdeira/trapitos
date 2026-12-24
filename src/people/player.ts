@@ -5,6 +5,7 @@ import type { City } from '../city/city'
 import type { Input } from '../core/inputTypes'
 import type { Frame, Vec2 } from '../core/types'
 import type { Puesta } from '../ropa'
+import type { BotinId } from '../ventas'
 import { U } from '../core/uniforms'
 import { Acting } from './acting'
 import { extraClips } from './clips'
@@ -12,6 +13,7 @@ import { type Capsule, Cloth } from './cloth'
 import { Locomotion, fitClip } from './motion'
 import { CH, PoseRig } from './pose'
 import { Head, Outfit, makeHats } from './outfit'
+import { makeBotin } from './botin'
 import { makeCascote, makeLlave, makeMate } from './props'
 import type { Prop } from './gestures'
 import { Rig, SIDES, type Side, detach } from './rig'
@@ -45,7 +47,8 @@ class Trapito implements Player {
   private loco: Locomotion
   private acting = new Acting()
   private cloth = new Cloth()
-  private props: Record<Prop, THREE.Group> = { mate: makeMate(), llave: makeLlave(), cascote: makeCascote() }
+  private props: Record<Prop, THREE.Group> = { mate: makeMate(), llave: makeLlave(), cascote: makeCascote(), botin: new THREE.Group() }
+  private loot: Partial<Record<BotinId, THREE.Group>> = {}
   private spot: { at: Vec2; face?: Vec2; speed: number } | null = null
   private basis = [new THREE.Vector3(), new THREE.Vector3()] as const
   private grip = new THREE.Matrix4()
@@ -100,6 +103,7 @@ class Trapito implements Player {
   }
 
   gesture(g: Gesture) { this.acting.play(g) }
+  hold(id: BotinId) { this.props.botin.clear().add(this.loot[id] ??= makeBotin(id)) }
   face(p: Vec2 | null) { this.target = p }
   setObstacles(near: NearBoxes) { solids.near = near }
   setGear(trapo: number, zapatillas: number, puesta: Puesta = {}) {
@@ -303,7 +307,7 @@ class Trapito implements Player {
       if (!o.visible) continue
       const [down, across] = this.basis
       this.rig.gripPoint('L', o.position, down)
-      if (name === 'mate') continue
+      if (name === 'mate' || name === 'botin') continue
       const palm = this.rig.palmOf('L')
       across.crossVectors(palm, down).normalize()
       o.quaternion.setFromRotationMatrix(this.grip.makeBasis(down, across, palm.crossVectors(down, across)))

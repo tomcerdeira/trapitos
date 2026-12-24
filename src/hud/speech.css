@@ -88,8 +88,9 @@
 .hud .bandeja button { flex: 1 1 0; max-width: 180px; min-height: 84px; padding: 10px 8px; border-radius: 6px; background: var(--papel); color: var(--tinta); text-shadow: none; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4); transition: transform 0.12s; }
 .hud .bandeja button:hover { transform: translateY(-4px); }
 .bandeja .tecla { margin-bottom: 7px; background: var(--tinta); color: var(--papel); box-shadow: none; }
+.bandeja img { display: block; width: 84px; height: 84px; margin: -4px auto 4px; }
 .bandeja b { display: block; font-size: 22px; }
 .bandeja button span { display: block; margin-top: 4px; font-size: 15px; font-weight: 700; }
 .bandeja u { display: block; height: 4px; margin: 10px auto 0; width: 60%; border-radius: 2px; background: rgba(255, 255, 255, 0.28); overflow: hidden; }
-.bandeja u i { display: block; height: 100%; background: var(--oro); transform-origin: 0 50%; animation: gasta linear both; }
-@keyframes gasta { to { transform: scaleX(0); } }
+.bandeja u i { display: block; height: 100%; background: var(--oro); transform-origin: 0 50%; }
+@media (max-height: 460px) { .bandeja { width: min(440px, 52vw); } .bandeja img { width: 52px; height: 52px; margin: -2px auto 2px; } }
