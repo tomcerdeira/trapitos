@@ -14,6 +14,8 @@ import {
   apron, bandoneonEnd, bellows, BELLOWS, brush, choripan, clipboard, coffeeCup, doubleBass, drinkingGlass, faceCream, flag, handbag, type HatKind, hat, magnifier, microphone,
   newsCamera, palette, photoCamera, protestSign, tongs, tray, trophy, veil, weddingDress, weddingSuit,
 } from './handProps'
+import type { FocoName } from '../sound/focos'
+import type { SfxName } from '../sound/sound'
 import { cream, gold, ink, propMaterial, red, sky, smoke } from './propTools'
 import { sceneSpot } from './sceneSpot'
 import { carBow, collar, container, easel, garageDoor, leash, marchBanner, sofa, stall, terrace } from './streetProps'
@@ -59,6 +61,17 @@ export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare) {
   const animate: ((t: number) => void)[] = []
   const cleanup: (() => void)[] = []
   const small = w.look.quality === 'minima' || w.look.quality === 'baja'
+
+  function loop(name: FocoName) { const foco = w.sound.loop(name, origin); cleanup.push(() => foco.stop()) }
+  function every(seconds: number, name: SfxName, first = seconds / 2, at: () => { x: number; z: number } | null = () => origin, amount?: number) {
+    let next = first
+    animate.push(t => {
+      if (t < next) return
+      next += seconds
+      const p = at()
+      if (p) w.sound.play(name, p, amount)
+    })
+  }
 
   function place(a: Npc, x: number, z: number, yaw = 0) {
     a.x = origin.x + cos(heading) * x + sin(heading) * z
@@ -129,6 +142,7 @@ export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare) {
       flash.position.set(0, 0.146, 0.225)
       machine.add(flash)
       animate.push(t => { flash.visible = (t + Math.abs(x)) % 4 < 0.1 })
+      every(4, 'obturador', 4 - Math.abs(x) % 4)
     }
   }
   function interview(tv: boolean) {
@@ -207,6 +221,7 @@ export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare) {
 
   switch (kind) {
     case 'boca': {
+      loop('tango')
       couple()
       camera(-4.45, 2.04, false, 0.89)
       for (const x of [-2.68, -1.93]) {
@@ -224,6 +239,10 @@ export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare) {
       break
     }
     case 'mataderos': {
+      loop('folclore')
+      loop('brasa')
+      loop('murmullo')
+      every(7, 'vueltaChori')
       const gaucho = person(-3.5, 'matea', '#7d4a34', 0.46)
       sync(gaucho, 4.5)
       wearHat(gaucho, 'gaucho')
@@ -254,6 +273,8 @@ export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare) {
       break
     }
     case 'santelmo': {
+      loop('tango')
+      loop('murmullo')
       couple()
       const band = person(-1.96, 'fuelle', '#6b192a')
       const folds = bellows(band.root)
@@ -278,6 +299,10 @@ export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare) {
       break
     }
     case 'palermo': {
+      loop('jadeo')
+      loop('murmullo')
+      every(9, 'ladrido')
+      every(6.3, 'copas')
       terrace(stage, [3.6, 0, 0], 'cafe')
       const client = person(4.46, 'mesa', cream, -half)
       sync(client, 6)
@@ -326,6 +351,9 @@ export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare) {
       break
     }
     case 'nunez': {
+      loop('murga')
+      every(9, 'cantito', 1.5)
+      every(11, 'aplauso')
       flagBearer(-3.6, cream, 'club')
       flagBearer(3.2, red, 'clubBlanca')
       stall(stage, 0, 'fans')
@@ -338,8 +366,11 @@ export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare) {
       }
       break
     }
-    case 'recoleta': guests(); camera(-2.4, 2.01, false, 1.1); break
+    case 'recoleta': loop('vals'); every(9, 'aplauso', 1); guests(); camera(-2.4, 2.01, false, 1.1); break
     case 'madero': {
+      loop('murmullo')
+      every(4.7, 'copas', 1)
+      every(17, 'risas', 6)
       const docks = diques(city)
       const dock = docks.reduce((a, b) => city.toBlock(a, origin.x, origin.z).dist < city.toBlock(b, origin.x, origin.z).dist ? a : b)
       for (const s of [-1, 1]) {
@@ -361,8 +392,9 @@ export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare) {
       animate.push(t => { visitor.heading = water + 0.36 * sin(t * 0.62) })
       break
     }
-    case 'obelisco': interview(true); flagBearer(-3.3, sky, 'argentina'); flagBearer(4, cream, 'argentina'); confetti(); break
+    case 'obelisco': loop('murmullo'); every(11, 'cantito', 2); every(14, 'corneta', 8); interview(true); flagBearer(-3.3, sky, 'argentina'); flagBearer(4, cream, 'argentina'); confetti(); break
     case 'inspector': {
+      every(9, 'silba', 0.8, undefined, 2)
       const inspector = person(-5, 'habla', '#a9b04a', half, 0.7)
       held(inspector, clipboard(inspector.root))
       animate.push(t => place(inspector, 5 * sin(0.42 * t - half), 0.76, half * Math.sin(0.42 * t)))
@@ -378,6 +410,8 @@ export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare) {
       break
     }
     case 'cortejo': {
+      loop('fiesta')
+      every(8, 'aplauso', 1)
       guests()
       for (let i = 0; i < 2; i++) {
         const car = pass('sedan', i + 17)
@@ -394,6 +428,8 @@ export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare) {
       break
     }
     case 'marcha': {
+      loop('comparsa')
+      every(7.5, 'cantito', 1)
       for (const s of [-1, 1]) {
         const protester = person(s * 0.62, 'asta', s > 0 ? red : ink, 0, -0.42)
         sync(protester, 2.8, s * 0.2)
@@ -415,6 +451,8 @@ export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare) {
       break
     }
     case 'mudanza': {
+      every(5.6, 'mueble', 2)
+      every(5.6, 'esfuerzo', 1.6)
       pass('flete', 23)
       const a = person(-1.36, 'camina', '#b56a34'), b = person(1.36, 'camina', '#b56a34')
       carrying(a, 'empuja')
@@ -431,6 +469,10 @@ export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare) {
     case 'bondi': {
       const bus = traffic.hail('bondi', origin)
       cleanup.push(() => traffic.dismiss(bus))
+      const broken = () => bus.state === 'listo' ? bus : null
+      loop('murmullo')
+      every(8, 'noArranca', 2, broken)
+      every(8, 'aire', 5.5, broken)
       for (let i = 0; i < 3; i++) {
         const puff = smoke(stage, '#9b9a94')
         animate.push(t => {
@@ -451,8 +493,10 @@ export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare) {
       }
       break
     }
-    case 'entrevista': interview(false); break
+    case 'entrevista': loop('murmullo'); interview(false); break
     case 'garage': {
+      every(12, 'persiana', 0.5)
+      every(6, 'bocina', 4)
       const owner = person(0, 'habla', '#b43e21')
       garageDoor(stage)
       animate.push(t => {
@@ -462,6 +506,9 @@ export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare) {
       break
     }
     case 'despedida': {
+      loop('fiesta')
+      every(7, 'risas', 1)
+      every(13, 'aplauso', 4)
       const groom = person(0, 'festejado', '#b5677c')
       wearHat(groom, 'novio')
       for (const s of [-1, 1]) person(s * 1.45, 'aplaude', ink, -s * half)
@@ -470,6 +517,7 @@ export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare) {
       break
     }
     case 'coleccionista': {
+      every(4.8, 'limpiavidrios', 1)
       const a = person(0, 'lupa', '#6d4a3c')
       if (a instanceof Person) a.model = 'm14'
       held(a, magnifier(a.root))
@@ -479,6 +527,10 @@ export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare) {
       break
     }
     case 'copa': {
+      loop('fiesta')
+      every(8, 'cantito', 1)
+      every(11, 'corneta', 5)
+      every(9, 'aplauso', 3)
       const captain = person(0, 'levanta', sky)
       sync(captain, 2.4)
       held(captain, trophy(captain.root), true)

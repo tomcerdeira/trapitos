@@ -28,6 +28,8 @@ interface Puesto extends System {
   boxes(x: number, z: number, r: number): Box[]
   glows(): Glow[]
   readonly grill: Vec2 | null
+  readonly speaker: Vec2 | null
+  readonly levels: Readonly<Niveles>
   bark(): void
   dogAt(): Vec2 | null
 }
@@ -149,6 +151,12 @@ class PuestoImpl implements Puesto {
     const c = this.sitio?.centro.chori
     return this.niveles.chori && this.sitio && typeof c === 'number' ? alMundo(this.sitio, c, CENTRO) : null
   }
+
+  get speaker(): Vec2 | null {
+    const x = this.sitio?.centro.parlante
+    return this.niveles.parlante && this.sitio && typeof x === 'number' ? alMundo(this.sitio, x, CENTRO) : null
+  }
+  get levels(): Readonly<Niveles> { return this.niveles }
 
   chairAt() {
     const s = this.sitio

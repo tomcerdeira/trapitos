@@ -86,9 +86,9 @@ function limbs({ texture, tracks, far }: Baked) {
   }
 }
 
-interface Spot { x: number; z: number; turn: number; seed: number; width: number; built: boolean; flight: number; side: Side; u: number; offset: number; heading: number }
+interface Spot { x: number; z: number; turn: number; seed: number; width: number; built: boolean; flight: number; side: Side; u: number; offset: number; heading: number; speaks?: number }
 
-export function createStreetLife({ city, crowd, player, look, traffic }: World, buildings: Buildings, streets: Streets) {
+export function createStreetLife({ city, crowd, player, look, traffic, sound }: World, buildings: Buildings, streets: Streets) {
   const root = new THREE.Group()
   const matte = new THREE.MeshStandardMaterial({ roughness: .83 })
   const batch = (geometry: THREE.BufferGeometry, max: number, material: THREE.Material = matte) => {
@@ -209,6 +209,7 @@ export function createStreetLife({ city, crowd, player, look, traffic }: World, 
         }
       }
     }
+    voice(p, t, cat ? 'maullido' : 'ladrido', cat || alert, cat ? 16 : 11)
     const delta = THREE.MathUtils.clamp(target, 1 - p.u, len - 1 - p.u) - p.offset
     const step = THREE.MathUtils.clamp(delta, -speed * f.dt, speed * f.dt)
     p.offset += step
@@ -226,9 +227,15 @@ export function createStreetLife({ city, crowd, player, look, traffic }: World, 
     dress(dogs, add(dogs, tint, anchor), pose, [kind ? 1 : .62, kind ? 0 : .35, kind === 2 ? EAR.pointed : EAR.floppy, (kind === 2 ? .8 : .35) + (alert ? .25 : 0)], pattern)
   }
 
+  /** Each animal and each building site speaks up now and then, and only close to the player. */
+  function voice(p: Spot, t: number, name: 'maullido' | 'ladrido' | 'martillo', wants: boolean, every: number) {
+    if (!wants || t < (p.speaks ??= t + every * (p.seed % 1)) || hypot(player.pos.x - p.x, player.pos.z - p.z) > 22) return
+    p.speaks = t + every * (.7 + .6 * Math.random())
+    sound.play(name, { x: p.x + p.side.dx * p.offset, z: p.z + p.side.dz * p.offset })
+  }
   function flock(p: Spot, t: number) {
     if (t - p.flight > 9 && (hypot(player.pos.x - p.x, player.pos.z - p.z) < 3.6 ||
-      pets.some((q) => dog(q) && q.side === p.side && abs(q.u + q.offset - p.u) < 2.5))) p.flight = t
+      pets.some((q) => dog(q) && q.side === p.side && abs(q.u + q.offset - p.u) < 2.5))) { p.flight = t; sound.play('paloma', p) }
     for (let i = 0; i < 4; i++) {
       const age = Math.max(0, t - p.flight - i * .046)
       if (age > 2 && age < 8) continue
@@ -251,6 +258,7 @@ export function createStreetLife({ city, crowd, player, look, traffic }: World, 
     place(x, .15, z, p.turn)
     dress(frames, add(frames, 0xffffff, anchor))
     if (hours.value < 7 || hours.value >= 19) return
+    voice(p, t, 'martillo', true, 6)
     for (const side of [-1, 1]) {
       place(x + side * cos(p.turn), 3.005, z - side * sin(p.turn), p.turn + PI)
       const clip = side > 0 ? 'trabaja' : 'habla'

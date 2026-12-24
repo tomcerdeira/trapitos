@@ -182,7 +182,7 @@ export class Desquite implements Trouble {
     if (!item) return
     w.traffic.loot(this.car, inside.filter((b) => b !== item).map((b) => b.id))
     w.update({ botin: [...w.save.botin, item.id] })
-    w.sound.play('ropa', w.player.pos)
+    w.sound.play(`cosa/${item.id}`, w.player.pos)
     w.player.hold(item.id)
     w.player.gesture('botin')
   }

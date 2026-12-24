@@ -97,13 +97,13 @@ export class Matchday {
       hud.shout(this.rivalGoal, 'mal', 'Silencio en el barrio')
     }
     stadium.kickoff(this.match)
-    sound.play('silbido')
+    sound.play('silba', undefined, 2)
     hud.shout('Empezó el partido', 'neutro', `${teams[0]} contra ${teams[1]}`)
   }
   private whistle() {
     const { w: { hud, sound }, venue: { teams } } = this
     this.match!.over = true
-    sound.play('silbido')
+    sound.play('silba', undefined, 3)
     const [a, b] = this.match!.score
     this.phase = 'salida'
     this.left = AFTER

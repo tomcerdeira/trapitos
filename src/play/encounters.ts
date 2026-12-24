@@ -69,6 +69,7 @@ export class Encounters {
     this.scene = vignette(this.w, this.home, kind)
     const [title, sub] = RARE[kind]
     this.w.hud.shout(title, 'neutro', sub)
+    this.w.sound.play('aviso')
   }
   private closeScene() {
     this.scene?.close()
@@ -91,7 +92,11 @@ export class Encounters {
     else if (k === 'apagon') { look.env.setPower(false); sound.play('apagon') }
     else if (k === 'gol') { sound.play('gol'); rig.shake(0.4) }
     else if (k === 'ufo') { sound.play('ovni'); look.env.flash() }
-    else sound.play('telefono')
+    else if (k === 'dolar') sound.play('caja')
+    else if (k === 'filmando') { sound.play('obturador'); sound.play('aviso', undefined, undefined, 0.3) }
+    else if (k === 'limo') sound.play('bocinaLimo')
+    else if (k === 'campeones') { sound.play('corneta'); sound.play('cantito', undefined, undefined, 1.2) }
+    else sound.play('aviso')
   }
   private stop(k: Kind) {
     this.on.delete(k)

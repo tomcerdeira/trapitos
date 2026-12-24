@@ -9,6 +9,7 @@ import { type Lugar, aguanta, costoBanda, defendida, esquinaDe, hayLugar, libre,
 import { PRENDA_BONUS, falta, meta, puedeIr, prenda } from '../ropa'
 import { SABOR } from '../sabor'
 import { COSAS, abierta, lleva, precio } from '../ventas'
+import { whip, whistle } from './detalles'
 import { Desquite } from './desquite'
 import { type Contrincante, Duel, jefe } from './duel'
 import { Encargo } from './encargo'
@@ -162,6 +163,7 @@ export class Shift {
   standUp() {
     if (!this.w.player.sitting) return
     this.w.player.seat(null)
+    this.w.sound.play('silla', this.w.player.pos)
     this.w.player.mode = 'libre'
   }
 
@@ -193,7 +195,7 @@ export class Shift {
         w.update(defending ? defendida(w.save, l) : libre(w.save, l))
         this.earn(loot)
         w.hud.shout('La esquina es tuya', 'bien', `+${plata(loot)}`)
-        w.sound.play('compra')
+        w.sound.play('conquista')
       } else if (defending) w.update(perdida(w.save, l))
       this.gente.refresh()
     }
@@ -227,7 +229,7 @@ export class Shift {
     const { w } = this
     if (!w.save.total) count('silba')
     w.player.gesture('silbar')
-    w.sound.play('silbido', { x: w.player.pos.x, z: w.player.pos.z })
+    whistle(w)
     const special = this.encounters.takeSpecial()
     const first = practicing(w.save)
     const back = special || first || this.matchday?.rush ? null : this.comeBack()
@@ -296,7 +298,7 @@ export class Shift {
     if (what !== 'auto') { this.heat.add(heat); this.remember(car.plan, false) }
     else {
       const trip = Encargo.steal(this.w, this.rng, this.home.barrio, car, (paid) => this.earn(paid))
-      if (!trip) { this.w.hud.shout('No arranca', 'mal'); return }
+      if (!trip) { this.w.hud.shout('No arranca', 'mal'); this.w.sound.play('noArranca', car); return }
       this.encargo = trip
       this.heat.add(heat)
       this.parked = this.parked.filter((p) => p.car !== car)
@@ -347,6 +349,7 @@ export class Shift {
     const bonus = goalBonus(this.home.barrio, this.met++)
     this.earn(bonus)
     this.w.hud.shout('¡Objetivo cumplido!', 'bien', `+${plata(bonus)}`)
+    this.w.sound.play('objetivo', undefined, undefined, 0.5)
   }
 
   private async story(c: Card | undefined) {
@@ -408,7 +411,7 @@ export class Shift {
     this.whips = this.clock - this.lastWhip < COMBO_SECONDS ? (this.whips + 1) % COMBO.length : 0
     this.lastWhip = this.clock
     w.player.gesture(COMBO[this.whips])
-    w.sound.play('latigo', { x: w.player.pos.x, z: w.player.pos.z })
+    whip(w)
     return true
   }
 
@@ -424,6 +427,7 @@ export class Shift {
       if (seat) {
         w.player.mode = 'quieto'
         w.player.seat(seat)
+        w.sound.play('silla', seat)
       }
     }
     const whipped = this.swing(f.dt)
@@ -553,6 +557,15 @@ export class Shift {
   }
 
   get tension(): number { return this.duel || this.heat.stars || this.threats.current ? 1 : this.encargo?.driving ? 0.7 : 0 }
+
+  /** The music of the moment, or null for the music of the street. */
+  get mood(): 'tension' | 'novia' | 'persecucion' | 'manejo' | 'sigilo' | null {
+    if (this.duel) return 'tension'
+    if (this.novia?.talking) return 'novia'
+    if (this.heat.stars) return 'persecucion'
+    if (this.encargo?.driving || this.valet) return 'manejo'
+    return this.desquite || this.meada?.peeing ? 'sigilo' : null
+  }
 
   get route() { return this.encargo?.route }
   get blips(): Blip[] {

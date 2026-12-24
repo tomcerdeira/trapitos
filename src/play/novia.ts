@@ -104,7 +104,6 @@ export class Novia implements Trouble {
     w.player.mode = 'quieto'
     w.player.face(this.npc)
     this.side = this.blocked(1) <= this.blocked(-1) ? 1 : -1
-    w.sound.music('tension')
     w.crowd.scene = this.middle
     this.shot('juntos')
     if (this.selfie) {
@@ -191,7 +190,7 @@ export class Novia implements Trouble {
     const { w } = this
     this.shot('him')
     w.hud.say(VOS, a.dice, 2)
-    if (a.da) { w.player.hold(a.da); w.update({ botin: sinUno(w.save.botin, a.da) }) }
+    if (a.da) { w.player.hold(a.da); w.sound.play(`cosa/${a.da}`, w.player.pos); w.update({ botin: sinUno(w.save.botin, a.da) }) }
     w.player.gesture(a.gesto)
     this.later(1.7, () => {
       this.move(a.enojo)
@@ -247,7 +246,7 @@ export class Novia implements Trouble {
     w.hud.say(VOS, 'Son para vos.', 1.2)
     w.player.gesture('regala')
     this.later(1.2, () => {
-      w.sound.play('ropa', this.npc)
+      w.sound.play('cosa/flores', this.npc)
       this.move(-0.35)
       this.says('Ay, son hermosas. Igual no se come con flores.', 'huele', 3.2)
       this.later(3.2, end)
@@ -301,7 +300,6 @@ export class Novia implements Trouble {
     w.player.mode = 'libre'
     w.rig.stage = null
     w.crowd.scene = null
-    w.sound.music('calle')
   }
   close(): void {
     if (this.over) return

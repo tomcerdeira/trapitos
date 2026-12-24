@@ -3,6 +3,7 @@ import type { Slot } from '../city/slots'
 import { type Barrio, type CarPlan, type Grade, type Price, type Rng, type Save, comboMult, crashCost, plata, priceFor, resolveTip } from '../rules'
 import type { PriceAsk } from '../hud/types'
 import { count } from '../stats'
+import { sweetTalk } from './detalles'
 import { type World, near } from './world'
 
 type Phase = 'llega' | 'espera' | 'guiar' | 'pausa' | 'cedido' | 'cobrar' | 'fin'
@@ -13,6 +14,8 @@ const REACH = 13
 const STOP = { back: 0, turn: 0 }
 const GIVE_UP = 14
 const FAR_ENOUGH = 0.72
+const BEEP_FROM = 0.55
+const close = (progress: number) => Math.min(1, (progress - BEEP_FROM) / (1 - BEEP_FROM))
 export const perfectKerb = (trapo: number): number => 0.22 + trapo * 0.04
 
 function gradeGuide(g: GuideState, { trapo, mate }: Save['self']): Grade {
@@ -31,6 +34,7 @@ export class Job {
   state: (GuideState & { side: 1 | -1; view: 1 | -1 }) | null = null
   private t = 0
   private lastCall = 0
+  private lastBeep = 0
   private pending: Omit<JobResult, 'price' | 'paid'> | null = null
   private spot = { x: 0, z: 0, heading: 0 }
 
@@ -94,7 +98,7 @@ export class Job {
   }
 
   private waitCar() {
-    if (this.car.state === 'listo') { this.phase = 'espera'; this.t = 0; this.w.hud.say(this.car.plan.driver.name, this.terms.line ?? this.car.plan.line, 4) }
+    if (this.car.state === 'listo') { this.phase = 'espera'; this.t = 0; this.w.sound.play('freno', this.car); this.w.hud.say(this.car.plan.driver.name, this.terms.line ?? this.car.plan.line, 4) }
     else if (this.t > 40) this.cancel()
   }
 
@@ -122,6 +126,7 @@ export class Job {
     if (Math.abs(m.x) > 0.35) player.gesture(m.x > 0 ? 'derecha' : 'izquierda')
     else if (back) player.gesture(back > 0 ? 'dale' : 'adelante')
     if (back > 0 && this.t - this.lastCall > 0.62) { this.lastCall = this.t; sound.play(Math.abs(m.x) > 0.35 ? 'quebra' : 'dale', this.car) }
+    if (back > 0 && g.progress > BEEP_FROM && this.t - this.lastBeep > 0.6 - 0.48 * close(g.progress)) { this.lastBeep = this.t; sound.play('sensor', undefined, close(g.progress)) }
     sound.engine({ rpm: 850 + Math.abs(this.car.speed) * 700, load: Math.abs(back) })
     if (g.bumped) { this.w.rig.shake(0.5); sound.play('toque', this.car); navigator.vibrate?.(60) }
     if (g.bumps >= 3 || (input.pressed('ahi') && g.progress > FAR_ENOUGH)) this.finish(g)
@@ -169,6 +174,7 @@ export class Job {
     const { w, car, terms } = this
     const { grade } = result
     w.player.gesture('cobrar')
+    sweetTalk(w)
     const boost = terms.boost(grade === 'clavado')
     const amounts = Object.fromEntries((['voluntad', 'tarifa', 'picante', ...(terms.match?.() ? ['partido' as const] : [])] as const).map((p) => [p, Math.round((priceFor(terms.barrio, car.plan.spec, p) * comboMult(terms.combo) * boost) / 100) * 100])) as PriceAsk['amounts']
     const price = await w.hud.askPrice({ plan: { ...car.plan, line: terms.line ?? car.plan.line }, amounts, seconds: terms.seconds ?? 5 })

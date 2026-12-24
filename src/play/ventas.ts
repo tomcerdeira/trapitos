@@ -4,6 +4,7 @@ import type { Barrio, Rng } from '../rules'
 import { pick, plata } from '../rules'
 import { SABOR } from '../sabor'
 import { type VentaId, bandeja, lleva, necesita, precio, robado, sinUno, suerte, venta } from '../ventas'
+import { sweetTalk } from './detalles'
 import { pause } from './job'
 import { type World, near } from './world'
 
@@ -56,6 +57,7 @@ export class Ventas {
     w.player.face(car)
     w.player.gesture('charla')
     w.sound.play('ofrecer', w.player.pos)
+    sweetTalk(w, 0.25)
     const need = necesita(rng, save, SABOR[this.barrio.id].quieren, w.look.env.weather === 'lluvia')
     const who = car.plan.driver.name
     w.hud.say(who, pick(rng, venta(need).pistas), 7)
@@ -67,7 +69,7 @@ export class Ventas {
     if (near(car, w.player.pos) > GONE) { w.hud.shout('Arrancó', 'neutro', 'Al que está en la calle, rapidito'); return this.done() }
     if (id && rng() < suerte(need, id)) {
       w.hud.say(who, pick(rng, id === need ? SI : BUENO), 2.5)
-      if (id === 'vidrios') { w.player.hold(id); this.talking = false; this.wipe = { car, left: WIPE_SECONDS, n: 0, due: precio(this.barrio, venta(id), boost) * (id === need ? 1.4 : 1) }; w.sound.play('rociador', car); return }
+      if (id === 'vidrios') { w.player.hold(id); this.talking = false; this.wipe = { car, left: WIPE_SECONDS, n: 0, due: precio(this.barrio, venta(id), boost) * (id === need ? 1.4 : 1) }; w.sound.play('cosa/vidrios', car); return }
       await this.sell(id, precio(this.barrio, venta(id), boost) * (id === need ? 1.4 : 0.8))
       return this.done()
     }
@@ -79,22 +81,22 @@ export class Ventas {
   private async sell(id: VentaId, due: number) {
     const { w } = this
     w.player.hold(id)
+    w.sound.play(`cosa/${id}`, w.player.pos)
     if (robado(id)) {
       w.player.gesture('botin')
       await pause(HAND_OVER)
       if (this.over) return
     }
-    w.sound.play(id === 'cafe' ? 'cafe' : 'venta', w.player.pos)
     w.player.gesture(robado(id) ? 'cobrar' : 'vender')
     await pause(450)
     if (this.over) return
     if (robado(id)) w.update({ botin: sinUno(w.save.botin, id) })
-    this.pay(due)
+    this.pay(due, 'venta')
   }
-  private pay(due: number) {
+  private pay(due: number, coins: 'venta' | 'moneda' = 'moneda') {
     const paid = Math.round(due / 100) * 100
     this.sold(paid)
-    if (paid) { this.w.player.gesture('recibir'); this.w.hud.shout(`+${plata(paid)}`, 'plata'); this.w.sound.play('moneda', this.w.player.pos) }
+    if (paid) { this.w.player.gesture('recibir'); this.w.hud.shout(`+${plata(paid)}`, 'plata'); this.w.sound.play(coins, this.w.player.pos) }
   }
 
   private scrub(dt: number) {
