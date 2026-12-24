@@ -1,5 +1,6 @@
 import type { Vec2 } from '../core/types'
 import type { Block, City } from '../city/city'
+import { barrioAt } from '../city/streets/zone'
 import { cornerOf, corners, crossing } from './nav'
 import { Person } from './person'
 import type { FanGoal } from './types'
@@ -24,14 +25,14 @@ export class Walker extends Person {
 
   private rnd = () => { this.seed = (this.seed * 16807 + 11) % 2147483647; return this.seed / 2147483647 }
 
-  dressUp(seed: number) {
+  dressUp(seed: number, block: Block) {
     this.seed = (seed * 7919 + 101) % 2147483647
     for (let i = 0; i < 3; i++) this.rnd()
     const r = this.rnd
     this.model = anyone(r)
-    this.dress = outfit(this.model, r)
-    this.tall = 0.93 + r() * 0.12
-    this.wide = 0.96 + r() * 0.12
+    this.dress = outfit(this.model, r, barrioAt(block.cx, block.cz))
+    this.tall = 0.9 + r() * 0.18
+    this.wide = 0.9 + r() * 0.28
     this.pace = 1.05 + r() * 0.55
     const k = r()
     this.dog = null

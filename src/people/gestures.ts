@@ -365,12 +365,28 @@ export const FOLK_POSES = {
     const look = ease((k - 0.55) * 6) * (1 - ease((k - 0.85) * 7))
     return { spine: [30, a * 4 + look * 14, 0], head: [mix(-6, -20, look), look * 52, 0], hip: [0, -0.5, -0.08], footL: [0.12, 0, 0.16], footR: [-0.12, 0.02, -0.22], R: { at: [0.0, -0.05 + a * 0.12, 0.78], elbow: 34, fingers: [-0.3, 0.1, 1], palm: [-0.6, -0.8 + a * 0.6, 0], curl: FIST }, L: { at: [0.0, 0.05 - a * 0.12, 0.76], elbow: 34, fingers: [-0.3, 0.2, 1], palm: [-0.9, 0.1 - a * 0.5, 0], curl: FIST } }
   },
-  guardia: (k: number): Pose => {
+  guardia: (k: number, windup = 0): Pose => {
     const a = Math.sin(k * TAU)
     const b = Math.cos(k * TAU * 2)
+    if (windup) return {
+      spine: [17, -24 + a * 5, a * 3], head: [-14, 22, 0], hip: [a * 0.045 * windup, -0.14 * windup + b * 0.01, -0.03],
+      footL: [0.16, 0, 0.24], footR: [-0.18, 0, -0.2],
+      R: { at: [0.55, 0.22 - 0.4 * windup, 0.22], elbow: 52, fingers: [0.1, 0.9, 0.35], palm: [-0.7, 0, 0.5], curl: FIST },
+      L: { at: [0.06, 0.22, 0.46 + a * 0.06], elbow: 42, fingers: [-0.3, 0.9, 0.5], palm: [-0.6, -0.3, 0.5], curl: FIST },
+    }
     return { spine: [13, -14 + a * 4, a * 2], head: [-9, 14, 0], hip: [a * 0.03, -0.09 + b * 0.012, 0.02], footL: [0.09, 0, 0.17], footR: [-0.1, 0, -0.17], R: { at: [0.5, 0.12 + b * 0.05, 0.4 + a * 0.06], elbow: 52, fingers: [0.1, 0.9, 0.35], palm: [-0.7, 0, 0.5], curl: FIST }, L: { at: [0.1, 0.0 + a * 0.05, 0.6], elbow: 34, fingers: [-0.3, 0.9, 0.5], palm: [-0.6, -0.3, 0.5], curl: OPEN } }
   },
-  trapazo: (k: number): Pose => trapazo(k * TRAPAZO),
+  trapazo: (k: number, windup = 0): Pose => {
+    const t = k * TRAPAZO
+    const p = trapazo(t)
+    if (windup && t < HIT) {
+      const wind = windup * hold(t, 0, 0.22, 0.48, HIT)
+      p.hip![1] -= 0.07 * wind
+      p.spine![1] -= 14 * wind
+      p.R!.at[0] += 0.18 * wind
+    }
+    return p
+  },
   jarra: (k: number): Pose => {
     const a = Math.sin(k * TAU)
     const tap = Math.max(0, Math.sin(k * TAU * 5))

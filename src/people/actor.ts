@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import type { Vec2 } from '../core/types'
+import { barrioAt } from '../city/streets/zone'
 import type { City } from '../city/city'
 import { type FolkClip, NOVIA_CLIPS } from './bake'
 import { detour } from './detour'
@@ -31,7 +32,7 @@ export class Actor extends Person implements Npc {
 
   constructor(public role: NpcRole, x: number, z: number) {
     super()
-    const c = casting(role, Math.random)
+    const c = casting(role, Math.random, barrioAt(x, z))
     this.model = c.model
     this.dress = c.dress
     this.tall = c.tall

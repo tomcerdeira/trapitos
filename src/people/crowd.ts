@@ -12,12 +12,13 @@ import { cornerOf, corners } from './nav'
 import { Pelea } from './pelea'
 import type { Person } from './person'
 import { CrowdProps } from './props'
-import { Cartera } from './cartera'
+import { Cartera, attachment } from './cartera'
 import { type NearBoxes, clearSpot, slide, solids } from './solid'
 import type { Crowd, FanGoal, Npc, NpcRole } from './types'
-import { NOVIA } from './wardrobe'
+import { rivalCap, tattoo } from './style'
 import { Walker } from './walkers'
 
+const ZERO = new THREE.Vector3()
 const MAX = 80
 const RAGS: Partial<Record<NpcRole, number>> = { rival: 3, jefe: 4 }
 const FAN_SHARE = 0.75
@@ -39,6 +40,7 @@ class Multitud implements Crowd {
   private dogPlay: Playing = { track: null!, at: 0, prev: null, prevAt: 0, mix: 0 }
   private props = new CrowdProps()
   private pelea = new Pelea()
+  private cap = rivalCap()
   private cartera = new Cartera()
   private jobs: Generator<void, void>[] = []
   private target = CALM
@@ -56,7 +58,7 @@ class Multitud implements Crowd {
   private people: Vec2[] = []
 
   constructor(private city: City) {
-    this.root.add(...this.props.meshes, this.pelea.root, this.cartera.root)
+    this.root.add(...this.props.meshes, this.pelea.root, this.cartera.root, this.cap)
     void this.load()
   }
 
@@ -66,7 +68,9 @@ class Multitud implements Crowd {
     for (const name of FOLK) this.jobs.push(this.prepare(name, await folkModel(name), all))
   }
   private *prepare(name: FolkName, scene: THREE.Group, all: ReadonlyMap<string, THREE.AnimationClip>): Generator<void, void> {
-    const b = new Batch(yield* bakePerson(scene, all, name === NOVIA), ROOM)
+    const baked = yield* bakePerson(scene, all, name)
+    if (name === 'rival') tattoo(baked.source.map!)
+    const b = new Batch(baked, ROOM)
     this.batches.set(name, b)
     this.root.add(...b.meshes)
   }
@@ -145,7 +149,7 @@ class Multitud implements Crowd {
     const b = blocks[Math.floor(Math.random() * blocks.length)]
     const side = Math.floor(Math.random() * corners(b))
     const w = new Walker()
-    w.dressUp(this.serial++)
+    w.dressUp(this.serial++, b)
     const fan = !!this.fans && this.walkers.filter((x) => !x.goal).length >= this.neighbors
     if (fan) w.dressFan(this.fans!)
     w.place(b, side, Math.random())
@@ -170,7 +174,7 @@ class Multitud implements Crowd {
     const h = Math.atan2(ux, uz)
     w.stand(at, h, 'charla', 'habla')
     const other = new Walker()
-    other.dressUp(this.serial++)
+    other.dressUp(this.serial++, b)
     other.stand({ x: at.x + ux * 0.95, z: at.z + uz * 0.95 }, h + Math.PI, 'charla', 'escucha')
     this.walkers.push(other)
   }
@@ -183,10 +187,15 @@ class Multitud implements Crowd {
     const near = (p: Person) => Math.hypot(p.x - x, p.z - z)
     for (const w of [...this.walkers].sort((a, b) => near(a) - near(b))) if (this.show(w, f) && w.dog) this.showDog(w, w.dog)
     let armed: Actor | null = null
-    this.cartera.root.visible = false
+    this.cartera.root.visible = this.cap.visible = false
     for (const a of this.actors) {
       if (!this.show(a, f)) continue
       if (RAGS[a.role]) armed = a
+      if (a.role === 'rival') {
+        this.cap.visible = true
+        a.matrix(ZERO, this.cap.matrix).multiply(attachment(a.playing, 'head'))
+        this.cap.matrixWorldNeedsUpdate = true
+      }
       if (a.role === 'novia') this.cartera.wear(this.m, this.origin, a.playing, a.clip === 'huele')
     }
     this.pelea.update(this.dt, f.t, armed, armed ? RAGS[(armed as Actor).role]! : 0, U.uWind.value)

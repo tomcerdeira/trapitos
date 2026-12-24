@@ -1,5 +1,7 @@
 import * as THREE from 'three'
 import { FOLK_POSES, RECLAMO, TRAPAZO } from './gestures'
+import type { FolkName } from './clips'
+import { NOVIA } from './wardrobe'
 import { fitClip, measureGait } from './motion'
 import { CH, PoseRig, writePose } from './pose'
 import { Rig, detach } from './rig'
@@ -9,7 +11,7 @@ import { Rig, detach } from './rig'
 
 export type FolkClip = 'camina' | 'canchero' | 'corre' | 'quieto' | 'celular' | 'celularCamina' | 'habla' | 'escucha' | 'perro' | 'trabaja' | 'golpe' | 'festeja' | 'guardia' | 'trapazo' | 'cae' | 'dobla' | NoviaClip
 export type NoviaClip = 'jarra' | 'reclama' | 'senala' | 'brazos' | 'dolida' | 'pide' | 'cielo' | 'huele' | 'abraza'
-export interface Track { row: number; frames: number; seconds: number; stride: number; once: boolean; hands: THREE.Matrix4[]; chest?: THREE.Matrix4[] }
+export interface Track { row: number; frames: number; seconds: number; stride: number; once: boolean; hands: THREE.Matrix4[]; chest?: THREE.Matrix4[]; head?: THREE.Matrix4[] }
 export interface Baked { texture: THREE.DataTexture; tracks: Map<string, Track>; near: THREE.BufferGeometry; far: THREE.BufferGeometry; source: THREE.MeshStandardMaterial }
 
 type PoseName = keyof typeof FOLK_POSES
@@ -85,7 +87,11 @@ class Sheet {
   }
 }
 
-export function* bakePerson(scene: THREE.Group, clips: ReadonlyMap<string, THREE.AnimationClip>, novia = false): Generator<void, Baked> {
+const WINDUP: Partial<Record<FolkName, number>> = { m01: 1, m08: 0.7, m14: 1.25, m16: 0.5, m18: 0.85 }
+
+export function* bakePerson(scene: THREE.Group, clips: ReadonlyMap<string, THREE.AnimationClip>, model: FolkName): Generator<void, Baked> {
+  const novia = model === NOVIA
+  const windup = WINDUP[model]
   const { meshes, bones } = detach(scene)
   const near = meshes.find((m) => m.name.startsWith('cerca') || m.parent?.name === 'cerca') ?? meshes[0]
   const far = meshes.find((m) => m !== near) ?? near
@@ -94,6 +100,8 @@ export function* bakePerson(scene: THREE.Group, clips: ReadonlyMap<string, THREE
   const recipes: Record<string, Recipe> = novia ? { ...RECIPES, ...HERS } : RECIPES
   const names = Object.keys(recipes)
   const chest = rig.id('Spine1')
+  const head = rig.id('Head')
+  const straight = rig.rot[head].clone().invert()
   const upright = rig.rot[chest].clone().invert()
   const sheet = new Sheet(near.skeleton, names.reduce((a, n) => a + recipes[n].frames, 0))
   const tracks = new Map<string, Track>()
@@ -108,7 +116,7 @@ export function* bakePerson(scene: THREE.Group, clips: ReadonlyMap<string, THREE
     yield
     rig.reset()
     const action = mixer.clipAction(clip).reset().play()
-    const track: Track = { row, frames: r.frames, seconds: r.seconds ?? clip.duration, stride, once: !!r.once, hands: [], chest: novia ? [] : undefined }
+    const track: Track = { row, frames: r.frames, seconds: r.seconds ?? clip.duration, stride, once: !!r.once, hands: [], chest: novia ? [] : undefined, head: novia || model === 'rival' ? [] : undefined }
     let sink: number | null = null
     rig.save()
     for (let i = 0; i < r.frames; i++, row++) {
@@ -119,7 +127,7 @@ export function* bakePerson(scene: THREE.Group, clips: ReadonlyMap<string, THREE
       rig.save()
       rig.fk()
       sink ??= r.gait || r.clip === 'festejo' ? lowestFoot(rig, mixer, action, clip, flat) : flat - Math.min(rig.pos[rig.id('L_Foot')].y, rig.pos[rig.id('R_Foot')].y)
-      writePose(r.pose ? FOLK_POSES[r.pose](k) : {}, p)
+      writePose(r.pose ? FOLK_POSES[r.pose](k, windup) : {}, p)
       if (r.gait) p.fill(0, CH.hip, CH.L)
       p[CH.hip + 1] += sink
       poses.captureFeet()
@@ -129,6 +137,7 @@ export function* bakePerson(scene: THREE.Group, clips: ReadonlyMap<string, THREE
       bones.updateMatrixWorld(true)
       sheet.write(row)
       if (r.hand) track.hands.push(handMatrix(rig, r.hand))
+      track.head?.push(new THREE.Matrix4().compose(rig.pos[head], rig.rot[head].clone().multiply(straight), ONE))
       track.chest?.push(new THREE.Matrix4().compose(rig.pos[chest], rig.rot[chest].clone().multiply(upright), ONE))
       if (i % 3 === 2) yield
     }

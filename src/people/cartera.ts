@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import type { Playing } from './batch'
 import { makeRamo } from './props'
-import type { Track } from './bake'
+import { hair } from './style'
 
 const STRAP: readonly [number, number, number][] = [[-0.1, 0.27, -0.01], [-0.045, 0.17, 0.115], [0.06, 0, 0.135], [0.15, -0.16, 0.1], [0.195, -0.23, 0], [0.14, -0.13, -0.1], [0.03, 0.03, -0.13], [-0.07, 0.19, -0.095]]
 
@@ -26,12 +26,11 @@ export class Cartera {
   readonly root = new THREE.Group()
   private bag = makeCartera()
   private ramo = makeRamo()
-  private a = new THREE.Matrix4()
-  private b = new THREE.Matrix4()
+  private hair = hair()
 
   constructor() {
     this.root.visible = false
-    this.root.add(this.bag, this.ramo)
+    this.root.add(this.bag, this.ramo, this.hair)
     this.ramo.visible = true
     this.ramo.scale.setScalar(1)
     for (const o of this.root.children) o.matrixAutoUpdate = false
@@ -39,21 +38,25 @@ export class Cartera {
   wear(person: THREE.Matrix4, origin: THREE.Vector3, p: Playing, flowers: boolean): void {
     this.root.visible = true
     this.root.position.copy(origin)
-    this.bag.matrix.multiplyMatrices(person, this.at(p, (t) => t.chest!))
+    this.bag.matrix.multiplyMatrices(person, attachment(p, 'chest'))
+    this.hair.matrix.multiplyMatrices(person, attachment(p, 'head'))
     this.ramo.visible = flowers && p.mix < 0.5
-    if (this.ramo.visible) this.ramo.matrix.multiplyMatrices(person, this.at(p, (t) => t.hands))
+    if (this.ramo.visible) this.ramo.matrix.multiplyMatrices(person, attachment(p, 'hands'))
   }
-  private at(p: Playing, of: (t: Track) => THREE.Matrix4[]): THREE.Matrix4 {
-    const now = this.frame(this.a, of(p.track), p.at)
-    return p.prev && of(p.prev).length ? this.blend(now, this.frame(this.b, of(p.prev), p.prevAt), p.mix) : now
-  }
-  private frame(out: THREE.Matrix4, list: THREE.Matrix4[], at: number) {
-    const k = (((at % 1) + 1) % 1) * list.length
-    const i = Math.floor(k) % list.length
-    return this.blend(out.copy(list[i]), list[(i + 1) % list.length], k - Math.floor(k))
-  }
-  private blend(a: THREE.Matrix4, b: THREE.Matrix4, k: number) {
-    for (let i = 0; i < 16; i++) a.elements[i] += (b.elements[i] - a.elements[i]) * k
-    return a
-  }
+}
+
+const a = new THREE.Matrix4()
+const b = new THREE.Matrix4()
+export function attachment(p: Playing, part: 'head' | 'chest' | 'hands'): THREE.Matrix4 {
+  const now = frame(a, p.track[part]!, p.at, p.track.once)
+  return p.prev && p.prev[part]?.length ? blend(now, frame(b, p.prev[part], p.prevAt, p.prev.once), p.mix) : now
+}
+function frame(out: THREE.Matrix4, list: THREE.Matrix4[], at: number, once: boolean) {
+  const k = once ? at * (list.length - 1) : (((at % 1) + 1) % 1) * list.length
+  const i = Math.floor(k) % list.length
+  return blend(out.copy(list[i]), list[(i + 1) % list.length], k - Math.floor(k))
+}
+function blend(a: THREE.Matrix4, b: THREE.Matrix4, k: number) {
+  for (let i = 0; i < 16; i++) a.elements[i] += (b.elements[i] - a.elements[i]) * k
+  return a
 }

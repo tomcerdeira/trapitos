@@ -77,13 +77,22 @@ function means(color: THREE.Texture | null, mask: THREE.Texture | null): THREE.V
 }
 
 function materials(b: Baked, flood: { value: number }) {
+  const frown = b.tracks.get('jarra')
+  const smile = b.tracks.get('huele')
+  const expression = frown && smile ? /* glsl */`
+    vec2 face = uv * 512.0;
+    float corner = length(vec2(abs(face.x - 384.0) - 13.0, face.y - 103.0));
+    float brow = length(vec2(abs(face.x - 384.0) - 9.0, face.y - 64.0));
+    vec2 mood = step(vec2(${smile.row}.0), vec2(iNow.x, iPrev.x)) * 2.0 - step(vec2(${frown.row}.0), vec2(iNow.x, iPrev.x));
+    transformed.y += mix(mood.x, mood.y, iNow.w) * (0.005 * (1.0 - smoothstep(0.0, 12.0, corner)) + 0.003 * (1.0 - smoothstep(0.0, 8.0, brow)));
+  ` : ''
   const mask = b.source.emissiveMap ?? blank
   const uniforms = { uBones: { value: b.texture }, uMask: { value: mask }, uMean: { value: means(b.source.map, b.source.emissiveMap) }, uFlood: flood, uBand: BAND }
   const m = new THREE.MeshStandardMaterial({ map: b.source.map, normalMap: b.source.normalMap, normalScale: b.source.normalScale.clone(), roughness: b.source.roughness, metalness: 0, alphaTest: b.source.alphaTest, side: THREE.DoubleSide })
   m.onBeforeCompile = (s) => {
     shareUniforms(s)
     Object.assign(s.uniforms, uniforms)
-    s.vertexShader = vertex(s.vertexShader)
+    s.vertexShader = vertex(s.vertexShader).replace('#include <project_vertex>', expression + '\n#include <project_vertex>')
     s.fragmentShader = s.fragmentShader.replace('void main() {', `${FRAG}\nvoid main() {\n${FADE}`).replace('#include <map_fragment>', `#include <map_fragment>
       vec3 prendas = texture2D(uMask, vMapUv).rgb;
       vec4 shirt = vShirt, pants = vPants;
@@ -98,7 +107,7 @@ function materials(b: Baked, flood: { value: number }) {
       material.specularColor *= 1.0 - 0.8 * mate;
       material.specularF90 *= 1.0 - 0.9 * mate;`)
   }
-  m.customProgramCacheKey = () => 'gente'
+  m.customProgramCacheKey = () => expression ? 'gente-novia' : 'gente'
   // Loose strands cast no shadow: they shadowed each other and left threads of sun on each edge.
   const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: b.source.map, alphaTest: b.source.alphaTest, side: THREE.DoubleSide })
   depth.onBeforeCompile = (s) => { Object.assign(s.uniforms, uniforms); s.vertexShader = vertex(s.vertexShader); s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nif (vMapUv.y > 0.5 && vMapUv.x < 0.5) discard;') }
