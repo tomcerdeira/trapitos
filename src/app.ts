@@ -28,7 +28,7 @@ import { isNew, learn, practicing, skipped } from './play/tutorial'
 import { count, countProgress, countVisit } from './stats'
 import type { World } from './play/world'
 import { type Niveles, createPuesto } from './puesto/puesto'
-import { type Lugar, type Novedad, type Orden, caja, mias, noche, ordenar, trapito } from './imperio'
+import { type Lugar, type Novedad, type Orden, caja, mias, noche, ordenar, porNoche, trapito } from './imperio'
 import { type RopaId, meta, prenda, puedeIr, traba, vestirPara } from './ropa'
 import {
   BARRIOS, type BarrioId, NO_SPOT, SELF_UPS, SPOT_UPS, type SelfUp, type SpotUp,
@@ -178,7 +178,7 @@ async function endShift() {
   const earned = Math.max(0, s.stats.earned)
   const card = await drawCard(await photo(), { headline: best ? `Mi mejor auto en ${b.name}` : `Un día difícil en ${b.name}`, big: best ? `${best} cm` : s.stats.crashes ? '¡Crunch!' : 'Siesta', sub: `${plata(earned)} en un día · ${rankOf(save.total)}`, foot: '¿Lo dejás más cerca?' })
   const text = shiftText(earned, s.stats.best, b.name)
-  hud.dayEnd({ stats: s.stats, day: save.day - 1, money: save.money, night: { total: night.total, lines: night.pasó.map(headline) }, meta: meta(save), known: save.day === 2 && save.conocidos.length > 0, rank: rankOf(save.total), card }, {
+  hud.dayEnd({ stats: s.stats, day: save.day - 1, money: save.money, night: { total: night.total, lines: [...night.pasó.map(headline), ...(save.rulo === 'llega' ? [`Mañana arranca Rulo. Te da ${plata(porNoche(save))} por noche.`] : [])] }, meta: meta(save), known: save.day === 2 && save.conocidos.length > 0, rank: rankOf(save.total), card }, {
     share: () => share(card, text, best), tweet: () => void open(tweetUrl(text, challengeUrl(best)), '_blank', 'noopener'),
     next() { hud.close(); s.quit(); startShift(); player.mode = 'libre'; mode = 'juego'; collect() },
   })

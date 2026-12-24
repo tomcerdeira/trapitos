@@ -6,7 +6,7 @@ const LABEL = {
   nuevo: 'New players', celular: '  on a phone or tablet', compu: '  on a computer', vuelve: 'Visits by old players',
   juega: 'Pressed Play', silba: 'Whistled at a car', estaciona: 'Parked a car', cobra: 'Earned money', 'termina-tutorial': 'Finished the tutorial',
   'salta-tutorial': 'Skipped the tutorial', 'repite-tutorial': 'Did the tutorial again', vende: 'Bought something to sell', ropa: 'Bought clothes', desafio: 'Did the daily challenge',
-  contrata: 'Hired someone', 'gente-4': 'Has 4 people', traicion: 'Lost a corner to a betrayal', banda: 'Lost a corner to a gang', caja: 'Got money made while away', 'racha-3': 'Played 3 days in a row',
+  rulo: 'Said yes to Rulo on day 1', contrata: 'Hired someone on the phone', 'gente-4': 'Has 4 people', traicion: 'Lost a corner to a betrayal', banda: 'Lost a corner to a gang', caja: 'Got money made while away', 'racha-3': 'Played 3 days in a row',
 }
 const url = process.env.DATABASE_URL
 if (!url) throw new Error('No DATABASE_URL. Use: bun run stats')

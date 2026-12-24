@@ -63,6 +63,11 @@ export const lugares = (s: Save): Lugar[] => s.owned.flatMap((barrio) => ([0, 1]
 export const mias = (s: Save): (Esquina & { quien: TrapitoId })[] => s.esquinas.filter((e): e is Esquina & { quien: TrapitoId } => !e.contra && e.quien !== null)
 export const abreGente = (s: Save): boolean => s.day >= FIRST_DAY || s.owned.length > 1
 
+const libreEn = (s: Save): Lugar | undefined => lugares(s).find((l) => !esquinaDe(s, l))
+const empleado = (s: Save): boolean => s.esquinas.some((e) => e.quien === 'rulo')
+export const puedePedir = (s: Save): boolean => s.day < FIRST_DAY && !s.rulo && !empleado(s) && !!libreEn(s)
+const nueva = (l: Lugar, quien: TrapitoId): Esquina => ({ barrio: l.barrio, n: l.n, quien, contra: false, trato: 'mitad', leal: trapito(quien).leal, dias: 0, preso: 0 })
+
 const bruto = (quien: TrapitoId, barrio: Barrio, dias: number): number =>
   NIGHT * barrio.mult * (0.7 + 0.3 * trapito(quien).maña) * (1 + Math.min(dias, GROWS_DAYS) * 0.03)
 const brutoDe = (e: Esquina): number => e.quien && !e.preso ? bruto(e.quien, barrioById(e.barrio), e.dias) : 0
@@ -102,7 +107,7 @@ export function ordenar(s: Save, o: Orden): Partial<Save> | null {
   if (o.que === 'contratar') {
     const cost = costo(o.quien, barrioById(o.barrio))
     if (at || !abreGente(s) || !s.owned.includes(o.barrio) || s.money < cost || s.esquinas.some((e) => e.quien === o.quien)) return null
-    return { money: s.money - cost, esquinas: [...s.esquinas, { barrio: o.barrio, n: o.n, quien: o.quien, contra: false, trato: 'mitad', leal: trapito(o.quien).leal, dias: 0, preso: 0 }] }
+    return { money: s.money - cost, esquinas: [...s.esquinas, nueva(o, o.quien)] }
   }
   if (!at || at.contra) return null
   return { esquinas: change(s, o, o.que === 'echar' ? null : { trato: o.trato }) }
@@ -129,7 +134,8 @@ export function noche(s: Save, rng: Rng): Noche {
   })
   // A traitor also takes part of what the others made that night.
   total = round(total * (1 - CAJA) ** pasó.filter((n) => n.que === 'traicion').length)
-  return { total, pasó, patch: { esquinas, calma: Math.max(0, s.calma - 1), money: s.money + total, total: s.total + total } }
+  const place = s.rulo === 'mañana' && !empleado(s) ? libreEn(s) : undefined
+  return { total, pasó, patch: { esquinas: place ? [...esquinas, nueva(place, 'rulo')] : esquinas, rulo: place ? 'llega' : null, calma: Math.max(0, s.calma - 1), money: s.money + total, total: s.total + total } }
 }
 
 export type Suceso = { que: 'comisario' } | { que: 'ataque'; en: Lugar }

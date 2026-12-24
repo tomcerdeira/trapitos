@@ -1,8 +1,10 @@
 import type { Vec2 } from '../core/types'
 import type { Blip, HudState } from '../hud/types'
 import { type Esquina, type Lugar, type TrapitoId, animo, costoPaz, pagarPaz, regatea, trapito } from '../imperio'
-import type { Npc } from '../people/types'
+import type { Npc, NpcRole } from '../people/types'
+import type { Look } from '../people/wardrobe'
 import { type Rng, pick, plata } from '../rules'
+import { count } from '../stats'
 import { type Cuadra, type Trouble, type World, near } from './world'
 
 const APART = 17
@@ -22,7 +24,7 @@ const DICE = {
 } as const
 const ENEMIGO = ['Esta esquina ya tiene dueño. Seguí caminando.', '¿Qué mirás? Acá mando yo.'] as const
 
-interface Parado { npc: Npc; at: Vec2; face: number; e: Esquina; quiet: number }
+interface Parado { npc: Npc; at: Vec2; face: number; e: Esquina; quiet: number; walk: 'saluda' | 'vuelve' | null; left: number }
 
 /** Your people and the ones who took a corner, standing on the block where you work today. */
 export class Gente {
@@ -53,10 +55,31 @@ export class Gente {
     const side = e.n ? -1 : 1
     const at = city.pointOn(edge, t, side * (edge.road / 2 + 1.1))
     const road = city.pointOn(edge, t, 0)
-    const npc = crowd.spawn(e.contra ? 'rival' : 'mio', at.x, at.z, e.quien ? trapito(e.quien).look : undefined)
+    const arrives = this.w.save.rulo === 'llega' && e.quien === 'rulo'
+    const from = arrives ? afar(this.w) : at
+    const npc = crowd.spawn(e.contra ? 'rival' : 'mio', from.x, from.z, e.quien ? trapito(e.quien).look : undefined)
     const face = Math.atan2(road.x - at.x, road.z - at.z)
     npc.heading = face
-    return { npc, at: { x: npc.x, z: npc.z }, face, e, quiet: 0 }
+    return { npc, at: arrives ? at : { x: npc.x, z: npc.z }, face, e, quiet: 0, walk: arrives ? 'saluda' : null, left: PATIENCE }
+  }
+  /** Rulo's first day: says hello, then goes to the corner. */
+  private arrive(p: Parado, dt: number, free: boolean) {
+    const { w } = this
+    p.left -= dt
+    if (p.walk === 'vuelve') {
+      p.npc.mood = 'camina'
+      if (w.crowd.goTo(p.npc, p.at, WALK) || p.left < 0) p.walk = null
+      return
+    }
+    if (near(p.npc, w.player.pos) > TALK) { p.npc.mood = 'camina'; w.crowd.goTo(p.npc, w.player.pos, WALK) }
+    else p.npc.mood = 'habla'
+    const met = p.npc.mood === 'habla' && free
+    if (!met && p.left > 0) return
+    if (met) w.hud.say(RULO, '¡Buen día, jefe! Acá estoy, como quedamos.', 4)
+    w.update({ rulo: null })
+    p.walk = 'vuelve'
+    p.left = PATIENCE
+    p.quiet = QUIET_SECONDS
   }
 
   update(dt: number, free: boolean): void {
@@ -65,6 +88,7 @@ export class Gente {
     const { w } = this
     const { pos } = w.player
     for (const p of this.list) {
+      if (p.walk) { this.arrive(p, dt, free); continue }
       p.quiet -= dt
       const d = near(p.npc, pos)
       if (d > CLOSE) { p.npc.mood = POSES[Math.floor(this.t / POSE_SECONDS + p.e.n * 2) % POSES.length]; p.npc.heading = p.face; continue }
@@ -99,22 +123,29 @@ const WALK = 2.6
 const PATIENCE = 45
 const LEAVE_SECONDS = 9
 const COMISARIO = 'El comisario'
+const RULO = trapito('rulo').name
 
-export class Comisario implements Trouble {
+function afar({ city, player: { pos } }: World): Vec2 {
+  const edge = city.nearestEdge(pos.x, pos.z)!
+  const { t, side } = city.onEdge(edge, pos.x, pos.z)
+  return city.pointOn(edge, t + (t > edge.length / 2 ? -FROM : FROM), (Math.sign(side) || 1) * (edge.road / 2 + 1.4))
+}
+
+/** Someone who walks up to you, asks one thing and leaves. */
+abstract class Visitante implements Trouble {
   over = false
-  private npc: Npc
+  protected npc: Npc
   private phase: 'llega' | 'charla' | 'va' = 'llega'
   private left = PATIENCE
   private exit: Vec2
+  protected abstract readonly kind: Blip['kind']
+  protected abstract readonly goal: string
+  protected abstract talk(): Promise<void>
+  protected abstract ignored(): void
 
-  constructor(private w: World, private rng: Rng, private refused: () => void) {
-    const { city, player: { pos } } = w
-    const edge = city.nearestEdge(pos.x, pos.z)!
-    const { t, side } = city.onEdge(edge, pos.x, pos.z)
-    this.exit = city.pointOn(edge, t + (t > edge.length / 2 ? -FROM : FROM), (Math.sign(side) || 1) * (edge.road / 2 + 1.4))
-    this.npc = w.crowd.spawn('policia', this.exit.x, this.exit.z)
-    w.sound.play('sirena', this.npc, 0.4)
-    w.hud.say(COMISARIO, '¡Eh, vos! Me dijeron que ahora tenés empleados.', 4)
+  constructor(protected w: World, role: NpcRole, look?: Look) {
+    this.exit = afar(w)
+    this.npc = w.crowd.spawn(role, this.exit.x, this.exit.z, look)
   }
   get active(): boolean { return !this.over && this.phase !== 'va' }
   get talking(): boolean { return !this.over && this.phase === 'charla' }
@@ -130,22 +161,71 @@ export class Comisario implements Trouble {
     if (near(npc, w.player.pos) > TALK) { npc.mood = 'camina'; w.crowd.goTo(npc, w.player.pos, WALK) }
     else {
       npc.mood = 'habla'
-      if (!held && w.player.mode === 'libre') { void this.ask(); return }
+      if (!held && w.player.mode === 'libre') { void this.talk(); return }
     }
-    if (!held && (this.left -= dt) < 0) { w.hud.say(COMISARIO, 'Corré, nomás. Yo sé dónde trabaja tu gente.', 4); this.refuse() }
+    if (!held && (this.left -= dt) < 0) this.ignored()
   }
-
-  private async ask() {
+  /** null: the shift closed while the question was open. */
+  protected async ask(who: string, line: string, options: string[]): Promise<number | null> {
     const { w, npc } = this
     this.phase = 'charla'
     w.player.mode = 'quieto'
     w.player.face(npc)
-    const cost = costoPaz(w.save)
-    const rich = w.save.money >= cost
-    const i = await w.hud.choice(COMISARIO, 'Tenés gente en la calle. Eso necesita protección. La protección soy yo.', [...(rich ? [`Pagar ${plata(cost)}`] : []), 'Regatear', 'No darle nada'])
-    if (this.over) return
+    const i = await w.hud.choice(who, line, options)
+    if (this.over) return null
     w.player.face(null)
     w.player.mode = 'libre'
+    return i
+  }
+  protected leave() { this.phase = 'va'; this.left = LEAVE_SECONDS }
+  close(): void {
+    if (this.over) return
+    this.over = true
+    if (this.phase === 'charla') { this.w.player.face(null); this.w.player.mode = 'libre'; this.w.hud.close() }
+    this.w.crowd.remove(this.npc)
+  }
+  get blips(): Blip[] { return this.active ? [{ x: this.npc.x, z: this.npc.z, kind: this.kind }] : [] }
+  get objective() { return this.phase === 'llega' ? this.goal : null }
+  get prompts() { return [] }
+}
+
+export class Rulo extends Visitante {
+  protected readonly kind = 'cliente'
+  protected readonly goal = 'Rulo quiere hablar con vos'
+  constructor(w: World) {
+    super(w, 'mio', trapito('rulo').look)
+    w.hud.say(RULO, '¡Eh, maestro! ¿Tenés un minuto?', 4)
+  }
+  protected async talk() {
+    const { w } = this
+    const i = await this.ask(RULO, 'Te vi trabajar. ¿Necesitás a alguien? Te cuido una esquina y vamos a medias.', ['Dale, sumate', 'Ahora no'])
+    if (i === null) return
+    if (i) return this.ignored()
+    w.update({ rulo: 'mañana' })
+    count('rulo')
+    w.sound.play('bien')
+    w.hud.say(RULO, '¡Dale, mañana arranco!', 4)
+    this.leave()
+  }
+  protected ignored() { this.w.hud.say(RULO, 'Bueno. Otro día, entonces.', 4); this.leave() }
+}
+
+export class Comisario extends Visitante {
+  protected readonly kind = 'policia'
+  protected readonly goal = 'El comisario quiere hablar con vos'
+  constructor(w: World, private rng: Rng, private refused: () => void) {
+    super(w, 'policia')
+    w.sound.play('sirena', this.npc, 0.4)
+    w.hud.say(COMISARIO, '¡Eh, vos! Me dijeron que ahora tenés empleados.', 4)
+  }
+  protected ignored() { this.w.hud.say(COMISARIO, 'Corré, nomás. Yo sé dónde trabaja tu gente.', 4); this.refuse() }
+
+  protected async talk() {
+    const { w } = this
+    const cost = costoPaz(w.save)
+    const rich = w.save.money >= cost
+    const i = await this.ask(COMISARIO, 'Tenés gente en la calle. Eso necesita protección. La protección soy yo.', [...(rich ? [`Pagar ${plata(cost)}`] : []), 'Regatear', 'No darle nada'])
+    if (i === null) return
     const what = rich ? i : i + 1
     if (what === 2) { w.hud.say(COMISARIO, 'Qué lástima. Con lo lindo que estaba todo.', 4); return this.refuse() }
     const half = Math.min(w.save.money, Math.round(cost / 200) * 100)
@@ -162,14 +242,4 @@ export class Comisario implements Trouble {
     this.refused()
     this.leave()
   }
-  private leave() { this.phase = 'va'; this.left = LEAVE_SECONDS }
-  close(): void {
-    if (this.over) return
-    this.over = true
-    if (this.phase === 'charla') { this.w.player.face(null); this.w.player.mode = 'libre'; this.w.hud.close() }
-    this.w.crowd.remove(this.npc)
-  }
-  get blips(): Blip[] { return this.active ? [{ x: this.npc.x, z: this.npc.z, kind: 'policia' }] : [] }
-  get objective() { return this.phase === 'llega' ? 'El comisario quiere hablar con vos' : null }
-  get prompts() { return [] }
 }

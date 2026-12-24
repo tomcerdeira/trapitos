@@ -5,7 +5,7 @@ import { VENUES } from '../futbol/venues'
 import type { Blip, HudState, LessonId } from '../hud/types'
 import { planAt } from '../cars/flota'
 import { BARRIOS, CARDS, type Card, type CarPlan, type Conocido, GOALS, GOAL_VENTA, NO_SPOT, type Goal, type Rng, type Stats, choriIncome, conHincha, crashCost, emptyStats, goalBonus, isOpen, pick, planCar, planVuelta, plata, priceFor, recordar, seeded, shuffled } from '../rules'
-import { type Lugar, aguanta, costoBanda, defendida, esquinaDe, hayLugar, libre, mias, perdida, sucesoDe, trapito } from '../imperio'
+import { type Lugar, aguanta, costoBanda, defendida, esquinaDe, hayLugar, libre, mias, perdida, puedePedir, sucesoDe, trapito } from '../imperio'
 import { PRENDA_BONUS, falta, meta, puedeIr, prenda } from '../ropa'
 import { SABOR } from '../sabor'
 import { COSAS, abierta, lleva, precio } from '../ventas'
@@ -13,7 +13,7 @@ import { Desquite } from './desquite'
 import { type Contrincante, Duel, jefe } from './duel'
 import { Encargo } from './encargo'
 import { Encounters, thanks, wantsValet } from './encounters'
-import { Comisario, Gente, contrincante } from './gente'
+import { Comisario, Gente, Rulo, contrincante } from './gente'
 import { Heat } from './heat'
 import { Job, type JobResult, perfectKerb } from './job'
 import { Matchday } from './matchday'
@@ -33,6 +33,7 @@ const DAY_HOURS = 7.5
 const DAY_SECONDS = 420
 const FIRST_DAY_SECONDS = 180
 const MIDNIGHT = 0.999
+const RULO_CARS = 2
 const TREAT_CARS = 3
 const TREAT_AT = 95
 const TREAT_WAIT = 120
@@ -80,9 +81,10 @@ export class Shift {
   novia: Novia | null = null
   private visit = Infinity
   private gente: Gente
-  private comisario: Comisario | null = null
+  private caller: Comisario | Rulo | null = null
   private alarm: number
   private asking = false
+  private pitched = false
   private fed = 0
   private urge: number
   private fear = 0
@@ -200,7 +202,7 @@ export class Shift {
     const s = this.free().sort((a, b) => near(a, p) - near(b, p))[0]
     return s && near(s, p) < CALL_RANGE ? s : null
   }
-  private get busy() { return !!this.job || !!this.valet || !!this.duel || !!this.encargo?.driving || !!this.desquite || !!this.meada?.peeing || !!this.novia?.talking || !!this.comisario?.talking || this.asking || this.ventas.busy }
+  private get busy() { return !!this.job || !!this.valet || !!this.duel || !!this.encargo?.driving || !!this.desquite || !!this.meada?.peeing || !!this.novia?.talking || !!this.caller?.talking || this.asking || this.ventas.busy }
 
   private whistle(slot: Slot) {
     const { w } = this
@@ -415,10 +417,11 @@ export class Shift {
     else if (this.canPeek && w.input.pressed('mirar')) w.peek()
     this.errand(f.dt)
     this.owners(f.dt)
-    const handsFull = this.job?.phase === 'guiar' || this.job?.phase === 'cobrar' || !!this.valet || !!this.encargo || !!this.rival?.near || !!this.desquite || (!!this.meada && !this.meada.over) || !!this.novia?.active || !!this.comisario?.active || this.asking || this.ventas.busy
+    const handsFull = this.job?.phase === 'guiar' || this.job?.phase === 'cobrar' || !!this.valet || !!this.encargo || !!this.rival?.near || !!this.desquite || (!!this.meada && !this.meada.over) || !!this.novia?.active || !!this.caller?.active || this.asking || this.ventas.busy
     this.gente.update(f.dt, !handsFull && !this.job && !this.trouble && !this.ventas.prompts.length)
     if (this.duel) return
     this.ventas.update(f.dt, !this.busy && !this.trouble && !this.gente.prompts.length)
+    if (this.treat !== 'llega' && !this.pitched && puedePedir(w.save) && !handsFull && !this.job && !this.trouble && !practicing(w.save) && w.player.mode === 'libre' && (this.stats.parked >= RULO_CARS || (this.stats.parked && this.t > TREAT_AT))) { this.pitched = true; this.caller = new Rulo(w) }
     if (this.treat === 'espera' && !handsFull && !this.job && !this.trouble && !practicing(w.save) && (this.stats.parked >= TREAT_CARS || (this.stats.parked && this.t > TREAT_AT))) { this.treat = 'llega'; this.encounters.limo() }
     this.nature(f.dt, handsFull)
     this.girlfriend(f.dt, handsFull)
@@ -429,7 +432,7 @@ export class Shift {
     this.heat.update(f.dt)
     if (this.lesson === 'guardado' && (this.savedFor += f.dt) > SAVED_SECONDS) w.update(learn(w.save, 'guardado'))
     const over = this.t > this.seconds + (this.treat ? TREAT_WAIT : 0)
-    if (!this.ended && over && !this.busy && !this.heat.stars) { this.ended = true; this.over() }
+    if (!this.ended && over && !this.busy && !this.caller?.active && !this.heat.stars) { this.ended = true; this.over() }
   }
 
   private nature(dt: number, handsFull: boolean) {
@@ -457,14 +460,14 @@ export class Shift {
 
   private business(dt: number, handsFull: boolean) {
     const { w } = this
-    if (this.comisario && !this.comisario.over) { this.comisario.update(dt, this.busy || !!this.job || !!this.encargo || this.heat.stars > 0 || !!this.threats.current); return }
+    if (this.caller && !this.caller.over) { this.caller.update(dt, this.busy || !!this.job || !!this.encargo || this.heat.stars > 0 || !!this.threats.current); return }
     if (practicing(w.save) || (this.alarm -= dt) > 0) return
     if (handsFull || this.job || this.trouble || this.ended || w.player.mode !== 'libre') return
     this.alarm = Infinity
     const what = sucesoDe(w.save, this.rng)
     if (!what) return
     w.update({ suceso: w.save.day })
-    if (what.que === 'comisario') this.comisario = new Comisario(w, this.rng, () => this.heat.add(1.1))
+    if (what.que === 'comisario') this.caller = new Comisario(w, this.rng, () => this.heat.add(1.1))
     else void this.attacked(what.en)
   }
   private async attacked(l: Lugar) {
@@ -499,7 +502,7 @@ export class Shift {
     this.w.sound.play('pregon', { x: this.w.player.pos.x + 6, z: this.w.player.pos.z + 4 })
   }
 
-  private get trouble(): Trouble | null { return this.duel ?? this.valet ?? this.desquite ?? (this.encargo?.driving ? this.encargo : null) ?? (this.heat.stars ? this.heat : null) ?? this.threats.current ?? (this.meada?.over === false ? this.meada : null) ?? (this.novia?.active ? this.novia : null) ?? (this.comisario?.active ? this.comisario : null) ?? this.encargo }
+  private get trouble(): Trouble | null { return this.duel ?? this.valet ?? this.desquite ?? (this.encargo?.driving ? this.encargo : null) ?? (this.heat.stars ? this.heat : null) ?? this.threats.current ?? (this.meada?.over === false ? this.meada : null) ?? (this.novia?.active ? this.novia : null) ?? (this.caller?.active ? this.caller : null) ?? this.encargo }
 
   get lesson(): LessonId | null {
     const { save } = this.w
@@ -561,5 +564,5 @@ export class Shift {
       prompts: this.prompts(slot), objective: this.objective(slot), guide: g ? { ...g, perfect: perfectKerb(w.save.self.trapo) } : null,
     }
   }
-  quit(): void { this.gone = true; this.job?.cancel(); this.valet?.close(); this.rival?.close(); this.desquite?.close(); this.meada?.clean(); this.novia?.close(); this.comisario?.close(); this.gente.clear(); this.duel?.close(); this.encargo?.close(); this.threats.clear(); this.ventas.close(); this.heat.close(); this.encounters.clear(); this.matchday?.close() }
+  quit(): void { this.gone = true; this.job?.cancel(); this.valet?.close(); this.rival?.close(); this.desquite?.close(); this.meada?.clean(); this.novia?.close(); this.caller?.close(); this.gente.clear(); this.duel?.close(); this.encargo?.close(); this.threats.clear(); this.ventas.close(); this.heat.close(); this.encounters.clear(); this.matchday?.close() }
 }
