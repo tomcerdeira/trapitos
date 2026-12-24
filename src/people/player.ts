@@ -111,6 +111,7 @@ class Trapito implements Player {
     this.outfit.wear(puesta, k)
     this.hats.boina.visible = puesta.cabeza === 'boina'
     this.hats.pelo.visible = puesta.cabeza !== 'gorra'
+    this.hats.pelo.scale.y = this.hats.boina.visible ? 0.82 : 1
     this.headLook.cap(puesta.cabeza === 'gorra')
     this.hats.anteojos.visible = puesta.cara === 'anteojos'
     this.speedBonus = 1 + k * 0.03

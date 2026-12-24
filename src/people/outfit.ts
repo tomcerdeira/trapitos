@@ -65,6 +65,8 @@ export class Outfit {
   private bumpG: CanvasRenderingContext2D
   private map: THREE.CanvasTexture
   private normal: THREE.CanvasTexture
+  private finish: THREE.DataTexture
+  private lapels: ReturnType<typeof makeLapels>
   private rest: Float32Array
   private shape: THREE.BufferAttribute
   private last = ''
@@ -81,12 +83,22 @@ export class Outfit {
     this.normal = copy(m.normalMap!, b.c)
     m.map = this.map
     m.normalMap = this.normal
+    const { width, height } = this.bump
+    this.finish = new THREE.DataTexture(new Uint8Array(width * height * 4), width, height)
+    this.finish.flipY = this.normal.flipY
+    this.finish.magFilter = THREE.LinearFilter
+    this.finish.minFilter = THREE.LinearMipmapLinearFilter
+    this.finish.generateMipmaps = true
+    m.roughness = m.metalness = 1
+    m.roughnessMap = m.metalnessMap = this.finish
     mesh.geometry = mesh.geometry.clone()
     const p = mesh.geometry.attributes.position
     this.rest = new Float32Array(p.count * 3)
     for (let i = 0; i < p.count; i++) this.rest.set([p.getX(i), p.getY(i), p.getZ(i)], i * 3)
     this.shape = new THREE.BufferAttribute(this.rest.slice(), 3)
     this.hideTag()
+    this.lapels = makeLapels(mesh)
+    mesh.add(this.lapels)
     mesh.geometry.setAttribute('position', this.shape)
   }
 
@@ -108,10 +120,31 @@ export class Outfit {
     g.scale(g.canvas.width, g.canvas.height)
     DETAIL[p.torso ?? 'rota']?.(g)
     DETAIL[p.piernas ?? 'shorts']?.(g)
+    for (const side of [1, -1]) {
+      g.save()
+      if (side < 0) { g.translate(1, 0); g.scale(-1, 1) }
+      g.strokeStyle = `rgb(${k.sole.join()})`
+      g.lineWidth = 0.008
+      g.beginPath()
+      g.moveTo(0.62, 0.958)
+      g.bezierCurveTo(0.668, 0.911, 0.657, 0.869, 0.704, 0.869)
+      g.bezierCurveTo(0.734, 0.873, 0.74, 0.931, 0.779, 0.962)
+      g.stroke()
+      if (llantas || p.pies) {
+        g.strokeStyle = p.pies ? '#25160e' : '#edeae2'
+        g.lineWidth = 0.0028
+        for (let y = 0.902; y < 0.922; y += 0.006) {
+          g.beginPath(); g.moveTo(0.691, y); g.lineTo(0.711, y + 0.004); g.stroke()
+        }
+      }
+      g.restore()
+    }
     g.restore()
     this.map.needsUpdate = true
-    this.flatten(k)
-    this.slim(k)
+    this.surface(k, p)
+    this.tailor(k, p, llantas)
+    this.lapels.visible = p.torso === 'saco' || p.torso === 'luces'
+    this.lapels.material.color.set(p.torso === 'luces' ? '#191411' : '#374157')
   }
 
   private paint(k: Look) {
@@ -127,7 +160,11 @@ export class Outfit {
       d[i + 3] = 255
       let c: RGB
       let s = 1
-      if (z === 'mano') { d[i] = src[i] * 0.674; d[i + 1] = src[i + 1] * 0.604; d[i + 2] = src[i + 2] * 0.542; continue }
+      if (z === 'mano') {
+        const crease = 1 + (lum(x, y) - 155) / 310
+        d[i] = src[i] * 0.7 * crease; d[i + 1] = src[i + 1] * 0.61 * crease; d[i + 2] = src[i + 2] * 0.55 * crease
+        continue
+      }
       if (z === 'zapato') {
         const l = lum(x, y)
         c = l > 95 ? k.sole : k.shoe
@@ -149,7 +186,8 @@ export class Outfit {
     this.g.putImageData(out, 0, 0)
   }
 
-  private flatten(k: Look) {
+  private surface(k: Look, p: Puesta) {
+    const finish = this.finish.image.data!
     const { width: W, height: H, data: src } = this.bump
     const out = this.bumpG.createImageData(W, H)
     const d = out.data
@@ -157,14 +195,31 @@ export class Outfit {
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const [u, v] = [(x + 0.5) / W, (y + 0.5) / H]
       const z = zoneOf(u, v)
+      const i = (y * W + x) * 4
+      const leather = z === 'zapato' && p.pies === 'zapatos'
+      const tape = p.torso === 'chaleco' && z === 'torso' && ((v > 0.166 && v < 0.374 && Math.abs(Math.abs(u - 0.499) - 0.066) < 0.011) || (v > 0.11 && v < 0.131) || (v > 0.16 && v < 0.182) || (v > 0.599 && v < 0.62) || (v > 0.648 && v < 0.669))
+      finish[i + 1] = tape ? 80 : leather ? 95 : z === 'mano' ? 165 : 217
+      finish[i + 2] = tape ? 60 : 0
+      if (p.torso === 'luces' && (z === 'torso' || z === 'manga') && v < 0.79 && !(v > 0.41 && v < 0.63 && Math.abs(u - 0.51) < 0.11)) {
+        const glint = Math.sin(Math.floor(x / 3) * 23 + Math.floor(y / 3) * 47)
+        finish[i + 1] = 82 + 38 * glint
+        finish[i + 2] = 158
+        d[i] = 128 + glint * 52
+        d[i + 1] = 128 + 46 * Math.cos(Math.floor(y / 3) * 13 + Math.floor(x / 3) * 29)
+        d[i + 2] = 242
+        continue
+      }
       const flat = z === 'pierna' ? v > k.hem : z === 'manga' ? v > k.sleeve : z === 'torso' && !!k.torso
       if (flat) d.set(z === 'torso' ? src.subarray((Math.floor((0.13 + 0.25 * mirror(v / 0.25)) * H) * W + Math.floor((0.04 + 0.2 * mirror(u / 0.2)) * W)) * 4).slice(0, 3) : [128, 128, 255], (y * W + x) * 4)
     }
     this.bumpG.putImageData(out, 0, 0)
     this.normal.needsUpdate = true
+    this.finish.needsUpdate = true
   }
 
-  private slim(k: Look) {
+  private tailor(k: Look, p: Puesta, llantas: number) {
+    const jacket = p.torso === 'saco' || p.torso === 'luces'
+    const vest = p.torso === 'chaleco'
     const { uv, normal } = this.mesh.geometry.attributes
     const a = this.shape.array as Float32Array
     const ease = THREE.MathUtils.smoothstep
@@ -175,9 +230,67 @@ export class Outfit {
       a[i * 3] = this.rest[i * 3] - normal.getX(i) * by
       a[i * 3 + 1] = this.rest[i * 3 + 1] - normal.getY(i) * by
       a[i * 3 + 2] = this.rest[i * 3 + 2] - normal.getZ(i) * by
+      const x = this.rest[i * 3], y = this.rest[i * 3 + 1], h = this.rest[i * 3 + 2]
+      if (vest || jacket) {
+        const panel = ease(h, 0.12, 0.2) * (1 - ease(h, 0.84, 0.97)) * (1 - ease(Math.abs(x), 0.22, 0.32))
+        const cut = vest ? 0.085 : 0.05 + 0.07 * (1 - ease(h, 0.28, 0.55))
+        a[i * 3] += x * panel * cut
+        a[i * 3 + 1] += y * panel * cut
+        if (jacket) a[i * 3 + 2] -= 0.055 * panel * (1 - ease(h, 0.2, 0.42))
+      }
+      if (h < -0.88) {
+        const toe = ease(-y, 0.04, 0.21)
+        const sole = 1 - ease(h, -0.968, -0.916)
+        const width = p.pies === 'zapatos' ? -0.12 * toe : llantas ? 0.08 * sole : -0.04
+        a[i * 3] += (x - Math.sign(x) * (0.16 - y * 0.24)) * width
+        if (p.pies === 'zapatos') a[i * 3 + 1] -= 0.024 * toe
+        else if (llantas) a[i * 3 + 2] += 0.014 * ease(h, -1, -0.964) * (1 - ease(h, -0.96, -0.89))
+      }
     }
     this.shape.needsUpdate = true
   }
+}
+
+// Sample the jacket's bind pose so the lapels follow the same spine and shoulder weights.
+function makeLapels(body: THREE.SkinnedMesh) {
+  const { position, skinIndex, skinWeight } = body.geometry.attributes
+  const points: number[] = [], joints: number[] = [], weights: number[] = [], faces: number[] = []
+  for (const side of [-1, 1]) {
+    const start = points.length / 3
+    for (const [x, y, z] of [
+      [0.068, -0.071, 0.89], [0.146, -0.096, 0.815],
+      [0.044, -0.161, 0.71], [0.12, -0.135, 0.75], [0.166, -0.133, 0.735],
+      [0.025, -0.191, 0.56], [0.089, -0.181, 0.578], [0.005, -0.193, 0.432],
+    ]) {
+      const point = new THREE.Vector3(side * x, y, z)
+      points.push(...point.toArray())
+      let nearest = 0, best = Infinity
+      const sample = new THREE.Vector3()
+      for (let i = 0; i < position.count; i++) {
+        const distance = sample.fromBufferAttribute(position, i).distanceToSquared(point)
+        if (distance < best) { nearest = i; best = distance }
+      }
+      for (let k = 0; k < 4; k++) {
+        joints.push(skinIndex.getComponent(nearest, k))
+        weights.push(skinWeight.getComponent(nearest, k))
+      }
+    }
+    const triangles = [0, 1, 2, 2, 1, 3, 2, 3, 4, 2, 4, 6, 2, 6, 5, 5, 6, 7]
+    if (side < 0) triangles.reverse()
+    faces.push(...triangles.map((i) => i + start))
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(points, 3))
+  g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(joints, 4))
+  g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(weights, 4))
+  g.setIndex(faces)
+  g.computeVertexNormals()
+  const lapels = new THREE.SkinnedMesh(g, new THREE.MeshPhysicalMaterial({ specularIntensity: 0.08, roughness: 0.95, side: THREE.DoubleSide }))
+  lapels.bindMode = body.bindMode
+  lapels.bind(body.skeleton, body.bindMatrix)
+  lapels.frustumCulled = false
+  lapels.visible = false
+  return lapels
 }
 
 export class Head {
@@ -200,6 +313,18 @@ export class Head {
     this.hair.width = 0.19 * w
     this.hair.height = 0.09 * w
     this.hair.getContext('2d')!.drawImage(c, 0.01 * w, 0.335 * w, 0.19 * w, 0.09 * w, 0, 0, 0.19 * w, 0.09 * w)
+    g.save()
+    g.scale(w, w)
+    for (const side of [-1, 1]) {
+      g.save()
+      g.translate(0.5, 0)
+      g.scale(side, 1)
+      poly(g, 'rgba(39,21,12,.65)', 0.021, 0.246, 0.069, 0.236, 0.103, 0.245, 0.118, 0.261, 0.078, 0.249, 0.029, 0.258)
+      dot(g, 'rgba(85,33,16,.26)', 0.075, 0.312, 0.033, 0.005)
+      g.restore()
+    }
+    dot(g, '#fff5e7', 0.184, 0.71, 0.003)
+    g.restore()
     m.map = this.map
     mesh.geometry = mesh.geometry.clone()
     const p = mesh.geometry.attributes.position
@@ -258,6 +383,14 @@ const DETAIL: Record<string, ((g: Pen) => void) | undefined> = {
       dot(g, skin, x, y, a, b)
     }
     for (const x0 of [0, 0.7]) for (let i = 0; i < 30; i++) rect(g, 'rgba(176,166,146,.95)', x0 + i * 0.0103, 0.573, 0.0035, 0.006 + ((i * 7) % 5) * 0.0025)
+  },
+  chaleco(g) {
+    for (const x of [0.422, 0.554]) rect(g, '#f5e6c7', x, 0.166, 0.022, 0.208)
+    for (const x of [0.371, 0.572]) {
+      rect(g, '#be451b', x, 0.541, 0.06, 0.042)
+      rect(g, '#fb7830', x, 0.54, 0.06, 0.013)
+      dot(g, '#494134', x + 0.03, 0.549, 0.003)
+    }
   },
   camisa(g) {
     rect(g, 'rgba(255,255,255,.28)', 0.496, 0.47, 0.03, 0.25)
@@ -318,6 +451,28 @@ export function makeHats(): Record<'boina' | 'anteojos' | 'pelo', THREE.Group> {
   const anteojos = group(
     part(lens, black, 0.033, 0.079, 0.118), part(lens, black, -0.033, 0.079, 0.118), part(new THREE.BoxGeometry(0.03, 0.005, 0.005), black, 0, 0.087, 0.124),
     ...[1, -1].map((s) => part(new THREE.BoxGeometry(0.004, 0.006, 0.12).rotateY(s * 0.16), black, s * 0.071, 0.086, 0.062)))
-  const pelo = group(part(shell(0.078, 0.07, 0.081), paint('#120e0c', 1), 0.004, 0.13, 0.028))
+  const hair = shell(0.096, 0.069, 0.103, 1.98)
+  const p = hair.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), z = p.getZ(i)
+    const wave = 0.003 * Math.sin(131 * x + 48 * z) + 0.002 * Math.cos(143 * z)
+    p.setY(i, p.getY(i) + wave + 0.07 * x + 0.16 * z)
+  }
+  hair.computeVertexNormals()
+  const strands = document.createElement('canvas')
+  strands.width = 512
+  strands.height = 128
+  const g = strands.getContext('2d')!
+  rect(g, '#100f13', 0, 0, 512, 128)
+  for (let i = -64; i < 576; i++) {
+    g.strokeStyle = i % 3 ? '#241d1c' : '#09090e'
+    g.beginPath()
+    g.moveTo(i, 128)
+    g.quadraticCurveTo(i - 25 + Math.cos(i * 13) * 6, 72, i - 30, 0)
+    g.stroke()
+  }
+  const texture = new THREE.CanvasTexture(strands)
+  texture.colorSpace = THREE.SRGBColorSpace
+  const pelo = group(part(hair, new THREE.MeshPhysicalMaterial({ specularIntensity: 0.08, roughness: 0.95, map: texture }), 0, 0.152, 0.024))
   return { boina, anteojos, pelo }
 }
