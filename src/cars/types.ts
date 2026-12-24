@@ -34,7 +34,7 @@ export interface GuideState {
   drift: number
 }
 export interface DriveInput { throttle: number; steer: number; brake: boolean }
-export interface Box { x: number; z: number; heading: number; halfLen: number; halfWidth: number }
+export interface Box { x: number; z: number; heading: number; halfLen: number; halfWidth: number; /** Too low to hide behind. */ low?: boolean }
 
 export interface Traffic extends System {
   readonly cars: readonly Car[]

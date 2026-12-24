@@ -101,7 +101,7 @@ export class Meada implements Trouble {
     const edge = city.nearestEdge(pos.x, pos.z)
     if (!edge) return []
     const all = solids.near(pos.x, pos.z, LOOK)
-    return all.filter((b) => b.halfLen < 1.4 && b.halfWidth < 1.4 && Math.min(b.halfLen, b.halfWidth) > THIN && city.groundAt(b.x, b.z) > 0.1).flatMap((box) => [1, -1].map((s): Hideout => {
+    return all.filter((b) => !b.low && b.halfLen < 1.4 && b.halfWidth < 1.4 && Math.min(b.halfLen, b.halfWidth) > THIN && city.groundAt(b.x, b.z) > 0.1).flatMap((box) => [1, -1].map((s): Hideout => {
       const face = nearest(box, box.x + edge.dx * s * 3, box.z + edge.dz * s * 3)
       return { box, face, at: { x: face.x + edge.dx * s * ROOM, z: face.z + edge.dz * s * ROOM } }
     })).filter(({ at, box }) => city.groundAt(at.x, at.z) > 0.1 && !insideBuilding(city, at.x, at.z, 0.35) && !all.some((b) => b !== box && overlaps(b, at.x, at.z, 0.38)))
