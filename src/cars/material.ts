@@ -1,7 +1,8 @@
 import * as THREE from 'three'
 import { shareUniforms } from '../core/uniforms'
+import type { VehicleModel } from './vehicles'
 
-// aMat = paint, roughness, metal, type. aLamp = high beams, brake, reverse, position. aMisc = left blinker, right blinker, grime, artwork.
+// aMat = paint, roughness, metal, type. aLamp = high beams, brake, reverse, position. aMisc = left blinker, right blinker, grime, artwork offset on buses and bikes or dent + 2 for window / 4 for door.
 
 export type Livery = '' | 'taxi' | 'patrulla' | 'dibujo'
 const LIVERY: Record<Livery, string> = {
@@ -97,13 +98,31 @@ const FLAKE = /* glsl */ `
 { float close = vMat.x * (1.0 - smoothstep(2.0, 7.0, length(vViewPosition)));
   if (close > 0.01) { vec3 c = floor(vLocal * 620.0); normal = normalize(normal + (vec3(carHash(c), carHash(c + 7.0), carHash(c + 13.0)) - 0.5) * 0.1 * close); } }`
 
-function wire(m: THREE.MeshStandardMaterial, livery: Livery, map: boolean) {
+const DOOR = `
+vec3 panel = vLocal - uSeat;
+bool driverSide = panel.x > 0.18 && panel.z > -0.45 && panel.z < 0.55 && panel.y < 0.2;
+if (driverSide && vMisc.w >= 4.0 && panel.y > -0.8) discard;`
+
+function wire(m: THREE.MeshStandardMaterial, livery: Livery, map: boolean, seat: VehicleModel['seat'] = null) {
   m.onBeforeCompile = (s) => {
     shareUniforms(s)
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>${DECL}${VERT_IN}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 vLocal = position; vCol = aCol; vMat = aMat; vTint = aTint; vLamp = aLamp; vMisc = aMisc;`)
+    if (map && !seat && !livery) s.vertexShader = s.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nif (aMat.w > 0.29 && aMat.w < 0.31 && uv.y < 0.25) vMapUv.y += aMisc.w;')
     if (livery === 'dibujo') s.vertexShader = s.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv.y += aMisc.w * step(uv.y, 0.2495);')
+    if (seat) {
+      s.uniforms.uSeat = { value: new THREE.Vector3(...seat) }
+      s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+float dent = mod(aMisc.w, 2.0) * aMat.x;
+if (dent > 0.0) {
+  float depth = dent * (1.0 - smoothstep(0.0, 0.45, length(position.xy - vec2(0.39, 0.61))));
+  transformed.z -= sign(position.z) * 0.12 * depth * step(1.35, abs(position.z));
+}`)
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uSeat;').replace('#include <color_fragment>', DOOR + `
+if (vMat.x > 0.5 && abs(vLocal.x) < uSeat.x * 1.6 && abs(panel.z + 0.16) < 0.65 && panel.y < -0.075 && panel.y > -0.39) discard;
+#include <color_fragment>`)
+    }
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>${DECL}${NOISE}`)
       .replace('#include <color_fragment>', `#include <color_fragment>${COLOR(livery)}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(vMat.y, 0.92, carDirt);')
@@ -115,25 +134,49 @@ vLocal = position; vCol = aCol; vMat = aMat; vTint = aTint; vLamp = aLamp; vMisc
 material.clearcoat *= vMat.x * (1.0 - carDirt);
 #endif`)
   }
-  m.customProgramCacheKey = () => `auto|${livery}|${map}`
+  m.customProgramCacheKey = () => `auto|${livery}|${map}|${!!seat}`
   return m
 }
 
-export const carMaterial = (map: THREE.Texture | null, livery: Livery): THREE.MeshPhysicalMaterial =>
-  wire(new THREE.MeshPhysicalMaterial({ map, clearcoat: 1, clearcoatRoughness: 0.045, side: THREE.DoubleSide, envMapIntensity: 1 }), livery, !!map) as THREE.MeshPhysicalMaterial
+export const carMaterial = (map: THREE.Texture | null, livery: Livery, seat: VehicleModel['seat'] = null): THREE.MeshPhysicalMaterial =>
+  wire(new THREE.MeshPhysicalMaterial({ map, clearcoat: 1, clearcoatRoughness: 0.045, side: THREE.DoubleSide, envMapIntensity: 1 }), livery, !!map, seat) as THREE.MeshPhysicalMaterial
 export const farMaterial = (livery: Livery, map: THREE.Texture | null): THREE.MeshStandardMaterial =>
   wire(new THREE.MeshStandardMaterial({ map, side: THREE.DoubleSide }), livery, !!map)
 
-export function glassMaterial(tint: string, opacity: number, height: number): THREE.MeshPhysicalMaterial {
+let sticker: THREE.CanvasTexture
+function gncSticker() {
+  if (sticker) return sticker
+  const c = document.createElement('canvas')
+  c.width = 128
+  c.height = 80
+  const g = c.getContext('2d')!
+  g.fillStyle = '#137352'
+  g.fillRect(0, 0, 128, 80)
+  g.fillStyle = '#f7f3e1'
+  g.textAlign = 'center'
+  g.font = '900 43px sans-serif'
+  g.fillText('GNC', 64, 49)
+  g.fillRect(34, 56, 60, 3)
+  sticker = new THREE.CanvasTexture(c)
+  sticker.colorSpace = THREE.SRGBColorSpace
+  return sticker
+}
+
+export function glassMaterial(tint: string, opacity: number, height: number, seat: VehicleModel['seat'], gnc: boolean): THREE.MeshPhysicalMaterial {
   const m = new THREE.MeshPhysicalMaterial({ color: tint, roughness: 0.03, metalness: 0, transparent: true, opacity, depthWrite: false, envMapIntensity: 1.25, side: THREE.DoubleSide })
   m.onBeforeCompile = (s) => {
     shareUniforms(s)
     s.uniforms.uPane = { value: height * 0.77 }
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aMisc; varying vec4 vMisc; varying vec3 vLocal;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLocal = position; vMisc = aMisc;')
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uPane; varying vec4 vMisc; varying vec3 vLocal;')
+    s.uniforms.uSeat = { value: seat ? new THREE.Vector3(...seat) : new THREE.Vector3(10, 10, 10) }
+    s.uniforms.uGnc = { value: gnc ? 1 : 0 }
+    s.uniforms.uSticker = { value: gncSticker() }
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aLamp; attribute vec4 aMisc; varying float vRunning; varying vec4 vMisc; varying vec3 vLocal;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLocal = position; vMisc = aMisc; vRunning = aLamp.x;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vRunning; uniform sampler2D uSticker; uniform float uPane, uWet, uTime, uGnc; uniform vec3 uSeat; varying vec4 vMisc; varying vec3 vLocal;')
       .replace('#include <opaque_fragment>', `${HARM}
 vec3 face = normalize(cross(dFdx(vLocal), dFdy(vLocal)));
+${DOOR}
+if (driverSide && vMisc.w >= 2.0 && abs(face.x) > 0.58) discard;
 float hits = floor(harm / 32.0);
 if (hits > 0.5 && harmed > 0.5 && abs(face.x) > 0.7) {
   vec2 q = vec2(vLocal.z - 0.2, (vLocal.y - uPane) * 1.25);
@@ -156,6 +199,26 @@ if (hits > 0.5 && harmed > 0.5 && abs(face.x) > 0.7) {
 }
 float edge = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 3.0);
 diffuseColor.a = clamp(mix(diffuseColor.a, 1.0, edge) + dot(reflectedLight.directSpecular, vec3(0.4)), 0.0, 1.0);
+if (abs(face.x) < 0.5 && panel.z > 0.18 && panel.z < 1.46 && abs(panel.y) < 0.38 && abs(vLocal.x) < 0.72) {
+  vec2 glass = vec2(vLocal.x, panel.y + 0.185);
+  if (uWet > 0.01 && vRunning > 0.01) {
+    float angle = 0.12 + (0.5 - 0.5 * cos(uTime * 5.5)) * 1.42 * smoothstep(0.0, 0.16, uWet);
+    vec2 line = vec2(cos(angle), sin(angle) * 0.71);
+    float blade = 1.0;
+    for (int i = 0; i < 2; i++) {
+      vec2 d = glass - vec2(-0.56 + float(i) * 0.56, 0.0);
+      blade = min(blade, length(d - line * clamp(dot(d, line) / dot(line, line), 0.0, 0.5)));
+    }
+    float wipe = 1.0 - smoothstep(0.008, 0.015, blade);
+    outgoingLight = mix(outgoingLight, vec3(0.012), wipe);
+    diffuseColor.a = max(diffuseColor.a, wipe);
+  }
+  vec2 decal = (glass - vec2(0.405, 0.09)) / vec2(0.15, 0.09);
+  if (uGnc > 0.5 && length(decal) < 0.5) {
+    outgoingLight = texture2D(uSticker, decal + 0.5).rgb;
+    diffuseColor.a = 1.0;
+  }
+}
 #include <opaque_fragment>`)
   }
   m.customProgramCacheKey = () => 'vidrio-auto'

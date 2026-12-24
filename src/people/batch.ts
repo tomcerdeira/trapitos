@@ -19,7 +19,8 @@ attribute vec4 iPrev;
 attribute vec4 iShirt;
 attribute vec4 iPants;
 attribute vec4 iHair;
-attribute vec2 aHigh;
+attribute vec4 aHigh;
+uniform float uTime;
 varying vec2 vHigh;
 varying vec4 vShirt;
 varying vec4 vPants;
@@ -41,7 +42,7 @@ mat3x4 folk() {
 }
 `
 const vertex = (src: string) => src
-  .replace('void main() {', `${PARS}\nvoid main() {\nmat3x4 folkM = folk();\nvShirt = iShirt; vPants = iPants; vHair = iHair; vFade = iPrev.w; vHigh = aHigh;`)
+  .replace('void main() {', `${PARS}\nvoid main() {\nmat3x4 folkM = folk();\nvShirt = iShirt; vPants = iPants; vHair = iHair; vFade = iPrev.w; vHigh = aHigh.xy;`)
   .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = normalize(vec4(objectNormal, 0.0) * folkM);')
   .replace('#include <begin_vertex>', 'vec3 transformed = vec4(position, 1.0) * folkM;')
 const FADE = /* glsl */`if (vFade < 0.999 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > vFade) discard;`
@@ -79,6 +80,15 @@ function means(color: THREE.Texture | null, mask: THREE.Texture | null): THREE.V
 function materials(b: Baked, flood: { value: number }) {
   const frown = b.tracks.get('jarra')
   const smile = b.tracks.get('huele')
+  const talk = b.tracks.get('habla')
+  const motion = talk ? /* glsl */`
+    if (aHigh.z != 0.0) {
+      float phase = fract(uTime * 0.27 + iShirt.g + iHair.r * 7.0 + float(gl_InstanceID) * 0.39);
+      transformed.y += aHigh.z * (1.0 - smoothstep(0.0, 0.026, abs(phase - 0.5)));
+    }
+    if (aHigh.w != 0.0 && iNow.x >= ${talk.row}.0 && iNow.x < ${talk.row + talk.frames}.0)
+      transformed.y += aHigh.w * (0.5 + 0.5 * sin(uTime * 26.0 + iNow.x * 0.3));
+  ` : ''
   const expression = frown && smile ? /* glsl */`
     vec2 face = uv * 512.0;
     float corner = length(vec2(abs(face.x - 384.0) - 13.0, face.y - 103.0));
@@ -92,7 +102,7 @@ function materials(b: Baked, flood: { value: number }) {
   m.onBeforeCompile = (s) => {
     shareUniforms(s)
     Object.assign(s.uniforms, uniforms)
-    s.vertexShader = vertex(s.vertexShader).replace('#include <project_vertex>', expression + '\n#include <project_vertex>')
+    s.vertexShader = vertex(s.vertexShader).replace('#include <project_vertex>', motion + expression + '\n#include <project_vertex>')
     s.fragmentShader = s.fragmentShader.replace('void main() {', `${FRAG}\nvoid main() {\n${FADE}`).replace('#include <map_fragment>', `#include <map_fragment>
       vec3 prendas = texture2D(uMask, vMapUv).rgb;
       vec4 shirt = vShirt, pants = vPants;
@@ -107,7 +117,7 @@ function materials(b: Baked, flood: { value: number }) {
       material.specularColor *= 1.0 - 0.8 * mate;
       material.specularF90 *= 1.0 - 0.9 * mate;`)
   }
-  m.customProgramCacheKey = () => expression ? 'gente-novia' : 'gente'
+  m.customProgramCacheKey = () => expression ? 'gente-novia' : motion ? 'gente' : 'perro'
   // Loose strands cast no shadow: they shadowed each other and left threads of sun on each edge.
   const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: b.source.map, alphaTest: b.source.alphaTest, side: THREE.DoubleSide })
   depth.onBeforeCompile = (s) => { Object.assign(s.uniforms, uniforms); s.vertexShader = vertex(s.vertexShader); s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nif (vMapUv.y > 0.5 && vMapUv.x < 0.5) discard;') }

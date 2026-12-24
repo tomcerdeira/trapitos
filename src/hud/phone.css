@@ -37,7 +37,7 @@
 .celu .i-spot { background: linear-gradient(#8ccbff, #2566d0); }
 .celu .i-mapa { background: linear-gradient(#ffffff, #cfe6d3); }
 .celu .i-foto { background: linear-gradient(#e4e7ec, #a3a9b6); }
-.inicio .muelle { grid-template-columns: repeat(2, 96px); justify-content: center; margin-top: auto; padding: 14px 0 12px; }
+.inicio .muelle { grid-template-columns: repeat(3, minmax(0, 96px)); justify-content: center; margin-top: auto; padding: 14px 0 12px; }
 .hud .hoja.celu .btn.cierra { align-self: center; min-height: 44px; border-radius: 22px; background: rgba(10, 12, 22, 0.5); box-shadow: none; color: #fff; font-size: 15px; }
 .hud .hoja.celu .btn.cierra:hover { background: rgba(10, 12, 22, 0.72); }
 
@@ -86,6 +86,25 @@
 .hud .celu .pie .compra { width: 100%; min-height: 58px; margin: 0; border-radius: 29px; font-size: 14px; }
 .celu .pie .compra b { font-size: 20px; }
 
+.celu .i-album { background: #fff; padding: 4px; }
+.celu .i-album img { border-radius: 15px; object-fit: cover; }
+.producto > .cuadro.probador { aspect-ratio: auto; align-self: start; }
+.probador canvas { display: block; width: 100%; height: min(33dvh, 300px); object-fit: contain; cursor: grab; touch-action: pan-y; }
+.probador:not(.cerca) canvas { background: radial-gradient(ellipse 23% 5% at 50% 92%, #91796270, transparent); }
+.probador canvas:active { cursor: grabbing; }
+.probador .giros { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 0 6px 10px; }
+.hud .probador .detalle { min-height: 44px; width: 132px; border-radius: 24px; background: var(--tinta); color: white; font-size: 14px; font-weight: 700; }
+.celu .album { text-align: center; }
+.celu .album .vacio img { height: auto; border-radius: 18px; opacity: 1; }
+.celu .recuerdo { height: min(42dvh, 370px); background: #191a20; border-radius: 18px; }
+.album .acciones { display: flex; gap: 10px; }
+.album .acciones .compra { display: grid; place-items: center; flex: 1; text-decoration: none; font-size: 15px; }
+.hud .album .compra.borrar { background: var(--rojo); color: white; }
+.album .tira { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 20px 4px 12px; }
+.hud .album .tira .ficha { aspect-ratio: 1; border-radius: 12px; overflow: hidden; }
+.album .tira img { object-fit: cover; }
+.album .tira [aria-pressed=true] { outline: 3px solid var(--esmalte); outline-offset: 2px; }
+
 @media (max-width: 760px) {
   .hoja.celu { place-self: stretch; width: 100%; height: 100dvh; max-height: none; border-radius: 0; box-shadow: none; }
   .celu::before, .celu .estado { display: none; }
@@ -103,12 +122,20 @@
   .inicio .reloj { align-content: start; } .inicio .reloj b { font-size: 54px; }
   .inicio .billetera { grid-area: 1 / 2; padding: 10px 20px; align-self: start; }
   .inicio .apps:not(.muelle) { grid-area: 2 / 2; align-self: center; }
-  .inicio .muelle { grid-area: 2 / 1; grid-template-columns: repeat(2, 84px); align-self: center; margin: 0; padding: 10px 0; }
+  .inicio .muelle { grid-area: 2 / 1; grid-template-columns: repeat(3, 1fr); align-self: center; margin: 0; padding: 10px 0; }
+  .inicio .muelle .icono { width: 56px; height: 56px; }
   .inicio .cierra { grid-area: 3 / 1 / 4 / 3; justify-self: center; }
   .adentro .barra { padding: 10px 18px 6px; }
   .adentro ul { grid-template-columns: repeat(4, 1fr); }
+  .adentro .album:not(:has(.vacio)) { display: grid; grid-template-columns: 1.4fr 1fr; gap: 6px 16px; align-content: start; }
+  .album .recuerdo { grid-row: 1 / 5; height: min(56dvh, 290px); position: sticky; top: 0; }
+  .album > :not(.recuerdo) { grid-column: 2; }
+  .album .tira { margin: 10px 4px; }
   .adentro .producto { display: grid; grid-template-columns: 200px 1fr; gap: 0 22px; align-content: start; }
   .producto > .cuadro { grid-row: 1 / 9; width: 200px; aspect-ratio: 1; } .producto > :not(.cuadro) { grid-column: 2; }
+  .probador canvas { height: min(42dvh, 200px); }
+  .probador .giros { gap: 5px; }
+  .hud .probador .detalle { width: 88px; font-size: 12px; }
   .hoja.celu .producto h2 { margin-top: 0; font-size: 28px; }
   .celu .pie { padding: 6px 20px 16px; } .hud .celu .pie .compra { min-height: 48px; }
 }

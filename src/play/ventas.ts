@@ -67,7 +67,7 @@ export class Ventas {
     if (near(car, w.player.pos) > GONE) { w.hud.shout('Arrancó', 'neutro', 'Al que está en la calle, rapidito'); return this.done() }
     if (id && rng() < suerte(need, id)) {
       w.hud.say(who, pick(rng, id === need ? SI : BUENO), 2.5)
-      if (id === 'vidrios') { this.talking = false; this.wipe = { car, left: WIPE_SECONDS, n: 0, due: precio(this.barrio, venta(id), boost) * (id === need ? 1.4 : 1) }; w.sound.play('rociador', car); return }
+      if (id === 'vidrios') { w.player.hold(id); this.talking = false; this.wipe = { car, left: WIPE_SECONDS, n: 0, due: precio(this.barrio, venta(id), boost) * (id === need ? 1.4 : 1) }; w.sound.play('rociador', car); return }
       await this.sell(id, precio(this.barrio, venta(id), boost) * (id === need ? 1.4 : 0.8))
       return this.done()
     }
@@ -78,14 +78,14 @@ export class Ventas {
 
   private async sell(id: VentaId, due: number) {
     const { w } = this
+    w.player.hold(id)
     if (robado(id)) {
-      w.player.hold(id)
       w.player.gesture('botin')
       await pause(HAND_OVER)
       if (this.over) return
     }
     w.sound.play(id === 'cafe' ? 'cafe' : 'venta', w.player.pos)
-    w.player.gesture('cobrar')
+    w.player.gesture(robado(id) ? 'cobrar' : 'vender')
     await pause(450)
     if (this.over) return
     if (robado(id)) w.update({ botin: sinUno(w.save.botin, id) })
@@ -94,7 +94,7 @@ export class Ventas {
   private pay(due: number) {
     const paid = Math.round(due / 100) * 100
     this.sold(paid)
-    if (paid) { this.w.hud.shout(`+${plata(paid)}`, 'plata'); this.w.sound.play('moneda', this.w.player.pos) }
+    if (paid) { this.w.player.gesture('recibir'); this.w.hud.shout(`+${plata(paid)}`, 'plata'); this.w.sound.play('moneda', this.w.player.pos) }
   }
 
   private scrub(dt: number) {
@@ -103,9 +103,9 @@ export class Ventas {
     j.left -= dt
     if (w.input.pressed('usar')) {
       j.n++
-      w.player.gesture(j.n % 2 ? 'izquierda' : 'derecha')
       w.sound.play('limpiavidrios', j.car)
     }
+    w.player.gesture(j.n % 2 ? 'limpiaIzq' : 'limpiaDer')
     const gone = near(j.car, w.player.pos) > GONE
     if (j.n < STROKES && j.left > 0 && !gone) return
     this.wipe = null

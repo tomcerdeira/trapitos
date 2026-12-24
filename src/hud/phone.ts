@@ -3,6 +3,8 @@ import { type Barrio, SELF_EFFECT, SELF_UPS, SPOT_EFFECT, SPOT_UPS, type Save, t
 import { type Prenda, ROPA, VESTIR, juntar } from '../ropa'
 import { BOTIN, COSAS, type Botin, type Cosa, abierta } from '../ventas'
 import { h } from './dom'
+import { fitting } from './fitting'
+import { albumCover, albumName, scrapbook } from './scrapbook'
 import { pic, placeUrl } from './pics'
 import type { Sheets } from './sheet'
 import type { Hud } from './types'
@@ -72,13 +74,13 @@ const tile = (item: Item, open: () => void) => h('li', {},
   h('button.ficha', { type: 'button', 'data-id': `ver-${item.id}`, onclick: open }, h('span.cuadro', {}, pic(item.pic), item.tag && !item.levels ? h('em', {}, item.tag) : null), h('b', {}, item.name), item.where ? h('small', {}, item.where) : null),
   levelBar(item), buyButton(item))
 
-const product = (item: Item) => h('div.producto', { 'data-scroll': true },
-  h('div.cuadro', {}, pic(item.pic)),
+const product = (item: Item, preview: HTMLElement | null) => h('div.producto', { 'data-scroll': true },
+  preview ?? h('div.cuadro', {}, pic(item.pic)),
   h('h2', {}, item.name), item.tag ? h('em', {}, item.tag) : null, h('p', {}, item.note), item.where ? h('p.donde', {}, item.where) : null,
   item.levels && item.levels.names.length > 1 ? h('ol.escalera', { 'aria-label': `Nivel ${item.levels.at} de ${item.levels.names.length}` }, ...item.levels.names.map((name, i) => h('li', { class: i < item.levels!.at ? 'on' : '' }, h('span.cuadro', {}, pic(levelPic(item.id, item.levels!.names.length, i + 1))), h('span', {}, name)))) : null)
 
 export function createPhone(sheets: Sheets): Hud['phone'] {
-  let shop: Shop | null = null
+  let shop: Shop | 'album' | null = null
   let seen: string | null = null
   let scrolls: Record<string, number> = {}
 
@@ -86,7 +88,7 @@ export function createPhone(sheets: Sheets): Hud['phone'] {
     if (open) [shop, seen] = [open, null]
     const leave = (then: () => void) => () => { [shop, seen, scrolls] = [null, null, {}]; then() }
     const a = { ...given, close: leave(given.close), map: leave(given.map), photo: leave(given.photo) }
-    const go = (to: Shop | null, item: string | null, focus = '') => {
+    const go = (to: typeof shop, item: string | null, focus = '') => {
       const list = document.querySelector('.celu [data-scroll]')
       scrolls = { ...scrolls, [`${shop}/${seen}`]: list?.scrollTop ?? 0 }
       ;[shop, seen] = [to, item]
@@ -95,15 +97,16 @@ export function createPhone(sheets: Sheets): Hud['phone'] {
       body.classList.add(focus ? 'vuelve' : 'entra')
       const now = body.querySelector('[data-scroll]')
       if (now) now.scrollTop = focus ? scrolls[`${to}/${item}`] ?? 0 : 0
-      body.querySelector<HTMLElement>(focus ? `[data-id="${focus}"]` : item ? '.pie button:not(:disabled)' : '.ficha')?.focus({ preventScroll: true })
+      const target = body.querySelector<HTMLElement>(focus ? `[data-id="${focus}"]` : item ? '.pie button:not(:disabled)' : '.ficha')
+      ;(target ?? body.querySelector<HTMLElement>('.probador button') ?? body.querySelector<HTMLElement>('.barra button'))?.focus({ preventScroll: true })
     }
 
-    const app = (id: string, name: string, image: string, onclick: () => void) => h('button.app', { type: 'button', 'data-id': `app-${id}`, onclick }, h('span', { class: `icono i-${id}` }, pic(image)), name)
+    const app = (id: string, name: string, image: string | HTMLElement, onclick: () => void) => h('button.app', { type: 'button', 'data-id': `app-${id}`, onclick }, h('span', { class: `icono i-${id}` }, typeof image === 'string' ? pic(image) : image), name)
     const home = () => h('div.inicio', {},
       h('div.reloj', {}, h('span', {}, barrio.name), h('b', {}, `Día ${save.day}`)),
       h('div.billetera', {}, h('span', {}, 'Billetera'), h('b', {}, plata(save.money))),
       h('div.apps', {}, ...(Object.keys(SHOPS) as Shop[]).map((s) => app(s, SHOPS[s].name, SHOPS[s].pic, () => go(s, null)))),
-      h('div.apps.muelle', {}, app('mapa', 'Mapa', 'app-mapa', a.map), app('foto', 'Foto', 'app-camara', a.photo)),
+      h('div.apps.muelle', {}, app('mapa', 'Mapa', 'app-mapa', a.map), app('foto', 'Foto', 'app-camara', a.photo), app('album', albumName, albumCover(), () => go('album', null))),
       h('button.btn.cierra', { type: 'button', onclick: a.close }, 'Guardar el celu'))
 
     const inside = (s: Shop) => {
@@ -115,7 +118,7 @@ export function createPhone(sheets: Sheets): Hud['phone'] {
           h('button.redondo', { type: 'button', 'aria-label': 'Volver', 'data-id': 'volver', onclick: () => item ? go(s, null, `ver-${item.id}`) : go(null, null, `app-${s}`) }, '‹'),
           h('b.saldo', {}, plata(save.money)),
           h('button.redondo', { type: 'button', 'aria-label': 'Guardar el celu', 'data-id': 'cerrar', onclick: a.close }, '×')),
-        item ? product(item) : h('div.lista', { 'data-scroll': true }, h('h2', {}, name), intro ? h('p', {}, intro) : null,
+        item ? product(item, s === 'ropa' ? fitting(save, item.id, item.name) : null) : h('div.lista', { 'data-scroll': true }, h('h2', {}, name), intro ? h('p', {}, intro) : null,
           items.length ? h('ul', {}, ...items.map((i) => tile(i, () => go(s, i.id)))) : h('div.vacio', {}, pic(image), h('p', {}, 'Primero tenés que copar esta cuadra.'))),
         item ? h('div.pie', {}, buyButton(item)) : null)
     }
@@ -123,14 +126,23 @@ export function createPhone(sheets: Sheets): Hud['phone'] {
     const sideways = (key: string) => {
       const step = key === 'ArrowLeft' ? -1 : key === 'ArrowRight' ? 1 : 0
       const here = document.activeElement
+      if (!step) return
+      const arrows = document.querySelectorAll<HTMLButtonElement>('.celu .probador .redondo')
+      if (arrows.length) return arrows[step < 0 ? 0 : 1].click()
+      if (shop === 'album') {
+        const selected = document.querySelector('.celu .tira [aria-pressed=true]')
+        const next = step < 0 ? selected?.previousElementSibling : selected?.nextElementSibling
+        if (next instanceof HTMLButtonElement) next.click()
+        return
+      }
       const alike = [...document.querySelectorAll<HTMLButtonElement>(`.celu button.${here instanceof HTMLButtonElement ? here.classList[0] : shop ? 'ficha' : 'app'}:not(:disabled)`)]
-      if (step) alike[Math.max(0, alike.findIndex((b) => b === here) + step)]?.focus()
+      alike[Math.max(0, alike.findIndex((b) => b === here) + step)]?.focus()
     }
 
     const had = document.activeElement?.closest<HTMLElement>('.celu [data-id]')?.dataset.id
-    const phone = h('section.hoja.celu', {}, h('div.estado', { 'aria-hidden': 'true' }, h('span', {}, `Día ${save.day}`), h('span', {}, barrio.name)), shop ? inside(shop) : home())
+    const phone = h('section.hoja.celu', {}, h('div.estado', { 'aria-hidden': 'true' }, h('span', {}, `Día ${save.day}`), h('span', {}, barrio.name)), shop === 'album' ? scrapbook(() => go(null, null, 'app-album'), a.close) : shop ? inside(shop) : home())
     if (!shop) phone.style.backgroundImage = `url("${placeUrl(barrio.id)}")`
-    sheets.show({ kind: 'celu', label: shop ? SHOPS[shop].name : 'Celu', side: true, onEsc: a.close, toggle: 'Tab', onKey: sideways }, phone)
+    sheets.show({ kind: 'celu', label: shop === 'album' ? albumName : shop ? SHOPS[shop].name : 'Celu', side: true, onEsc: a.close, toggle: 'Tab', onKey: sideways }, phone)
     if (had && document.activeElement === phone) (phone.querySelector<HTMLElement>(`[data-id="ver-${had}"]`) ?? phone.querySelector<HTMLElement>('[data-id="volver"]'))?.focus({ preventScroll: true })
   }
   return render

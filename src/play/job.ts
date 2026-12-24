@@ -26,6 +26,7 @@ const SHOUT: Record<Grade, string[]> = {
 }
 
 export class Job {
+  missed = false
   phase: Phase = 'llega'
   state: (GuideState & { side: 1 | -1; view: 1 | -1 }) | null = null
   private t = 0
@@ -138,6 +139,10 @@ export class Job {
     w.sound.engine(null)
     w.sound.play(grade === 'choque' ? 'choque' : grade === 'clavado' ? 'clavado' : 'ahi', car)
     w.traffic.park(car)
+    if (!terms.free) w.traffic.react(car, grade === 'choque' ? 'angry' : 'ask')
+    this.missed = grade === 'choque' || grade === 'lejos'
+    if (grade === 'choque') w.look.replay()
+    if (grade === 'clavado') { w.crowd.applaud(car); w.slow(0.4, 0.6) }
     const cm = Math.max(1, Math.round(g.kerb * 100))
     const word = SHOUT[grade][Math.floor(terms.rng() * SHOUT[grade].length)]
     w.hud.shout(word, grade === 'clavado' ? 'bien' : grade === 'choque' ? 'mal' : 'neutro', grade === 'choque' ? undefined : `a ${cm} cm del cordón`)
@@ -149,15 +154,17 @@ export class Job {
       this.release()
       return this.end({ ...result, price: 'voluntad', paid })
     }
+    w.rig.negotiate()
     await pause(700)
     w.player.gesture('cobrar')
     const boost = terms.boost(grade === 'clavado')
     const amounts = Object.fromEntries((['voluntad', 'tarifa', 'picante', ...(terms.match?.() ? ['partido' as const] : [])] as const).map((p) => [p, Math.round((priceFor(terms.barrio, car.plan.spec, p) * comboMult(terms.combo) * boost) / 100) * 100])) as PriceAsk['amounts']
     const price = await w.hud.askPrice({ plan: { ...car.plan, line: terms.line ?? car.plan.line }, amounts, seconds: terms.seconds ?? 5 })
     const tip = resolveTip(terms.rng, { barrio: terms.barrio, plan: car.plan, price, grade, combo: terms.combo, labia: w.save.self.labia + (terms.fear ?? 0), boost })
+    w.traffic.react(car, tip.ok ? 'pay' : 'refuse')
     w.hud.say(car.plan.driver.name, tip.ok ? car.plan.driver.gracias : car.plan.driver.chau, 3)
     if (tip.ok) { w.hud.shout(`+${plata(tip.amount)}`, 'plata'); w.sound.play('billete') } else w.sound.play('mal')
-    w.player.gesture(tip.ok ? (grade === 'clavado' ? 'festejo' : 'charla') : 'bronca')
+    w.player.gesture(!tip.ok ? 'bronca' : grade === 'clavado' && terms.combo ? 'racha' : tip.amount >= amounts.tarifa ? 'contar' : 'recibir')
     this.release()
     this.end({ ...result, price, paid: tip.amount, refused: !tip.ok })
   }

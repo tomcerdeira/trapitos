@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { FOLK_POSES, RECLAMO, TRAPAZO } from './gestures'
 import type { FolkName } from './clips'
+import { STREET_POSES } from './streetPoses'
 import { NOVIA } from './wardrobe'
 import { fitClip, measureGait } from './motion'
 import { CH, PoseRig, writePose } from './pose'
@@ -9,14 +10,15 @@ import { Rig, detach } from './rig'
 // The crowd does not animate skeletons: each character bakes its cycles into a texture (3 texels per bone, one frame per row)
 // and the GPU blends. 45 people cost the same as one.
 
-export type FolkClip = 'camina' | 'canchero' | 'corre' | 'quieto' | 'celular' | 'celularCamina' | 'habla' | 'escucha' | 'perro' | 'trabaja' | 'golpe' | 'festeja' | 'guardia' | 'trapazo' | 'cae' | 'dobla' | NoviaClip
+export type FolkClip = 'camina' | 'canchero' | 'corre' | 'quieto' | 'celular' | 'celularCamina' | 'habla' | 'escucha' | 'perro' | 'trabaja' | 'golpe' | 'festeja' | 'guardia' | 'trapazo' | 'cae' | 'dobla' | NoviaClip | keyof typeof STREET_POSES
 export type NoviaClip = 'jarra' | 'reclama' | 'senala' | 'brazos' | 'dolida' | 'pide' | 'cielo' | 'huele' | 'abraza'
 export interface Track { row: number; frames: number; seconds: number; stride: number; once: boolean; hands: THREE.Matrix4[]; chest?: THREE.Matrix4[]; head?: THREE.Matrix4[] }
 export interface Baked { texture: THREE.DataTexture; tracks: Map<string, Track>; near: THREE.BufferGeometry; far: THREE.BufferGeometry; source: THREE.MeshStandardMaterial }
 
-type PoseName = keyof typeof FOLK_POSES
+const POSES = { ...FOLK_POSES, ...STREET_POSES }
+type PoseName = keyof typeof POSES
 interface Recipe { clip: string; frames: number; seconds?: number; pose?: PoseName; still?: boolean; gait?: boolean; once?: boolean; hand?: 'L' | 'R' }
-const RECIPES: Record<Exclude<FolkClip, NoviaClip>, Recipe> = {
+const RECIPES: Record<Exclude<FolkClip, NoviaClip | 'foto'>, Recipe> = {
   camina: { clip: 'walk', frames: 24, gait: true, hand: 'R' }, canchero: { clip: 'canchero', frames: 24, gait: true }, corre: { clip: 'run', frames: 20, gait: true, hand: 'R' },
   quieto: { clip: 'idle', frames: 84, hand: 'R' }, celular: { clip: 'idle', frames: 44, seconds: 5.5, pose: 'celular', still: true, hand: 'R' },
   celularCamina: { clip: 'walk', frames: 24, pose: 'celular', gait: true, hand: 'R' }, habla: { clip: 'idle', frames: 48, seconds: 4.2, pose: 'habla', still: true, hand: 'R' }, escucha: { clip: 'idle', frames: 40, seconds: 5, pose: 'escucha', still: true },
@@ -24,6 +26,12 @@ const RECIPES: Record<Exclude<FolkClip, NoviaClip>, Recipe> = {
   festeja: { clip: 'festejo', frames: 72, hand: 'R' },
   guardia: { clip: 'idle', frames: 24, seconds: 1.1, pose: 'guardia', still: true, hand: 'R' }, trapazo: { clip: 'idle', frames: 48, seconds: TRAPAZO, pose: 'trapazo', still: true, once: true, hand: 'R' },
   dobla: { clip: 'idle', frames: 32, seconds: 1.2, pose: 'dobla', still: true, once: true, hand: 'R' },
+  aplaude: { clip: 'idle', frames: 16, seconds: 0.73, pose: 'aplaude', still: true, hand: 'R' },
+  filma: { clip: 'idle', frames: 12, seconds: 2, pose: 'filma', still: true, hand: 'R' },
+  carga: { clip: 'walk', frames: 20, pose: 'carga', gait: true, hand: 'R' },
+  empuja: { clip: 'walk', frames: 20, pose: 'empuja', gait: true, hand: 'R' },
+  toma: { clip: 'idle', frames: 28, seconds: 4.5, pose: 'toma', still: true, hand: 'R' },
+  burla: { clip: 'idle', frames: 20, seconds: 1.8, pose: 'burla', still: true, hand: 'R' },
   cae: { clip: 'idle', frames: 28, seconds: 0.9, pose: 'cae', still: true, once: true, hand: 'R' },
 }
 
@@ -49,7 +57,7 @@ function aligned(m: THREE.SkinnedMesh, ref: THREE.SkinnedMesh): THREE.BufferGeom
 const ARM = /UpperArm|Forearm|Hand|Finger|Thumb/
 function heights(g: THREE.BufferGeometry, names: readonly string[], sheet: Sheet, row: number) {
   const { position: p, skinIndex: si, skinWeight: sw } = g.attributes
-  const out = new Float32Array(p.count * 2)
+  const out = new Float32Array(p.count * 4)
   for (let i = 0; i < p.count; i++) {
     let [side, y, top, arm] = [0, 0, 0, false]
     for (let k = 0; k < 4; k++) {
@@ -59,9 +67,15 @@ function heights(g: THREE.BufferGeometry, names: readonly string[], sheet: Sheet
       y += w * sheet.place(1, row, b, p.getX(i), p.getY(i), p.getZ(i))
       if (w > top) { top = w; arm = ARM.test(names[b]) }
     }
-    if (!arm) out.set([y, side], i * 2)
+    if (!arm) out.set([y, side], i * 4)
+    if (y < 1.4) continue
+    const u = Math.abs(g.attributes.uv.getX(i) * 512 - 384), v = g.attributes.uv.getY(i) * 512
+    const lid = Math.hypot((u - 18) / 10, (v - 71) / 5)
+    const lip = Math.hypot(u / 15, (v - 106) / 7)
+    out[i * 4 + 2] = Math.max(0, 1 - lid) * -0.01
+    out[i * 4 + 3] = Math.max(0, 1 - lip) * -0.006
   }
-  g.setAttribute('aHigh', new THREE.BufferAttribute(out, 2))
+  g.setAttribute('aHigh', new THREE.BufferAttribute(out, 4))
 }
 
 class Sheet {
@@ -97,7 +111,7 @@ export function* bakePerson(scene: THREE.Group, clips: ReadonlyMap<string, THREE
   const far = meshes.find((m) => m !== near) ?? near
   const rig = new Rig(bones)
   const poses = new PoseRig(rig)
-  const recipes: Record<string, Recipe> = novia ? { ...RECIPES, ...HERS } : RECIPES
+  const recipes: Record<string, Recipe> = novia ? { ...RECIPES, ...HERS, foto: { clip: 'idle', pose: 'foto', seconds: 2.4, frames: 24, still: true } } : RECIPES
   const names = Object.keys(recipes)
   const chest = rig.id('Spine1')
   const head = rig.id('Head')
@@ -116,7 +130,7 @@ export function* bakePerson(scene: THREE.Group, clips: ReadonlyMap<string, THREE
     yield
     rig.reset()
     const action = mixer.clipAction(clip).reset().play()
-    const track: Track = { row, frames: r.frames, seconds: r.seconds ?? clip.duration, stride, once: !!r.once, hands: [], chest: novia ? [] : undefined, head: novia || model === 'rival' ? [] : undefined }
+    const track: Track = { row, frames: r.frames, seconds: r.seconds ?? clip.duration, stride, once: !!r.once, hands: [], chest: novia || model === 'policia' || model === 'm18' ? [] : undefined, head: novia || model === 'rival' ? [] : undefined }
     let sink: number | null = null
     rig.save()
     for (let i = 0; i < r.frames; i++, row++) {
@@ -127,7 +141,7 @@ export function* bakePerson(scene: THREE.Group, clips: ReadonlyMap<string, THREE
       rig.save()
       rig.fk()
       sink ??= r.gait || r.clip === 'festejo' ? lowestFoot(rig, mixer, action, clip, flat) : flat - Math.min(rig.pos[rig.id('L_Foot')].y, rig.pos[rig.id('R_Foot')].y)
-      writePose(r.pose ? FOLK_POSES[r.pose](k, windup) : {}, p)
+      writePose(r.pose ? POSES[r.pose](k, windup) : {}, p)
       if (r.gait) p.fill(0, CH.hip, CH.L)
       p[CH.hip + 1] += sink
       poses.captureFeet()

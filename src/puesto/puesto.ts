@@ -5,8 +5,12 @@ import type { Slot } from '../city/slots'
 import type { Frame, Glow, System, Vec2 } from '../core/types'
 import { U } from '../core/uniforms'
 import { pintura } from '../city/hitos/kit'
+import type { Crowd } from '../people/types'
+import { rankOf } from '../rules'
 import { hacerChori } from './chori'
 import { hacerConos } from './conos'
+import { Gente, type Progreso } from './gente'
+import { cartel, refugio, rincon } from './rincon'
 import { Humo } from './humo'
 import { crearLamina } from './lamina'
 import { Obra } from './obra'
@@ -19,7 +23,8 @@ import { ARRIMO, type Sitio, alMundo, resolver } from './sitio'
 
 export interface Niveles { conos: 0 | 1 | 2 | 3; parlante: 0 | 1 | 2 | 3; chori: 0 | 1 | 2 | 3; perro: 0 | 1 }
 interface Puesto extends System {
-  set(edge: Edge, at: Vec2, levels: Niveles, slots: readonly Slot[]): void
+  set(edge: Edge, at: Vec2, levels: Niveles, slots: readonly Slot[], progreso: Progreso): void
+  chairAt(): (Vec2 & { heading: number; y: number }) | null
   boxes(x: number, z: number, r: number): Box[]
   glows(): Glow[]
   readonly grill: Vec2 | null
@@ -60,7 +65,15 @@ class PuestoImpl implements Puesto {
   private cajas: Box[] = []
   private t = 0
 
-  constructor(private city: City) {
+  private gente: Gente
+  private asiento: THREE.Mesh | null = null
+  private techo = this.mallas(refugio())
+  private cartel: ReturnType<typeof cartel> | null = null
+  private decoracion = ''
+  private contratos = ''
+
+  constructor(private city: City, crowd: Crowd) {
+    this.gente = new Gente(city, crowd, this.lamina)
     this.luz.color.setScalar(ARDOR)
     this.perro.malla.visible = false
     this.root.add(this.humo.humo, this.humo.chispas, this.muestra(), this.cucha, this.perro.malla)
@@ -115,10 +128,46 @@ class PuestoImpl implements Puesto {
     return this.niveles.chori && this.sitio && typeof c === 'number' ? alMundo(this.sitio, c, CENTRO) : null
   }
 
-  set(edge: Edge, at: Vec2, levels: Niveles, slots: readonly Slot[]) {
+  chairAt() {
+    const s = this.sitio
+    if (!s || !this.asiento || s.centro.silla === null) return null
+    return { ...alMundo(s, s.centro.silla, CENTRO), heading: s.giro + Math.PI, y: VEREDA + 0.44 }
+  }
+
+  private decorar(progreso: Progreso, mudanza: boolean) {
+    const { save, here } = progreso
+    const contratos = [here, ...save.ayudantes.filter((id) => save.owned.includes(id))].join()
+    if (contratos !== this.contratos) {
+      this.gente.contratar(progreso)
+      this.contratos = contratos
+    }
+    const clave = [here, rankOf(save.total), ...save.owned].join()
+    if (!mudanza && this.decoracion === clave) return
+    this.decoracion = clave
+    this.cartel?.dispose()
+    this.cartel = null
+    if (this.asiento) {
+      this.asiento.removeFromParent()
+      this.asiento.geometry.dispose()
+      this.asiento = null
+    }
+    const s = this.sitio!
+    if (s.centro.silla === null || !save.owned.includes(here)) return
+    const p = alMundo(s, s.centro.silla, CENTRO)
+    const grupo = this.asiento = new THREE.Mesh(rincon(save).solido.geometria('liso'), this.lamina)
+    grupo.castShadow = grupo.receiveShadow = true
+    this.cartel = cartel(save.total, here)
+    grupo.add(this.cartel.cara, this.cartel.dorso, this.techo)
+    grupo.rotation.y = s.giro
+    grupo.position.set(p.x, VEREDA, p.z)
+    this.root.add(grupo)
+  }
+
+  set(edge: Edge, at: Vec2, levels: Niveles, slots: readonly Slot[], progreso: Progreso) {
     const clave = `${edge.id}:${at.x.toFixed(1)}:${at.z.toFixed(1)}`
     const mudanza = clave !== this.clave
     if (mudanza) { this.sitio = resolver(this.city, edge, at, slots); this.clave = clave }
+    this.decorar(progreso, mudanza)
     const antes = this.niveles
     this.niveles = { ...levels }
     for (const c of ARMADOS) {
@@ -127,6 +176,10 @@ class PuestoImpl implements Puesto {
     }
     if (mudanza || antes.perro !== levels.perro) this.acomodarPerro(!mudanza && levels.perro > antes.perro)
     this.cajas = this.medir()
+    if (mudanza || antes.chori !== levels.chori) {
+      const s = this.sitio!
+      this.gente.atender(levels.chori && s.centro.chori !== null ? { origen: alMundo(s, s.centro.chori, 0), giro: s.giro } : null)
+    }
   }
   private quitar(c: Armado) {
     const p = this.piezas.get(c)
@@ -166,6 +219,7 @@ class PuestoImpl implements Puesto {
     const s = this.sitio!
     const caja = (x: number, z: number, medio: number, fondo: number): Box => ({ ...alMundo(s, x, z), heading: s.giro, halfWidth: medio, halfLen: fondo })
     const bultos = ARMADOS.flatMap((c) => { const x = s.centro[c]; return x === null ? [] : BULTOS[c][this.niveles[c]].map(([dx, m]) => caja(x + dx, CENTRO, m, 0.3)) })
+    if (this.asiento && s.centro.silla !== null) bultos.push(caja(s.centro.silla, CENTRO, 0.82, 0.3))
     return [...bultos, ...s.conos.slice(0, [0, 1, 3, 4][this.niveles.conos]).map((x) => caja(x, 0.24, 0.13, 0.13))]
   }
   boxes(x: number, z: number, r: number): Box[] { return this.cajas.filter((b) => Math.hypot(b.x - x, b.z - z) < r + Math.max(b.halfLen, b.halfWidth)) }
@@ -188,6 +242,8 @@ class PuestoImpl implements Puesto {
 
   update(f: Frame) {
     this.t = f.t
+    this.gente.update(f)
+    this.techo.visible = U.uWet.value > 0.12
     this.armarPendiente()
     this.brasa.color.setScalar(ARDOR * (0.86 + 0.09 * Math.sin(f.t * 7.3) + 0.05 * Math.sin(f.t * 19.1)))
     const lejos = !this.sitio || Math.hypot(f.focus.x - this.sitio.origen.x, f.focus.z - this.sitio.origen.z) > 160 || f.altitude > 160
@@ -208,4 +264,4 @@ class PuestoImpl implements Puesto {
   }
 }
 
-export const createPuesto = (city: City): Puesto => new PuestoImpl(city)
+export const createPuesto = (city: City, crowd: Crowd): Puesto => new PuestoImpl(city, crowd)

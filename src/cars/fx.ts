@@ -3,7 +3,9 @@ import { shareUniforms, U } from '../core/uniforms'
 import type { Auto } from './auto'
 import type { Catalog } from './catalog'
 import { bust, driverBust } from './bust'
-import { farMaterial } from './material'
+import { bills, driverMaterial, doorGeometry, lootGeometry } from './occupants'
+import type { BotinId } from '../ventas'
+import type { VehicleModel } from './vehicles'
 import { Esquirlas } from './esquirlas'
 import { Sprites } from './sprites'
 
@@ -18,17 +20,18 @@ function plateSheet(): THREE.CanvasTexture {
   g.textBaseline = 'middle'
   for (let i = 0; i < PLATES.cols * PLATES.rows; i++) {
     const [x, y] = [(i % PLATES.cols) * w, Math.floor(i / PLATES.cols) * h]
-    g.fillStyle = '#eef0ee'
+    const old = i < 12
+    g.fillStyle = old ? '#141517' : '#eef0ee'
     g.fillRect(x, y, w, h)
-    g.fillStyle = '#16408f'
+    g.fillStyle = old ? '#252529' : '#16408f'
     g.fillRect(x, y, w, h * 0.25)
     g.fillStyle = '#fff'
     g.font = `600 ${h * 0.16}px "Archivo Variable", sans-serif`
     g.fillText('REPÚBLICA ARGENTINA', x + w / 2, y + h * 0.14)
     const l = (k: number) => LETTERS[(i * 7 + k * 11 + 3) % LETTERS.length]
-    g.fillStyle = '#121317'
+    g.fillStyle = old ? '#f7f6ee' : '#121317'
     g.font = `800 ${h * 0.62}px "Archivo Variable", sans-serif`
-    g.fillText(`A${'ABCDEFG'[i % 7]} ${String((i * 137 + 211) % 1000).padStart(3, '0')} ${l(1)}${l(2)}`, x + w / 2, y + h * 0.65, w * 0.92)
+    g.fillText(old ? `${l(1)}${l(2)}${l(3)} ${i * 53 + 112}` : `A${'ABCDEFG'[i % 7]} ${String((i * 137 + 211) % 1000).padStart(3, '0')} ${l(1)}${l(2)}`, x + w / 2, y + h * 0.65, w * 0.92)
     g.strokeStyle = '#33363c'
     g.lineWidth = 3
     g.strokeRect(x + 1.5, y + 1.5, w - 3, h - 3)
@@ -80,6 +83,10 @@ const e = new THREE.Euler(0, 0, 0, 'YXZ')
 const shirts = ['#30527a', '#8c3b2e', '#d8d2c2', '#3f5a42', '#202227', '#b58a3e'].map(color => new THREE.Color(color))
 
 const DISTANT = 4
+const smooth = THREE.MathUtils.smoothstep
+const seat = new THREE.Matrix4()
+const hand = new THREE.Vector3()
+const elbow = new THREE.Vector3(0.236, -0.456, 0.127)
 const faces: Record<string, number> = {
   Hincha: 0, Tachero: 0, 'Recién recibida': 1, 'Mamá al volante': 1, Influencer: 1,
   Jubilado: 2, 'Economista de la tele': 2, Turista: 3, Cheto: 3, 'Porteño de ley': 0,
@@ -109,6 +116,11 @@ export class CarFx {
   private shadow: Copies
   private plate: Copies
   private drivers: Copies[]
+  private door: Copies
+  private pants = new Copies(new THREE.CapsuleGeometry(0.078, 0.69, 2, 7), new THREE.MeshStandardMaterial({ color: '#232b40' }), 8)
+  private cash = bills()
+  private loot = new Map<BotinId, Copies>()
+  private cloth = driverMaterial()
   private beam: Copies
   private pool: Copies
   private flares = new Sprites(420, true)
@@ -124,8 +136,9 @@ export class CarFx {
     this.pool = new Copies(flat(), new THREE.MeshBasicMaterial({ map: poolSheet(), blending: THREE.AdditiveBlending, ...decal }), 24, 1)
     this.pool.mesh.setColorAt(0, new THREE.Color())
     this.plate = new Copies(new THREE.PlaneGeometry(0.4, 0.13).setAttribute('aCell', this.cell), this.plateMaterial(), 160)
-    const cloth = farMaterial('', null)
-    this.drivers = [0, 1, 2, 3, DISTANT].map(i => new Copies(this.driverGeometry(i), cloth, 40))
+    this.drivers = [0, 1, 2, 3, DISTANT].map(i => this.person(i === DISTANT ? bust('#ffffff', 0, 0, 1).build() : driverBust(i)))
+    this.door = this.person(doorGeometry())
+    this.root.add(this.cash, this.door.mesh, this.pants.mesh)
     this.beamMat = this.beamMaterial()
     this.beam = new Copies(this.cone(), this.beamMat, 40, 3)
     this.root.add(this.shadow.mesh, this.pool.mesh, this.plate.mesh, ...this.drivers.map(d => d.mesh), this.beam.mesh, this.flares.points, this.smoke.points, this.debris.root)
@@ -141,10 +154,11 @@ export class CarFx {
     mat.customProgramCacheKey = () => 'patente'
     return mat
   }
-  private driverGeometry(i: number) {
-    const g = (i === DISTANT ? bust('#ffffff', 0, 0, 1) : driverBust(i)).build()
+  private person(g: THREE.BufferGeometry) {
     const zeros = (n: number) => new THREE.InstancedBufferAttribute(new Float32Array(40 * n), n)
-    return g.setAttribute('aTint', zeros(3)).setAttribute('aLamp', zeros(4)).setAttribute('aMisc', zeros(4))
+    if (!g.attributes.aJoint) g.setAttribute('aJoint', new THREE.Uint8BufferAttribute(new Uint8Array(g.attributes.position.count), 1))
+    g.setAttribute('color', g.attributes.aCol).setAttribute('aTint', zeros(3)).setAttribute('aPose', zeros(4))
+    return new Copies(g, this.cloth, 40)
   }
   private cone() {
     const g = new THREE.CylinderGeometry(0.06, 1, 1, 20, 6, true).translate(0, -0.5, 0).rotateX(-Math.PI / 2)
@@ -167,11 +181,12 @@ gl_FragColor = vec4(vec3(1.0, 0.86, 0.62) * a * uHaz, 1.0);
   }
 
   begin() {
-    for (const c of [this.shadow, this.plate, ...this.drivers, this.beam, this.pool]) c.mesh.count = 0
+    for (const c of [this.shadow, this.plate, ...this.drivers, this.door, this.pants, ...this.loot.values(), this.beam, this.pool]) c.mesh.count = 0
+    this.cash.visible = false
     this.flares.begin()
   }
 
-  add(a: Auto, near: boolean, dist: number, camera: THREE.Vector3, night: number, t: number) {
+  add(a: Auto, near: boolean, dist: number, camera: THREE.Vector3, night: number, t: number, focus: THREE.Vector3) {
     const v = this.catalog.get(a.key)!
     const [fx, fz] = [Math.sin(a.heading), Math.cos(a.heading)]
     e.set(0, a.heading, 0)
@@ -180,25 +195,84 @@ gl_FragColor = vec4(vec3(1.0, 0.86, 0.62) * a * uHaz, 1.0);
     if (dist < 150) this.shadow.push(m.compose(p.set(a.x, 0.018, a.z), q, s.set(v.dims.width * (ufo ? 1.3 : 1.62), 1, v.dims.len * 1.24)))
     e.set(a.pitch, a.heading, a.roll)
     m.compose(p.set(a.x, a.y, a.z), q.setFromEuler(e), s.set(1, 1, 1))
-    if (near && dist < 32) this.close(a, v, dist)
+    if (near && dist < 32) this.close(a, v, dist, t, focus)
     if (dist < 160) this.lights(a, v, dist, camera, night, t, fx, fz)
     if (night > 0.15 && a.moving && dist < 70) this.beams(a, v, night, fx, fz)
   }
 
-  private close(a: Auto, v: { seat: [number, number, number] | null; plates: [number, number, number][]; key: string }, dist: number) {
+  private close(a: Auto, v: VehicleModel, dist: number, t: number, focus: THREE.Vector3) {
     if (v.key !== 'bici' && v.key !== 'ufo') for (const [i, at] of v.plates.entries()) {
       if (v.key === 'moto' && !i) continue
       const k = this.plate.push(local.makeRotationY(i ? Math.PI : 0).setPosition(...at).premultiply(m))
       if (k < 0) break
-      const n = (a.id * 5) % (PLATES.cols * PLATES.rows)
+      const classic = v.key === 'fiat147' || v.key === 'p405'
+      const n = classic ? a.id % 12 : 12 + (a.id * 5) % (PLATES.cols * PLATES.rows - 12)
       this.cell.setXY(k, n % PLATES.cols, PLATES.rows - 1 - Math.floor(n / PLATES.cols))
     }
-    if (!v.seat || !a.moving || v.key === 'ufo' || dist > 28) return
-    const driver = this.drivers[dist > 14 ? DISTANT : faces[a.plan.driver.name] ?? 0]
-    const k = driver.push(local.makeTranslation(...v.seat).premultiply(m))
+    if (!v.seat || v.key === 'ufo' || dist > 28) return
+    const [x, y, z] = v.seat
+    if (dist < 12 && a.loot.length) this.contents(a, x, y, z)
+    if (!a.moving && !a.reaction) return
+    if (a.door > 0) {
+      const k = this.door.push(local.compose(p.set(v.dims.width * 0.47, y - 0.8, z + 0.55), q.setFromEuler(e.set(0, -a.door * 1.09, 0)), s.set(1, 1, 1)).premultiply(m))
+      if (k >= 0) this.door.mesh.geometry.attributes.aTint.setXYZ(k, ...a.tint)
+    }
+    const exit = a.reaction === 'refuse' ? t - a.reactedAt : -1
+    if (exit >= 0.85) return
+    const out = a.door ? smooth(exit, 0.37, 0.85) : 0
+    const name = a.plan.driver.name
+    const driver = this.drivers[dist > 14 ? DISTANT : faces[name] ?? 0]
+    const dx = focus.x - a.x, dz = focus.z - a.z
+    const target = Math.atan2(dx * Math.cos(a.heading) - dz * Math.sin(a.heading), dx * Math.sin(a.heading) + dz * Math.cos(a.heading))
+    const engaged = a.state === 'listo' || a.state === 'guiado' || a.reaction
+    const time = t - a.reactedAt
+    const mad = a.reaction === 'angry' || a.reaction === 'refuse'
+    const pay = a.reaction === 'pay'
+    const reach = pay ? smooth(time, 0.42, 0.88) * (1 - smooth(time, 1.22, 1.55)) : 0
+    const yaw = engaged ? THREE.MathUtils.clamp(target, -1.1, 1.1) : a.steer * 0.7 + 0.09 * Math.sin(t + a.id)
+    const nod = pay ? 0.23 * Math.sin(10 * time) : 0.035 * Math.sin(t * 2 + a.id)
+    const shake = mad ? 0.45 * Math.sin(22 * time) : 0
+    const swing = pay ? 0.12 + 1.54 * reach : mad ? 0.55 : 0
+    const lift = pay ? 0.48 + (1 - reach) * 0.19 * Math.sin(time * 29) : mad ? 0.84 + 0.24 * Math.sin(time * 18) : a.steer * 0.34
+    const rise = smooth(out, 0.55, 1)
+    seat.compose(p.set(x + (1.6 - x) * out + 0.08 * reach, y + (1.59 - y) * rise - 0.12 * Math.sin(out * Math.PI), z - (z + 0.19) * out),
+      q.setFromEuler(e.set(0, out * 1.45, -0.055 * reach)), s.set(1, 1, 1)).premultiply(m)
+    const k = driver.push(seat)
     if (k < 0) return
     const c = shirts[(a.plan.color.charCodeAt(2) || 0) % shirts.length]
-    driver.mesh.geometry.attributes.aTint.setXYZ(k, c.r, c.g, c.b)
+    const attrs = driver.mesh.geometry.attributes
+    attrs.aTint.setXYZ(k, c.r, c.g, c.b)
+    attrs.aPose.setXYZW(k, (yaw + shake) * (1 - out), nod, swing, lift)
+    if (out > 0.12) for (const side of [-1, 1]) {
+      const length = Math.max(0.35, (p.y - 0.62) / 0.85)
+      this.pants.push(local.compose(hand.set(0.1 * side, -0.62 - length * 0.425, 0), q.setFromEuler(e.set(-0.5 * (1 - rise), 0, 0)), s.set(1, length, 1)).premultiply(seat))
+    }
+    if (pay && time < 1.25 && dist <= 14) {
+      hand.set(0.16, -0.338, 0.429).sub(elbow).applyEuler(e.set(-lift, swing, 0)).add(elbow)
+      const raise = (swing - 0.12) * 0.9
+      hand.x += 0.056 * (Math.cos(raise) - 1) + 0.184 * Math.sin(raise)
+      hand.y += 0.056 * Math.sin(raise) - 0.184 * (Math.cos(raise) - 1)
+      this.cash.matrix.makeRotationY(swing).setPosition(hand).premultiply(seat)
+      this.cash.matrixWorldNeedsUpdate = true
+      this.cash.visible = true
+    }
+    if (dist < 14 && !a.reaction && a.dims.len < 6 && (name === 'Mamá al volante' || a.id % 4 === 0)) {
+      const passenger = this.drivers[DISTANT]
+      const j = passenger.push(local.makeRotationY(-0.2).setPosition(-x, y - 0.045, z - 0.03).premultiply(m))
+      if (j >= 0) passenger.mesh.geometry.attributes.aTint.setXYZ(j, 0.58, 0.32, 0.07)
+    }
+  }
+
+  private contents(a: Auto, x: number, y: number, z: number) {
+    for (const [i, id] of a.loot.entries()) {
+      let items = this.loot.get(id)
+      if (!items) {
+        items = new Copies(lootGeometry(id), new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide }), 8)
+        this.loot.set(id, items)
+        this.root.add(items.mesh)
+      }
+      items.push(local.makeRotationY(a.side * Math.PI / 2).setPosition((1 - i) * x * a.side, y - 0.118, z + 0.075 + (i - 1) * 0.115).premultiply(m))
+    }
   }
 
   private lights(a: Auto, v: { heads: [number, number, number][]; tails: [number, number, number][]; key: string; height: number }, dist: number, cam: THREE.Vector3, night: number, t: number, fx: number, fz: number) {
@@ -221,7 +295,7 @@ gl_FragColor = vec4(vec3(1.0, 0.86, 0.62) * a * uHaz, 1.0);
         if (on && (a.speed < -0.05 || a.parking)) this.flares.add(p.x, y - 0.06, p.z, 0.3, 0.6 * dim, 0.58 * dim, 0.5 * dim)
       }
       const side = i === 0 ? 1 : -1
-      if (Math.max(a.blinker === side || a.blinker > 1 ? tick : 0, alarm)) this.flares.add(p.x + fz * side * 0.12, y, p.z - fx * side * 0.12, 0.42, 1.3 * dim + 0.2, 0.42 * dim + 0.06, 0.02)
+      if (Math.max(a.blinker === side || a.hazards ? tick : 0, alarm)) this.flares.add(p.x + fz * side * 0.12, y, p.z - fx * side * 0.12, 0.42, 1.3 * dim + 0.2, 0.42 * dim + 0.06, 0.02)
     }
     if (!a.hail || (a.key !== 'patrulla' && a.key !== 'tow')) return
     const red = (t * 2.3) % 1 < 0.5
@@ -269,8 +343,11 @@ gl_FragColor = vec4(vec3(1.0, 0.86, 0.62) * a * uHaz, 1.0);
     this.smoke.end()
     this.flares.end()
     this.beamMat.uniforms.uHaz.value = night * 0.1
-    for (const c of [this.shadow, this.plate, ...this.drivers, this.beam, this.pool]) c.end()
-    for (const d of this.drivers) if (d.mesh.count) d.mesh.geometry.attributes.aTint.needsUpdate = true
+    for (const c of [this.shadow, this.plate, ...this.drivers, this.door, this.pants, ...this.loot.values(), this.beam, this.pool]) c.end()
+    for (const d of [...this.drivers, this.door]) if (d.mesh.count) {
+      d.mesh.geometry.attributes.aTint.needsUpdate = true
+      d.mesh.geometry.attributes.aPose.needsUpdate = true
+    }
     for (const x of [this.cell, this.pool.mesh.instanceColor!]) x.needsUpdate = true
   }
 }

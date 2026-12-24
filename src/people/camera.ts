@@ -7,8 +7,8 @@ import { Arrival, type Via, arrive } from './arrival'
 import { Flight, type Ride, ascend, descend } from './flight'
 import { Framing } from './framing'
 import { type NearBoxes, angleTo, duty, nearest, pushBoxes, solids, thin, topOf } from './solid'
-import type { CameraRig, Player, Stage } from './types'
-import { AIR, Glide, type View, freeArm, newView } from './view'
+import type { CameraRig, PhotoPartner, Player, Stage } from './types'
+import { AIR, Glide, type View, freeArm, newView, sees } from './view'
 
 type Mode = 'seguir' | 'guiar' | 'manejar' | 'cielo' | 'vuelo' | 'palco' | 'selfie'
 type Look = { dx: number; dy: number; zoom: number }
@@ -22,12 +22,28 @@ const PULL = 12
 const EASE = 4
 const HURRY = 3
 const LENS = 1.5
-const FIGHT_ZOOM = 0.72
-const BESIDE = 0.55
+const VICTORY = 2.4
 const limit = (from: number, to: number, down: number, up: number, dt: number) => (to < from ? Math.max(to, from - down * dt) : Math.min(to, from + up * dt))
 
 class Rig implements CameraRig {
   yaw = 0
+  partner: PhotoPartner | null = null
+  focus: number | null = null
+  private victory = 0
+  private pricing = false
+  private duel = 0
+  private chair: { yaw: number; pitch: number; zoom: number } | null = null
+  conquer() { if (this.mode === 'seguir' && !this.isFree) this.victory = VICTORY }
+  negotiate() {
+    if (this.mode !== 'guiar') return
+    this.pricing = true
+    this.blend = 1
+    const shot = newView()
+    this.framing.price(this.player!, this.car!, this.camera.aspect, this.orbit, shot)
+    this.lag.set(shot.pos)
+    this.aim.set(shot.look)
+    this.fov = shot.fov
+  }
   private _foe: Vec2 | null = null
   get foe() { return this._foe }
   set foe(f: Vec2 | null) { if (this._foe && !f) this.zoom = 1; this._foe = f }
@@ -74,6 +90,9 @@ class Rig implements CameraRig {
 
   private enter(mode: Mode) {
     if (this.mode === mode) return
+    this.chair = null
+    this.victory = this.duel = 0
+    this.pricing = false
     if (this.mode === 'guiar') duty.post = null
     this.endFlight()
     this.from = this.snapshot()
@@ -118,13 +137,16 @@ class Rig implements CameraRig {
   private atArm(out: View) {
     const { pos, heading } = this.player!
     const [s, c] = [Math.sin(heading), Math.cos(heading)]
-    const reach = (this.tall ? 1 : 0.86) * this.zoom
-    const side = this.tall ? 0.1 : 0.2
-    out.look.set(pos.x + c * -(this.tall ? 0.02 : 0.12), pos.y + 1.53, pos.z - s * -(this.tall ? 0.02 : 0.12))
+    const dog = this.partner === 'perro'
+    const reach = (dog ? 2.05 : this.partner ? (this.tall ? 1.55 : 1.12) : (this.tall ? 1 : 0.86)) * this.zoom
+    const side = this.partner ? 0.25 : this.tall ? 0.1 : 0.2
+    const center = this.partner ? 0.25 : this.tall ? -0.02 : -0.12
+    out.look.set(pos.x + c * center, pos.y + (dog ? 0.96 : 1.53), pos.z - s * center)
     out.pos.set(pos.x + (s * Math.cos(this.pitch) * reach) + c * side, pos.y + 1.56 + Math.sin(this.pitch) * reach, pos.z + (c * Math.cos(this.pitch) * reach) - s * side)
     this.city.collide(out.pos, 0.15)
     this.yaw = Math.atan2(out.pos.x - pos.x, out.pos.z - pos.z)
     out.fov = this.tall ? 78 : 60
+    this.focus = out.pos.distanceTo(out.look) + (this.partner ? 0.17 : 0)
     out.roll = 0
   }
   drive(car: Car) {
@@ -194,6 +216,7 @@ class Rig implements CameraRig {
   private fly(f: Ride): Promise<void> {
     this.pace = 1
     this.endFlight()
+    this.victory = 0
     this.mode = 'vuelo'
     this.blend = 1
     this.flight = f
@@ -223,6 +246,7 @@ class Rig implements CameraRig {
 
   update(f: Frame, look: Look) {
     const dt = Math.min(f.dt, 0.05)
+    this.focus = null
     this.steer(dt, look)
     const goal = newView()
     if (this.mode === 'seguir') this.chasePlayer(dt, goal)
@@ -233,11 +257,30 @@ class Rig implements CameraRig {
     else if (this.mode === 'selfie') this.atArm(goal)
     else if (this.flight) this.flight.step(dt * this.pace, goal)
     else Object.assign(goal, this.snapshot())
+    if (this.victory > 0) {
+      if (this.isFree || this.stage || this.foe || this.player!.speed > 1 || look.dx || look.dy || look.zoom) this.victory = 0
+      else this.celebrate(dt, goal)
+    }
     this.mixIn(dt, goal)
     this.recoil(dt)
     this.write(f.t)
     this.trauma = Math.max(0, this.trauma - dt * 1.5)
     if (this.flight?.done) this.land()
+  }
+
+  private celebrate(dt: number, out: View) {
+    this.victory = Math.max(0, this.victory - dt)
+    const t = 1 - this.victory / VICTORY
+    const k = Math.sin(Math.PI * t) ** 2
+    const base = this.player!.pos.clone()
+    base.y += 1.3
+    const eye = out.pos.clone().sub(base).applyAxisAngle(THREE.Object3D.DEFAULT_UP, (t - 0.5) * 1.8)
+    eye.y = 6.5
+    eye.multiplyScalar(1.55).add(base)
+    eye.lerpVectors(base, eye.clone(), freeArm(this.city, base, eye) / base.distanceTo(eye))
+    out.pos.lerp(eye, k)
+    out.look.lerp(base, k)
+    out.fov -= 8 * k
   }
 
   private steer(dt: number, look: Look) {
@@ -270,7 +313,7 @@ class Rig implements CameraRig {
   private get tall() { return this.camera.aspect < 0.8 }
 
   private shoulder(dt: number, base: THREE.Vector3, right: THREE.Vector3): number {
-    const want = this.stage?.at ? 0 : (this.tall ? 0.42 : 1.05) * Math.min(1, this.zoom)
+    const want = this.stage?.at ? 0 : (this.tall ? 0.42 : 1.05) * Math.min(1, this.zoom) * (1 - this.duel)
     const room = (s: number) => Math.min(want, Math.max(0, freeArm(this.city, base, base.clone().addScaledVector(right, s * (want + 0.1))) - 0.1))
     const [now, other] = [room(this.side), room(-this.side)]
     if (other > now + want * 0.35) this.side = -this.side
@@ -371,8 +414,40 @@ class Rig implements CameraRig {
 
   private chasePlayer(dt: number, out: View) {
     const p = this.player!
+    if (p.sitting && !this.isFree && !this.stage && !this.foe) {
+      out.look.copy(p.pos)
+      out.look.y += 0.8
+      if (!this.chair) {
+        this.chair = { yaw: this.yaw, pitch: this.pitch, zoom: this.zoom }
+        this.pitch = 0.42
+        this.zoom = 1
+        for (const turn of [1.05, -1.05, 1.38, -1.38]) {
+          this.yaw = angleTo(0, p.heading + Math.PI + turn)
+          out.pos.copy(out.look).addScaledVector(forward(this.yaw, this.pitch, new THREE.Vector3()), -2.65)
+          if (sees(this.city, out.look, out.pos, b => Math.hypot(b.x - p.pos.x, b.z - p.pos.z) < 0.1, 0.1)) break
+        }
+      }
+      out.pos.copy(out.look).addScaledVector(forward(this.yaw, this.pitch, new THREE.Vector3()), -2.65 * this.zoom)
+      out.pos.y = Math.max(p.pos.y + 0.35, out.pos.y)
+      this.expel(out.pos)
+      out.fov = this.tall ? 56 : 46
+      return
+    }
+    if (this.chair) {
+      if (!this.isFree) Object.assign(this, this.chair)
+      this.chair = null
+      this.pivot.set(p.pos)
+      this.fresh = true
+    }
     const lead = Math.min(0.55, p.speed * 0.085)
     const goal = new THREE.Vector3(p.pos.x + Math.sin(p.heading) * lead, p.pos.y, p.pos.z + Math.cos(p.heading) * lead)
+    const distance = this.foe ? Math.hypot(this.foe.x - p.pos.x, this.foe.z - p.pos.z) : Infinity
+    const close = this.foe && !this.stage && !this.isFree && this.idle > 0.6
+    this.duel = damp(this.duel, close ? 1 - THREE.MathUtils.smoothstep(distance, 2.2, 4) : 0, 7, dt)
+    if (this.foe && !this.stage && !this.isFree) {
+      goal.x += (this.foe.x - p.pos.x) * this.duel * 0.5
+      goal.z += (this.foe.z - p.pos.z) * this.duel * 0.5
+    }
     if (this.stage?.at) goal.set(this.stage.at.x, p.pos.y, this.stage.at.z)
     this.pivot.step(goal, 13, dt)
     const off = this.pivot.x.clone().sub(p.pos)
@@ -382,26 +457,28 @@ class Rig implements CameraRig {
       this.yaw = angleTo(0, this.yaw + angleTo(this.yaw, this.stage.yaw) * (1 - Math.exp(-dt * 4)))
       this.pitch = damp(this.pitch, this.stage.pitch, 4, dt)
       this.zoom = damp(this.zoom, this.stage.zoom, 4, dt)
-    } else if (this.foe && !this.isFree && this.idle > 0.6) {
-      this.yaw = angleTo(0, this.yaw + angleTo(this.yaw, Math.atan2(this.foe.x - p.pos.x, this.foe.z - p.pos.z) + this.side * BESIDE) * (1 - Math.exp(-dt * 3.5)))
+    } else if (this.foe && close) {
+      const beside = 0.55 + this.duel * clamp((this.camera.aspect - 0.5) * 0.55, 0, 0.45)
+      this.yaw = angleTo(0, this.yaw + angleTo(this.yaw, Math.atan2(this.foe.x - p.pos.x, this.foe.z - p.pos.z) + this.side * beside) * (1 - Math.exp(-dt * 3.5)))
       this.pitch = damp(this.pitch, 0.05, 2, dt)
-      this.zoom = damp(this.zoom, FIGHT_ZOOM, 2, dt)
+      this.zoom = damp(this.zoom, 0.72 - this.duel * clamp((this.camera.aspect - 0.55) * 0.3, 0, 0.19), 4, dt)
     } else if (!this.isFree && this.idle > 1.1 && p.speed > 1) {
       const turn = angleTo(this.yaw, p.heading)
       if (Math.abs(turn) < 2.3) this.yaw = angleTo(0, this.yaw + turn * (1 - Math.exp(-dt * 0.32 * p.speed)))
       this.pitch = damp(this.pitch, 0.05, 0.8, dt)
     }
-    this.drop = damp(this.drop, this.stage?.low ?? 0, 4, dt)
+    this.drop = damp(this.drop, this.stage?.low ?? this.duel * 0.24, 4, dt)
     this.behind(this.fresh ? 0 : dt, p.speed, out)
     this.fresh = false
   }
 
   private watchSlot(dt: number, out: View) {
     const goal = newView()
-    this.framing.view(this.player!, this.car!, this.slot!, this.camera.aspect, dt, this.orbit, goal)
-    out.pos.copy(this.lag.step(goal.pos, 2.6, dt))
-    out.look.copy(this.aim.step(goal.look, 3.6, dt))
-    out.fov = this.fov = damp(this.fov, goal.fov, 2.5, dt)
+    if (this.pricing) this.framing.price(this.player!, this.car!, this.camera.aspect, this.orbit, goal)
+    else this.framing.view(this.player!, this.car!, this.slot!, this.camera.aspect, dt, this.orbit, goal)
+    out.pos.copy(this.lag.step(goal.pos, this.pricing ? 8 : 2.6, dt))
+    out.look.copy(this.aim.step(goal.look, this.pricing ? 8 : 3.6, dt))
+    out.fov = this.fov = damp(this.fov, goal.fov, this.pricing ? 6 : 2.5, dt)
     duty.post = this.framing.post
     const d = out.look.clone().sub(out.pos)
     this.yaw = Math.atan2(d.x, d.z)

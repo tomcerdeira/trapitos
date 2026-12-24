@@ -117,6 +117,8 @@ class LookImpl implements Look, LookExtras {
   get quality() { return this.tier }
   set quality(q) { if (q === this.tier) return; this.tier = q; this.adaptive.reset(q); this.fit() }
   setGlows(list: readonly Glow[]) { this.glows.set(list) }
+  record(active: boolean, playing: boolean) { this.post.replay.record(active, playing) }
+  replay() { this.post.replay.play() }
   setFocus(meters: number | null) { this.focus = meters }
   snap() { this.jump = true }
 

@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { type ModelName, model } from '../assets'
+import { cabin } from './extras'
 import { Atlas } from './atlas'
 import type { Livery } from './material'
 import type { Dims } from './parking'
@@ -160,6 +161,8 @@ export function finish(key: VehicleKey, p: Parts): VehicleModel {
   if (p.glass.triangles) all.append(new Soup().add(p.glass.build(), { color: '#0a0d10', rough: 0.08 }))
   if (p.wheel) for (const w of wheels) all.append(new Soup().append(p.wheel.soup).move((x, y, z) => { const k = (w.r / p.wheel!.r) * (w.x < 0 ? -1 : 1); return [x * k + w.x, y * Math.abs(k) + w.y, z * k + w.z] }))
   p.shell?.(all)
+  const seat: P3 | null = p.seat === undefined ? [Math.min(0.42, width * 0.21), key === 'truck' ? 1.72 : Math.min(height - 0.27, 2.1), len * (key === 'truck' ? 0.345 : key === 'tow' ? 0.3 : key === 'campeones' ? 0.4 : key === 'limo' ? 0.24 : 0.03)] : p.seat
+  if (seat && key !== 'ufo' && key !== 'colectivo' && key !== 'campeones') cabin(body, key, seat, key === 'limo' ? 1.73 : width)
   const light = (k: number) => (p.livery === 'dibujo' ? all.coarse(k, true) : all.coarse(k, false).bake(p.sample ?? p.atlas!.sample)).build()
   const wheelGeo = p.wheel ? p.wheel.soup.coarse(p.wheel.r * 0.035, true).build() : null
   if (wheelGeo) wheelGeo.scale(1 / p.wheel!.r, 1 / p.wheel!.r, 1 / p.wheel!.r)
@@ -168,7 +171,7 @@ export function finish(key: VehicleKey, p: Parts): VehicleModel {
     dims: { len, width, wheelbase: front - rear, axle: -rear },
     body: body.build(), glass: p.glass.triangles ? p.glass.build() : null, wheel: wheelGeo, wheels, mid: light(cell), far: light(cell * 2),
     ...lamps(body, len, width, height), plates: [tip(body, 1, len), tip(body, -1, len)],
-    seat: p.seat === undefined ? [Math.min(0.42, width * 0.21), key === 'truck' ? 1.72 : Math.min(height - 0.27, 2.1), len * (key === 'truck' ? 0.345 : key === 'tow' ? 0.3 : key === 'campeones' ? 0.4 : key === 'limo' ? 0.24 : 0.03)] : p.seat,
+    seat,
   }
 }
 

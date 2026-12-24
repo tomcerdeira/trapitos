@@ -7,15 +7,15 @@ import { estorbosCerca } from './estorbos'
 
 const FRANJA = 0.7
 export const ARRIMO = 0.07
-const LARGO = { chori: 3.5, parlante: 1.9, perro: 1.5, conos: 3.2 } as const
+const LARGO = { silla: 1.8, chori: 3.5, parlante: 1.9, perro: 1.5, conos: 3.2 } as const
 export type Cosa = keyof typeof LARGO
 const ALCANCE = 15
 const AIRE = 0.12
 const JUGADOR = 0.75
 const CONO = 0.2
 const ESQUINA = 12
-const PREFERIDO: Record<Cosa, number> = { chori: 2.9, parlante: -2.2, perro: 1.2, conos: -5.4 }
-const ORDEN: readonly Cosa[] = ['chori', 'parlante', 'conos', 'perro']
+const PREFERIDO: Record<Cosa, number> = { silla: -1.8, chori: 2.9, parlante: -2.2, perro: 1.2, conos: -5.4 }
+const ORDEN: readonly Cosa[] = ['chori', 'conos', 'silla', 'parlante', 'perro']
 
 /** Local sidewalk system: x along the curb, z from the curb toward the wall, origin in front of the player. */
 export interface Sitio {
@@ -61,6 +61,13 @@ export function resolver(city: City, e: Edge, at: Vec2, slots: readonly Slot[]):
   const bordes = [...new Set(mios.flatMap((x) => [x - SLOT_LEN / 2, x + SLOT_LEN / 2]).map((x) => Math.round(x * 10) / 10))].sort((a, b) => Math.abs(a) - Math.abs(b))
   const conos: number[] = []
   for (const x of bordes) { const q = buscar(ocupado, limites, CONO * 2, x); if (q !== null && Math.abs(q - x) < 1.4) { conos.push(q); ocupado.push([q - CONO, q + CONO]) } }
+  for (const x of [-1, 1, -3, 3]) {
+    if (conos.length >= 4) break
+    const q = buscar(ocupado, limites, CONO * 2, x)
+    if (q === null) continue
+    conos.push(q)
+    ocupado.push([q - CONO, q + CONO])
+  }
   const cerca = mios.sort((a, b) => Math.abs(a) - Math.abs(b)).slice(0, 3)
   return { ...base, centro, conos, pintado: cerca.length ? [Math.min(...cerca) - SLOT_LEN / 2, Math.max(...cerca) + SLOT_LEN / 2] : [0, 0] }
 }

@@ -70,6 +70,11 @@ void vereda(out vec3 c) {
   gRough = 0.86 - 0.12 * h * fino + 0.08 * mugre;
   vec3 nc = texture2D(tConN, vP / 1.0).xyz * 2.0 - 1.0;
   vec2 tuerce = (b.zw - 0.5) * 0.035 * medio;
+  if(suelta>.5 && uTime-uFootstep.z<.4){
+    float kick=(1.-smoothstep(.08,.30,length(footDelta(uFootstep))))*exp(-9.*(uTime-uFootstep.z));
+    tuerce.x+=.32*kick;
+    c+=vec3(.32,.35,.37)*kick*uWet;
+  }
   vec2 eje = vEje.xy;
   vec2 pend = -(g / e * 0.004) - tuerce;
   vec2 mundo = pend.x * eje + pend.y * vec2(-eje.y, eje.x);

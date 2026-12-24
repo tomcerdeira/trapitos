@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import type { CosaId } from '../ventas'
 import type { Playing } from './batch'
 
 export function makeMate(): THREE.Group {
@@ -63,6 +64,9 @@ export function makeBilletes(): THREE.Group {
   const g = new THREE.Group()
   ;['#5b7f5a', '#7a5a86', '#a8693f'].forEach((color, i) => {
     const o = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.15, 0.0016).translate(0, 0.075, 0), new THREE.MeshStandardMaterial({ color, roughness: 0.85 }))
+    const ink = new THREE.MeshStandardMaterial({ color: '#f4ebcf', roughness: 0.86 })
+    o.add(new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.009, 0.002).translate(0, 0.134, 0), ink),
+      new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.002, 12).rotateX(Math.PI / 2).translate(0, 0.098, 0), ink))
     o.rotation.z = (i - 1) * 0.26
     o.position.z = i * 0.003
     o.castShadow = true
@@ -130,5 +134,67 @@ function leashGeometry() {
   const p = g.attributes.position as THREE.BufferAttribute
   for (let i = 0; i < p.count; i++) { const k = p.getZ(i); p.setY(i, p.getY(i) - 4 * k * (1 - k) * 0.14) }
   g.computeVertexNormals()
+  return g
+}
+
+export function makePhone() {
+  const g = new THREE.Group()
+  g.add(new THREE.Mesh(phoneGeometry().rotateZ(Math.PI / 2).rotateY(Math.PI).translate(0, 0.035, 0), phoneMaterial()))
+  return g
+}
+
+export function makeGoods(id: CosaId) {
+  if (id === 'flores') {
+    const bouquet = makeRamo()
+    bouquet.visible = true
+    bouquet.scale.setScalar(1)
+    bouquet.rotation.z = -Math.PI / 2
+    return bouquet
+  }
+  const g = new THREE.Group()
+  const put = (shape: THREE.BufferGeometry, color: string, x = 0, y = 0, z = 0) => {
+    const o = new THREE.Mesh(shape, new THREE.MeshStandardMaterial({ color, roughness: 0.48 }))
+    o.position.set(x, y, z)
+    o.castShadow = true
+    g.add(o)
+    return o
+  }
+  const box = (w: number, h: number, d: number) => new THREE.BoxGeometry(w, h, d)
+  const rod = (r: number, h: number) => new THREE.CylinderGeometry(r, r, h, 10)
+  if (id === 'vidrios') {
+    put(rod(0.017, 0.21), '#dfa526', 0, 0.055)
+    put(rod(0.011, 0.33), '#d3dce6', 0, 0.32)
+    put(box(0.34, 0.032, 0.034), '#067882', 0, 0.48)
+    put(box(0.36, 0.016, 0.021), '#161b22', 0, 0.497, 0.021)
+    g.rotation.x = 1.05
+  } else if (id === 'cafe') {
+    put(new THREE.CylinderGeometry(0.043, 0.031, 0.12, 20), '#f7e5ce', 0, 0.025)
+    put(new THREE.CylinderGeometry(0.041, 0.036, 0.06, 20), '#965125', 0, 0.022)
+    put(rod(0.046, 0.011), '#241b19', 0, 0.086)
+    put(rod(0.04, 0.008), '#34221a', 0, 0.095)
+  } else if (id === 'chupetines') {
+    for (const [i, color] of ['#e82261', '#62b533', '#fead10'].entries()) {
+      const angle = (i - 1) * 0.39
+      put(rod(0.003, 0.135).translate(0, 0.0675, 0).rotateZ(angle), '#f9f2ed')
+      put(new THREE.SphereGeometry(0.026, 12, 8), color, -Math.sin(angle) * 0.135, Math.cos(angle) * 0.135)
+    }
+  } else if (id === 'paraguas') {
+    put(rod(0.013, 0.74), '#26282d', 0, 0.29)
+    put(new THREE.CylinderGeometry(0.016, 0.075, 0.52, 9), '#b71839', 0, 0.36)
+    put(rod(0.057, 0.036), '#512133', 0, 0.29)
+    put(new THREE.TorusGeometry(0.036, 0.013, 6, 12, Math.PI).rotateZ(Math.PI), '#382a24', 0.036, -0.08)
+  } else if (id === 'cargador') {
+    put(box(0.06, 0.083, 0.042), '#e2ddd2', 0, 0.038)
+    for (const x of [-0.011, 0.011]) put(box(0.005, 0.022, 0.009), '#878c92', x, 0.09)
+    put(new THREE.TorusGeometry(0.052, 0.006, 6, 20), '#fcfaf7', 0.038, -0.05)
+    put(box(0.019, 0.035, 0.012), '#504e56', 0.088, -0.025)
+  } else {
+    const candy = id === 'gomitas'
+    put(box(0.104, 0.139, 0.043), candy ? '#d42556' : '#378bc8', 0, 0.044)
+    for (const y of [-0.025, 0.113]) put(box(0.112, 0.012, 0.045), '#fff1c3', 0, y)
+    if (candy) {
+      for (const [i, color] of ['#faac17', '#9bcd41', '#ffef88'].entries()) put(new THREE.SphereGeometry(0.015, 8, 6), color, (i - 1) * 0.032, 0.063, 0.019).scale.y = 1.5
+    } else put(box(0.063, 0.056, 0.014), '#faf8f6', 0, 0.127).rotation.z = -0.28
+  }
   return g
 }

@@ -67,3 +67,46 @@ export function champions(s: Soup, atlas: Atlas) {
     s.append(guy.move((a, b, c) => [Math.cos(turn) * a + Math.sin(turn) * c + x, b + y, -Math.sin(turn) * a + Math.cos(turn) * c + z]))
   }
 }
+
+export function cabin(s: Soup, key: string, [x, y, z]: [number, number, number], width: number) {
+  const box = (w: number, h: number, d: number, color: string, a: number, b: number, c: number, rx = 0) =>
+    s.add(new THREE.BoxGeometry(w, h, d), { color }, at(a, b, c, rx))
+  const dark = '#202128', trim = '#51545a', white = '#fdf7e8', blue = '#60b1e0'
+  const dash = z + 0.56
+  const top = y - 0.23
+  box(width * 0.71, 0.14, 0.19, dark, 0, top - 0.075, dash + 0.05)
+  const furnished = ['taxi', 'p405', 'limo'].includes(key)
+  for (const side of [-1, 1]) {
+    if (!furnished) {
+      box(0.4, 0.08, 0.39, dark, side * x, y - 0.6, z + 0.045)
+      box(0.37, 0.4, 0.09, dark, side * x, y - 0.37, z - 0.145, -0.15)
+      s.add(new RoundedBoxGeometry(0.22, 0.14, 0.085, 1, 0.034), { color: dark }, at(side * x, y - 0.085, z - 0.19))
+      box(0.012, 0.34, 0.01, trim, side * x + 0.135, y - 0.37, z - 0.094, -0.15)
+    } else {
+      const edge = side * width * 0.49
+      box(0.15, 0.03, 0.035, dark, edge - side * 0.042, top + 0.052, dash - 0.15)
+      s.add(new RoundedBoxGeometry(0.16, 0.087, 0.068, 1, 0.025), { color: dark }, at(edge + side * 0.04, top + 0.09, dash - 0.155))
+      s.add(new THREE.BoxGeometry(0.137, 0.068, 0.006), { color: '#b5c6da', metal: 0.9, rough: 0.08 }, at(edge + side * 0.04, top + 0.09, dash - 0.191))
+    }
+    s.add(new THREE.CircleGeometry(0.04, 12), { color: '#c5e0e4', kind: KIND.sign }, at(x + side * 0.05, top - 0.044, dash - 0.052, 0, Math.PI))
+    box(0.003, 0.03, 0.005, '#f3322e', x + side * 0.05, top - 0.03, dash - 0.058)
+  }
+  if (!furnished) s.add(new THREE.TorusGeometry(0.163, 0.014, 5, 18), { color: dark }, at(x, y - 0.338, z + 0.429, -0.42))
+  box(0.29, 0.023, 0.026, dark, x, y - 0.338, z + 0.429)
+  box(0.085, 0.075, 0.042, trim, x, y - 0.338, z + 0.429)
+  box(0.117, 0.04, 0.012, '#31667a', 0, top - 0.063, dash - 0.05)
+  if (key === 'sport') return
+  box(0.2, 0.065, 0.04, dark, 0, y + 0.03, z + 0.29)
+  box(0.18, 0.048, 0.004, '#a7bec4', 0, y + 0.03, z + 0.268)
+  box(0.008, 0.128, 0.008, dark, 0, y - 0.054, z + 0.29)
+  for (const i of [-1, 0, 1]) box(0.098, 0.02, 0.006, i ? blue : white, 0, y - 0.145 + i * 0.02, z + 0.29)
+  box(0.015, 0.015, 0.009, '#fbbb28', 0, y - 0.145, z + 0.29)
+  if (key === 'fiat147') {
+    box(1.04, 0.1, 0.34, dark, 0, 0.86, -1.11)
+    for (const side of [-1, 1]) {
+      s.add(new THREE.CylinderGeometry(0.14, 0.12, 0.06, 14), { color: '#15151b' }, at(side * 0.29, 0.93, -1.1))
+      s.add(new THREE.TorusGeometry(0.121, 0.009, 4, 14), { color: '#b3422c' }, at(side * 0.29, 0.96, -1.1, Math.PI / 2))
+      s.add(new THREE.CylinderGeometry(0.05, 0.1, 0.024, 10), { color: trim }, at(side * 0.29, 0.968, -1.1))
+    }
+  }
+}

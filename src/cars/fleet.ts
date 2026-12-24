@@ -67,13 +67,13 @@ export class Fleet {
     const far = new Map<Livery, THREE.Material>()
     for (const model of catalog.values()) {
       if (!far.has(model.livery)) far.set(model.livery, farMaterial(model.livery, model.livery === 'dibujo' ? model.map : null))
-      const paint = carMaterial(model.map, model.livery)
+      const paint = carMaterial(model.map, model.livery, model.seat)
       const rare = ['limo', 'tow', 'campeones', 'ufo', 'patrulla'].includes(model.key)
       const copies = rare ? 6 : NEAR_COPIES
       const bank: Bank = {
         model, body: new Batch(model.body, paint, copies, true, true), mid: new Batch(model.mid, far.get(model.livery)!, rare ? 8 : MID_COPIES, true, true), far: new Batch(model.far, far.get(model.livery)!, rare ? 8 : FAR_COPIES, true, false),
-        glass: model.glass && new Batch(model.glass, glassMaterial(model.glassTint, model.glassAlpha, model.height), copies, true, false),
-        wheel: model.wheel && new Batch(model.wheel, model.livery ? carMaterial(model.map, '') : paint, copies * 4, true, true),
+        glass: model.glass && new Batch(model.glass, glassMaterial(model.glassTint, model.glassAlpha, model.height, model.seat, model.key === 'taxi' || model.key === 'p405' || model.key === 'fiat147'), copies, true, false),
+        wheel: model.wheel && new Batch(model.wheel, carMaterial(model.map, ''), copies * 4, true, true),
       }
       if (bank.glass) bank.glass.mesh.renderOrder = 2
       this.banks.set(model.key, bank)
@@ -118,10 +118,10 @@ export class Fleet {
       s[0] = siren * ((t * 2.3) % 1 < 0.5 ? 1 : 0.02)
       s[1] = siren * ((t * 2.3 + 0.5) % 1 < 0.5 ? 1 : 0.02)
     } else {
-      s[0] = Math.max(a.blinker > 0 ? tick : 0, alarm)
-      s[1] = Math.max(a.blinker < 0 || a.blinker > 1 ? tick : 0, alarm)
+      s[0] = Math.max(a.blinker > 0 || a.hazards ? tick : 0, alarm)
+      s[1] = Math.max(a.blinker < 0 || a.hazards ? tick : 0, alarm)
     }
     s[2] = a.side * (Math.min(1.99, Math.abs(a.dirt)) + 2 * (Math.round(a.scratch * 31) + 32 * a.cracks + (a.dirt < 0 ? 128 : 0)))
-    s[3] = a.skin * 0.25
+    s[3] = a.key === 'colectivo' || a.key === 'moto' ? a.skin * 0.25 : a.dent + (a.door > 0 ? 4 : a.reaction ? 2 : 0)
   }
 }

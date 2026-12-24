@@ -89,7 +89,7 @@ function carrito(o: Obra, r: Rng): Fogon {
   return { x: -0.38, y: alto + 0.02, z, ancho: 0.62 }
 }
 
-function toldo(o: Obra, w: number, y0: number, z0: number, y1: number, z1: number) {
+export function toldo(o: Obra, w: number, y0: number, z0: number, y1: number, z1: number) {
   const N = 32
   for (const dentro of [false, true]) {
     const filas = 8
@@ -112,7 +112,7 @@ function guirnalda(o: Obra, a: P3, b: P3, cuelga: number, n: number) {
   o.curva(Array.from({ length: 9 }, (_, i) => p(i / 8)), 0.004, NEGRO, 'liso', 24, 5)
   for (let i = 0; i < n; i++) foquito(o, ...p((i + 0.5) / n))
 }
-function heladerita(o: Obra, x: number, z: number, giro: number) {
+export function heladerita(o: Obra, x: number, z: number, giro: number) {
   o.en(x, 0, z, giro, () => { o.caja(0.5, 0.32, 0.32, 'metal', pintura('#2767a8', 0.5), [0, 0.18, 0], 0.03).caja(0.53, 0.07, 0.35, 'metal', BLANCO, [0, 0.37, 0], 0.025).curva([[-0.26, 0.3, 0], [-0.3, 0.42, 0.06], [0, 0.45, 0.1], [0.3, 0.42, 0.06], [0.26, 0.3, 0]], 0.01, BLANCO) })
 }
 function puestoGrande(o: Obra, r: Rng): Fogon {

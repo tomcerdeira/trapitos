@@ -110,15 +110,16 @@ uniform sampler2D uMeter, uPrev; uniform float uRate, uKey, uMin, uMax;
 void main() { vec2 m = textureLod(uMeter, vec2(0.5), 9.0).rg; float e = clamp(uKey / exp2(m.x / m.y), uMin, uMax); float p = textureLod(uPrev, vec2(0.5), 0.0).r; gl_FragColor = vec4(uRate >= 1.0 ? e : exp2(mix(log2(max(p, 1e-3)), log2(e), uRate)), 0.0, 0.0, 1.0); }`
 
 export const FOCUS = /* glsl */ `
-varying vec2 vUv; uniform sampler2D uSrc, uDepth; uniform vec2 uRange; uniform float uFocus, uAspect;
+varying vec2 vUv; uniform sampler2D uSrc, uDepth; uniform vec2 uRange; uniform float uFocus, uAspect, uSamples;
 float dist(vec2 uv) { float d = textureLod(uDepth, uv, 0.0).r; return uRange.x * uRange.y / (uRange.y - (uRange.y - uRange.x) * d); }
-float coc(float d) { return clamp(abs(d - uFocus) / d * min(1.0, 5.0 / uFocus) * 0.03 - 0.0006, 0.0, 0.016); }
+float coc(float d) { return clamp(max(0.0, abs(d - uFocus) - 0.55) / d * 0.009 - 0.0006, 0.0, 0.006); }
 void main() {
   float here = dist(vUv), r = coc(here); vec3 sum = textureLod(uSrc, vUv, 0.0).rgb; float w = 1.0;
+  if (r < 0.0005) { gl_FragColor = vec4(sum, 1.0); return; }
   float turn = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 6.2832;
-  for (float i = 0.0; i < 44.0; i++) {
-    float k = sqrt((i + 0.5) / 44.0) * 0.016, a = i * 2.399963 + turn; vec2 uv = vUv + vec2(cos(a) / uAspect, sin(a)) * k;
-    float d = dist(uv), c = coc(d); if (d > here) c = min(c, r * 1.4 + 0.0004);
+  for (float i = 0.0; i < uSamples; i++) {
+    float k = sqrt((i + 0.5) / uSamples) * r, a = i * 2.399963 + turn; vec2 uv = vUv + vec2(cos(a) / uAspect, sin(a)) * k;
+    float d = dist(uv), c = coc(d); if (c < 0.0005) continue;
     float m = smoothstep(k - 0.0015, k + 0.0005, c); vec3 q = min(textureLod(uSrc, uv, 0.0).rgb, vec3(30.0)); m *= 1.0 + min(max(q.r, max(q.g, q.b)), 8.0) * 0.35;
     sum += q * m; w += m;
   }

@@ -20,7 +20,7 @@ const OPEN: Curl = [0.05, 0.02, 0.02, 0.04, 0.08]
 const FIST: Curl = [0.7, 0.8, 0.85, 0.9, 0.9]
 const PINCH: Curl = [1.4, 0.6, 0.62, 0.68, 0.76]
 
-export type Prop = 'mate' | 'llave' | 'cascote' | 'botin' | 'ramo' | 'billetes'
+export type Prop = 'mate' | 'llave' | 'cascote' | 'botin' | 'ramo' | 'billetes' | 'celular'
 export interface GestureDef {
   dur: number
   hold?: boolean
@@ -102,7 +102,7 @@ function giro(t: number): Pose {
 
 const selfie = (R: ArmPose, lean: number, bend = 0) => (t: number): Pose => {
   const a = Math.sin(t * TAU * 0.4)
-  return { spine: [-3 + bend, 9, lean + a], head: [3, -27, -lean * 1.6 + a * 2], hip: [0.03, -0.012, 0], footL: [0.03, 0, 0.05], L: { at: [0.42, 0.26, 0.9], elbow: 34, fingers: [-0.1, 0.8, 0.6], palm: [-0.2, 0, -1], curl: [0.3, 0.3, 0.35, 0.4, 0.45] }, R }
+  return { spine: [-3 + bend, 9, lean + a], head: [2, 3, -lean * 1.3 + a * 2], hip: [0.03, -0.012, 0], footL: [0.03, 0, 0.05], L: { at: [0.14, -0.85, 0.09], elbow: 29, fingers: [-0.1, -1, 0.2], palm: [-1, 0, -0.2] }, R }
 }
 
 export const TRAPAZO = 1.45
@@ -127,6 +127,15 @@ export const HURT: GestureDef = {
     }
   },
 }
+
+const cleanGlass = (side: number): GestureDef => ({
+  dur: 1, hold: true, prop: 'botin', snap: () => 1.9,
+  pose: () => ({
+    spine: [18, side * 20, 3 * side], head: [-9, -14 * side, 0], hip: [side * 0.045, -0.08, 0.09], footL: [0.07, 0, 0.24],
+    L: { at: [side * 0.46 - 0.17, 0.16 + side * 0.07, 0.78], elbow: 35, fingers: [0, 1, 0.1], palm: [-1, 0, 0], curl: FIST },
+    R: { at: [0.36, -0.5, -0.12], elbow: 44 },
+  }),
+})
 
 export const GESTURES: Record<Gesture, GestureDef> = {
   silbar: {
@@ -312,7 +321,49 @@ export const GESTURES: Record<Gesture, GestureDef> = {
       }
     },
   },
-  selfieTrapo: { dur: 1, hold: true, pose: selfie({ at: [0.42, 0.78, 0.2], elbow: 78, fingers: [0.1, 1, 0], palm: [-0.3, 0, 1], curl: FIST }, 6) },
+  selfieBeso: { dur: 1, hold: true, pose: selfie({ mouth: 1, at: [0.01, 0, 0.024], elbow: 47, fingers: [-1, 0.2, 0.12], palm: [0, 0.1, -1], curl: OPEN }, -9, 8) },
+  selfieFuerza: { dur: 1, hold: true, pose: selfie({ at: [0.52, 0.49, 0.08], elbow: 90, fingers: [-0.2, 1, 0], palm: [-1, 0, 0], curl: FIST }, 9, -4) },
+  selfieSaludo: { dur: 1, hold: true, pose: t => selfie({ at: [0.33 + 0.07 * Math.sin(t * 7), 0.42, 0.31], elbow: 74, fingers: [0.45 * Math.sin(t * 7), 1, 0.1], palm: [0, 0, 1], curl: OPEN }, -3)(t) },
+  sentado: { dur: 1, hold: true, pose: (t) => ({
+    hip: [0, -0.415, -0.02], footL: [0.065, 0, 0.39], footR: [-0.07, 0, 0.32],
+    spine: [11 + Math.sin(t * 2), 0, 0], head: [-6, Math.sin(t) * 17, 0],
+    L: { at: [0.04, -0.65, 0.42], palm: [0, -1, 0], elbow: 33 }, R: { at: [0.21, -0.61, 0.39], elbow: 34 },
+  }) },
+  limpiaIzq: cleanGlass(1),
+  limpiaDer: cleanGlass(-1),
+  vender: { ...entrega('botin'), snap: () => 1.7, pose: (t) => GESTURES.regala.pose(t + 0.25) },
+  recibir: { dur: 0.9, prop: 'billetes', pose: (t) => ({
+    head: [12 * Math.sin(t * 3.5), 7, 0], spine: [6 - t * 9, -4, 0],
+    L: { at: mix3([0.02, 0.05, 0.82], [-0.19, -0.32, 0.38], ease(t * 1.5)), elbow: 25, fingers: [-0.5, 0.35, 1], palm: [-0.3, 1, 0], curl: PINCH },
+  }) },
+  contar: { dur: 2.35, prop: 'billetes', pose: (t) => {
+    const flick = Math.sin(t * 17)
+    return { head: [21 + flick * 2, 4, 6], spine: [6, -5, -3],
+      L: { at: [-0.22, -0.14, 0.53], elbow: 28, palm: [-0.2, 0.3, -1], fingers: [-1, 0.5, 0], curl: [0.52 + flick * 0.33, 0.51, 0.72, 0.87, 1] },
+      R: { at: [-0.29 + flick * 0.06, -0.09 + flick * 0.04, 0.51], elbow: 26, fingers: [-1, 0.2, 0], palm: [0, -1, 0], curl: [0.6, 0.18, 0.85, 0.9, 0.9] },
+    }
+  } },
+  racha: { dur: 2.1, pose: (t) => {
+    const pump = Math.sin(t * 12)
+    return { head: [-9, -12, 8], spine: [-4 - pump * 4, 16, -7], hip: [0.04, -0.04 + 0.035 * pump, 0],
+      R: { at: [0.35, 0.67 + 0.31 * pump, 0.26], elbow: 68, curl: FIST }, L: { at: [0.4, -0.4, 0.32], elbow: 42, curl: FIST } }
+  } },
+  baile: { dur: 3.4, pose: (t) => {
+    const step = Math.sin(t * 8), bounce = Math.cos(t * 16)
+    const arm = (s: number): ArmPose => ({ at: [0.54 + s * step * 0.15, 0.62 + bounce * 0.22, 0.32], elbow: 76, fingers: [0, 1, 0], curl: FIST })
+    return { head: [-12, 16 * step, 0], spine: [-5, -26 * step, step * 13], hip: [step * 0.11, -0.08 + bounce * 0.05, 0], hipTurn: step * 19,
+      footL: [0.12, Math.max(0, -step) * 0.18, 0.13], footR: [-0.12, Math.max(0, step) * 0.18, -0.04], L: arm(1), R: arm(-1) }
+  } },
+  nervios: { dur: 2, pose: (t) => ({ spine: [9, Math.sin(t * 6) * 18, 0], head: [-3, Math.sin(t * 6 + 0.5) * 48, 0], hip: [0, -0.065, 0], L: { at: [-0.2, -0.42, 0.32], elbow: 52 } }) },
+  celular: { dur: 3.2, prop: 'celular', pose: (t) => ({ head: [23 + Math.sin(t * 3), 8, 4], spine: [7, 3, 1], L: { at: [-0.18, 0, 0.57], elbow: 25, fingers: [-1, 0, 0], palm: [0, 0, -1], curl: [0.42 + Math.sin(t * 11) * 0.19, 0.55, 0.64, 0.67, 0.72] } }) },
+  estira: { dur: 2.7, pose: (t) => ({ spine: [-11, 0, 11 * Math.sin(t * 2.32)], head: [-13, 0, 0], L: { at: [0.28, 0.97, 0], fingers: [0, 1, 0], curl: OPEN }, R: { at: [0.28, 0.97, 0] } }) },
+  sudor: { dur: 1.6, pose: (t) => ({ head: [11, 7, 4], L: { mouth: 1, at: [-0.07 + 0.14 * ease(t / 1.5), 0.093, 0.017], elbow: 72, fingers: [-1, 0, 0], palm: [0, 0, -1], curl: OPEN } }) },
+  rasca: { dur: 1.8, pose: (t) => ({ spine: [-7, 4, 0], head: [14, 0, 7], L: { at: [-0.25 + 0.05 * Math.sin(t * 19), -0.49, 0.29], elbow: 36, fingers: [-1, -0.2, 0], palm: [0, 0, -1] } }) },
+  acomoda: { dur: 1.6, pose: (t) => ({ head: [7 + Math.sin(t * 8) * 4, 0, -6], L: { mouth: 1, at: [0.03, 0.146, 0.028], elbow: 68, fingers: [-1, 0.2, 0], curl: PINCH } }) },
+  mira: { dur: 3, pose: (t) => ({ spine: [3, 18 * Math.sin(t * 2), 0], head: [0, 39 * Math.sin(t * 2 + 0.3), 4], hip: [0.055, -0.03, 0] }) },
+  apoya: { dur: 3, pose: (t) => ({ ...FOLK_POSES.jarra(t / 3), spine: [-6, 7, -12], hip: [0.085, -0.046, 0], footR: [-0.1, 0, 0.2] }) },
+  truco: { dur: 2.25, pose: (t) => ({ head: [5, -23, 0], spine: [-4, -9, -6], R: { at: [0.69 + Math.cos(t * 8) * 0.12, 0.08 + Math.sin(t * 8) * 0.26, 0.33], elbow: 53, fingers: [Math.cos(t * 8), Math.sin(t * 8), 0.3], palm: [0, 0, 1], curl: FIST } }) },
+  selfieTrapo: { dur: 1, hold: true, pose: selfie({ at: [0.61, 0.57, 0.12], elbow: 78, fingers: [0.1, 1, 0], palm: [-0.3, 0, 1], curl: FIST }, 6) },
   selfiePulgar: { dur: 1, hold: true, pose: selfie({ at: [0.06, 0.12, 0.5], elbow: 30, fingers: [-0.45, 0.05, 1], palm: [-1, 0, -0.35], curl: [-0.35, 0.85, 0.9, 0.95, 0.95] }, -5) },
   selfieDedos: { dur: 1, hold: true, pose: selfie({ at: [-0.02, 0.3, 0.5], elbow: 50, fingers: [-0.1, 1, 0.1], palm: [0, 0, 1], curl: [0.9, -0.05, -0.05, 0.95, 0.95] }, 10, 4) },
   charla: {

@@ -17,6 +17,7 @@ export class Soup {
   private mat: number[] = []
   private index: number[] = []
 
+  get vertices() { return this.pos.length / 3 }
   get triangles() { return this.index.length / 3 }
 
   add(g: THREE.BufferGeometry, look: Look = {}, m: THREE.Matrix4 = new THREE.Matrix4(), cell: Cell = WHITE): this {

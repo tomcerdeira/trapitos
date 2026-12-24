@@ -72,6 +72,9 @@ function head(s: Soup, c: THREE.Vector3, helmet: boolean) {
   if (helmet) {
     s.add(ball(0.142), { ...PAINT, rough: 0.2 }, at(c.x, c.y + 0.02, c.z - 0.01, 0, [0.95, 1.03, 1.08]))
     s.add(new THREE.SphereGeometry(0.146, 18, 8, Math.PI * 0.1, Math.PI * 0.8, Math.PI * 0.34, Math.PI * 0.25), { color: '#0b0d10', rough: 0.05, metal: 0.4 }, at(c.x, c.y + 0.02, c.z - 0.002, 0, [0.98, 1.03, 1.1]))
+    for (const i of [-1, 0, 1]) {
+      s.add(new THREE.SphereGeometry(0.147, 7, 2, 4.39, 0.65, 1.2 + 0.105 * i, 0.107), { color: i ? '#61afe4' : '#faf4e7' }, at(c.x, c.y + 0.02, c.z - 0.01, 0, [0.95, 1.03, 1.08]))
+    }
     const stripe = { color: '#fff4da', rough: 0.3 }
     s.add(new THREE.SphereGeometry(0.144, 18, 3, 0, Math.PI * 2, Math.PI * 0.62, 0.09), stripe, at(c.x, c.y + 0.02, c.z - 0.01, 0, [0.95, 1.03, 1.08]))
     s.add(new THREE.SphereGeometry(0.147, 14, 2, 0.58, 1.96, 1.13, 0.06), { color: '#6993b1', metal: 0.6 }, at(c.x, c.y + 0.02, c.z - 0.002, 0, [0.98, 1.03, 1.1]))
@@ -96,18 +99,27 @@ const pair = (front: number, rear: number, r: number): WheelSpot[] => [{ x: 0, y
 function boxArt(): { map: THREE.CanvasTexture; sample: (u: number, v: number) => [number, number, number] } {
   const c = document.createElement('canvas')
   c.width = 512
-  c.height = 256
+  c.height = 1024
   const g = c.getContext('2d')!
   g.fillStyle = '#fff'
-  g.fillRect(0, 0, 512, 256)
-  g.fillStyle = '#d5311f'
-  g.fillRect(0, 0, 256, 256)
-  g.fillStyle = '#f4efe2'
-  g.fillRect(0, 176, 256, 16)
-  lettering(g, 'La Milanga', 128, 92, 66, 226, '#ffffff', '#ffe9b0')
-  g.fillStyle = '#fff'
-  g.font = '700 26px "Archivo Variable", sans-serif'
-  g.fillText('llega caliente', 128, 146)
+  g.fillRect(0, 0, 512, 1024)
+  const shops = [
+    ['#d5311f', 'La Milanga', 'llega caliente'], ['#147060', 'Don Pino', 'pizza al molde'],
+    ['#d67919', 'El Repulgue', 'empanadas'], ['#384a90', 'La Esquina', 'helado artesanal'],
+  ]
+  for (const [i, [color, name, slogan]] of shops.entries()) {
+    g.save()
+    g.translate(0, i * 256)
+    g.fillStyle = color
+    g.fillRect(0, 0, 256, 256)
+    g.fillStyle = '#f4efe2'
+    g.fillRect(0, 176, 256, 16)
+    lettering(g, name, 128, 92, 66, 226, '#ffffff', '#ffe9b0')
+    g.fillStyle = '#fff'
+    g.font = '700 26px "Archivo Variable", sans-serif'
+    g.fillText(slogan, 128, 146)
+    g.restore()
+  }
   const map = new THREE.CanvasTexture(c)
   map.flipY = false
   map.colorSpace = THREE.SRGBColorSpace
@@ -139,7 +151,17 @@ export function buildMoto(): VehicleModel {
   const label = boxArt()
   const crate = new THREE.BoxGeometry(0.46, 0.44, 0.44)
   crate.attributes.uv.array.forEach((_, i, a) => { if (i % 2) a[i] = 1 - a[i] })
-  s.add(crate, { rough: 0.5 }, at(0, 1.13, -0.76), [0, 0, 0.5, 1]).add(new THREE.BoxGeometry(0.49, 0.05, 0.47), { color: '#8f1d12', rough: 0.5 }, at(0, 1.35, -0.76)).add(new THREE.BoxGeometry(0.4, 0.05, 0.4), METAL, at(0, 0.89, -0.76))
+  s.add(crate, { rough: 0.5, kind: KIND.sign }, at(0, 1.16, -0.586, 0.21), [0.002, 0.002, 0.495, 0.246]).add(new THREE.BoxGeometry(0.49, 0.05, 0.47), DARK, at(0, 1.375, -0.54, 0.21)).add(new THREE.BoxGeometry(0.4, 0.05, 0.4), METAL, at(0, 0.89, -0.76))
+  for (const side of [-1, 1]) {
+    const strap = [V(side * 0.16, 1.35, -0.32), V(side * 0.123, 1.425, -0.15), V(side * 0.121, 1.34, -0.034), V(side * 0.115, 1.13, -0.13), V(side * 0.18, 1.045, -0.33)]
+    s.add(tube(strap, 0.019, 9), DARK)
+    s.add(new THREE.BoxGeometry(0.024, 0.42, 0.449), DARK, at(side * 0.194, 1.16, -0.586, 0.21))
+    s.add(new THREE.BoxGeometry(0.029, 0.059, 0.452), { color: '#dde0c6' }, at(side * 0.194, 1.072, -0.605, 0.21))
+  }
+  limbTo(s, V(0, 0.97, 0.48), V(0, 1.082, 0.414), 0.014)
+  s.add(new THREE.BoxGeometry(0.081, 0.151, 0.018), DARK, at(0, 1.086, 0.41, 0.64))
+  s.add(new THREE.BoxGeometry(0.07, 0.133, 0.003), { color: '#95d8fc', kind: KIND.sign }, at(0, 1.093, 0.401, 0.64))
+  s.add(new THREE.BoxGeometry(0.01, 0.095, 0.005), { color: '#2157c9' }, at(0.009, 1.096, 0.399, 0.64))
   rider(s, { hip: V(0, 0.95, -0.28), neck: V(0, 1.42, -0.12), hand: V(0.296, 1.01, 0.389), feet: [V(-0.17, 0.36, 0.02), V(0.17, 0.36, 0.02)], shirt: '#c8321f', trousers: '#222a38' }, true)
   return finish('moto', { body: s, glass: new Soup(), atlas: null, map: label.map, sample: label.sample, height: 1.75, len: 1.95, width: 0.72, wheels: pair(0.66, -0.62, r), wheel: { soup: spokes(0.13, 24, '#c7cacd'), r: 1 }, livery: '', tint: '#000', alpha: 1, seat: null, farCell: 0.09 })
 }

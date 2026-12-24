@@ -1,7 +1,7 @@
 import type * as THREE from 'three'
 import type { Frame, System, Vec2 } from '../core/types'
 import type { Puesta } from '../ropa'
-import type { BotinId } from '../ventas'
+import type { VentaId } from '../ventas'
 import type { Box, Car } from '../cars/types'
 import type { Baked, NoviaClip } from './bake'
 import type { Dye } from './batch'
@@ -11,17 +11,21 @@ import type { Slot } from '../city/slots'
 
 export type Gesture = 'silbar' | 'dale' | 'adelante' | 'izquierda' | 'derecha' | 'ahi' | 'cobrar' | 'festejo' | 'bronca' | 'latigazo' | 'charla' | 'mate'
   | 'reves' | 'giro' | 'raya' | 'cascotazo' | 'manotea' | 'botin' | 'agacha' | 'tumba' | 'mear' | 'sacude' | 'aprieta' | 'perdon' | 'inocente' | 'hombros' | 'paga' | 'regala' | 'abrazo' | 'selfieTrapo' | 'selfiePulgar' | 'selfieDedos'
+  | 'selfieBeso' | 'selfieFuerza' | 'selfieSaludo' | 'recibir' | 'contar' | 'racha' | 'baile' | 'nervios'
+  | 'vender' | 'limpiaIzq' | 'limpiaDer' | 'celular' | 'estira' | 'sudor' | 'rasca' | 'acomoda' | 'mira' | 'apoya' | 'truco' | 'sentado'
 export type PlayerMode = 'libre' | 'guiar' | 'quieto' | 'manejar'
 
 export interface Player extends System {
   readonly pos: THREE.Vector3
   heading: number
   readonly speed: number
+  readonly sitting: boolean
   mode: PlayerMode
   gesture(g: Gesture): void
-  hold(id: BotinId): void
+  hold(id: VentaId): void
   face(p: Vec2 | null): void
   hurt(from: Vec2, down?: boolean): void
+  seat(at: Vec2 & { y: number; heading: number } | null): void
   stand(at: Vec2 | null, face?: Vec2, speed?: number): void
   guard(on: boolean): void
   lunge(at: Vec2): void
@@ -31,9 +35,12 @@ export interface Player extends System {
 }
 
 export type NpcRole = 'peaton' | 'chorro' | 'rival' | 'policia' | 'conductor' | 'jefe' | 'novia'
-export interface Npc { readonly id: number; role: NpcRole; x: number; z: number; heading: number; readonly root: THREE.Object3D; mood: 'camina' | 'corre' | 'quieto' | 'trabaja' | 'golpe' | 'festeja' | 'habla' | 'guardia' | 'trapazo' | 'cae' | 'dobla' | NoviaClip }
+export interface Npc { readonly id: number; role: NpcRole; x: number; z: number; heading: number; readonly root: THREE.Object3D; mood: 'camina' | 'corre' | 'quieto' | 'trabaja' | 'golpe' | 'festeja' | 'habla' | 'guardia' | 'trapazo' | 'cae' | 'dobla' | 'filma' | 'aplaude' | 'toma' | NoviaClip }
 export type FanGoal = Vec2 & { away: boolean; shirts: readonly (readonly [Dye, number])[] }
+export type PhotoPartner = 'novia' | 'perro' | 'ayudante'
 export interface Crowd extends System {
+  street(cars: readonly Car[], foe: Vec2 | null, selfie: boolean, rain: boolean, partner?: PhotoPartner | null): void
+  applaud(at: Vec2): void
   setDensity(n: number): void
   positions(): Vec2[]
   setFans(goal: FanGoal | null): void
@@ -49,6 +56,10 @@ export interface Crowd extends System {
 
 export interface Stage { yaw: number; pitch: number; zoom: number; low?: number; at?: Vec2 }
 export interface CameraRig {
+  conquer(): void
+  negotiate(): void
+  partner: PhotoPartner | null
+  readonly focus: number | null
   update(f: Frame, look: { dx: number; dy: number; zoom: number }): void
   follow(p: Player): void
   guide(p: Player, car: Car, slot: Slot): void

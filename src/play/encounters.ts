@@ -1,7 +1,8 @@
 import type { CarKind, Rng } from '../rules'
-import { pick } from '../rules'
-import type { Sorpresa } from '../sabor'
-import type { World } from './world'
+import { pick, seeded } from '../rules'
+import { SABOR, type Sorpresa } from '../sabor'
+import { RARE, type Rare, vignette } from './vignettes'
+import type { Cuadra, World } from './world'
 
 type Kind = 'lluvia' | 'apagon' | 'gol' | 'dolar' | 'filmando' | 'limo' | 'campeones' | 'ufo' | 'barrio'
 interface Encounter { title: string; sub: string; seconds: number; car?: CarKind }
@@ -23,10 +24,21 @@ export class Encounters {
   private bag: Kind[] = []
   private next: number
   private night = false
+  private local: Sorpresa
+  private scene: ReturnType<typeof vignette> | null = null
+  private rare: Rare | null = null
+  private rareIn = 0
+  private rareLeft = 0
   special: CarKind | null = null
   private info(k: Kind): Encounter { return k === 'barrio' ? this.local : ALL[k] }
 
-  constructor(private w: World, private rng: Rng, level: number, firstDay: boolean, private local: Sorpresa) {
+  constructor(private w: World, private rng: Rng, level: number, firstDay: boolean, private home: Cuadra) {
+    this.local = SABOR[home.barrio.id].sorpresa
+    const ambient = seeded(w.save.day * 3989 + home.edge.id)
+    if (!firstDay && ambient() < 0.65) {
+      this.rare = pick(ambient, Object.keys(RARE) as Rare[])
+      this.rareIn = 145 + ambient() * 85
+    }
     this.next = firstDay ? 75 : 40
     this.night = firstDay
     this.bag = firstDay ? ['gol', 'lluvia'] : (['lluvia', 'gol', 'apagon', 'dolar', 'filmando', 'limo', ...(level > 3 ? ['campeones'] : [])] as Kind[]).sort(() => rng() - 0.5)
@@ -35,12 +47,31 @@ export class Encounters {
 
   update(dt: number, busy: boolean): void {
     for (const [k, left] of this.on) if (left - dt > 0) this.on.set(k, left - dt); else this.stop(k)
+    this.scene?.update(dt)
+    if (this.rareLeft > 0 && (this.rareLeft -= dt) <= 0) this.closeScene()
     if (busy) return
+    if (this.rare && (this.rareIn -= dt) <= 0 && !this.scene && this.next > 20) {
+      this.startRare(this.rare)
+      return
+    }
     if (!this.night && this.w.look.env.hours > 21.5) { this.night = true; this.start('ufo'); return }
     if ((this.next -= dt) > 0) return
     this.next = 55 + this.rng() * 30
     const k = this.bag.shift()
     if (k) this.start(k)
+  }
+  private startRare(kind: Rare) {
+    this.closeScene()
+    this.rare = null
+    this.rareLeft = 24
+    this.scene = vignette(this.w, this.home, kind)
+    const [title, sub] = RARE[kind]
+    this.w.hud.shout(title, 'neutro', sub)
+  }
+  private closeScene() {
+    this.scene?.close()
+    this.scene = null
+    this.rareLeft = 0
   }
   gol(): void { this.start('gol') }
   limo(): void { this.start('limo'); this.on.set('limo', Infinity); this.next = Math.max(this.next, QUIET) }
@@ -49,6 +80,10 @@ export class Encounters {
     const { look, sound, hud, rig } = this.w
     this.on.set(k, e.seconds)
     hud.shout(e.title, 'neutro', e.sub)
+    if (k === 'barrio') {
+      this.closeScene()
+      this.scene = vignette(this.w, this.home, this.home.barrio.id)
+    }
     if (e.car) this.special = e.car
     if (k === 'lluvia') { look.env.weather = 'lluvia'; look.env.flash(); sound.play('trueno', undefined, 0.8) }
     else if (k === 'apagon') { look.env.setPower(false); sound.play('apagon') }
@@ -58,6 +93,7 @@ export class Encounters {
   }
   private stop(k: Kind) {
     this.on.delete(k)
+    if (k === 'barrio') this.closeScene()
     if (k === 'lluvia') this.w.look.env.weather = 'nublado'
     if (k === 'apagon') this.w.look.env.setPower(true)
     const { car } = this.info(k)
@@ -73,7 +109,7 @@ export class Encounters {
     return k
   }
   takeSpecial(): CarKind | null { const s = this.special; this.special = null; return s }
-  clear(): void { for (const k of [...this.on.keys()]) this.stop(k); this.w.look.env.weather = 'claro' }
+  clear(): void { this.closeScene(); this.rare = null; for (const k of [...this.on.keys()]) this.stop(k); this.w.look.env.weather = 'claro' }
 }
 
 export const wantsValet = (rng: Rng, kind: CarKind): boolean => !['limo', 'bus', 'ufo', 'flete'].includes(kind) && rng() < 0.22

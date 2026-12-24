@@ -34,7 +34,7 @@ export function grip(s: Soup, at: THREE.Vector3, color: string, bars = false) {
   s.add(new THREE.SphereGeometry(1, 6, 4), skin, hand.clone().multiply(m(-side * 0.03, 0.021, -0.005, 0.018, 0.019, 0.035, 0.45)))
 }
 
-export function driverBust(i: number): Soup {
+export function driverBust(i: number): THREE.BufferGeometry {
   const s = bust('#ffffff', i, 0, 1)
   const skin = SKIN[i]
   const hair = HAIR[i]
@@ -57,11 +57,6 @@ export function driverBust(i: number): Soup {
     } else if (i === 3) {
       oval('#192838', x * 0.035, 0.008, 0.108, 0.034, 0.024, 0.01)
     }
-    const elbow = P(x * 0.236, -0.456, 0.127)
-    const hand = P(x * 0.16, -0.338, 0.429)
-    limb(s, P(x * 0.18, -0.272, -0.01), elbow, 0.056, '#ffffff', 1)
-    limb(s, elbow, hand, 0.038, skin)
-    grip(s, hand, skin)
   }
   if (i === 0) {
     oval('#274c7a', 0, 0.081, -0.009, 0.104, 0.076, 0.116)
@@ -75,6 +70,19 @@ export function driverBust(i: number): Soup {
     if (i === 2) oval('#c4c1bc', 0, -0.038, 0.097, 0.039, 0.012, 0.013)
     else oval(hair, 0.021, 0.097, 0.05, 0.073, 0.052, 0.061)
   }
-  return s
+  let sleeve = 0, forearm = 0
+  for (const x of [-1, 1]) {
+    const elbow = P(x * 0.236, -0.456, 0.127)
+    const hand = P(x * 0.16, -0.338, 0.429)
+    if (x > 0) sleeve = s.vertices
+    limb(s, P(x * 0.18, -0.272, -0.01), elbow, 0.056, '#ffffff', 1)
+    if (x > 0) forearm = s.vertices
+    limb(s, elbow, hand, 0.038, skin)
+    grip(s, hand, skin)
+  }
+  const joints = new Uint8Array(s.vertices)
+  joints.fill(1, sleeve, forearm)
+  joints.fill(2, forearm)
+  return s.build().setAttribute('aJoint', new THREE.Uint8BufferAttribute(joints, 1))
 }
 export { limb }

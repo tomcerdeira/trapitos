@@ -1,9 +1,9 @@
 import * as THREE from 'three'
 import { pintura } from '../city/hitos/kit'
 import { seeded } from '../rules'
-import { cajon, mate, mesa, silla } from './muebles'
+import { cajon, mate, mesa } from './muebles'
 import type { Obra } from './obra'
-import { ACERO, CELESTE, CROMO, CRUDO, HIERRO, MADERA_OSCURA, NEGRO } from './paleta'
+import { ACERO, CROMO, CRUDO, HIERRO, MADERA_OSCURA, NEGRO } from './paleta'
 
 export interface Bocina { x: number; y: number; z: number; r: number }
 export interface Faro { x: number; y: number; z: number; color: string }
@@ -14,8 +14,8 @@ const LED_ROJO = pintura('#5a0d08', 0.3, 0, '#ff2a18', 9)
 const LED_VERDE = pintura('#0b4a1a', 0.3, 0, '#35ff62', 7)
 
 function radio(o: Obra) {
-  silla(o, 0, 0.42, 0, CELESTE)
-  o.en(0.02, 0.437, 0.43, 0.16, () => {
+  o.en(0, 0.25, 0.42, 0.08, () => cajon(o, 0, 0, 0, 0, seeded(37), null), Math.PI)
+  o.en(0.02, 0.25, 0.43, 0.16, () => {
     o.caja(0.38, 0.2, 0.11, 'liso', pintura('#b9ad93', 0.5), [0, 0.1, 0], 0.016).pieza(new THREE.PlaneGeometry(0.365, 0.1), 'radio', CRUDO, [0, 0.1, 0.0562]).caja(0.365, 0.01, 0.004, 'liso', CROMO, [0, 0.155, 0.0555]).caja(0.365, 0.01, 0.004, 'liso', CROMO, [0, 0.045, 0.0555])
     o.curva([[-0.15, 0.19, 0], [-0.14, 0.25, 0], [0, 0.262, 0], [0.14, 0.25, 0], [0.15, 0.19, 0]], 0.009, NEGRO, 'liso', 14).cano([0.17, 0.19, -0.035], [0.34, 0.6, -0.09], 0.003, CROMO, 'liso', 0.0018, 6).bola(0.006, 'liso', CROMO, [0.34, 0.6, -0.09])
     o.pieza(new THREE.PlaneGeometry(0.1255, 0.0344), 'radio', DIAL, [0.0668, 0.119, 0.0568], [0.5117, 0.516, 0.8555, 0.86])

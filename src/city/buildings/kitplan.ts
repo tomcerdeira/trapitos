@@ -29,7 +29,7 @@ class KitList {
     l.push(t[0] * s[0], 0, t[1] * s[0], 0, 0, s[1], 0, 0, n[0] * s[2], 0, n[1] * s[2], 0, p[0], p[1], p[2], 1, lin(16), lin(8), lin(0), extra)
   }
 }
-export type ShopLight = [number, number, number]
+export type ShopLight = [number, number, number, number]
 
 const IRON = [0x1b1d20, 0x23282a, 0x2c2a27, 0x1f2b26]
 const CLOTH = [0x7d1f1a, 0x27493a, 0xd8cfb8, 0x2c3e5c, 0xb07c2a, 0x9c3b2a, 0x3d6b62, 0xc9b48a]
@@ -102,7 +102,7 @@ function shopFronts(k: KitList, v: Volume, w: Wall, rng: Rng, lights: ShopLight[
     if (v.flags & FLAG.closed) continue
     if (rng() < awnings) k.add('awning', w, u, top + 0.06, 0, [width - 0.1, 1, 1.05 + rng() * 0.4], pick(rng, CLOTH), rng())
     const p = on(w, u, 0, 1.6)
-    lights.push([p[0], p[2], Math.floor(rng() * 4)])
+    lights.push([p[0], p[2], Math.floor(rng() * 4), v.seed % 4])
   }
 }
 

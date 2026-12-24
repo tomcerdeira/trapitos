@@ -44,6 +44,7 @@ export class Heat implements Trouble {
   }
 
   private deploy(car: Car) {
+    if (this.w.player.mode === 'libre') this.w.player.gesture('nervios')
     const n = this.stars > 1 ? 2 : 1
     for (let i = 0; i < n; i++) this.cops.push(this.w.crowd.spawn('policia', car.x + Math.cos(car.heading) * (1.8 - i * 3.6), car.z - Math.sin(car.heading) * (1.8 - i * 3.6)))
   }

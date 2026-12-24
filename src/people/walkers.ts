@@ -1,15 +1,25 @@
+import type { Car } from '../cars/types'
+import type { FolkClip } from './bake'
+import type { Carry } from './streetProps'
 import type { Vec2 } from '../core/types'
 import type { Block, City } from '../city/city'
 import { barrioAt } from '../city/streets/zone'
 import { cornerOf, corners, crossing } from './nav'
 import { Person } from './person'
 import type { FanGoal } from './types'
-import { type NearBoxes, around, pushBoxes } from './solid'
-import { anyone, fanDress, isWoman, outfit } from './wardrobe'
+import { type NearBoxes, around, pushBoxes, slide } from './solid'
+import { anyone, dye, fanDress, isWoman, outfit } from './wardrobe'
 
 type Habit = 'pasea' | 'mira' | 'charla'
 
 export class Walker extends Person {
+  suit = false
+  carry: Carry | null = null
+  private daily: FolkClip = 'camina'
+  private item: Carry | null = null
+  private umbrella = false
+  private dodging = 0
+  private sidestep = 0
   habit: Habit = 'pasea'
   dog: { x: number; z: number; heading: number; at: number } | null = null
   goal: FanGoal | null = null
@@ -29,8 +39,12 @@ export class Walker extends Person {
     this.seed = (seed * 7919 + 101) % 2147483647
     for (let i = 0; i < 3; i++) this.rnd()
     const r = this.rnd
-    this.model = anyone(r)
-    this.dress = outfit(this.model, r, barrioAt(block.cx, block.cz))
+    const zone = barrioAt(block.cx, block.cz)
+    this.suit = (zone === 'madero' || zone === 'recoleta' || zone === 'obelisco') && r() < 0.28
+    this.model = this.suit ? 'm18' : anyone(r)
+    this.dress = outfit(this.model, r, zone)
+    if (this.suit) this.dress.shirt = this.dress.pants = dye(r() < 0.5 ? '#1b2435' : '#333439', 0.98)
+    this.umbrella = r() < 0.68
     this.tall = 0.9 + r() * 0.18
     this.wide = 0.9 + r() * 0.28
     this.pace = 1.05 + r() * 0.55
@@ -39,17 +53,23 @@ export class Walker extends Person {
     this.habit = 'pasea'
     if (k < 0.12) { this.set('perro'); this.dog = { x: 0, z: 0, heading: 0, at: r() }; this.pace = Math.min(this.pace, 1.25) }
     else if (k < 0.3) { this.set('celularCamina'); this.pace = Math.min(this.pace, 1.15) }
-    else if (k < 0.45 && !isWoman(this.model)) this.set('canchero')
+    else if (k < 0.47) { this.item = 'bolsa'; this.set('camina') }
+    else if (k < 0.53 && !this.suit) { this.item = 'carrito'; this.set('empuja'); this.pace = 1.05 }
+    else if (k < 0.7 && !isWoman(this.model)) this.set('canchero')
     else this.set('camina')
+    this.daily = this.clip
   }
 
   dressFan(goal: FanGoal) {
+    this.suit = false
     this.goal = goal
     this.dress = fanDress(this.rnd, goal.shirts)
     this.dog = null
     const run = !goal.away && this.rnd() < 0.16
     this.pace = run ? 3.1 : 1.5 + this.rnd() * 0.6
-    this.set(run ? 'corre' : isWoman(this.model) ? 'camina' : 'canchero')
+    this.item = !run && this.rnd() < 0.3 ? 'bandera' : null
+    this.daily = run ? 'corre' : this.item ? 'carga' : isWoman(this.model) ? 'camina' : 'canchero'
+    this.set(this.daily)
   }
   private rank(p: Vec2) { const g = this.goal!; return Math.hypot(p.x - g.x, p.z - g.z) * (g.away ? -1 : 1) }
 
@@ -74,8 +94,58 @@ export class Walker extends Person {
     this.heading = heading
     this.habit = habit
     this.dog = null
-    this.set(clip)
+    this.item = null
+    if (habit === 'mira') {
+      const k = this.rnd()
+      this.item = k < 0.3 ? 'mate' : k < 0.5 ? 'pucho' : k < 0.75 ? 'camara' : null
+    }
+    this.daily = this.item === 'camara' ? 'filma' : this.item ? 'toma' : clip
+    this.set(this.daily)
     this.speed = 0
+  }
+
+  resume(rain: boolean) {
+    const cover = rain && this.umbrella && this.habit === 'pasea' && !this.goal && !this.dog
+    this.carry = cover ? 'paraguas' : this.item
+    this.set(cover ? 'carga' : this.daily)
+  }
+
+  watch(p: Vec2, clip: FolkClip, dt: number) {
+    this.carry = null
+    this.speed = 0
+    this.turnTo(Math.atan2(p.x - this.x, p.z - this.z), 8, dt)
+    this.set(clip)
+  }
+
+  approach(city: City, near: NearBoxes, dt: number, x: number, z: number, speed: number) {
+    const d = Math.hypot(x - this.x, z - this.z)
+    if (d < 0.24) return false
+    this.carry = null
+    const step = Math.min(speed * dt, d) / d
+    const ox = this.x, oz = this.z
+    slide(city, this, (x - ox) * step, (z - oz) * step, 0.3, near(ox, oz, 3))
+    this.speed = Math.hypot(this.x - ox, this.z - oz) / Math.max(dt, 0.001)
+    this.turnTo(Math.atan2(x - ox, z - oz), 9, dt)
+    this.set(this.speed > 2.5 ? 'corre' : 'camina')
+    return this.speed > 0.2
+  }
+
+  avoidCars(city: City, near: NearBoxes, dt: number, cars: readonly Car[]) {
+    if (this.dog || this.habit !== 'pasea') return false
+    if (this.dodging <= 0) for (const c of cars) {
+      const dx = this.x - c.x, dz = this.z - c.z
+      if (Math.abs(dx) > 13 || Math.abs(dz) > 13) continue
+      const s = Math.sin(c.heading), co = Math.cos(c.heading)
+      const ahead = (dx * s + dz * co) * Math.sign(c.speed) - c.plan.spec.len / 2
+      const side = dx * co - dz * s
+      if (ahead < -0.3 || ahead > Math.abs(c.speed) * 0.85 + 0.5 || Math.abs(side) > c.plan.spec.width / 2 + 0.38) continue
+      this.sidestep = c.heading + (side < 0 ? -1 : 1) * Math.PI / 2
+      this.dodging = 0.48
+      break
+    }
+    if (this.dodging <= 0) return false
+    this.dodging -= dt
+    return this.approach(city, near, dt, this.x + Math.sin(this.sidestep), this.z + Math.cos(this.sidestep), 3.8)
   }
 
   private next(city: City) {

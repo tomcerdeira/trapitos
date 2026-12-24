@@ -1,8 +1,9 @@
+import type { BotinId } from '../ventas'
 import type { CarPlan } from '../rules'
 import type { Slot } from '../city/slots'
 import type { Lane, Track, Turn } from './lanes'
 import type { Dims, Parking } from './parking'
-import type { Box, Car, CarState } from './types'
+import type { Box, Car, CarState, Reaction } from './types'
 import type { VehicleKey } from './vehicles'
 
 const FLAT = 0.065
@@ -68,6 +69,11 @@ export class Auto implements Car {
   cracks = 0
   side: 1 | -1 = 1
   skin = 0
+  reaction: Reaction | null = null
+  reactedAt = 0
+  door = 0
+  dent = 0
+  loot: readonly BotinId[] = []
   /** 1 left, -1 right, 2 hazards. */
   blinker = 0
   brake = 0
@@ -81,6 +87,7 @@ export class Auto implements Car {
 
   constructor(public plan: CarPlan, readonly key: VehicleKey, readonly dims: Dims) { this.tilt = dims.width < 1 ? 0.45 : 0.12 }
 
+  get hazards() { return this.blinker > 1 || this.state === 'guiado' || !!this.reaction }
   get sinking() { return Math.abs(this.y + FLAT * this.flat) > 1e-3 }
   get moving() { return this.state !== 'estacionado' }
   get loose() { return this.moving && !this.lane && !this.turn }

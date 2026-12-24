@@ -45,7 +45,7 @@ export class Novia implements Trouble {
   private t = 0
   private exit: Vec2
 
-  constructor(private w: World, private rng: Rng, private mult: number, private facts: () => Hechos, private earn: (delta: number) => void, private done: (how: Final) => void) {
+  constructor(private w: World, private rng: Rng, private mult: number, private facts: () => Hechos, private earn: (delta: number) => void, private done: (how: Final) => void, selfie = false) {
     const { city, player: { pos } } = w
     const edge = city.nearestEdge(pos.x, pos.z)!
     const { t, side } = city.onEdge(edge, pos.x, pos.z)
@@ -57,7 +57,7 @@ export class Novia implements Trouble {
     const last = w.save.novia
     this.enojo = ENOJO[last ?? 'nueva']
     w.sound.play('telefono')
-    w.hud.say(YAMILA, last === 'plantada' ? 'Ya sé en qué cuadra estás. No te muevas.' : '¿Dónde estás? Dejá, ya te vi.', 4)
+    w.hud.say(YAMILA, selfie ? '¿Y ese de la foto? Ya voy para allá.' : last === 'plantada' ? 'Ya sé en qué cuadra estás. No te muevas.' : '¿Dónde estás? Dejá, ya te vi.', 4)
   }
 
   get talking() { return this.phase === 'charla' }

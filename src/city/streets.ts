@@ -35,7 +35,13 @@ interface Unit { meshes: THREE.Mesh[]; trees: Placed; things: Placed; lamps: Lam
 interface Job { key: string; build(): Unit }
 const unit = (u: Partial<Unit>): Unit => ({ meshes: [], trees: [], things: [], lamps: [], boxes: [], ...u })
 
-type Streets = System & { glows(): Glow[]; streetName(edge: Edge): string; solids(x: number, z: number, r: number): Box[] }
+export interface Streets extends System {
+  readonly kiosks: ReadonlySet<Placed[number]>
+  readonly bins: ReadonlySet<Placed[number]>
+  glows(): Glow[]
+  streetName(edge: Edge): string
+  solids(x: number, z: number, r: number): Box[]
+}
 
 class Streamer {
   readonly root = new THREE.Group()
@@ -53,6 +59,8 @@ class Streamer {
   private floor = new THREE.Mesh(floorGeometry(FLOOR), roadMaterial({ polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 8 }))
   private lit: Glow[] = []
   private feet: FeetOf = feetOf(this.furniture)
+  readonly kiosks = new Set<Placed[number]>()
+  readonly bins = new Set<Placed[number]>()
   readonly solids = new Solids()
 
   constructor(private city: City, private nameOf: (e: Edge) => string, private skip: ReadonlySet<number>) {
@@ -94,7 +102,12 @@ class Streamer {
       const p = plant()
       const boxes = [...p.things.flatMap((t) => boxesOf(t, this.feet(t.kind))), ...p.trees.flatMap((t) => { const r = this.forest.trunk(t.kind); return r ? [trunkBox(t, r)] : [] })]
       this.solids.add(boxes)
-      return unit({ trees: this.forest.pool.add([...p.trees, ...p.tufts]), things: this.furniture.pool.add(p.things), lamps: p.lamps, boxes })
+      const things = this.furniture.pool.add(p.things)
+      for (const item of things) {
+        if (item.kind === this.furniture.kind.kiosco) this.kiosks.add(item)
+        if (item.kind === this.furniture.kind.contenedor) this.bins.add(item)
+      }
+      return unit({ trees: this.forest.pool.add([...p.trees, ...p.tufts]), things, lamps: p.lamps, boxes })
     } }
   }
   private blockJobs(b: Block, x: number, z: number): Job[] {
@@ -147,6 +160,7 @@ class Streamer {
   private drop(key: string, u: Unit) {
     for (const m of u.meshes) { this.root.remove(m); m.geometry.dispose() }
     this.forest.pool.remove(u.trees)
+    for (const t of u.things) { this.kiosks.delete(t); this.bins.delete(t) }
     this.furniture.pool.remove(u.things)
     this.solids.remove(u.boxes)
     this.units.delete(key)
@@ -177,5 +191,5 @@ const interleave = <T,>(lists: T[][]): T[] => {
 export function createStreets(city: City, skip: ReadonlySet<number> = new Set()): Streets {
   const streetName = createNames(city)
   const s = new Streamer(city, streetName, skip)
-  return { root: s.root, update: (f) => s.update(f), glows: () => s.glows(), streetName, solids: (x, z, r) => s.solids.near(x, z, r) }
+  return { root: s.root, kiosks: s.kiosks, bins: s.bins, update: (f) => s.update(f), glows: () => s.glows(), streetName, solids: (x, z, r) => s.solids.near(x, z, r) }
 }

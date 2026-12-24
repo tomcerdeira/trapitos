@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import type { Gesture } from './types'
 import type { Puesta } from '../ropa'
 
 // Clothes are painted onto the body texture. Measured on the model, with v downward:
@@ -70,6 +71,8 @@ export class Outfit {
   private rest: Float32Array
   private shape: THREE.BufferAttribute
   private last = ''
+  private stains: THREE.BufferAttribute
+  private lastWeather = -1
 
   constructor(private mesh: THREE.SkinnedMesh) {
     const m = mesh.material as THREE.MeshStandardMaterial
@@ -96,10 +99,29 @@ export class Outfit {
     this.rest = new Float32Array(p.count * 3)
     for (let i = 0; i < p.count; i++) this.rest.set([p.getX(i), p.getY(i), p.getZ(i)], i * 3)
     this.shape = new THREE.BufferAttribute(this.rest.slice(), 3)
+    this.stains = new THREE.BufferAttribute(new Float32Array(p.count * 3).fill(1), 3)
+    mesh.geometry.setAttribute('color', this.stains)
+    m.vertexColors = true
     this.hideTag()
     this.lapels = makeLapels(mesh)
     mesh.add(this.lapels)
     mesh.geometry.setAttribute('position', this.shape)
+  }
+
+  weather(rain: number, sweat: number, dirt: number) {
+    const material = this.mesh.material as THREE.MeshStandardMaterial
+    material.roughness = 1 - rain * 0.35
+    material.color.setScalar(1 - rain * 0.34)
+    const key = Math.floor(sweat * 15) * 32 + Math.floor(dirt * 30)
+    if (key === this.lastWeather) return
+    this.lastWeather = key
+    for (let i = 0; i < this.stains.count; i++) {
+      const x = this.rest[i * 3], h = this.rest[i * 3 + 2]
+      const mud = dirt * (1 - THREE.MathUtils.smoothstep(h, -0.94, -0.36)) * (0.5 + 0.23 * Math.sin(124 * x + 96 * h))
+      const damp = 1 - 0.4 * sweat * Math.max(0, 1 - Math.abs(h - 0.78) * 4 - Math.abs(x) * 2)
+      this.stains.setXYZ(i, damp - mud * 0.46, damp - mud * 0.71, damp - mud)
+    }
+    this.stains.needsUpdate = true
   }
 
   private hideTag() {
@@ -120,6 +142,17 @@ export class Outfit {
     g.scale(g.canvas.width, g.canvas.height)
     DETAIL[p.torso ?? 'rota']?.(g)
     DETAIL[p.piernas ?? 'shorts']?.(g)
+    if (p.torso === 'camiseta') {
+      const ink = 'rgba(27,38,42,0.86)'
+      g.strokeStyle = ink
+      g.lineWidth = 0.003
+      g.beginPath(); g.arc(0.088, 0.684, 0.034, 0, Math.PI * 2); g.stroke()
+      for (let i = 0; i < 5; i++) {
+        const a = i * Math.PI * 0.4
+        dot(g, ink, 0.088 + Math.cos(a) * 0.029, 0.684 + Math.sin(a) * 0.029, 0.007)
+      }
+      word(g, ink, '10', 0.088, 0.684, 0.028)
+    }
     for (const side of [1, -1]) {
       g.save()
       if (side < 0) { g.translate(1, 0); g.scale(-1, 1) }
@@ -301,6 +334,9 @@ export class Head {
   private hair: HTMLCanvasElement
   private last: boolean | null = null
   private rough: number
+  private bruise = -1
+  private cheek: THREE.BufferAttribute
+  private grin = 0
 
   constructor(private mesh: THREE.SkinnedMesh) {
     const m = mesh.material as THREE.MeshStandardMaterial
@@ -332,6 +368,50 @@ export class Head {
     for (let i = 0; i < p.count; i++) this.rest.set([p.getX(i), p.getY(i), p.getZ(i)], i * 3)
     this.shape = new THREE.BufferAttribute(this.rest.slice(), 3)
     mesh.geometry.setAttribute('position', this.shape)
+    this.cheek = new THREE.BufferAttribute(new Float32Array(p.count * 3).fill(1), 3)
+    mesh.geometry.setAttribute('color', this.cheek)
+    m.vertexColors = true
+    const blink = new THREE.BufferAttribute(new Float32Array(p.count * 3), 3)
+    const talk = blink.clone(), smile = blink.clone()
+    const ease = THREE.MathUtils.smoothstep
+    const uv = mesh.geometry.attributes.uv
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i)
+      const u = uv.getX(i), v = uv.getY(i)
+      if (v > 0.63 && v < 0.8 && u < 0.28 && z > 0) blink.setY(i, 0.052)
+      else if (v > 0.25 && v < 0.32 && Math.abs(u - 0.5) < 0.11) {
+        const lid = (1 - ease(Math.abs(z - 0.173), 0.036, 0.101)) * (1 - ease(Math.abs(Math.abs(x) - 0.21), 0.09, 0.155))
+        blink.setXYZ(i, 0, -0.016 * lid, (0.169 - z) * lid)
+      }
+      const lips = (1 - ease(Math.abs(x), 0.13, 0.303)) * (1 - ease(y, -0.4, -0.18)) * (1 - ease(Math.abs(z + 0.25), 0.046, 0.226))
+      talk.setZ(i, -0.055 * lips * (1 - ease(z, -0.259, -0.247)))
+      smile.setXYZ(i, x * 0.17 * lips, 0, Math.abs(x) * 0.32 * lips)
+    }
+    mesh.geometry.morphTargetsRelative = true
+    mesh.geometry.morphAttributes.position = [blink, talk, smile]
+    mesh.updateMorphTargets()
+  }
+
+  express(t: number, action: Gesture | null, bruise: number, sweat: number) {
+    const face = this.mesh.morphTargetInfluences!
+    const cycle = (t + 0.21 * Math.sin(t * 0.83)) % 3.83
+    face[0] = Math.max(0, 1 - Math.abs(cycle - 2.6) * 10)
+    const talking = action === 'charla' || action === 'cobrar' || action === 'bronca' || action === 'ahi' || action === 'dale' || action === 'baile'
+    face[1] = talking ? 0.53 + Math.sin(22 * t) * 0.32 + Math.sin(34 * t) * 0.15 : 0
+    const happy = action?.startsWith('selfie') || action === 'festejo' || action === 'racha' || action === 'contar' || action === 'baile'
+    this.grin += ((happy ? 1 : 0) - this.grin) * 0.17
+    face[2] = this.grin
+    const m = this.mesh.material as THREE.MeshStandardMaterial
+    m.roughness = (this.last ? this.rough : 0.86) - 0.33 * sweat
+    const damage = Math.round(bruise * 16)
+    if (damage === this.bruise) return
+    this.bruise = damage
+    const uv = this.mesh.geometry.attributes.uv
+    for (let i = 0; i < uv.count; i++) {
+      const k = bruise * Math.max(0, 1 - Math.hypot((uv.getX(i) - 0.418) * 17, (uv.getY(i) - 0.318) * 28))
+      this.cheek.setXYZ(i, 1 - k * 0.49, 1 - k * 0.84, 1 - k * 0.36)
+    }
+    this.cheek.needsUpdate = true
   }
 
   cap(on: boolean) {
@@ -440,7 +520,7 @@ const paint = (color: string, roughness: number, metalness = 0) => new THREE.Mes
 const part = (g: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = true; return o }
 const shell = (w: number, h: number, d: number, down = Math.PI / 2) => new THREE.SphereGeometry(1, 28, 12, 0, Math.PI * 2, 0, down).scale(w, h, d)
 
-export function makeHats(): Record<'boina' | 'anteojos' | 'pelo', THREE.Group> {
+export function makeHats() {
   const group = (...kids: THREE.Object3D[]) => { const g = new THREE.Group().add(...kids); g.visible = false; return g }
   const wool = paint('#0c0b0b', 1)
   const tilted = new THREE.Group().add(part(shell(0.121, 0.052, 0.137, 2.1), wool, 0.012, 0.16, 0.034), part(new THREE.CylinderGeometry(0.004, 0.004, 0.02, 6), wool, 0.012, 0.216, 0.034))
@@ -474,5 +554,10 @@ export function makeHats(): Record<'boina' | 'anteojos' | 'pelo', THREE.Group> {
   const texture = new THREE.CanvasTexture(strands)
   texture.colorSpace = THREE.SRGBColorSpace
   const pelo = group(part(hair, new THREE.MeshPhysicalMaterial({ specularIntensity: 0.08, roughness: 0.95, map: texture }), 0, 0.152, 0.024))
-  return { boina, anteojos, pelo }
+  const crest = group(part(shell(0.041, 0.039, 0.086, 2.2).rotateZ(-0.27), paint('#251c18', 0.91), 0.012, 0.213, 0.04))
+  const gold = paint('#deac4e', 0.27, 0.65)
+  const rim = new THREE.TorusGeometry(0.027, 0.0025, 6, 20).scale(1, 0.8, 1)
+  const frames = group(part(rim, gold, 0.033, 0.079, 0.121), part(rim, gold, -0.033, 0.079, 0.121),
+    part(new THREE.BoxGeometry(0.064, 0.003, 0.004), gold, 0, 0.1, 0.121))
+  return { boina, anteojos, pelo, crest, frames }
 }

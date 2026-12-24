@@ -3,6 +3,7 @@ import type { Meta, RopaId } from '../ropa'
 import type { BotinId, CosaId } from '../ventas'
 import type { Vec2 } from '../core/types'
 import type { Input } from '../core/inputTypes'
+import type { PhotoPartner } from '../people/types'
 import type { GuideState } from '../cars/types'
 
 export interface Blip { x: number; z: number; kind: 'lugar' | 'busca' | 'cliente' | 'chorro' | 'policia' | 'grua' | 'mision' | 'jefe' | 'kiosco' | 'novia' }
@@ -34,7 +35,7 @@ export interface Marker {
   /** Behind the camera (projected z > 1): x and y come out mirrored and the HUD corrects them. */
   behind?: boolean
 }
-export type SelfiePose = 'selfieTrapo' | 'selfiePulgar' | 'selfieDedos'
+export type SelfiePose = 'selfieBeso' | 'selfieFuerza' | 'selfieSaludo' | 'selfieTrapo' | 'selfiePulgar' | 'selfieDedos'
 export type Controls = 'teclado' | 'tactil'
 export interface PauseActions { resume(): void; mute(): boolean; title(): void; credits(): void; muted?: boolean; tutorial?: { active: boolean; toggle(): void } }
 export type LessonId = 'mover' | 'silbar' | 'guiar' | 'frenar' | 'precio' | Leccion
@@ -67,7 +68,7 @@ export interface Hud {
   news(a: { play(): void; close(): void }): void
   welcome(a: { start(): void; skip(): void }): void
   tele(s: { score: string; inside: string; goal: string | null } | null, leave?: () => void): void
-  photo(on: boolean, a: { shoot(): void; close(): void; selfie?(pose: SelfiePose | null): void }): void
+  photo(on: boolean, a: { shoot(): void; close(): void; selfie?(pose: SelfiePose | null, partner?: PhotoPartner | null): void }): void
   shot(card: HTMLCanvasElement, a: { share(): Promise<string>; tweet(): Promise<boolean>; save(): void; again(): void }): void
   close(): void
   readonly open: boolean

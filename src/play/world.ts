@@ -26,6 +26,7 @@ export interface World {
   goHome(): void
   peek(): void
   slow(k: number, seconds: number): void
+  chairAt(): { x: number; z: number; heading: number; y: number } | null
   bark(): void
   readonly save: Save
   update(patch: Partial<Save>): void

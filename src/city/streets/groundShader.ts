@@ -4,13 +4,17 @@ import { noiseTexture } from './noise'
 
 /** Everything on the ground repeats every 512 m: avoids float32 artifacts far from the origin. */
 const PERIOD = 512
+export const walkerStep = { value: new THREE.Vector3(0, 0, -10) }
+export const footstep = { value: new THREE.Vector3(0, 0, -10) }
 
 const GROUND_PARS = /* glsl */ `
 uniform sampler2D tRuido;
 uniform sampler2D uReflect;
 uniform float uTime, uWet, uNight, uReflectOn;
+uniform vec3 uFootstep, uWalkerStep;
 varying vec2 vP;
 varying vec4 vEspejo;
+vec2 footDelta(vec3 foot){ return mod(vP-foot.xy+256.,512.)-256.; }
 vec4 azar(vec2 c) {
   vec4 a = texelFetch(tRuido, ivec2(mod(c, 256.0)), 0);
   vec4 b = texelFetch(tRuido, ivec2(mod(c.yx * 1.0 + vec2(91.0, 37.0), 256.0)), 0);
@@ -40,6 +44,17 @@ void mojar(inout vec3 color, inout float rough, inout vec3 n, float cordon, floa
 const DROPS = /* glsl */ `
 #ifdef LOOK_LIT
 if (gHumedo > 0.1 && dot(vViewPosition, vViewPosition) < 900.0) {
+  if (gAgua>.02) for(int i=0;i<2;i++){
+    vec3 foot=i==0?uFootstep:uWalkerStep;
+    float age=uTime-foot.z;
+    if(age<0. || age>.65) continue;
+    vec2 p=footDelta(foot);
+    if(dot(p,p)>1.) continue;
+    float wave=(length(p)-age*.95)*34.;
+    float ripple=sin(wave)*exp(-wave*wave*.02)*(.65-age)*gAgua;
+    gN=normalize(gN+vec3(p.x,0.,p.y)*ripple*1.8);
+    diffuseColor.rgb+=vec3(.22,.28,.33)*max(ripple,0.);
+  }
   vec3 gota = lookDrops(vP) * (1.0 - smoothstep(12.0, 30.0, length(vViewPosition)));
   gN = normalize(gN + vec3(gota.x, 0.0, gota.y) * (0.06 + 0.2 * gAgua));
 }
@@ -73,7 +88,7 @@ export function groundMaterial(p: GroundParts, params: THREE.MeshStandardMateria
   const own = Object.fromEntries(Object.entries({ tRuido: noiseTexture(), ...p.textures }).map(([k, value]) => [k, { value }]))
   m.onBeforeCompile = (shader) => {
     shareUniforms(shader)
-    Object.assign(shader.uniforms, own)
+    Object.assign(shader.uniforms, own, { uFootstep: footstep, uWalkerStep: walkerStep })
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\nvarying vec2 vP;\nvarying vec4 vEspejo;\nuniform mat4 uReflectFrom;\n${p.vertexPars}`)
       .replace('#include <project_vertex>', '#include <project_vertex>\nvEspejo = uReflectFrom * (modelMatrix * vec4(transformed, 1.0));')

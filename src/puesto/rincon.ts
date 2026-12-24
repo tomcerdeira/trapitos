@@ -1,0 +1,94 @@
+import * as THREE from 'three'
+import { pintura } from '../city/hitos/kit'
+import { type BarrioId, CARS, type Save, barrioById, plata, priceFor, rankOf, seeded } from '../rules'
+import { heladerita, toldo } from './chori'
+import { cajon, mate } from './muebles'
+import { Obra } from './obra'
+import { ACERO, AMARILLO, BLANCO, CELESTE, CRUDO, HIERRO, MADERA, ROJO, VERDE } from './paleta'
+import { letrero, marco, motas } from './pincel'
+
+const COLORES: Record<BarrioId, string> = {
+  boca: '#154da1', mataderos: '#287542', santelmo: '#913528', palermo: '#ac5296',
+  nunez: '#df2429', recoleta: '#664491', madero: '#116870', obelisco: '#479aca',
+}
+
+export function cartel(total: number, here: BarrioId) {
+  const c = document.createElement('canvas')
+  c.width = 768
+  c.height = 224
+  const g = c.getContext('2d')!
+  const r = seeded(274)
+  g.fillStyle = '#c89961'
+  g.fillRect(0, 0, c.width, c.height)
+  motas(g, r, c.width, c.height, 2900, ['#f2d7ad', '#74522d'], 0.24, 0.4, 2)
+  g.fillStyle = COLORES[here]
+  g.fillRect(0, 0, c.width, 126)
+  marco(g, c.width, 126, 8, '#ffbc35', '#fff1bd')
+  const rango = 'EL ' + rankOf(total).split(' ')[0].toUpperCase()
+  letrero(g, rango, 384, 94, 85, 692, '#fff8da', '#ffbf45', '#822817')
+  const precio = plata(priceFor(barrioById(here), CARS.sedan, 'tarifa'))
+  const texto = 'AUTO ' + precio
+  g.font = 'bold italic 77px "Comic Sans MS", cursive'
+  g.fillStyle = '#272021'
+  g.textAlign = 'center'
+  const paso = Math.min(56, 700 / texto.length)
+  for (let i = 0; i < texto.length; i++) {
+    g.save()
+    g.translate(384 + (i - (texto.length - 1) / 2) * paso, 200 + r() * 7)
+    g.rotate((r() - 0.5) * 0.14)
+    g.fillText(texto[i], 0, 0, paso)
+    g.restore()
+  }
+  const map = new THREE.CanvasTexture(c)
+  map.colorSpace = THREE.SRGBColorSpace
+  const material = new THREE.MeshStandardMaterial({ map })
+  const cara = new THREE.Mesh(new THREE.PlaneGeometry(1.65, 0.48), material)
+  cara.position.set(0, 1.82, 0.305)
+  const dorso = cara.clone()
+  dorso.rotation.y = Math.PI
+  dorso.position.z = 0.255
+  return { cara, dorso, dispose() { map.dispose(); material.dispose(); cara.geometry.dispose() } }
+}
+
+export function rincon({ total, owned }: Pick<Save, 'total' | 'owned'>) {
+  const o = new Obra()
+  const lujo = total >= 250_000
+  for (const s of [-1, 1]) {
+    o.cano([s * 0.23, 0, -0.21], [s * 0.23, 0.43, 0.21], 0.014, ACERO)
+    o.cano([s * 0.245, 0, 0.21], [s * 0.245, 0.89, -0.26], 0.014, ACERO)
+    o.bola(0.022, 'metal', HIERRO, [s * 0.25, 0.185, -0.027])
+    o.cano([s * 0.77, 0, 0.23], [s * 0.77, 2.08, 0.23], 0.019, MADERA, 'madera')
+  }
+  for (let i = -3; i <= 3; i++) {
+    const color = i % 2 ? BLANCO : lujo ? VERDE : CELESTE
+    o.caja(0.07, 0.025, 0.43, 'tela', color, [i * 0.07, 0.428, 0])
+    o.caja(0.07, 0.27, 0.023, 'tela', color, [i * 0.07, 0.745, 0.224, 0, 0.13])
+  }
+  o.caja(1.66, 0.49, 0.045, 'carton', CRUDO, [0, 1.82, 0.28])
+  owned.forEach((id, i) => {
+    const x = (i - (owned.length - 1) / 2) * 0.19
+    o.caja(0.158, 0.21, 0.012, 'tela', pintura(COLORES[id], 0.8), [x, 1.47, 0.28])
+    o.caja(0.16, 0.044, 0.014, 'tela', id === 'boca' ? AMARILLO : BLANCO, [x, 1.48, 0.28, 0, 0, id === 'nunez' ? 0.52 : 0])
+  })
+  if (lujo) {
+    heladerita(o, -0.53, 0, 0)
+  } else {
+    o.torno([[0, 0], [0.135, 0], [0.173, 0.31], [0.18, 0.32], [0.18, 0.34], [0.164, 0.34], [0.125, 0.01], [0, 0.01]], 20, 'liso', ROJO, [-0.52, 0, 0])
+    o.curva([[-0.69, 0.28, 0], [-0.63, 0.12, -0.15], [-0.41, 0.12, -0.15], [-0.35, 0.28, 0]], 0.006, ACERO)
+  }
+  const alto = total >= 50_000 ? 0.25 : 0
+  if (alto) o.en(0.54, alto, 0, 0, () => cajon(o, 0, 0, 0, 0, seeded(16), null), Math.PI)
+  mate(o, 0.6, alto, 0)
+  return o
+}
+
+export function refugio() {
+  const o = new Obra()
+  for (const x of [-0.77, 0.77]) {
+    o.cano([x, 2.06, 0.23], [x, 2.32, 0.23], 0.019, MADERA, 'madera')
+    o.cano([x, 2.32, 0.23], [x, 2.11, -0.74], 0.014, HIERRO)
+    o.cano([x, 2.08, 0.23], [x, 2.2, -0.29], 0.012, HIERRO)
+  }
+  o.en(0, 0, 0, Math.PI, () => toldo(o, 1.8, 2.34, -0.32, 2.11, 0.75))
+  return o
+}

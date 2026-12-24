@@ -49,6 +49,8 @@ export const EN: Record<string, string> = {
   '¡Vení, que te enseño a usar el trapo!': "Come here, I'll teach you how to use a rag!", 'Te ganó': 'He beat you',
   'El auto es tuyo': 'The car is yours', 'Terminá de estacionarlo': 'Finish parking it',
   '¡Pará, pará! ¡Ese auto es mío!': 'Stop, stop! That car is mine!', '¡Eh, pibe! ¡Ese lo vi yo primero!': 'Hey, kid! I saw that one first!', '¡Correte, que de este me encargo yo!': "Move over, I'll handle this one!",
+  '¿Y ese de la foto? Ya voy para allá.': 'Who’s that guy in the photo? I’m on my way.',
+  '¡Con vos estacionan de oído!': 'You park by ear, huh?',
   'Uh, llegué tarde.': 'Oh, too late.', 'La próxima es mía, eh.': 'The next one is mine, eh.',
   'Gracias por el laburo, pichón.': 'Thanks for the job, rookie.', 'Andá a aprender y volvé.': 'Go learn and come back.',
   '¡Bueno, bueno! ¡Quedátelo!': 'OK, OK! Keep it!', '¡Me arruinaste el trapo!': 'You ruined my rag!',
@@ -345,6 +347,8 @@ export const EN: Record<string, string> = {
   '¡Qué alivio!': 'What a relief!', '¡Te vieron!': 'They saw you!', 'Alguien llamó a la policía': 'Someone called the police', 'Te measte encima': 'You peed yourself', 'Perdiste la racha': 'You lost your streak',
 
   'Modo foto': 'Photo mode', 'Volver': 'Back', 'Sacar la foto': 'Take the photo',
+  'Beso': 'Kiss', 'Fuerza': 'Flex', 'Saludo': 'Wave', 'Solo': 'Solo', 'Con Yamila': 'With Yamila', 'Con el perro': 'With dog',
+  'Sentarse': 'Sit down', 'Levantarse': 'Stand up',
   'Trapo arriba': 'Rag up', 'Pulgar': 'Thumbs up', 'Dedos en V': 'Peace sign', 'Tu foto': 'Your photo', 'Guardar': 'Save', 'Sacar otra': 'Take another',
   'Selfie de trapito en': 'Trapito selfie in', 'Trapitos en': 'Trapitos in', 'La foto quedó copiada. Pegala en el posteo.': 'The photo is copied. Paste it in the post.', 'La foto quedó guardada. Sumala al posteo.': 'The photo is saved. Add it to the post.',
   'Arrastrá y pellizcá': 'Drag and pinch', 'Arrastrá y usá la rueda': 'Drag and use the wheel',

@@ -41,7 +41,12 @@ export class Rival {
     }
     if (!npc) return
     if (this.state === 'viene') {
-      if (job.phase !== 'guiar') { this.say(LATE); this.state = 'va'; return }
+      if (job.phase !== 'guiar') {
+        if (job.missed) { npc.mood = 'festeja'; this.say(['¡Con vos estacionan de oído!']) }
+        else this.say(LATE)
+        this.state = 'va'
+        return
+      }
       npc.mood = 'corre'
       w.crowd.goTo(npc, w.player.pos, RUN)
       if (near(npc, w.player.pos) < CLOSE) void this.ask(npc)

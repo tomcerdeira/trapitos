@@ -5,7 +5,7 @@ import type { Slot } from '../city/slots'
 import type { Vec2 } from '../core/types'
 import { insideBuilding, overlaps, solids, toBox } from './solid'
 import type { Player } from './types'
-import { type View, sees } from './view'
+import { type View, freeArm, sees } from './view'
 
 interface Lens { back: number; out: number; y: number }
 const LENSES: Lens[] = [
@@ -35,6 +35,34 @@ export class Framing {
     at(-lens.back + this.near * 1.5, lens.out, lens.y - this.near * 0.15, out.pos)
     this.dodge(out.pos, car, dt)
     this.aim(this.subjects(p, post, car, slot), aspect, orbit, out)
+  }
+
+  price(p: Player, car: Car, aspect: number, orbit: { yaw: number; pitch: number }, out: View) {
+    const face = p.pos.clone()
+    face.y += 1.53
+    const side = (face.x - car.x) * Math.cos(car.heading) - (face.z - car.z) * Math.sin(car.heading) > 0 ? 1 : -1
+    const window = new THREE.Vector3(car.x + 0.8 * side * Math.cos(car.heading), 1.22, car.z - 0.8 * side * Math.sin(car.heading))
+    const toward = window.clone().sub(face).setY(0)
+    const gap = toward.length()
+    const angle = THREE.MathUtils.clamp(aspect, 0.65, 1.35) + orbit.yaw * 0.35
+    const spread = (gap * Math.sin(angle) + 0.72) / aspect
+    const reach = Math.max(2.4, spread * (aspect < 0.8 ? 0.95 : 1.35) + gap * Math.cos(angle) * 0.5)
+    out.look.lerpVectors(face, window, 0.5)
+    out.look.y -= 0.23
+    let best = -1
+    for (const turn of [side, -side]) {
+      const eye = toward.clone().applyAxisAngle(THREE.Object3D.DEFAULT_UP, turn * angle).setLength(reach).add(out.look)
+      eye.y = face.y + 0.32 + orbit.pitch
+      const room = freeArm(this.city, face, eye)
+      const clear = sees(this.city, face, eye, () => false, 0.18)
+      const score = room + (clear ? reach : 0)
+      if (score > best) {
+        best = score
+        out.pos.copy(eye).sub(face).setLength(Math.max(1.6, room)).add(face)
+      }
+      if (clear && room >= reach) break
+    }
+    out.fov = aspect < 0.8 ? 60 : 43
   }
 
   private frame(slot: Slot) {

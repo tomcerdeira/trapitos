@@ -2,6 +2,7 @@ import { LAYER, STYLE_GLSL } from '../styles'
 
 export const FACADE = /* glsl */ `
 ${STYLE_GLSL}
+uniform float uHours;
 struct Op { float hw; float y0; float h; float D; float rise; int kind; float cols; };
 const int WINDOW=1; const int SHOP=2; const int DOOR=3; const int GARAGE=4; const int GLASS=5; const int LOBBY=6;
 float opSd(vec2 p, Op o){ float x=abs(p.x); return min(o.hw-x,min(p.y-o.y0,o.y0+o.h-o.rise*(x*x)/(o.hw*o.hw)-p.y)); }
@@ -95,7 +96,19 @@ void pane(inout Surf s, Op o, vec2 q, float sd, vec3 d, vec3 S, vec3 h, float sh
   vec3 inside=room(q,d,box,shop?hs:h,lit,shopKind,day,lamp);
   if(o.kind==SHOP){ vec2 g=vec2(q.x+h.x*3.,q.y-.9)/vec2(.62,.6); vec2 id=floor(g); vec2 f=abs(fract(g)-.5); float paper=step(h12(id+seed),.16)*step(f.x,.26)*step(f.y,.36)*step(abs(q.y-1.5),.62); vec3 ink=mix(vec3(.62,.6,.53),vec3(.62,.42,.07),step(.6,h12(id+seed+3.))); ink*=1.-.75*step(f.x,.19)*step(.45,fract(g.y*9.))*step(f.y,.24); inside=mix(inside,ink*(day*.3+lamp*lit*.35),paper); }
   if(o.kind==WINDOW||o.kind==GLASS){ // curtains
-    vec2 qc=q+d.xy/max(-d.z,.05)*.12; float open=h.y<.3?.0:h.y<.62?.45:.8; float ax=abs(qc.x)/o.hw;
+    vec2 qc=q+d.xy/max(-d.z,.05)*.12;
+    float closeUp=1.-smoothstep(18.,46.,distance(cameraPosition,vWp));
+    float phase=uTime*1.45+h.z*39.;
+    if(closeUp>0.){
+      qc.x+=closeUp*.10*clamp((o.y0+o.h-q.y)/o.h,0.,1.)*sin(phase+qc.y*1.9);
+      if(lit>.1 && h.x>.56){
+        vec2 person=q+d.xy/max(-d.z,.05)*.65-vec2(sin(phase*.36)*.65,1.57);
+        float head=length(person*vec2(1.,.82))-.135;
+        float body=max(abs(person.x)-.23,abs(person.y+.54)-.40);
+        inside*=1.-.89*closeUp*(1.-smoothstep(-.02,.035,min(head,body)));
+      }
+    }
+    float open=h.y<.3?.0:h.y<.62?.45:.8; float ax=abs(qc.x)/o.hw;
     float cur=smoothstep(open-.02,open+.02,ax)*(h.z<.8?1.:0.); float fold=.72+.28*sin(qc.x*46.+h.x*9.+sin(qc.y*1.3)*.8);
     vec3 cloth=mix(vec3(.6,.56,.48),h*.6+.1,.25)*fold; inside=mix(inside,cloth*(day*.12+lamp*lit*.5),cur*(h.x<.25?.55:.94));
   }
@@ -134,8 +147,10 @@ void facade(inout Surf s, vec2 uv, vec4 dim, vec4 sty, vec4 col, vec4 trimF, vec
   float ch=ground?gH:fH;
   Op o=pickOp(st,fc,ground,b,bw,gH,fH,ext,flags); if(o.hw<.2||o.h<.3) return;
   vec3 h=h32(vec2(b+W*3.7,fl*3.1+seed*1.37));
-  bool closed=(flags&2)!=0;
+  float schedule=mod(seed,4.);
+  bool closed=(flags&2)!=0 || (o.kind==SHOP && (uHours<7.+schedule || uHours>=20.+schedule));
   float blindOdds=WIN_B[st].w; float shut=o.kind==WINDOW&&h.z<blindOdds?(h.x<.25?1.:h.x*.75):0.; vec3 blind=blindColor(seed);
+  if(o.kind==SHOP) shut=closed?1.:1.-smoothstep(.0,.09,min(uHours-7.-schedule,20.+schedule-uHours));
   float px=max(length(gDx),length(gDy))/min(bw,ch); float far=smoothstep(.25,.65,px);
   float sd=opSd(p,o); float cov=mix(aa(sd),clamp(2.*o.hw*o.h/(bw*ch),0.,1.),far);
   vec3 lamp=WARM; float lit=0.;

@@ -57,7 +57,7 @@ export function noiseTexture(): THREE.DataTexture {
 }
 
 /** The same lookup the shader does, to plant trees off the paths. */
-export function sampleNoise(u: number, v: number, channel: 0 | 1 | 2): number {
+export function sampleNoise(u: number, v: number, channel: 0 | 1 | 2 | 3): number {
   const d = noiseData()
   const wrap = (n: number) => ((n % N) + N) % N
   const [x, y] = [u * N - 0.5, v * N - 0.5]
