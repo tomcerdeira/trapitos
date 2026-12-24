@@ -223,10 +223,11 @@ gl_FragColor = vec4(vec3(1.0, 0.86, 0.62) * a * uHaz, 1.0);
     }
     if (!v.seat || v.key === 'ufo' || dist > 28) return
     const [x, y, z] = v.seat
-    if (dist < 12 && a.loot.length) this.contents(a, x, y, z)
-    if (!a.moving && !a.reaction) return
     const exit = a.reaction === 'refuse' ? t - a.reactedAt : -1
-    if (exit >= stepOut) return
+    if (!a.moving && !a.reaction || exit >= stepOut) {
+      if (dist < 12 && a.loot.length) this.contents(a, x, y, z)
+      return
+    }
     this.read(a, t, exit, focus)
     const who = streetDriver(a.plan)
     const person = this.person(who.model)

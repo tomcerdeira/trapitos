@@ -46,7 +46,7 @@ if (head) {
   vec3 elbow = vec3(side * ${place(ELBOW)});
   vec3 grip = vec3(side * ${place(GRIP)});
   vec3 wrist = vec3(turn(aPose.z * 1.45) * vec2(grip.x, 0.), 0.);
-  wrist.yz = turn(-.42) * wrist.yz + grip.yz;
+  wrist.yz = turn(.42) * wrist.yz + grip.yz;
   if (side > 0. && aPay.w > 0.) wrist = aPay.xyz;
   float panic = max(aPose.w, 0.), exitPose = max(-aPose.w, 0.);
   wrist = mix(wrist, vec3(side * .091, .085, .022), panic);
@@ -146,7 +146,7 @@ const BUDGET = { near: 6000, far: 900 }
 const SAMPLES = 40
 const FACE = new THREE.Vector3(0, 0.1, 0.02)
 const RECLINE = 0.24
-const COLUMN = 0.42
+const COLUMN = -0.42
 const CLOSED = { L: [0.25, 0.6, 0.62, 0.6, 0.55], R: [0.15, 0, 0, 0, 0] }
 const OPEN = { L: [0, -0.05, -0.05, -0.05, -0.05], R: [-0.3, -0.62, -0.62, -0.65, -0.62] }
 const PINCH = [0.95, 0.55, 0.62, 0.75, 0.8]
