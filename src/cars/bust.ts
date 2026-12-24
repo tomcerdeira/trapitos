@@ -16,89 +16,141 @@ export const driverFace = (plan: CarPlan) => faces[plan.driver.name] ?? 0
 export const driverShirt = (plan: CarPlan) => shirts[(plan.color.charCodeAt(2) || 0) % shirts.length]
 export const driverPants = '#232b40'
 export const stepOut = 0.85
+const [pants, hairs] = [dye(driverPants, 1), models.map((_, i) => dye(HAIR[i], 1))]
 export function streetDriver(plan: CarPlan) {
   const face = driverFace(plan)
-  return { model: models[face], dress: { shirt: driverShirt(plan), pants: dye(driverPants, 1), hair: dye(HAIR[face], 1) } }
+  return { model: models[face], dress: { shirt: driverShirt(plan), pants, hair: hairs[face] } }
 }
 
-const m = (x: number, y: number, z: number, sx = 1, sy = 1, sz = 1, rx = 0) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, 0, 0)), new THREE.Vector3(sx, sy, sz))
+const P = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
+const m = (x: number, y: number, z: number, sx = 1, sy = 1, sz = 1, rx = 0) => new THREE.Matrix4().compose(P(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, 0, 0)), P(sx, sy, sz))
+const { smoothstep } = THREE.MathUtils
 
-export function bust(shirt: string, i: number, kind: Kind = 0, paint = 0): Soup {
+const LOOKS = [
+  { skin: '#c08a68', hair: '#17110d', tail: false }, { skin: '#d9a585', hair: '#a37f4d', tail: true },
+  { skin: '#b98565', hair: '#6f6e6d', tail: false }, { skin: '#d8a888', hair: '#ab8a5a', tail: false },
+]
+export const SHOULDER = [0.19, -0.275, -0.03] as const
+export const ELBOW = [0.28, -0.48, 0.13] as const
+export const GRIP = [0.16, -0.338, 0.429] as const
+
+/** Skull, cheeks, jaw and chin over the directions of a sphere. */
+function skull(d: THREE.Vector3): THREE.Vector3 {
+  const low = Math.max(0, -d.y)
+  const front = smoothstep(d.z, -0.35, 0.5)
+  const crown = 1 + 0.28 * smoothstep(d.y, 0.25, 0.95)
+  const x = d.x * 0.08 * (1 - 0.3 * low ** 1.8) * crown
+  const y = d.y * (d.y > 0 ? 0.122 : 0.108 + 0.012 * front)
+  const z = d.z * (d.z > 0 ? 0.093 - 0.006 * smoothstep(d.y, 0.2, 0.9) : 0.104) * (1 - 0.5 * low * (1 - front)) * crown + 0.018 * low * front
+  return P(x, y, z)
+}
+function shaped(round: number, tall: number, keep: (p: THREE.Vector3, d: THREE.Vector3) => number): THREE.BufferGeometry {
+  const g = new THREE.SphereGeometry(1, round, tall)
+  const at = g.attributes.position
+  const d = P(0, 0, 0)
+  const lift: number[] = []
+  for (let i = 0; i < at.count; i++) {
+    const p = skull(d.fromBufferAttribute(at, i))
+    lift.push(keep(p, d))
+    p.addScaledVector(d, lift[i])
+    at.setXYZ(i, p.x, p.y, p.z)
+  }
+  const index = g.index!.array
+  const seen: number[] = []
+  for (let i = 0; i < index.length; i += 3) if (Math.max(lift[index[i]], lift[index[i + 1]], lift[index[i + 2]]) >= 0) seen.push(index[i], index[i + 1], index[i + 2])
+  g.setIndex(seen)
+  g.computeVertexNormals()
+  return g
+}
+/** Grows out of the skull above a hairline that goes from the forehead over the ears to the nape. */
+const hairCap = (round: number, tall: number) => shaped(round, tall, (p) => {
+  const line = p.z > 0.02 ? THREE.MathUtils.lerp(0.005, 0.071, smoothstep(p.z, 0.02, 0.07)) : THREE.MathUtils.lerp(-0.068, 0.005, smoothstep(p.z, -0.05, 0.02))
+  return THREE.MathUtils.lerp(-0.006, 0.013, smoothstep(p.y - line, -0.012, 0.022))
+})
+
+const RINGS = [[-0.14, 0.058, 0.062, -0.018], [-0.172, 0.09, 0.076, -0.024], [-0.202, 0.15, 0.09, -0.03], [-0.238, 0.2, 0.1, -0.03], [-0.31, 0.21, 0.113, -0.024], [-0.44, 0.176, 0.114, -0.02], [-0.6, 0.164, 0.117, -0.015], [-0.76, 0.168, 0.12, -0.01]] as const
+function chest(round: number): THREE.BufferGeometry {
+  const pos: number[] = [], index: number[] = []
+  for (const [y, w, d, z] of RINGS) for (let i = 0; i < round; i++) {
+    const a = (i / round) * Math.PI * 2
+    const [c, n] = [Math.cos(a), Math.sin(a)]
+    pos.push(Math.sign(c) * Math.abs(c) ** 0.85 * w, y, z + Math.sign(n) * Math.abs(n) ** 0.85 * d)
+  }
+  for (let r = 1; r < RINGS.length; r++) for (let i = 0; i < round; i++) {
+    const [a, b] = [(r - 1) * round + i, (r - 1) * round + ((i + 1) % round)]
+    index.push(a, b, a + round, b, b + round, a + round)
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  g.setIndex(index)
+  g.computeVertexNormals()
+  return g
+}
+const neck = (round: number) => new THREE.LatheGeometry([[0.07, -0.19], [0.056, -0.155], [0.05, -0.125], [0.052, -0.085], [0.05, -0.05]].map(([x, y]) => new THREE.Vector2(x, y)), round)
+
+interface Person { shirt: string; skin: string; hair: string; kind: Kind; paint: number; fine: number }
+function upper({ shirt, skin, hair, kind, paint, fine }: Person): Soup {
   const s = new Soup()
-  const skin = { color: SKIN[i % SKIN.length], rough: 0.6, kind }
-  const cloth = { color: shirt, rough: 0.9, kind, paint }
-  s.add(new THREE.SphereGeometry(0.1, 10, 8), skin, m(0, 0, 0.005, 0.86, 1.16, 1))
-  s.add(new THREE.SphereGeometry(0.108, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.56), { color: HAIR[i % HAIR.length], rough: 0.85, kind }, m(0, 0.018, -0.012, 0.9, 1.12, 1.04, -0.32))
-  s.add(new THREE.SphereGeometry(0.018, 6, 5), skin, m(0, -0.012, 0.105))
-  s.add(new THREE.CylinderGeometry(0.045, 0.055, 0.12, 8), skin, m(0, -0.13, -0.015))
-  s.add(new THREE.CapsuleGeometry(0.15, 0.3, 3, 9), cloth, m(0, -0.44, -0.03, 1.18, 1, 0.72))
-  s.add(new THREE.SphereGeometry(0.2, 10, 6), cloth, m(0, -0.27, -0.03, 1.06, 0.5, 0.62))
+  const flesh = { color: skin, rough: 0.62, kind }
+  const [round, tall] = [12 * fine, 10 * fine]
+  const tone = (k: number) => new THREE.Color(skin).multiplyScalar(k)
+  const dot = (color: THREE.ColorRepresentation, x: number, y: number, z: number, w: number, h: number, d: number, rough = 0.7) =>
+    s.add(new THREE.SphereGeometry(1, 6, 4), { color, kind, rough }, m(x, y, z, w, h, d))
+  s.add(shaped(round, tall, () => 0), flesh).add(hairCap(round, tall), { color: hair, rough: 0.9, kind })
+  s.add(neck(8 * fine), flesh, m(0, 0, -0.018)).add(chest(12 * fine), { color: shirt, rough: 0.92, kind, paint })
+  s.add(new THREE.CylinderGeometry(0.0055, 0.0155, 0.05, 6), flesh, m(0, -0.012, 0.0935, 1, 1, 0.95, -0.24))
+  dot(tone(0.62), 0, -0.06, 0.0905, 0.021, 0.0042, 0.006)
+  for (const x of [-1, 1]) {
+    dot(tone(0.95), x * 0.08, -0.005, -0.008, 0.007, 0.028, 0.016)
+    dot('#2a1f1b', x * 0.031, 0.014, 0.0775, 0.0125, 0.0048, 0.008, 0.2)
+    dot(hair, x * 0.033, 0.031, 0.0785, 0.018, 0.0034, 0.0075, 0.9)
+  }
   return s
 }
-const limb = (s: Soup, a: THREE.Vector3, b: THREE.Vector3, r: number, color: string, paint = 0) => {
-  const d = b.clone().sub(a)
-  const g = new THREE.CapsuleGeometry(r, d.length(), 3, 8)
-  s.add(g, { color, paint, rough: 0.85 }, new THREE.Matrix4().compose(a.clone().add(b).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()), new THREE.Vector3(1, 1, 1)))
+
+export function bust(shirt: string, i: number, kind: Kind = 0, paint = 0): Soup {
+  return upper({ shirt, skin: SKIN[i % SKIN.length], hair: HAIR[i % HAIR.length], kind, paint, fine: 1 })
 }
-const P = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
+
+const sleeve = (r: number, length: number) => {
+  const h = length / 2
+  const profile = [[0, -h - r * 0.8], [r * 0.6, -h - r * 0.55], [r * 0.82, -h], [r * 0.9, -h * 0.4], [r * 1.04, h * 0.35], [r, h], [r * 0.7, h + r * 0.65], [0, h + r * 0.9]]
+  return new THREE.LatheGeometry(profile.map(([x, y]) => new THREE.Vector2(x, y)), 10)
+}
+/** From the thick end `a` to the thin end `b`. */
+export const limb = (s: Soup, a: THREE.Vector3, b: THREE.Vector3, r: number, color: string, paint = 0) => {
+  const d = a.clone().sub(b)
+  s.add(sleeve(r, d.length()), { color, paint, rough: 0.85 }, new THREE.Matrix4().compose(a.clone().add(b).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(P(0, 1, 0), d.normalize()), P(1, 1, 1)))
+}
 export function grip(s: Soup, at: THREE.Vector3, color: string, bars = false) {
   const side = Math.sign(at.x)
   const hand = new THREE.Matrix4().makeRotationZ(bars ? -side * Math.PI / 2 : 0).setPosition(at)
-  const skin = { color, rough: 0.75 }
-  s.add(new THREE.SphereGeometry(1, 7, 5), skin, hand.clone().multiply(m(0, 0, -0.014, 0.038, 0.051, 0.04)))
-  for (const y of [-0.03, -0.01, 0.01, 0.03]) {
-    s.add(new THREE.SphereGeometry(1, 6, 4), skin, hand.clone().multiply(m(0, y, 0.016, 0.038, 0.013, 0.023)))
+  const skin = { color, rough: 0.72 }
+  const put = (g: THREE.BufferGeometry, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0) =>
+    s.add(g, skin, hand.clone().multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz)).setPosition(side * x, y, z)))
+  put(new THREE.CapsuleGeometry(0.024, 0.036, 3, 8).scale(0.62, 1.08, 1.5), 0.029, -0.002, -0.022, 0, side * 0.5)
+  for (const [i, y] of [0.031, 0.0105, -0.01, -0.03].entries()) {
+    const finger = new THREE.TorusGeometry(0.0235, 0.0098 - i * 0.0006, 5, 6, 3.6).rotateX(Math.PI / 2)
+    if (side < 0) finger.rotateZ(Math.PI)
+    put(finger, 0, y, 0, 0, side * 0.35)
   }
-  s.add(new THREE.SphereGeometry(1, 6, 4), skin, hand.clone().multiply(m(-side * 0.03, 0.021, -0.005, 0.018, 0.019, 0.035, 0.45)))
+  put(new THREE.CapsuleGeometry(0.0105, 0.036, 2, 6), 0.006, 0.043, -0.021, 0.5, 0, side * 0.75)
 }
 
 export function driverBust(i: number): THREE.BufferGeometry {
-  const s = bust('#ffffff', i, 0, 1)
-  const skin = SKIN[i]
-  const hair = HAIR[i]
-  const oval = (color: string, x: number, y: number, z: number, w: number, h: number, d: number) =>
-    s.add(new THREE.SphereGeometry(1, 7, 5), { color }, m(x, y, z, w, h, d))
-  const ink = '#251c1c'
-  oval(skin, 0, -0.053, 0.031, 0.069, 0.064, 0.063)
-  oval('#713c33', 0, -0.055, 0.094, 0.024, 0.005, 0.004)
-  oval('#202433', 0, -0.185, -0.021, 0.093, 0.035, 0.082)
+  const { skin, hair, tail } = LOOKS[i]
+  const s = upper({ shirt: '#ffffff', skin, hair, kind: 0, paint: 1, fine: 2 })
+  if (tail) limb(s, P(0, 0.055, -0.125), P(0, -0.1, -0.145), 0.03, hair)
+  const joints = new Array<number>(s.vertices).fill(0)
+  const mark = (joint: number) => { while (joints.length < s.vertices) joints.push(joint) }
   for (const x of [-1, 1]) {
-    oval(skin, x * 0.085, -0.008, 0, 0.017, 0.028, 0.018)
-    oval('#fff2de', x * 0.034, 0.008, 0.095, 0.018, 0.012, 0.009)
-    oval(ink, x * 0.034, 0.008, 0.102, 0.009, 0.01, 0.005)
-    oval(hair, x * 0.035, 0.03, 0.093, 0.024, 0.006, 0.006)
-    if (i === 1) {
-      oval(hair, x * 0.078, -0.026, -0.027, 0.035, 0.134, 0.069)
-      oval('#efb73b', x * 0.088, -0.039, 0.037, 0.009, 0.015, 0.01)
-    } else if (i === 2) {
-      s.add(new THREE.TorusGeometry(0.027, 0.004, 4, 12), { color: ink }, m(x * 0.035, 0.008, 0.11, 1, 0.84))
-    } else if (i === 3) {
-      oval('#192838', x * 0.035, 0.008, 0.108, 0.034, 0.024, 0.01)
-    }
-  }
-  if (i === 0) {
-    oval('#274c7a', 0, 0.081, -0.009, 0.104, 0.076, 0.116)
-    oval('#274c7a', 0, 0.065, 0.1, 0.099, 0.012, 0.076)
-    oval('#f4d673', 0, 0.102, 0.099, 0.017, 0.017, 0.005)
-  } else if (i === 1) {
-    oval(hair, 0.043, 0.075, 0.054, 0.052, 0.044, 0.05)
-    oval(hair, 0, 0.112, -0.089, 0.063, 0.063, 0.063)
-  } else {
-    oval(ink, 0, 0.012, 0.111, 0.014, 0.004, 0.004)
-    if (i === 2) oval('#c4c1bc', 0, -0.038, 0.097, 0.039, 0.012, 0.013)
-    else oval(hair, 0.021, 0.097, 0.05, 0.073, 0.052, 0.061)
-  }
-  const joints = new Array(s.vertices).fill(0)
-  for (const x of [-1, 1]) {
-    const elbow = P(x * 0.236, -0.456, 0.127)
-    const hand = P(x * 0.16, -0.338, 0.429)
-    limb(s, P(x * 0.18, -0.272, -0.01), elbow, 0.056, '#ffffff', 1)
-    while (joints.length < s.vertices) joints.push(x)
-    limb(s, elbow, hand, 0.038, skin)
-    while (joints.length < s.vertices) joints.push(x * 2)
+    const [shoulder, elbow, hand] = [SHOULDER, ELBOW, GRIP].map(([a, b, c]) => P(x * a, b, c))
+    limb(s, shoulder.clone().add(P(-x * 0.012, -0.012, 0)), elbow, 0.058, '#ffffff', 1)
+    mark(x)
+    limb(s, elbow, hand.clone().add(P(x * 0.03, 0, -0.045)), 0.041, skin)
+    mark(x * 2)
     grip(s, hand, skin)
-    while (joints.length < s.vertices) joints.push(x * 3)
+    mark(x * 3)
   }
   return s.build().setAttribute('aJoint', new THREE.Int8BufferAttribute(joints, 1))
 }
-export { limb }

@@ -75,6 +75,7 @@ const buildings = createBuildings(city, hitos.skip, look.quality)
 const rig = createCamera(camera, city)
 const player = createPlayer(city, input, () => rig.yaw)
 const crowd = createCrowd(city, streets.shelters)
+traffic.dressWith((name) => crowd.baked(name))
 const puesto = createPuesto(city, crowd, player)
 const stadium = new Stadium(city, crowd)
 const systems = [terrain, hitos, streets, buildings, traffic, crowd, player, puesto, stadium]

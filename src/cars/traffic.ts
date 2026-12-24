@@ -13,6 +13,8 @@ import { Movers } from './crowdfill'
 import { driveStep } from './drive'
 import { Flow, roomAt } from './flow'
 import { Fleet } from './fleet'
+import type { Baked } from '../people/bake'
+import type { FolkName } from '../people/clips'
 import { CarFx } from './fx'
 import { Kerb, kerbOf } from './kerb'
 import { bend, type Lane, Roads, type Track } from './lanes'
@@ -34,7 +36,7 @@ const SHORT = 8.5
 const LIMIT = 12
 const still: GuideState = { progress: 0, kerb: 0, rear: 0, front: 0, angle: 0, bumps: 0, bumped: false, drift: 0 }
 
-interface TrafficSounds { onHonk: ((c: Car) => void) | null; onBump: ((c: Car, force: number) => void) | null }
+interface TrafficSounds { onHonk: ((c: Car) => void) | null; onBump: ((c: Car, force: number) => void) | null; dressWith(folk: (name: FolkName) => Baked | null): void }
 
 class CityTraffic implements Traffic, TrafficSounds {
   readonly root = new THREE.Group()
@@ -69,10 +71,11 @@ class CityTraffic implements Traffic, TrafficSounds {
     this.kerb = new Kerb(city, this.catalog)
     this.caller = new Caller(city, this.roads, this.flow, this.movers, this.rng, (x, z, r) => this.seen(x, z, r))
     this.fleet = new Fleet(this.catalog)
-    this.fx = new CarFx(this.catalog)
+    this.fx = new CarFx(this.catalog, (x, z) => city.groundAt(x, z))
     this.root.add(this.fleet.root, this.fx.root)
   }
 
+  dressWith(folk: (name: FolkName) => Baked | null) { this.fx.folk = folk }
   get cars(): readonly Auto[] {
     if (this.kerb.changed || this.movers.changed) {
       this.all = [...this.movers.list, ...this.kerb.parked]

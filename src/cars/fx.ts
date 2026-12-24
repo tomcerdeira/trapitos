@@ -2,8 +2,11 @@ import * as THREE from 'three'
 import { shareUniforms, U } from '../core/uniforms'
 import type { Auto } from './auto'
 import type { Catalog } from './catalog'
-import { bust, driverBust, driverFace, driverPants, driverShirt, stepOut } from './bust'
-import { bills, driverMaterial, lootGeometry, shin } from './occupants'
+import type { Baked } from '../people/bake'
+import type { FolkName } from '../people/clips'
+import { outward, SIDES } from '../people/rig'
+import { bust, driverBust, driverFace, driverPants, driverShirt, stepOut, streetDriver } from './bust'
+import { bills, Conductor, driverMaterial, type DriverPose, LEG, lootGeometry, shin, thigh } from './occupants'
 import type { BotinId } from '../ventas'
 import type { VehicleModel } from './vehicles'
 import { Esquirlas } from './esquirlas'
@@ -82,6 +85,12 @@ const s = new THREE.Vector3()
 const e = new THREE.Euler(0, 0, 0, 'YXZ')
 
 const DISTANT = 4
+const CLOSE = 14
+const SHARP = 11
+const TALL = 1.62
+const CUSHION = 0.56
+const SPOTS = [[1, 0.06], [-1, 0.06], [1, 0.2]] as const
+const STRANGERS = ['Recién recibida', 'Jubilado', 'Cheto', 'Tachero']
 const smooth = THREE.MathUtils.smoothstep
 const seat = new THREE.Matrix4()
 const hand = new THREE.Vector3()
@@ -89,6 +98,8 @@ const hip = new THREE.Vector3()
 const knee = new THREE.Vector3()
 const foot = new THREE.Vector3()
 const down = new THREE.Vector3(0, -1, 0)
+const pose: DriverPose = { yaw: 0, nod: 0, steer: 0, panic: 0, reach: 0, wave: 0, sway: 0, turn: 0, out: 0, steps: { L: 0, R: 0 }, floor: 0, mood: 0, rider: false }
+const idle: DriverPose = { ...pose, steps: { L: 0, R: 0 }, rider: true }
 
 class Copies {
   readonly mesh: THREE.InstancedMesh
@@ -113,9 +124,12 @@ export class CarFx {
   readonly root = new THREE.Group()
   private shadow: Copies
   private plate: Copies
+  folk: ((name: FolkName) => Baked | null) | null = null
+  private people = new Map<FolkName, Conductor>()
   private drivers: Copies[]
-  private thighs = new Copies(new THREE.CapsuleGeometry(0.085, 0.32, 2, 7), new THREE.MeshStandardMaterial({ color: driverPants }), 8)
-  private shins = new Copies(shin(driverPants), new THREE.MeshStandardMaterial({ vertexColors: true }), 8)
+  private trousers = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88 })
+  private thighs = new Copies(thigh(driverPants), this.trousers, 8)
+  private shins = new Copies(shin(driverPants), this.trousers, 8)
   private cash = bills()
   private loot = new Map<BotinId, Copies>()
   private cloth = driverMaterial()
@@ -127,14 +141,14 @@ export class CarFx {
   private cell = new THREE.InstancedBufferAttribute(new Float32Array(160 * 2), 2)
   private beamMat: THREE.ShaderMaterial
 
-  constructor(private catalog: Catalog) {
+  constructor(private catalog: Catalog, private groundAt: (x: number, z: number) => number) {
     const flat = () => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)
     const decal = { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }
     this.shadow = new Copies(flat(), new THREE.MeshBasicMaterial({ map: shadowSheet(), color: '#000', opacity: 0.85, ...decal }), 420, 1)
     this.pool = new Copies(flat(), new THREE.MeshBasicMaterial({ map: poolSheet(), blending: THREE.AdditiveBlending, ...decal }), 24, 1)
     this.pool.mesh.setColorAt(0, new THREE.Color())
     this.plate = new Copies(new THREE.PlaneGeometry(0.4, 0.13).setAttribute('aCell', this.cell), this.plateMaterial(), 160)
-    this.drivers = [0, 1, 2, 3, DISTANT].map(i => this.person(i === DISTANT ? bust('#ffffff', 0, 0, 1).build() : driverBust(i)))
+    this.drivers = [0, 1, 2, 3, DISTANT].map(i => this.crew(i === DISTANT ? bust('#ffffff', 0, 0, 1).build() : driverBust(i)))
     this.root.add(this.cash, this.thighs.mesh, this.shins.mesh)
     this.beamMat = this.beamMaterial()
     this.beam = new Copies(this.cone(), this.beamMat, 40, 3)
@@ -151,7 +165,7 @@ export class CarFx {
     mat.customProgramCacheKey = () => 'patente'
     return mat
   }
-  private person(g: THREE.BufferGeometry) {
+  private crew(g: THREE.BufferGeometry) {
     const zeros = (n: number) => new THREE.InstancedBufferAttribute(new Float32Array(40 * n), n)
     if (!g.attributes.aJoint) g.setAttribute('aJoint', new THREE.Uint8BufferAttribute(new Uint8Array(g.attributes.position.count), 1))
     g.setAttribute('color', g.attributes.aCol).setAttribute('aTint', zeros(3)).setAttribute('aPose', zeros(4)).setAttribute('aPay', zeros(4))
@@ -179,6 +193,7 @@ gl_FragColor = vec4(vec3(1.0, 0.86, 0.62) * a * uHaz, 1.0);
 
   begin() {
     for (const c of [this.shadow, this.plate, ...this.drivers, this.thighs, this.shins, ...this.loot.values(), this.beam, this.pool]) c.mesh.count = 0
+    for (const c of this.people.values()) c.begin()
     this.cash.visible = false
     this.flares.begin()
   }
@@ -212,63 +227,117 @@ gl_FragColor = vec4(vec3(1.0, 0.86, 0.62) * a * uHaz, 1.0);
     if (!a.moving && !a.reaction) return
     const exit = a.reaction === 'refuse' ? t - a.reactedAt : -1
     if (exit >= stepOut) return
-    const out = smooth(exit, 0.32, stepOut)
-    const name = a.plan.driver.name
-    const driver = this.drivers[dist > 14 ? DISTANT : driverFace(a.plan)]
+    this.read(a, t, exit, focus)
+    const who = streetDriver(a.plan)
+    const person = this.person(who.model)
+    const { out, reach } = pose
+    const tall = person?.tall ?? TALL
+    const rise = smooth(out, 0.47, 1)
+    const ground = out ? this.groundAt(p.set(1.6, 0, a.exitZ).applyMatrix4(m).x, p.z) - a.y : 0
+    seat.compose(p.set(x + (1.6 - x) * out + 0.08 * reach, y + (tall + ground - y) * rise - 0.14 * Math.sin(out * Math.PI), z + (a.exitZ - z) * out),
+      q.setFromEuler(e.set(0, pose.turn * 1.52, -0.055 * reach)), s.set(1, 1, 1)).premultiply(m)
+    pose.floor = ground - p.y
+    const paying = a.reaction === 'pay' && t - a.reactedAt < 0.8 && dist <= CLOSE
+    if (person?.add(seat, pose, who.dress, dist < SHARP)) {
+      if (paying) this.pay(person.cash)
+    } else {
+      if (!this.sketch(a, dist)) return
+      if (out > 0) this.legs()
+      if (paying) this.pay(local.makeRotationY(reach * 1.57).setPosition(hand))
+    }
+    if (dist < CLOSE && !a.reaction && a.dims.len < 6 && (a.plan.driver.name === 'Mamá al volante' || a.id % 4 === 0)) this.passenger(a, dist, t)
+  }
+
+  /** Fills `pose` with what this driver does now. */
+  private read(a: Auto, t: number, exit: number, focus: THREE.Vector3) {
     const dx = focus.x - a.x, dz = focus.z - a.z
     const target = Math.atan2(dx * Math.cos(a.heading) - dz * Math.sin(a.heading), dx * Math.sin(a.heading) + dz * Math.cos(a.heading))
-    const engaged = a.state === 'listo' || a.state === 'guiado' || a.reaction
+    const attends = a.state === 'listo' || a.state === 'guiado'
     const time = t - a.reactedAt
     const mad = a.reaction === 'angry'
     const pay = a.reaction === 'pay'
-    const reach = pay ? smooth(time, 0.12, 0.65) * (1 - smooth(time, 0.8, 1.15)) : 0
-    const yaw = engaged ? THREE.MathUtils.clamp(target, -1.1, 1.1) : a.steer * 0.7 + 0.09 * Math.sin(t + a.id)
-    const returning = a.state === 'busca' || a.state === 'llega' || a.state === 'listo' || a.state === 'guiado' ? a.plan.returning : null
+    const yaw = attends || a.reaction ? THREE.MathUtils.clamp(target, -1.1, 1.1) : a.steer * 0.7 + 0.09 * Math.sin(t + a.id)
+    const returning = a.state === 'busca' || a.state === 'llega' || attends ? a.plan.returning : null
     const wave = returning === 'happy' ? smooth(Math.sin(t * 2.6), -0.4, 0.35) : 0
-    const nod = wave ? wave * 0.23 * Math.sin(t * 11) : pay ? 0.23 * Math.sin(10 * time) : 0.035 * Math.sin(t * 2 + a.id)
     const shake = returning === 'upset' ? 0.48 * Math.sin(t * 14) : mad ? 0.45 * Math.sin(22 * time) : 0
     const panic = mad ? smooth(time, 0, 0.32) * (1 - smooth(time, 1.16, 1.5)) : 0
-    const rise = smooth(out, 0.47, 1)
     const turn = smooth(exit, 0.21, 0.61)
-    const along = a.exitZ
-    seat.compose(p.set(x + (1.6 - x) * out + 0.08 * reach, y + (1.59 - y) * rise - 0.14 * Math.sin(out * Math.PI), z + (along - z) * out),
-      q.setFromEuler(e.set(0, turn * 1.52, -0.055 * reach)), s.set(1, 1, 1)).premultiply(m)
+    pose.out = smooth(exit, 0.32, stepOut)
+    pose.turn = turn
+    pose.steps.L = smooth(exit, 0.32, 0.64)
+    pose.steps.R = smooth(exit, 0.48, stepOut)
+    pose.reach = pay ? smooth(time, 0.12, 0.65) * (1 - smooth(time, 0.8, 1.15)) : 0
+    pose.wave = wave
+    pose.sway = 0.068 * Math.sin(t * 16)
+    pose.panic = panic
+    pose.steer = a.steer
+    pose.yaw = (yaw + shake) * (1 - turn)
+    pose.nod = (wave ? wave * 0.23 * Math.sin(t * 11) : pay ? 0.23 * Math.sin(10 * time) : 0.035 * Math.sin(t * 2 + a.id)) + panic * 0.21
+    pose.mood = mad || a.reaction === 'refuse' ? -1 : returning === 'upset' ? -0.7 : returning === 'happy' ? 1 : pay ? 0.7 : 0
+  }
+  private person(name: FolkName): Conductor | null {
+    const known = this.people.get(name)
+    if (known) return known
+    const baked = this.folk?.(name)
+    if (!baked) return null
+    const made = new Conductor(baked)
+    this.people.set(name, made)
+    this.root.add(...made.meshes)
+    return made
+  }
+  /** Stands in until the crowd model arrives. */
+  private sketch(a: Auto, dist: number): boolean {
+    const driver = this.drivers[dist > CLOSE ? DISTANT : driverFace(a.plan)]
+    const { reach, wave } = pose
     const k = driver.push(seat)
-    if (k < 0) return
+    if (k < 0) return false
     const [r, g, b] = driverShirt(a.plan)
     const attrs = driver.mesh.geometry.attributes
     attrs.aTint.setXYZ(k, r, g, b)
-    attrs.aPose.setXYZW(k, (yaw + shake) * (1 - turn), nod + panic * 0.21, a.steer, panic - turn)
+    attrs.aPose.setXYZW(k, pose.yaw, pose.nod, a.steer, pose.panic - pose.turn)
     hand.set(0.16 + 0.58 * reach, -0.338 + 0.26 * reach + 0.11 * Math.sin(Math.PI * reach), 0.429 - 0.36 * reach)
-    if (wave) hand.lerp(p.set(0.31 + 0.068 * Math.sin(t * 16), 0.02, 0.18), wave)
+    if (wave) hand.lerp(p.set(0.31 + pose.sway, 0.02, 0.18), wave)
     attrs.aPay.setXYZW(k, hand.x, hand.y, hand.z, reach || wave)
-    if (out > 0) for (const side of [-1, 1]) {
-      const step = smooth(exit, side > 0 ? 0.32 : 0.48, side > 0 ? 0.64 : stepOut)
+    return true
+  }
+  private legs() {
+    for (const s of SIDES) {
+      const side = outward(s)
+      const step = pose.steps[s]
       const stride = (side > 0 ? 0.23 : -0.1) * Math.sin(Math.PI * step)
-      hip.set(side * 0.1, -0.6, 0)
-      foot.set(side * 0.1, -p.y + 0.065 + (1 - step) * 0.28, stride + (1 - step) * 0.32)
+      hip.set(side * 0.1, -0.7, 0)
+      foot.set(side * 0.1, pose.floor + 0.11 + (1 - step) * 0.28, stride + (1 - step) * 0.32)
       knee.lerpVectors(hip, foot, 0.5)
-      const bend = Math.sqrt(Math.max(0, 0.465 ** 2 - hip.distanceToSquared(foot) / 4))
+      const bend = Math.sqrt(Math.max(0, LEG ** 2 - hip.distanceToSquared(foot) / 4))
       knee.addScaledVector(hand.set(0, foot.z - hip.z, hip.y - foot.y).normalize(), bend)
       this.segment(this.thighs, hip, knee)
       this.segment(this.shins, knee, foot)
     }
-    if (pay && time < 0.8 && dist <= 14) {
-      this.cash.matrix.makeRotationY(reach * 1.57).setPosition(hand).premultiply(seat)
-      this.cash.matrixWorldNeedsUpdate = true
-      this.cash.visible = true
-    }
-    if (dist < 14 && !a.reaction && a.dims.len < 6 && (name === 'Mamá al volante' || a.id % 4 === 0)) {
-      const passenger = this.drivers[DISTANT]
-      const j = passenger.push(local.makeRotationY(-0.2).setPosition(-x, y - 0.045, z - 0.03).premultiply(m))
-      if (j >= 0) passenger.mesh.geometry.attributes.aTint.setXYZ(j, 0.58, 0.32, 0.07)
-    }
+  }
+  private pay(at: THREE.Matrix4) {
+    this.cash.matrix.multiplyMatrices(seat, at)
+    this.cash.matrixWorldNeedsUpdate = true
+    this.cash.visible = true
+  }
+  private passenger(a: Auto, dist: number, t: number) {
+    const [x, y, z] = this.catalog.get(a.key)!.seat!
+    seat.makeRotationY(-0.2).setPosition(-x, y - 0.045, z - 0.03).premultiply(m)
+    const plan = { ...a.plan, color: `#0${a.id % 9}0000`, driver: { ...a.plan.driver, name: STRANGERS[(a.id + driverFace(a.plan)) % 4] } }
+    const who = streetDriver(plan)
+    idle.yaw = 0.25 * Math.sin(t * 0.5 + a.id)
+    idle.nod = 0.04 * Math.sin(t * 0.9 + a.id)
+    if (this.person(who.model)?.add(seat, idle, who.dress, dist < SHARP)) return
+    const batch = this.drivers[DISTANT]
+    const k = batch.push(seat)
+    if (k < 0) return
+    const [r, g, b] = driverShirt(plan)
+    batch.mesh.geometry.attributes.aTint.setXYZ(k, r, g, b)
   }
 
   private segment(batch: Copies, from: THREE.Vector3, to: THREE.Vector3) {
     const length = from.distanceTo(to)
     q.setFromUnitVectors(down, hand.subVectors(to, from).normalize())
-    batch.push(local.compose(hand.lerpVectors(from, to, 0.5), q, s.set(1, length / 0.465, 1)).premultiply(seat))
+    batch.push(local.compose(hand.lerpVectors(from, to, 0.5), q, s.set(1, length / LEG, 1)).premultiply(seat))
   }
 
   private contents(a: Auto, x: number, y: number, z: number) {
@@ -279,7 +348,8 @@ gl_FragColor = vec4(vec3(1.0, 0.86, 0.62) * a * uHaz, 1.0);
         this.loot.set(id, items)
         this.root.add(items.mesh)
       }
-      items.push(local.makeRotationY(a.side * Math.PI / 2).setPosition((1 - i) * x * a.side, y - 0.118, z + 0.075 + (i - 1) * 0.115).premultiply(m))
+      const [side, along] = SPOTS[i % SPOTS.length]
+      items.push(local.makeRotationY(a.side * 0.2 * (i - 1)).setPosition(side * x * a.side, y - CUSHION, z + along).premultiply(m))
     }
   }
 
@@ -352,6 +422,7 @@ gl_FragColor = vec4(vec3(1.0, 0.86, 0.62) * a * uHaz, 1.0);
     this.flares.end()
     this.beamMat.uniforms.uHaz.value = night * 0.1
     for (const c of [this.shadow, this.plate, ...this.drivers, this.thighs, this.shins, ...this.loot.values(), this.beam, this.pool]) c.end()
+    for (const c of this.people.values()) c.end()
     for (const d of this.drivers) if (d.mesh.count) {
       d.mesh.geometry.attributes.aTint.needsUpdate = true
       d.mesh.geometry.attributes.aPose.needsUpdate = true
