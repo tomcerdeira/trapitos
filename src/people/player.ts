@@ -13,7 +13,8 @@ import { extraClips } from './clips'
 import { type Capsule, Cloth } from './cloth'
 import { Locomotion, fitClip } from './motion'
 import { CH, PoseRig } from './pose'
-import { Head, Outfit, makeHats } from './outfit'
+import { Head, Outfit } from './outfit'
+import { makeHats } from './sombreros'
 import { makeBotin } from './botin'
 import { makeGoods, makePhone, makeBilletes, makeCascote, makeLlave, makeMate, makeRamo } from './props'
 import type { Prop } from './gestures'
@@ -133,9 +134,8 @@ class Trapito implements Player {
     this.hats.crest.visible = trapo >= 2 && !puesta.cabeza
     this.hats.frames.visible = puesta.cara === 'anteojos' && k >= 2
     this.hats.boina.visible = puesta.cabeza === 'boina'
-    this.hats.pelo.visible = puesta.cabeza !== 'gorra'
-    this.hats.pelo.scale.y = this.hats.boina.visible ? 0.82 : 1
-    this.headLook.cap(puesta.cabeza === 'gorra')
+    this.hats.gorra.visible = puesta.cabeza === 'gorra'
+    this.hats.pelo.visible = !puesta.cabeza
     this.hats.anteojos.visible = puesta.cara === 'anteojos'
     this.speedBonus = 1 + k * 0.03
   }

@@ -5,8 +5,9 @@ import { shareUniforms } from '../core/uniforms'
 import { accessories } from '../people/accessories'
 import { Cloth } from '../people/cloth'
 import { fitClip } from '../people/motion'
-import { Head, Outfit, makeHats } from '../people/outfit'
+import { Head, Outfit } from '../people/outfit'
 import { Rig, detach } from '../people/rig'
+import { makeHats } from '../people/sombreros'
 import { ROPA } from '../ropa'
 import type { Save } from '../rules'
 import { h } from './dom'
@@ -19,7 +20,7 @@ function studio() {
   for (const mesh of meshes) mesh.material = (mesh.material as THREE.Material).clone()
   const part = (name: string) => meshes.find((m) => (m.material as THREE.Material).name.includes(name))!
   const outfit = new Outfit(part('body'))
-  const head = new Head(part('head'))
+  new Head(part('head'))
   const hats = makeHats()
   const cloth = new Cloth()
   const rig = new Rig(bones)
@@ -86,10 +87,9 @@ function studio() {
     hats.crest.visible = rag >= 2 && !p.cabeza
     hats.frames.visible = p.cara === 'anteojos' && shoes >= 2
     hats.boina.visible = p.cabeza === 'boina'
-    hats.pelo.visible = p.cabeza !== 'gorra'
-    hats.pelo.scale.y = hats.boina.visible ? 0.82 : 1
+    hats.gorra.visible = p.cabeza === 'gorra'
+    hats.pelo.visible = !p.cabeza
     hats.anteojos.visible = p.cara === 'anteojos'
-    head.cap(p.cabeza === 'gorra')
     cloth.setLevel(rag)
     cloth.reset()
     const wind = new THREE.Vector2(-3, 1)

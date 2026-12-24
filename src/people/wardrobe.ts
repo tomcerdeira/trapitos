@@ -21,6 +21,7 @@ const LOCAL: Record<BarrioId, Dye[]> = {
   madero: list('#202833 #eaeff1 #7090b5'), obelisco: list('#639bcc #f0eeeb #35333c'),
 }
 const CIVILIANS: readonly FolkName[] = ['m01', 'm08', 'm14', 'm16', 'm18', 'f01', 'f08', 'f12']
+const SHAVED: FolkName = 'm18'
 const WOMEN: readonly FolkName[] = ['f01', 'f08', 'f12']
 
 export const silverHair = (dress: Dress) => SILVER.includes(dress.hair)
@@ -30,7 +31,7 @@ export const anyone = (r: Rng): FolkName => pick(r, CIVILIANS)
 export function outfit(name: FolkName, r: Rng, zone: BarrioId | null): Dress {
   if (r() < 0.2) return { shirt: NO_DYE, pants: NO_DYE, hair: r() < 0.5 ? pick(r, HAIR) : NO_DYE }
   const colors = zone && r() < 0.45 ? LOCAL[zone] : isWoman(name) ? HERS : SHIRTS
-  return { shirt: pick(r, colors), pants: r() < 0.72 ? pick(r, PANTS) : NO_DYE, hair: r() < 0.18 ? pick(r, SILVER) : r() < 0.7 ? pick(r, HAIR) : NO_DYE }
+  return { shirt: pick(r, colors), pants: r() < 0.72 ? pick(r, PANTS) : NO_DYE, hair: r() < 0.18 && name !== SHAVED ? pick(r, SILVER) : r() < 0.7 ? pick(r, HAIR) : NO_DYE }
 }
 
 export const banded = ([r, g, b, k]: Dye): Dye => [r, g, b, k + 1]

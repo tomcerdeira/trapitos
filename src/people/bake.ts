@@ -6,6 +6,7 @@ import { NOVIA } from './wardrobe'
 import { fitClip, measureGait } from './motion'
 import { CH, PoseRig, writePose } from './pose'
 import { Rig, detach } from './rig'
+import { hairMask } from './tinte'
 
 // The crowd does not animate skeletons: each character bakes its cycles into a texture (3 texels per bone, one frame per row)
 // and the GPU blends. 45 people cost the same as one.
@@ -20,7 +21,7 @@ const EXPRESSION: Partial<Record<FolkClip, number>> = {
   golpe: -1, cae: -1, guardia: -0.75, trapazo: -1, apurado: -0.35,
 }
 export interface Track { expression?: number; speaking?: boolean; row: number; frames: number; seconds: number; stride: number; once: boolean; hands: THREE.Matrix4[]; chest?: THREE.Matrix4[]; head?: THREE.Matrix4[] }
-export interface Baked { texture: THREE.DataTexture; tracks: Map<string, Track>; near: THREE.BufferGeometry; far: THREE.BufferGeometry; source: THREE.MeshStandardMaterial }
+export interface Baked { texture: THREE.DataTexture; tracks: Map<string, Track>; near: THREE.BufferGeometry; far: THREE.BufferGeometry; source: THREE.MeshStandardMaterial; hair?: THREE.DataTexture }
 
 const POSES = { ...FOLK_POSES, ...STREET_POSES }
 type PoseName = keyof typeof POSES
@@ -186,7 +187,31 @@ export function* bakePerson(scene: THREE.Group, clips: ReadonlyMap<string, THREE
   const low = aligned(far, near)
   const bonesOf = near.skeleton.bones.map((b) => b.name)
   for (const g of new Set([near.geometry, low])) { yield* heights(g, bonesOf, sheet, tracks.get('quieto')!.row); yield }
-  return { texture: sheet.texture, tracks, near: near.geometry, far: low, source: near.material as THREE.MeshStandardMaterial }
+  const source = near.material as THREE.MeshStandardMaterial
+  const hair = yield* dyeMask(source, model)
+  return { texture: sheet.texture, tracks, near: near.geometry, far: low, source, hair }
+}
+
+const MASK = 512
+function* dyeMask({ map, emissiveMap }: THREE.MeshStandardMaterial, model: FolkName): Generator<void, THREE.DataTexture | undefined> {
+  if (!map || !emissiveMap) return undefined
+  const size = Math.min(MASK, (map.image as ImageBitmap).width)
+  const read = (t: THREE.Texture) => {
+    const c = document.createElement('canvas')
+    c.width = c.height = size
+    const g = c.getContext('2d', { willReadFrequently: true })!
+    g.drawImage(t.image as CanvasImageSource, 0, 0, size, size)
+    return g.getImageData(0, 0, size, size).data
+  }
+  const color = read(map)
+  yield
+  const clothes = read(emissiveMap)
+  yield
+  const out = new THREE.DataTexture(yield* hairMask(model, color, clothes, size), size, size)
+  out.magFilter = THREE.LinearFilter
+  out.minFilter = THREE.LinearMipmapLinearFilter
+  out.generateMipmaps = out.needsUpdate = true
+  return out
 }
 
 function lowestFoot(rig: Rig, mixer: THREE.AnimationMixer, action: THREE.AnimationAction, clip: THREE.AnimationClip, flat: number): number {
