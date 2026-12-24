@@ -1,4 +1,5 @@
 // Trapito clothes and what each barrio requires. No three or DOM.
+import { ESQUINAS, mias } from './imperio'
 import { BARRIOS, type BarrioId, type Save, barrioById, plata } from './rules'
 
 export type Zona = 'torso' | 'piernas' | 'pies' | 'cabeza' | 'cara'
@@ -47,7 +48,10 @@ export function traba(s: Save, id: BarrioId): string | null {
 export interface Meta { text: string; k: number }
 export function meta(s: Save): Meta | null {
   const b = BARRIOS.find((x) => !s.owned.includes(x.id))
-  if (!b) return null
+  if (!b) {
+    const n = mias(s).length
+    return n < ESQUINAS ? { text: `Tu ciudad: ${n} de ${ESQUINAS} esquinas`, k: n / ESQUINAS } : null
+  }
   if (s.money < b.cost) return { text: `${b.name}: ${plata(s.money)} de ${plata(b.cost)}`, k: s.money / b.cost }
   return { text: puedeIr(s, b.id) ? `Ya podés copar ${b.name}` : `Para ${b.name}: ${traba(s, b.id)}`, k: 1 }
 }
