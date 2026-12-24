@@ -695,6 +695,7 @@ export const EN: Record<string, string> = {
   'Sacar de la esquina': 'Take off the corner',
   'Tocá de nuevo para sacar': 'Tap again to remove',
   'Primero aprendé el oficio. Mañana ya podés contratar.': 'Learn the job first. Tomorrow you can hire.',
+  'La calle, más viva': 'A livelier street', 'Gente en serio al volante, en bici y en moto.': 'Proper people at the wheel, on bikes and on motorbikes.', 'Cada barrio tiene su escena en la vereda: tango, asado, mozos y fotos de novios.': 'Each barrio has its own scene on the sidewalk: tango, asado, waiters and wedding photos.', 'A veces pasa algo raro: una marcha, una mudanza o la copa.': 'Sometimes something odd happens: a protest, a sofa on the move or the cup.', 'Probate la ropa en el celu y guardá tus fotos en el álbum.': 'Try on clothes on your phone and keep your photos in the album.',
   'Tu propia banda': 'Your own crew',
   'Contratá gente desde el celu y poné a alguien en cada esquina.': 'Hire people from your phone and put someone on each corner.',
   'Vos elegís cuánto te toca. Si apretás mucho, te traicionan.': 'You choose your cut. Squeeze too hard and they betray you.',
