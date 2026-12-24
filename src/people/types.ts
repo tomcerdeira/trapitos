@@ -7,6 +7,7 @@ import type { Baked, NoviaClip } from './bake'
 import type { Dye } from './batch'
 import type { Seat } from './camera'
 import type { FolkName } from './clips'
+import type { Look } from './wardrobe'
 import type { Slot } from '../city/slots'
 
 export type Gesture = 'silbar' | 'dale' | 'adelante' | 'izquierda' | 'derecha' | 'ahi' | 'cobrar' | 'festejo' | 'bronca' | 'latigazo' | 'charla' | 'mate'
@@ -30,7 +31,7 @@ export interface Player extends System {
   setObstacles(near: (x: number, z: number, r: number) => Box[]): void
 }
 
-export type NpcRole = 'peaton' | 'chorro' | 'rival' | 'policia' | 'conductor' | 'jefe' | 'novia'
+export type NpcRole = 'peaton' | 'chorro' | 'rival' | 'policia' | 'conductor' | 'jefe' | 'novia' | 'mio' | 'traidor'
 export interface Npc { readonly id: number; role: NpcRole; x: number; z: number; heading: number; readonly root: THREE.Object3D; mood: 'camina' | 'corre' | 'quieto' | 'trabaja' | 'golpe' | 'festeja' | 'habla' | 'guardia' | 'trapazo' | 'cae' | 'dobla' | NoviaClip }
 export type FanGoal = Vec2 & { away: boolean; shirts: readonly (readonly [Dye, number])[] }
 export interface Crowd extends System {
@@ -39,7 +40,7 @@ export interface Crowd extends System {
   setFans(goal: FanGoal | null): void
   scene: Vec2 | null
   baked(name: FolkName): Baked | null
-  spawn(role: NpcRole, x: number, z: number): Npc
+  spawn(role: NpcRole, x: number, z: number, look?: Look): Npc
   goTo(npc: Npc, to: Vec2, speed: number): boolean
   push(npc: Npc, dx: number, dz: number): void
   burst(at: Vec2 & { y: number }, dir: Vec2): void

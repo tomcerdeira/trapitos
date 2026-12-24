@@ -28,10 +28,11 @@ import { isNew, learn, practicing, skipped } from './play/tutorial'
 import { count, countProgress, countVisit } from './stats'
 import type { World } from './play/world'
 import { type Niveles, createPuesto } from './puesto/puesto'
+import { type Lugar, type Novedad, type Orden, caja, mias, noche, ordenar, porNoche, trapito } from './imperio'
 import { type RopaId, meta, prenda, puedeIr, traba, vestirPara } from './ropa'
 import {
   BARRIOS, type BarrioId, NO_SPOT, SELF_UPS, SPOT_UPS, type SelfUp, type SpotUp,
-  barrioById, dailyAverage, dailyGrid, dailyNumber, plata, rankOf, spotOf, upCost, NOVEDAD, canHire, helperCost, helpersPaid,
+  barrioById, dailyAverage, dailyGrid, dailyNumber, plata, rankOf, spotOf, upCost, NOVEDAD,
 } from './rules'
 import { type CosaId, abierta, cosa } from './ventas'
 import { createSound } from './sound/sound'
@@ -83,6 +84,7 @@ const world: World = {
   streetName: (e) => streets.streetName(e),
   goHome: () => void fly(3.4),
   peek: () => void peek(),
+  fightFor: (l, defending) => void fightFor(l, defending),
   slow(k, seconds) { slowly = { k, left: seconds } },
   bark() { puesto.bark(); sound.play('ladrido', puesto.dogAt() ?? player.pos) },
   get save() { return save },
@@ -116,9 +118,19 @@ function showTitle() {
   hud.title(true, save, reto, { play: begin, daily: openDaily, credits: () => hud.credits(), updates: () => hud.updates(), mute: toggleMute })
 }
 function begin() {
-  const go = () => { count('juega'); void enter(() => startShift()) }
+  const go = () => { count('juega'); void enter(() => startShift()).then(collect) }
   if (isNew(save)) welcome(go)
   else go()
+}
+/** What your people made since the last real day you played. */
+function collect() {
+  const before = save.money
+  world.update(caja(save, dailyNumber(new Date())))
+  const made = save.money - before
+  if (!made) return
+  count('caja')
+  sound.play('billete')
+  hud.say(trapito(mias(save)[0].quien).name, `Jefe, mientras no estabas juntamos ${plata(made)}. ${save.racha > 1 ? `Racha de ${save.racha} días.` : 'Es tu parte.'}`, 6)
 }
 function welcome(then: () => void) {
   hud.welcome({
@@ -151,19 +163,24 @@ function startShift() { daily = null; shift = new Shift(world, cuadras.get(here)
 
 async function photo() { try { return await look.capture() } catch (e) { console.warn('Sin foto', e); return null } }
 
+const headline = ({ que, quien, barrio }: Novedad): string => {
+  const { name } = trapito(quien)
+  return que === 'traicion' ? `${name} te traicionó. Se llevó plata y la esquina de ${barrioById(barrio).name}.` : `La policía se llevó a ${name}.`
+}
 async function endShift() {
   const s = shift!
   mode = 'panel'
   player.mode = 'quieto'
   const best = Number.isFinite(s.stats.best) ? s.stats.best : null
-  const helpers = helpersPaid(save, s.home.barrio.id)
-  world.update({ day: save.day + 1, money: save.money + helpers, total: save.total + helpers, best: best !== null && (save.best === null || best < save.best) ? best : save.best })
+  const night = noche(save, Math.random)
+  world.update({ ...night.patch, day: save.day + 1, best: best !== null && (save.best === null || best < save.best) ? best : save.best })
   const b = s.home.barrio
-  const card = await drawCard(await photo(), { headline: best ? `Mi mejor auto en ${b.name}` : `Un día difícil en ${b.name}`, big: best ? `${best} cm` : s.stats.crashes ? '¡Crunch!' : 'Siesta', sub: `${plata(s.stats.earned)} en un día · ${rankOf(save.total)}`, foot: '¿Lo dejás más cerca?' })
-  const text = shiftText(s.stats.earned, s.stats.best, b.name)
-  hud.dayEnd({ stats: s.stats, day: save.day - 1, money: save.money, helpers, meta: meta(save), known: save.day === 2 && save.conocidos.length > 0, rank: rankOf(save.total), card }, {
+  const earned = Math.max(0, s.stats.earned)
+  const card = await drawCard(await photo(), { headline: best ? `Mi mejor auto en ${b.name}` : `Un día difícil en ${b.name}`, big: best ? `${best} cm` : s.stats.crashes ? '¡Crunch!' : 'Siesta', sub: `${plata(earned)} en un día · ${rankOf(save.total)}`, foot: '¿Lo dejás más cerca?' })
+  const text = shiftText(earned, s.stats.best, b.name)
+  hud.dayEnd({ stats: s.stats, day: save.day - 1, money: save.money, night: { total: night.total, lines: [...night.pasó.map(headline), ...(save.rulo === 'llega' ? [`Mañana arranca Rulo. Te da ${plata(porNoche(save))} por noche.`] : [])] }, meta: meta(save), known: save.day === 2 && save.conocidos.length > 0, rank: rankOf(save.total), card }, {
     share: () => share(card, text, best), tweet: () => void open(tweetUrl(text, challengeUrl(best)), '_blank', 'noopener'),
-    next() { hud.close(); s.quit(); startShift(); player.mode = 'libre'; mode = 'juego' },
+    next() { hud.close(); s.quit(); startShift(); player.mode = 'libre'; mode = 'juego'; collect() },
   })
 }
 
@@ -197,27 +214,36 @@ function openMap() {
   if (shift?.lesson === 'mapa') world.update(learn(save, 'mapa'))
   mode = 'mapa'
   if (!shopping) { sound.play('whoosh'); rig.sky(center, 2600) }
-  const hire = (id: BarrioId) => {
-    const cost = helperCost(barrioById(id))
-    if (!canHire(save, id) || save.money < cost) return sound.play('mal')
-    world.update({ money: save.money - cost, ayudantes: [...save.ayudantes, id] })
-    sound.play('compra')
-    hud.cityMap(save, actions)
-  }
-  const actions: NonNullable<Parameters<typeof hud.cityMap>[1]> = { select: () => sound.play('uiTap'), travel: (id) => void travel(id), shop: (id) => { hud.cityMap(save, null); shopping = id; openPhone() }, hire, close: closeMap, at: shopping ?? undefined }
+  const phone = (id: BarrioId, app: 'ropa' | 'gente') => { hud.cityMap(save, null); shopping = id; openPhone(app) }
+  const actions: NonNullable<Parameters<typeof hud.cityMap>[1]> = { select: () => sound.play('uiTap'), travel: (id) => void travel(id), shop: (id) => phone(id, 'ropa'), crew: (id) => phone(id, 'gente'), close: closeMap, at: shopping ?? undefined }
   hud.cityMap(save, actions)
   shopping = null
 }
 function closeMap() { hud.cityMap(save, null); void rig.dive(player, 3).then(() => { rig.follow(player); mode = 'juego' }) }
 async function travel(id: BarrioId) {
   if (!puedeIr(save, id)) { sound.play('mal'); hud.say('', traba(save, id)!, 3); return }
+  await goTo(id)
+  if (!save.owned.includes(id)) conquer(id)
+}
+async function goTo(id: BarrioId) {
   hud.cityMap(save, null)
   shift?.quit()
   here = id
   world.update({ puesta: vestirPara(save, id) })
   startShift()
   await fly(7.5, ARRIVALS[here])
-  if (!save.owned.includes(id)) conquer(id)
+}
+async function fightFor(l: Lugar, defending: boolean) {
+  if (l.barrio !== here) await goTo(l.barrio)
+  shift!.takeOn(l, defending)
+}
+function order(o: Orden) {
+  const patch = ordenar(save, o)
+  if (!patch) return sound.play('mal')
+  world.update(patch)
+  if (o.que === 'contratar') count('contrata')
+  sound.play(o.que === 'trato' ? 'uiTap' : o.que === 'echar' ? 'mal' : 'compra')
+  openPhone()
 }
 function conquer(id: BarrioId) {
   const b = barrioById(id)
@@ -231,12 +257,11 @@ function conquer(id: BarrioId) {
     void hud.choice('Te sacaron a trapazos', `${b.name} sigue teniendo dueño. Por ahora.`, ['Revancha', 'Volver a mi barrio']).then((i) => { if (i === 0) conquer(id); else void travel(save.owned.at(-1) ?? 'boca') })
   })
 }
-function openPhone() {
+function openPhone(app?: 'ropa' | 'gente') {
   if (daily || player.mode !== 'libre') return
   const lesson = mode === 'juego' ? shift!.lesson : null
   const taught = lesson === 'celu' || lesson === 'ropa' ? lesson : null
   if (taught) world.update(learn(save, taught))
-  const from = mode
   mode = 'panel'
   const b = barrioById(here)
   hud.phone(save, b, {
@@ -271,10 +296,19 @@ function openPhone() {
       sound.play('ropa')
       openPhone()
     },
+    order,
+    fight(l) {
+      hud.close()
+      const above = !!shopping
+      shopping = null
+      if (l.barrio !== here || !above) { mode = 'juego'; return void fightFor(l, false) }
+      mode = 'mapa'
+      void rig.dive(player, 3).then(() => { rig.follow(player); mode = 'juego'; void fightFor(l, false) })
+    },
     map() { hud.close(); openMap() },
     photo() { hud.close(); openPhoto() },
     close() { hud.close(); if (shopping) openMap(); else mode = 'juego' },
-  }, from === 'mapa' ? 'ropa' : taught === 'celu' ? 'cosa' : taught ?? undefined)
+  }, app ?? (taught === 'celu' ? 'cosa' : taught ?? undefined))
 }
 let framing: SelfiePose | null | undefined
 function openPhoto() {

@@ -4,6 +4,7 @@ import type { Slot } from '../city/slots'
 import type { Car, Traffic } from '../cars/types'
 import type { Input } from '../core/inputTypes'
 import type { Blip, Hud, HudState } from '../hud/types'
+import type { Lugar } from '../imperio'
 import type { Look } from '../look/types'
 import type { Stadium } from '../futbol/stadium'
 import type { CameraRig, Crowd, Player } from '../people/types'
@@ -26,6 +27,8 @@ export interface World {
   goHome(): void
   peek(): void
   slow(k: number, seconds: number): void
+  /** Go to that corner and fight for it. */
+  fightFor(l: Lugar, defending: boolean): void
   bark(): void
   readonly save: Save
   update(patch: Partial<Save>): void

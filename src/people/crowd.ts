@@ -15,11 +15,11 @@ import { CrowdProps } from './props'
 import { Cartera } from './cartera'
 import { type NearBoxes, clearSpot, slide, solids } from './solid'
 import type { Crowd, FanGoal, Npc, NpcRole } from './types'
-import { NOVIA } from './wardrobe'
+import { type Look, NOVIA } from './wardrobe'
 import { Walker } from './walkers'
 
 const MAX = 80
-const RAGS: Partial<Record<NpcRole, number>> = { rival: 3, jefe: 4 }
+const RAGS: Partial<Record<NpcRole, number>> = { rival: 3, traidor: 3, jefe: 4 }
 const FAN_SHARE = 0.75
 const REACH = 70
 const ROOM = 26
@@ -84,9 +84,9 @@ class Multitud implements Crowd {
   setFans(goal: FanGoal | null) { this.fans = goal }
   baked(name: FolkName) { return this.batches.get(name)?.baked ?? null }
   positions(): Vec2[] { return this.people }
-  spawn(role: NpcRole, x: number, z: number): Npc {
+  spawn(role: NpcRole, x: number, z: number, look?: Look): Npc {
     const p = clearSpot(this.city, { x, z }, 0.35)
-    const a = new Actor(role, p.x, p.z)
+    const a = new Actor(role, p.x, p.z, look)
     a.floor = a.y = this.city.groundAt(p.x, p.z)
     this.actors.push(a)
     this.root.add(a.root)
