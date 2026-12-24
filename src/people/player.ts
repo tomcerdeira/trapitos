@@ -14,7 +14,7 @@ import { Locomotion, fitClip } from './motion'
 import { CH, PoseRig } from './pose'
 import { Head, Outfit, makeHats } from './outfit'
 import { makeBotin } from './botin'
-import { makeCascote, makeLlave, makeMate } from './props'
+import { makeBilletes, makeCascote, makeLlave, makeMate, makeRamo } from './props'
 import type { Prop } from './gestures'
 import { Rig, SIDES, type Side, detach } from './rig'
 import { type NearBoxes, angleTo, clearSpot, duty, overlaps, around, slide, solids } from './solid'
@@ -47,7 +47,7 @@ class Trapito implements Player {
   private loco: Locomotion
   private acting = new Acting()
   private cloth = new Cloth()
-  private props: Record<Prop, THREE.Group> = { mate: makeMate(), llave: makeLlave(), cascote: makeCascote(), botin: new THREE.Group() }
+  private props: Record<Prop, THREE.Group> = { mate: makeMate(), llave: makeLlave(), cascote: makeCascote(), botin: new THREE.Group(), ramo: makeRamo(), billetes: makeBilletes() }
   private loot: Partial<Record<BotinId, THREE.Group>> = {}
   private spot: { at: Vec2; face?: Vec2; speed: number } | null = null
   private basis = [new THREE.Vector3(), new THREE.Vector3()] as const

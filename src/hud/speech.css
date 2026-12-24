@@ -94,3 +94,11 @@
 .bandeja u { display: block; height: 4px; margin: 10px auto 0; width: 60%; border-radius: 2px; background: rgba(255, 255, 255, 0.28); overflow: hidden; }
 .bandeja u i { display: block; height: 100%; background: var(--oro); transform-origin: 0 50%; }
 @media (max-height: 460px) { .bandeja { width: min(440px, 52vw); } .bandeja img { width: 52px; height: 52px; margin: -2px auto 2px; } }
+.bandeja.dichos { width: min(720px, calc(100vw - 32px)); }
+.hud .bandeja.dichos button { display: flex; flex-direction: column; align-items: center; max-width: none; min-height: 78px; }
+.bandeja.dichos b { margin: auto 0; font-size: 22px; line-height: 1.05; text-wrap: balance; }
+@media (max-width: 700px) and (orientation: portrait) {
+  .bandeja.dichos div { flex-direction: column; gap: 7px; }
+  .hud .bandeja.dichos button { flex: none; min-height: 48px; padding: 6px 12px; }
+}
+@media (max-height: 460px) { .bandeja.dichos { width: min(560px, 62vw); } .hud .bandeja.dichos button { min-height: 56px; padding: 6px 8px; } .bandeja.dichos b { font-size: 18px; } }

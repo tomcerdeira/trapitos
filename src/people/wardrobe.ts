@@ -29,6 +29,8 @@ export const weighted = (r: Rng, options: readonly (readonly [unknown, number])[
 export const fanDress = (r: Rng, shirts: FanGoal['shirts']): Dress => ({ shirt: shirts[weighted(r, shirts)][0], pants: pick(r, PANTS), hair: pick(r, HAIR) })
 export const kit = (shirt: string, shorts: string, band = false): Dress => ({ shirt: band ? banded(dye(shirt)) : dye(shirt), pants: banded(dye(shorts)), hair: NO_DYE })
 
+/** The only one with her own poses. */
+export const NOVIA: FolkName = 'f08'
 const PLAIN: Dress = { shirt: NO_DYE, pants: NO_DYE, hair: NO_DYE }
 /** Game characters are recognizable from afar and always the same. */
 export function casting(role: NpcRole, r: Rng): { model: FolkName; dress: Dress; tall: number; wide: number } {
@@ -37,6 +39,7 @@ export function casting(role: NpcRole, r: Rng): { model: FolkName; dress: Dress;
     case 'rival': return { model: 'rival', dress: PLAIN, tall: 1.01, wide: 1.03 }
     case 'policia': return { model: 'policia', dress: { ...PLAIN, hair: dye('#17110d', 0.8) }, tall: 1.03, wide: 1.05 }
     case 'jefe': return { model: 'm14', dress: { shirt: dye('#6d1020'), pants: dye('#0f1013'), hair: NO_DYE }, tall: 1.09, wide: 1.2 }
+    case 'novia': return { model: NOVIA, dress: { shirt: dye('#a3162c'), pants: dye('#16181f'), hair: dye('#1c0f0b', 0.7) }, tall: 0.97, wide: 1 }
     default: { const model = anyone(r); return { model, dress: outfit(model, r), tall: 0.95 + r() * 0.09, wide: 1 } }
   }
 }

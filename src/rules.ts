@@ -1,4 +1,5 @@
 // Game rules and data. No three or DOM.
+import type { Visita } from './novia'
 import type { Puesta, RopaId } from './ropa'
 import type { BotinId, CosaId } from './ventas'
 
@@ -317,6 +318,8 @@ export interface Save {
   botin: readonly BotinId[]
   novedad: number
   conocidos: readonly Conocido[]
+  /** How the girlfriend's last visit ended. */
+  novia: Visita | null
   ayudantes: readonly BarrioId[]
   /** null: skipped or not needed. */
   tutorial: Tutorial | null
@@ -327,7 +330,7 @@ export const NOVEDAD = 2
 export const newSave = (): Save => ({
   money: 0, total: 0, day: 1, best: null,
   self: { trapo: 0, llantas: 0, labia: 0, mate: 0, silbato: 0 },
-  owned: ['boca'], spots: {}, daily: null, muted: false, ropa: [], puesta: {}, cosas: [], botin: [], novedad: NOVEDAD, conocidos: [], ayudantes: [], tutorial: { autos: 0, vistas: [] },
+  owned: ['boca'], spots: {}, daily: null, muted: false, ropa: [], puesta: {}, cosas: [], botin: [], novedad: NOVEDAD, conocidos: [], novia: null, ayudantes: [], tutorial: { autos: 0, vistas: [] },
 })
 
 export const NO_SPOT: Record<SpotUp, number> = { conos: 0, parlante: 0, chori: 0, perro: 0 }

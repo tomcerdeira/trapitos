@@ -9,9 +9,9 @@ const SHAPE = {
   triangulo: 'M1 3h24L13 31Z',
 } as const
 /** Who wins when two overlap. */
-const RANK: Record<Kind, number> = { chorro: 9, policia: 8, grua: 7, jefe: 6, cliente: 5, mision: 4, lugar: 3, kiosco: 2, busca: 1 }
+const RANK: Record<Kind, number> = { chorro: 9, policia: 8, grua: 7, jefe: 6, novia: 5.5, cliente: 5, mision: 4, lugar: 3, kiosco: 2, busca: 1 }
 /** The ones that matter even when out of frame. */
-const EDGE: ReadonlySet<Kind> = new Set(['chorro', 'policia', 'grua', 'cliente', 'jefe'])
+const EDGE: ReadonlySet<Kind> = new Set(['chorro', 'policia', 'grua', 'cliente', 'jefe', 'novia'])
 const BOX = { w: 54, h: 76 }
 const SHIFTS: [number, number][] = [[0, 0], [BOX.w, 0], [-BOX.w, 0], [0, -BOX.h]]
 

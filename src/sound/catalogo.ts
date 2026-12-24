@@ -47,7 +47,7 @@ export const RECETAS: readonly Receta[] = [
   uno('subida', inst.subida), uno('platillo', inst.platillo), ...varios('palmas', 2, (i) => ui.aplaudir(1760 + i)), uno('eh', voz.ehGrupo), ...escala('sub', 26, 38, 6, inst.sub, MITAD),
   { ...uno('vuelo', golpes.vuelo), ...MITAD }, ...varios('whoosh', 3, golpes.whoosh),
   ...varios('pasoVereda', 6, golpes.pasoVereda), ...varios('pasoCalle', 6, golpes.pasoCalle), ...varios('silbido', 3, ui.silbido),
-  ...varios('dale', 5, voz.daleSuelto), ...varios('daleTriple', 2, voz.daleTriple), ...varios('ahi', 3, voz.ahi), ...varios('quebra', 3, voz.quebra),
+  ...varios('dale', 5, voz.daleSuelto), ...varios('daleTriple', 2, voz.daleTriple), ...varios('ahi', 3, voz.ahi), ...varios('quebra', 3, voz.quebra), ...varios('reclamo', 5, voz.reclamo), ...varios('ternura', 3, voz.ternura),
   ...Object.entries(autos.MOTORES).map(([k, m]) => cama(`motor/${k}`, () => autos.lazoMotor(m))), cama('rodadura', autos.lazoRodadura, true),
   ...varios('bocina', 3, autos.bocina), ...varios('bocinaBondi', 2, autos.bocinaBondi), ...varios('freno', 2, autos.freno), ...varios('chirrido', 3, autos.chirrido), uno('aire', autos.aire),
   ...varios('toque', 3, golpes.toque), ...varios('choque', 2, golpes.choque), ...varios('puerta', 2, golpes.puerta), uno('sensor', ui.sensor),

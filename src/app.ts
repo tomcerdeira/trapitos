@@ -414,12 +414,12 @@ function step(real: number) {
     const k = Math.min(4000, f.altitude / Math.max(0.15, -v.y))
     f.focus.set(camera.position.x + v.x * k, 0, camera.position.z + v.z * k)
   } else f.focus.set(player.pos.x, 0, player.pos.z)
-  U.uReveal.value.set(player.pos.x, player.pos.y + 1.2, player.pos.z, mode === 'juego' && player.mode !== 'manejar' ? 1 : 0)
+  U.uReveal.value.set(player.pos.x, player.pos.y + 1.2, player.pos.z, mode === 'juego' && player.mode !== 'manejar' && !rig.stage?.at ? 1 : 0)
   traffic.setPedestrians([...crowd.positions(), player.pos])
   for (const s of systems) s.update(f)
   look.setGlows([...streets.glows(), ...buildings.glows(), ...hitos.glows(), ...puesto.glows(), ...traffic.glows()])
   sound.update(dt, { x: camera.position.x, z: camera.position.z, yaw: rig.yaw }, emitters(), { hours: look.env.hours, rain: look.env.weather === 'lluvia' ? look.env.wet : 0, altitude: f.altitude, crowd: crowd.positions().length / 45, tension: shift?.tension ?? 0, match: (shift?.matchday?.noise ?? 0) * (0.3 + 0.7 * Math.max(0, 1 - stadium.far(camera.position) / 260)) })
-  if (mode === 'juego') { if (!shift?.duel) sound.music(look.env.night > 0.5 ? 'noche' : 'calle'); play() }
+  if (mode === 'juego') { if (!shift?.duel && !shift?.novia?.talking) sound.music(look.env.night > 0.5 ? 'noche' : 'calle'); play() }
   if (mode === 'mapa') hud.placeBarrios((id) => { const c = cuadras.get(id)!; return toScreen(c.x, 40, c.z) })
   input.end()
   before = mode

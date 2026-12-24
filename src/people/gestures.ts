@@ -24,7 +24,7 @@ const FIST: Curl = [0.7, 0.8, 0.85, 0.9, 0.9]
 /** Fingertips together, pointing up. */
 const PINCH: Curl = [1.4, 0.6, 0.62, 0.68, 0.76]
 
-export type Prop = 'mate' | 'llave' | 'cascote' | 'botin'
+export type Prop = 'mate' | 'llave' | 'cascote' | 'botin' | 'ramo' | 'billetes'
 export interface GestureDef {
   /** Seconds. For the held ones, one cycle. */
   dur: number
@@ -62,6 +62,22 @@ function bronca(t: number): Pose {
   const arm = (k: number): ArmPose => ({ at: [0.02, 0.08 + beat * 0.1 * k, 0.66 - beat * 0.06], elbow: 30 + beat * 5, fingers: [-0.1, 1, 0.42 - beat * 0.45], palm: [-0.25, 0.2 + beat * 0.3, -1], curl: PINCH, flat: 1 })
   return { spine: [13 * inn - beat * 1.6, slow * 5, slow * 3], head: [-9 * inn + beat * 4, slow * -7, 11 * inn + slow * 3], hip: [slow * 0.02, -0.02 * inn + beat * 0.006, 0.03 * inn], footL: [0.05, 0, 0.06], footR: [-0.05, 0, -0.04], L: arm(1), R: arm(0.85) }
 }
+
+/** Two whole beats of the bunched fingers: it can loop. */
+export const RECLAMO = 2 / 1.35
+
+/** The left hand gives what it holds. */
+const entrega = (prop: Prop): GestureDef => ({
+  dur: 1.9, prop,
+  pose: (t) => {
+    const k = hold(t, 0, 0.4, 1.5, 1.9)
+    return {
+      spine: [9 * k, -7 * k, -3 * k], head: [6 * k, 5 * k, -7 * k], hip: [0, -0.015, 0.03 * k], footL: [0.03, 0, 0.12 * k],
+      L: { at: mix3([0.2, -0.45, 0.35], [0.06, 0, 0.86], k), elbow: 24, fingers: [-0.15, 0.45, 1], palm: [-0.75, 0.6, 0], curl: [0.7, 0.55, 0.6, 0.65, 0.7] },
+      R: { at: [0.42, -0.62, 0.05], elbow: 40, fingers: [-0.2, -0.6, 0.6], palm: [-0.8, 0, -0.4], curl: FIST },
+    }
+  },
+})
 
 const WHIP_HIT = 0.34
 function latigazo(t: number): Pose {
@@ -266,6 +282,51 @@ export const GESTURES: Record<Gesture, GestureDef> = {
     dur: 1, hold: true,
     pose: (t) => { const b = Math.sin(t * TAU * 2.4); return { spine: [20, b * 4, 0], head: [-14, 0, b * 5], hip: [0, -0.1 + b * 0.02, -0.06], hipTurn: b * 7, footL: [-0.09, 0, 0.06], footR: [0.09, 0, -0.03], L: { at: [-0.1, -0.7, 0.36], elbow: 30, fingers: [-0.4, -0.8, 0.2], palm: [0, 0, -1], curl: FIST }, R: { at: [-0.06, -0.72, 0.38], elbow: 30, fingers: [-0.4, -0.8, 0.2], palm: [0, 0, -1], curl: FIST } } },
   },
+  perdon: {
+    dur: 2.6,
+    pose: (t) => {
+      const k = hold(t, 0, 0.35, 2.2, 2.6)
+      const beg = Math.sin(t * TAU * 1.9) * k
+      return {
+        spine: [12 * k + beg * 1.5, 0, -4 * k], head: [-7 * k + beg * 3, 0, -12 * k], hip: [0, -0.05 * k, 0.02 * k], footL: [0.03, 0, 0.05],
+        L: { at: [-0.16, 0.02 + beg * 0.05, 0.56], elbow: 34, fingers: [-0.1, 1, 0.2], palm: [-1, 0, 0], curl: OPEN },
+        R: { at: [-0.12, -0.03 + beg * 0.05, 0.56], elbow: 34, fingers: [-0.1, 1, 0.2], palm: [-1, 0, 0], curl: FIST },
+      }
+    },
+  },
+  inocente: {
+    dur: 2.4,
+    pose: (t) => {
+      const k = hold(t, 0, 0.3, 2, 2.4)
+      const no = Math.sin(t * TAU * 1.3) * k
+      return {
+        spine: [-7 * k, no * 3, 0], head: [-3 * k, no * 13, 5 * k], hip: [0, 0, -0.03 * k], footL: [0.03, 0, 0.04],
+        L: { at: [-0.2, -0.1, 0.36], elbow: 38, fingers: [-0.9, 0.35, 0], palm: [0, 0, -1], curl: OPEN },
+        R: { at: [0.46, -0.16, 0.5], elbow: 30, fingers: [0.5, 0.2, 0.8], palm: [0, 1, 0.2], curl: FIST },
+      }
+    },
+  },
+  hombros: {
+    dur: 2.1,
+    pose: (t) => {
+      const k = hold(t, 0.05, 0.4, 1.5, 2)
+      const arm = (curl: Curl): ArmPose => ({ at: [0.42, -0.22 + 0.08 * k, 0.5], elbow: 18 + 14 * k, fingers: [0.8, 0.25, 0.6], palm: [0.1, 1, 0.15], curl })
+      return { spine: [-4 * k, 0, 4 * k], head: [4 * k, 0, 15 * k], hip: [0, 0.012 * k, 0], footL: [0.03, 0, 0.04], L: arm(OPEN), R: arm(FIST) }
+    },
+  },
+  paga: entrega('billetes'),
+  regala: entrega('ramo'),
+  abrazo: {
+    dur: 1, hold: true,
+    pose: (t) => {
+      const a = Math.sin(t * 1.6)
+      return {
+        spine: [10, a * 1.5, 3 + a], head: [14, 12, 12], hip: [0, -0.01, 0.02], footL: [0.05, 0, 0.05], footR: [-0.05, 0, -0.03],
+        L: { at: [0.06, -0.3, 0.72], elbow: 40, fingers: [-1, 0.15, 0.25], palm: [-0.2, 0, -1], curl: OPEN },
+        R: { at: [0.1, -0.18, 0.72], elbow: 44, fingers: [-1, 0.2, 0.25], palm: [-0.2, 0, -1], curl: FIST },
+      }
+    },
+  },
   selfieTrapo: { dur: 1, hold: true, pose: selfie({ at: [0.42, 0.78, 0.2], elbow: 78, fingers: [0.1, 1, 0], palm: [-0.3, 0, 1], curl: FIST }, 6) },
   selfiePulgar: { dur: 1, hold: true, pose: selfie({ at: [0.06, 0.12, 0.5], elbow: 30, fingers: [-0.45, 0.05, 1], palm: [-1, 0, -0.35], curl: [-0.35, 0.85, 0.9, 0.95, 0.95] }, -5) },
   selfieDedos: { dur: 1, hold: true, pose: selfie({ at: [-0.02, 0.3, 0.5], elbow: 50, fingers: [-0.1, 1, 0.1], palm: [0, 0, 1], curl: [0.9, -0.05, -0.05, 0.95, 0.95] }, 10, 4) },
@@ -326,6 +387,47 @@ export const FOLK_POSES = {
     return { spine: [13, -14 + a * 4, a * 2], head: [-9, 14, 0], hip: [a * 0.03, -0.09 + b * 0.012, 0.02], footL: [0.09, 0, 0.17], footR: [-0.1, 0, -0.17], R: { at: [0.5, 0.12 + b * 0.05, 0.4 + a * 0.06], elbow: 52, fingers: [0.1, 0.9, 0.35], palm: [-0.7, 0, 0.5], curl: FIST }, L: { at: [0.1, 0.0 + a * 0.05, 0.6], elbow: 34, fingers: [-0.3, 0.9, 0.5], palm: [-0.6, -0.3, 0.5], curl: OPEN } }
   },
   trapazo: (k: number): Pose => trapazo(k * TRAPAZO),
+  jarra: (k: number): Pose => {
+    const a = Math.sin(k * TAU)
+    const tap = Math.max(0, Math.sin(k * TAU * 5))
+    const hip = (curl: Curl): ArmPose => ({ at: [0.4, -0.6, 0.02], elbow: 58, fingers: [-0.75, -0.5, 0.45], palm: [-0.5, 0.2, -0.8], curl })
+    return { spine: [-3, a * 3, -5], head: [-2, a * 5, 9 + a * 3], hip: [-0.055, -0.012, 0], hipTurn: -4, footL: [0.05, tap * 0.022, 0.13], footR: [-0.03, 0, 0], L: hip([0.3, 0.3, 0.35, 0.4, 0.45]), R: hip([0.3, 0.3, 0.35, 0.4, 0.45]) }
+  },
+  reclama: (k: number): Pose => bronca(0.35 + k * RECLAMO),
+  senala: (k: number): Pose => {
+    const jab = Math.sin(k * TAU * 4)
+    const a = Math.sin(k * TAU)
+    return { spine: [12 + jab * 2, 10 + a * 3, 3], head: [-7 - jab * 3, -9, 6 + a * 3], hip: [0.03, -0.03, 0.05], footR: [-0.04, 0, 0.18], footL: [0.05, 0, -0.04], R: { at: [-0.02, 0.1 + jab * 0.035, 0.8 + jab * 0.05], elbow: 30, fingers: [-0.05, 0.12 + jab * 0.12, 1], palm: [-0.6, -0.8, 0], curl: [0.75, 0, 0.95, 1, 1] }, L: { at: [0.4, -0.6, 0.02], elbow: 58, fingers: [-0.75, -0.5, 0.45], palm: [-0.5, 0.2, -0.8], curl: [0.3, 0.3, 0.35, 0.4, 0.45] } }
+  },
+  brazos: (k: number): Pose => {
+    const a = Math.sin(k * TAU)
+    const away = ease(Math.sin(k * TAU) * 3 + 0.4)
+    return { ...FOLK_POSES.escucha(0), spine: [-5, 6 + away * 9, 4], head: [-6 * away, away * 46, 7 + a * 2], hip: [-0.055, -0.014, 0], footL: [0.05, Math.max(0, Math.sin(k * TAU * 8)) * 0.02, 0.12] }
+  },
+  dolida: (k: number): Pose => {
+    const a = Math.sin(k * TAU)
+    const b = Math.sin(k * TAU * 2)
+    return { spine: [-6 + a, 6, 3], head: [-8 + b * 4, a * 10, -9], hip: [0.02, -0.01, -0.02], footL: [0.03, 0, 0.04], L: { at: [-0.22, -0.1 + b * 0.02, 0.34], elbow: 40, fingers: [-0.9, 0.4, 0], palm: [0, 0, -1], curl: OPEN }, R: { at: [0.48, -0.08 + b * 0.08, 0.55], elbow: 32, fingers: [0.5, 0.35, 0.8], palm: [-0.1, 1, 0.1], curl: [0.1, 0.12, 0.18, 0.24, 0.3] } }
+  },
+  pide: (k: number): Pose => {
+    const hop = Math.abs(Math.sin(k * TAU * 2))
+    const a = Math.sin(k * TAU)
+    return { spine: [5, 9, -4], head: [-3 + hop * 4, -8, 12 + a * 2], hip: [-0.045, -0.014, 0.01], footR: [-0.03, 0, 0.13], R: { at: [0.1, -0.02 + hop * 0.05, 0.8], elbow: 24, fingers: [0, 0.1 + hop * 0.2, 1], palm: [-0.1, 1, 0], curl: [0.1, 0.06 + hop * 0.3, 0.08 + hop * 0.32, 0.12 + hop * 0.34, 0.16 + hop * 0.36] }, L: { at: [0.4, -0.6, 0.02], elbow: 58, fingers: [-0.75, -0.5, 0.45], palm: [-0.5, 0.2, -0.8], curl: [0.3, 0.3, 0.35, 0.4, 0.45] } }
+  },
+  cielo: (k: number): Pose => {
+    const b = Math.sin(k * TAU * 2)
+    const a = Math.sin(k * TAU)
+    const arm: ArmPose = { at: [0.46 + a * 0.05, 0.52 + b * 0.09, 0.4], elbow: 52, fingers: [0.25, 1, 0.25 + b * 0.2], palm: [-0.5, 0.2, -0.7], curl: OPEN }
+    return { spine: [-10 + b * 2, a * 7, 0], head: [-22 + b * 3, a * 12, 0], hip: [0, -0.015 + b * 0.008, 0], footL: [0.06, 0, 0.05], footR: [-0.05, 0, -0.03], L: arm, R: arm }
+  },
+  huele: (k: number): Pose => {
+    const sniff = ease(Math.sin(k * TAU) * 1.6 + 0.4)
+    return { spine: [2 + sniff * 6, 4, 4], head: [4 + sniff * 12, -7, 9], hip: [-0.04, -0.012, 0], footR: [-0.03, 0, 0.06], R: { at: [-0.16, -0.06 + sniff * 0.05, 0.5], elbow: 30, fingers: [-0.7, 0.3, 0.6], palm: [-0.4, 0.1, -1], curl: [0.7, 0.75, 0.8, 0.85, 0.85] }, L: { at: [-0.28, -0.24, 0.44], elbow: 24, fingers: [-1, 0.4, 0.2], palm: [0, 0, -1], curl: [0.2, 0.3, 0.3, 0.35, 0.4] } }
+  },
+  abraza: (k: number): Pose => {
+    const a = Math.sin(k * TAU)
+    return { spine: [9, a * 1.5, -4], head: [8, 14, 16], hip: [0, 0, 0.03], footL: [0.03, 0, 0.02], L: { at: [0.02, 0.12, 0.74], elbow: 62, fingers: [-1, 0.15, 0.1], palm: [0, -0.2, -1], curl: OPEN }, R: { at: [0.08, 0.02, 0.76], elbow: 56, fingers: [-1, 0.1, 0.2], palm: [0, -0.1, -1], curl: OPEN } }
+  },
   cae: (k: number): Pose => {
     const d = ease(k / 0.42)
     const fly = hold(k, 0, 0.12, 0.2, 0.42)

@@ -9,6 +9,7 @@ import { createMinimap } from './minimap'
 import { type Prompts, createPrompts } from './prompts'
 import { createTrip } from './trip'
 import { createBladder } from './vejiga'
+import { createEnojo } from './enojo'
 import type { Hud, HudState } from './types'
 import { metaLine } from './meta'
 
@@ -74,9 +75,10 @@ export function createPlay(city: City): Play {
   const map = createMinimap(city)
   const trip = createTrip()
   const bladder = createBladder()
+  const anger = createEnojo()
   const count = counter(total)
   const el = h('div.juego.fuera', {},
-    markers.el, h('div.plata', {}, total, aim.el, today, streak, heat), goal, trip.el, bladder.el,
+    markers.el, h('div.plata', {}, total, aim.el, today, streak, heat), goal, trip.el, bladder.el, anger.el,
     map.el, h('div.lugar', {}, clock, plaque.el), prompts.extras, prompts.pc, prompts.thumbs, guide.el)
   let last: Partial<HudState> = {}
 
@@ -120,6 +122,7 @@ export function createPlay(city: City): Play {
       guide.set(s.guide)
       trip.set(s.trip)
       bladder.set(s.pee)
+      anger.set(s.enojo ?? null)
       last = s
     },
   }

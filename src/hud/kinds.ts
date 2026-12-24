@@ -13,5 +13,6 @@ export const KINDS: Record<Kind, Look> = {
   grua: { color: '#ff9b3d', shape: 'triangulo', edge: true },
   mision: { color: '#ffc944', shape: 'rombo', edge: true },
   jefe: { color: '#d9a2ff', shape: 'rombo', edge: true },
+  novia: { color: '#ff7fa5', shape: 'rombo', edge: true },
   kiosco: { color: '#9bd6f5', shape: 'cuadro', edge: true },
 }

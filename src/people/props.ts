@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { Playing } from './batch'
 
 /** Gourd mate with bombilla and rim band. Origin at the center of the gourd. */
@@ -36,6 +37,41 @@ export function makeCascote(): THREE.Group {
   const brick = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: '#5a2a1b', roughness: 0.95, flatShading: true }))
   brick.castShadow = true
   g.add(brick)
+  g.visible = false
+  g.scale.setScalar(0.001)
+  return g
+}
+
+/** Bouquet wrapped in paper, held in the fist: the flowers come out on the thumb side. */
+export function makeRamo(): THREE.Group {
+  const g = new THREE.Group()
+  const up = new THREE.Group()
+  up.rotation.z = Math.PI / 2
+  g.add(up)
+  const add = (geo: THREE.BufferGeometry, m: THREE.Material) => { const o = new THREE.Mesh(geo, m); o.castShadow = true; up.add(o) }
+  add(new THREE.CylinderGeometry(0.092, 0.022, 0.19, 14, 1, true).translate(0, 0.07, 0), new THREE.MeshStandardMaterial({ color: '#b48a5c', roughness: 0.9, side: THREE.DoubleSide }))
+  add(mergeGeometries([new THREE.CylinderGeometry(0.012, 0.016, 0.12, 8).translate(0, -0.08, 0), new THREE.SphereGeometry(0.088, 12, 8).scale(1, 0.45, 1).translate(0, 0.205, 0)]), new THREE.MeshStandardMaterial({ color: '#2f5a2c', roughness: 0.9 }))
+  const petal = new THREE.SphereGeometry(0.017, 8, 6, 0, Math.PI * 2, 0, Math.PI * 0.55).scale(1, 0.75, 1)
+  const place = (i: number, k: number) => {
+    const r = i ? 0.03 + (i % 2) * 0.034 : 0
+    const [x, z] = [Math.cos(k * 1.047), Math.sin(k * 1.047)]
+    return petal.clone().rotateX(z * 0.8).rotateZ(-x * 0.8).translate(Math.cos(i * 2.4) * r + x * 0.012, 0.25 - r * 0.45 + (k % 2) * 0.004, Math.sin(i * 2.4) * r + z * 0.012)
+  }
+  ;['#c2182f', '#e9e2d8', '#d8576f'].forEach((color, c) => add(mergeGeometries([0, 3, 6, 9].flatMap((n) => [0, 1, 2, 3, 4, 5].map((k) => place(n + c, k)))), new THREE.MeshStandardMaterial({ color, roughness: 0.75, side: THREE.DoubleSide })))
+  g.visible = false
+  g.scale.setScalar(0.001)
+  return g
+}
+/** Three notes fanned out between the fingers. */
+export function makeBilletes(): THREE.Group {
+  const g = new THREE.Group()
+  ;['#5b7f5a', '#7a5a86', '#a8693f'].forEach((color, i) => {
+    const o = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.15, 0.0016).translate(0, 0.075, 0), new THREE.MeshStandardMaterial({ color, roughness: 0.85 }))
+    o.rotation.z = (i - 1) * 0.26
+    o.position.z = i * 0.003
+    o.castShadow = true
+    g.add(o)
+  })
   g.visible = false
   g.scale.setScalar(0.001)
   return g
