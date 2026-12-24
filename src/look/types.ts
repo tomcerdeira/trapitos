@@ -18,5 +18,7 @@ export interface Look {
   render(f: Frame): void
   resize(w: number, h: number): void
   capture(): Promise<Blob>
+  record(active: boolean, playing: boolean): void
+  replay(): void
   setFocus(meters: number | null): void
 }

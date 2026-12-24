@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { type Rng, pick, seeded } from '../../rules'
 import type { City } from '../city'
 import { contorno, manzanaEn } from '../terrain/lugares'
+import { convocar, presentar } from './elenco'
 import { cornisa, lados } from './fachada'
 import { type Kit, type P2, type P3, type Pintura, V, pintura } from './kit'
 import { BALDOSA, HIERRO, vidrio } from './paleta'
@@ -355,6 +356,7 @@ export function mercadoSanTelmo(city: City): Hito {
       k.bano(muros, '#ffb66e', (x, y, z) => noche(frentes, x, y, z))
     },
     *cerca(k) {
+      convocar(k, 'mercado-san-telmo')
       const rng = seeded(1897)
       k.piso('tiles', borde, 0.18, BALDOSA)
       yield* techos(k, true)
@@ -370,6 +372,7 @@ export function mercadoSanTelmo(city: City): Hito {
       yield* k.enPartes(0, 0, -0.6, 0, quiosco(k))
       yield* k.banoPartes(adentro, '#ffbf80', (_, y) => 0.42 * Math.max(0.12, 1 - Math.max(0, y - 3) / 7))
     },
+    vivo: presentar,
   }
   function lotes(l: typeof oeste): [number, number, number][] {
     const e = hacen.find(([q]) => q === l)?.[1]

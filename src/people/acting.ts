@@ -16,24 +16,32 @@ export class Acting {
   private t = 0
   private idleFor = 0
   private asked = false
+  private waiting = 0
+  private idleIndex = 0
+  private resting = false
+  private wiped = false
   ready = false
   onStart: (d: GestureDef | null) => void = () => {}
 
   get current(): Gesture | null { return this.name }
+  get raisingRag() { return this.name === 'selfieTrapo' && this.t < 0.26 }
   get whip(): number { return this.def?.whip?.(this.t) ?? 0 }
   get spin(): number { return this.def?.spin?.(this.t) ?? 0 }
-  get prop(): GestureDef['prop'] { return this.def?.prop }
+  get timedProp() { return this.def?.showProp ? this.def.prop : undefined }
+  get prop() { return this.def?.showProp && !this.def.showProp(this.t) ? undefined : this.def?.prop }
 
   play(g: Gesture) {
     if ((this.def === HURT && this.t < 0.45) || (this.name === 'tumba' && this.t < this.def!.dur)) return
     const d = GESTURES[g]
     if (d.hold) this.asked = true
     if (g === this.name) return
-    if (d.hold && this.def && !this.def.hold && this.t < this.def.dur * 0.8) return
+    if (d.hold && g !== 'sentado' && g !== 'limpiaIzq' && g !== 'limpiaDer' && !this.resting && this.def && !this.def.hold && this.t < this.def.dur * 0.8) return
     this.begin(g, d)
   }
   hurt(down = false) { this.begin(down ? 'tumba' : null, down ? GESTURES.tumba : HURT) }
   private begin(g: Gesture | null, d: GestureDef | null) {
+    this.resting = false
+    this.waiting = 0
     this.name = g
     this.def = d
     this.t = 0
@@ -41,7 +49,18 @@ export class Acting {
     this.onStart(d)
   }
 
-  update(dt: number) {
+  update(dt: number, free = false, hat = false, sweaty = false) {
+    if (!sweaty) this.wiped = false
+    if (!free || this.ready) {
+      if (this.resting) this.begin(null, null)
+      this.waiting = 0
+    } else if (!this.def && (this.waiting += dt) > 5.5) {
+      const list: Gesture[] = ['mira', 'celular', 'truco', hat ? 'acomoda' : 'rasca', 'estira', 'apoya', 'mate', 'rasca']
+      const next = sweaty && !this.wiped ? 'sudor' : list[this.idleIndex++ % list.length]
+      if (next === 'sudor') this.wiped = true
+      this.begin(next, GESTURES[next])
+      this.resting = true
+    }
     if (this.def) {
       this.t += dt
       this.idleFor = this.asked ? 0 : this.idleFor + dt

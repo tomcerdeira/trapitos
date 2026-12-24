@@ -5,14 +5,19 @@ import { U } from '../core/uniforms'
 import { farIndex } from './buildings/far'
 import { KIT_REACH, Kit, type KitBlock } from './buildings/kit'
 import type { ShopLight } from './buildings/kitplan'
-import { type Lod, type Ring, farMaterial, nearMaterial, ringDepth } from './buildings/material'
+import { type Lod, type Ring, farMaterial, hours, nearMaterial, ringDepth } from './buildings/material'
+import { ROLL_HOURS, SHOP_HOURS } from './buildings/styles'
 import type { MeshData } from './buildings/mesher'
 import { Pool } from './buildings/pool'
 import type { Answer, BlockAnswer, CellAnswer, FarAnswer } from './buildings/protocol'
 import { artImages, blankSurfaces, packedSurfaces, surfaceImages } from './buildings/surfaces'
 import type { Block, City } from './city'
 
-interface Buildings extends System {
+interface Shop extends Glow { open: number; close: number; nx: number; nz: number }
+
+export interface Buildings extends System {
+  detail(type: 'ac' | 'card'): THREE.InstancedMesh
+  readonly shops: readonly Shop[]
   glows(): Glow[]
   readonly ready: Promise<void>
   busy(): boolean
@@ -83,7 +88,7 @@ class CityBuildings implements Buildings {
   private goal = { near: 1, mid: 1 }
   private farLeft: number
   private settle: () => void = () => {}
-  private lights: Glow[] = []
+  shops: Shop[] = []
 
   constructor(private readonly city: City, skip: ReadonlySet<number>, quality: Quality) {
     this.built = city.blocks.filter((b) => b.kind !== 1 && !skip.has(b.id))
@@ -100,6 +105,7 @@ class CityBuildings implements Buildings {
     this.root.add(this.kit.root)
   }
 
+  detail(type: 'ac' | 'card') { return this.kit.meshes.get(type)! }
   private mesh(g: THREE.BufferGeometry, level: 'near' | 'mid' | 'far', x: number, z: number): THREE.Mesh {
     const m = new THREE.Mesh(release(g), this.mats[level])
     m.customDepthMaterial = this.depth[level]
@@ -220,23 +226,30 @@ class CityBuildings implements Buildings {
     if (Math.hypot(this.kitAt.x - x, this.kitAt.y - y) > 9) {
       this.kitAt.set(x, y)
       this.kit.refill()
-      this.lights = this.pickLights()
+      this.shops = this.pickLights()
     }
     this.kit.update([...this.near.values()], this.kitAt.x, this.kitAt.y, reach)
     this.kit.fade(x, f.altitude, y, this.shown.near, f.dt)
   }
-  private pickLights(): Glow[] {
-    const list: { d: number; g: Glow }[] = []
-    for (const n of this.near.values()) if (this.dist(n) - n.radius < 130) for (const [lx, lz, tone] of n.lights) {
+  private pickLights() {
+    const list: { d: number; g: Shop }[] = []
+    for (const n of this.near.values()) if (this.dist(n) - n.radius < 130) for (const [lx, lz, tone, seed, nx, nz] of n.lights) {
       const [x, z] = [n.x + lx, n.z + lz]
-      list.push({ d: Math.hypot(x - this.center.x, z - this.center.y), g: { x, z, radius: 7.5, color: TONES[tone], power: 1 } })
+      const [open, close] = SHOP_HOURS[seed % SHOP_HOURS.length]
+      list.push({ d: Math.hypot(x - this.center.x, z - this.center.y), g: { x, z, open, close, nx, nz, radius: 7.5, color: TONES[tone], power: 1 } })
     }
     return list.sort((a, b) => a.d - b.d).slice(0, LIGHTS).map((l) => l.g)
   }
   busy(): boolean { return this.inbox.length > 0 || this.asked.size > 0 || this.mid.some((c) => c.asked) || this.shown.near < this.goal.near || this.shown.mid < this.goal.mid }
   glows(): Glow[] {
     const k = U.uPower.value * THREE.MathUtils.smoothstep(U.uNight.value, 0.04, 0.2)
-    return k > 0.01 ? this.lights.map((g) => ({ ...g, power: g.power * k })) : []
+    if (k <= .01) return []
+    const lights: Glow[] = []
+    for (const g of this.shops) {
+      const margin = Math.min(hours.value - g.open, g.close - hours.value)
+      if (margin > 0) lights.push({ ...g, power: k * THREE.MathUtils.smoothstep(margin, 0, ROLL_HOURS) })
+    }
+    return lights
   }
 }
 

@@ -14,7 +14,7 @@ import { type Side, outlineOf } from './outline'
 import { type PlazaFrame, fromPlaza, pathDistance, plazaFrame, plazaRound, toPlaza } from './plaza'
 import { polesOf } from './poles'
 import type { Item } from './pool'
-import { type Species, barrioAt, isAvenue, isOldTown, speciesFor } from './zone'
+import { type Species, barrioAt, isAvenue, isOldTown, nights, speciesFor } from './zone'
 
 export interface Lamp { x: number; z: number; warm: boolean; radius: number; power: number }
 export interface Planting { trees: Item[]; tufts: Item[]; things: Item[]; lamps: Lamp[] }
@@ -23,9 +23,11 @@ const CORNER_CLEAR = 7
 const LAMP_STEP = 27
 const TREE_STEP = 8.6
 
-const WARM = '#ffab5c'
-const WHITE = '#fff1e0'
-export const lampGlow = (l: Lamp): Glow => ({ x: l.x, z: l.z, radius: l.radius, color: l.warm ? WARM : WHITE, power: l.power })
+export function lampGlow({ x, z, radius, power, warm }: Lamp): Glow {
+  const zone = barrioAt(x, z)
+  const color = zone ? nights[zone][warm ? 'warm' : 'cool'] : warm ? '#ffab5c' : '#fff1e0'
+  return { x, z, radius, color, power }
+}
 
 export function edgeOfSide(city: City, b: Block, s: Side): Edge | null {
   const reach = Math.min(s.gap, 60) / 2

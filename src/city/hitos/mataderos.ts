@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { seeded } from '../../rules'
 import type { City } from '../city'
 import { contorno, manzanaEn } from '../terrain/lugares'
+import { convocar, presentar } from './elenco'
 import { arqueria, balaustrada, cornisa, encoger, lados, ventana } from './fachada'
 import { deUna, type Kit, type P2, type Pintura, V, pintura } from './kit'
 import { MANTELES, PUESTOS, TECHOS, adentro, banderines, caballo, feria, jinete, vaca } from './mataderosFeria'
@@ -262,6 +263,7 @@ export function mataderos(city: City): Hito {
       for (const x of [-1.2, 0.4]) k.caja('liso', x, 3.3, -9, 0.3, 1.2, 0.5, PATINA, 'XxZz')
     },
     *cerca(k) {
+      convocar(k, 'mataderos')
       const libre = (x: number, z: number) => adentro(borde, x, z, 0.6)
       k.piso('campo', borde, 0.17, TIERRA).tramo('cobble', -60, 60, 0.16, 0.2, -RETIRO + 0.2, 0, ADOQUIN, 'Y').tramo('tiles', -47, 47, 0.18, 0.24, -RETIRO - 4.4, -RETIRO + 1.2, PISO, 'YZ')
       const desde = k.marca()
@@ -270,5 +272,6 @@ export function mataderos(city: City): Hito {
       yield* plaza(k, libre)
       yield* corrales(k, atras, true)
     },
+    vivo: presentar,
   }
 }

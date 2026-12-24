@@ -20,7 +20,7 @@ const OPEN: Curl = [0.05, 0.02, 0.02, 0.04, 0.08]
 const FIST: Curl = [0.7, 0.8, 0.85, 0.9, 0.9]
 const PINCH: Curl = [1.4, 0.6, 0.62, 0.68, 0.76]
 
-export type Prop = 'mate' | 'llave' | 'cascote' | 'botin' | 'ramo' | 'billetes'
+export type Prop = 'mate' | 'llave' | 'cascote' | 'botin' | 'ramo' | 'billetes' | 'celular'
 export interface GestureDef {
   dur: number
   hold?: boolean
@@ -29,6 +29,7 @@ export interface GestureDef {
   clip?: 'festejo'
   whip?: (t: number) => number
   prop?: Prop
+  showProp?: (t: number) => boolean
   spin?: (t: number) => number
 }
 
@@ -63,6 +64,21 @@ const entrega = (prop: Prop): GestureDef => ({
       spine: [9 * k, -7 * k, -3 * k], head: [6 * k, 5 * k, -7 * k], hip: [0, -0.015, 0.03 * k], footL: [0.03, 0, 0.12 * k],
       L: { at: mix3([0.2, -0.45, 0.35], [0.06, 0, 0.86], k), elbow: 24, fingers: [-0.15, 0.45, 1], palm: [-0.75, 0.6, 0], curl: [0.7, 0.55, 0.6, 0.65, 0.7] },
       R: { at: [0.42, -0.62, 0.05], elbow: 40, fingers: [-0.2, -0.6, 0.6], palm: [-0.8, 0, -0.4], curl: FIST },
+    }
+  },
+})
+
+const payment = (dur: number, after?: (t: number) => Pose): GestureDef => ({
+  dur, prop: 'billetes', showProp: t => t >= 0.8 - 1e-9,
+  pose(t) {
+    if (after && t >= 1.14) return after(t - 1.14)
+    const reach = hold(t, 0.18, 0.59, 0.83, 1.19)
+    const grip = ease((t - 0.73) / 0.1)
+    return {
+      head: [6 + 9 * grip, 5, 0], spine: [6 * reach, -6 * reach, 0],
+      L: { at: mix3([-0.19, -0.32, 0.38], [-0.17, -0.13, 0.94], reach), elbow: 23,
+        fingers: [-0.32, 0.15, 1], palm: [-0.25, 1, 0], flat: 0.65,
+        curl: [0.2 + grip, 0.02 + grip * 0.04, 0.03 + grip * 0.05, 0.05 + grip * 0.09, 0.1 + grip * 0.15] },
     }
   },
 })
@@ -102,7 +118,7 @@ function giro(t: number): Pose {
 
 const selfie = (R: ArmPose, lean: number, bend = 0) => (t: number): Pose => {
   const a = Math.sin(t * TAU * 0.4)
-  return { spine: [-3 + bend, 9, lean + a], head: [3, -27, -lean * 1.6 + a * 2], hip: [0.03, -0.012, 0], footL: [0.03, 0, 0.05], L: { at: [0.42, 0.26, 0.9], elbow: 34, fingers: [-0.1, 0.8, 0.6], palm: [-0.2, 0, -1], curl: [0.3, 0.3, 0.35, 0.4, 0.45] }, R }
+  return { spine: [-3 + bend, 9, lean + a], head: [2, 3, -lean * 1.3 + a * 2], hip: [0.03, -0.012, 0], footL: [0.03, 0, 0.05], L: { at: [0.14, -0.85, 0.09], elbow: 29, fingers: [-0.1, -1, 0.2], palm: [-1, 0, -0.2] }, R }
 }
 
 export const TRAPAZO = 1.45
@@ -127,6 +143,15 @@ export const HURT: GestureDef = {
     }
   },
 }
+
+const cleanGlass = (side: number): GestureDef => ({
+  dur: 1, hold: true, prop: 'botin', snap: () => 1.9,
+  pose: () => ({
+    spine: [18, side * 20, 3 * side], head: [-9, -14 * side, 0], hip: [side * 0.045, -0.08, 0.09], footL: [0.07, 0, 0.24],
+    L: { at: [side * 0.46 - 0.17, 0.16 + side * 0.07, 0.78], elbow: 35, fingers: [0, 1, 0.1], palm: [-1, 0, 0], curl: FIST },
+    R: { at: [0.36, -0.5, -0.12], elbow: 44 },
+  }),
+})
 
 export const GESTURES: Record<Gesture, GestureDef> = {
   silbar: {
@@ -301,18 +326,92 @@ export const GESTURES: Record<Gesture, GestureDef> = {
   },
   paga: entrega('billetes'),
   regala: entrega('ramo'),
+  entregarCelu: {
+    dur: 1, prop: 'celular', showProp: t => t < 0.55 - 1e-9,
+    pose(t) {
+      const reach = hold(t, 0, 0.4, 0.59, 0.97)
+      return {
+        spine: [5 * reach, -6 * reach, 0], head: [13 - 10 * reach, 4, 2],
+        L: { at: mix3([-0.17, -0.29, 0.44], [-0.15, -0.16, 0.85], reach), elbow: 24,
+          fingers: [-0.22, 0.06, 1], palm: [0, 1, 0], flat: 0.7, curl: t < 0.5 ? [0.93, 0.035, 0.045, 0.07, 0.11] : OPEN },
+      }
+    },
+  },
+  saludoMano: {
+    dur: 1.4,
+    pose(t) {
+      const reach = hold(t, 0, 0.28, 1, 1.35)
+      const shake = hold(t, 0.25, 0.4, 0.88, 1) * Math.sin((t - 0.32) * TAU * 2.7)
+      return {
+        spine: [5 * reach, 6 * reach, 0], head: [6 * reach - 3 * shake, -5, 2], footR: [0, 0, 0.09 * reach],
+        R: { at: mix3([0.12, -0.69, 0.28], [-0.26, -0.35 + 0.074 * shake, 0.77], reach),
+          elbow: 18, fingers: [-0.14, -0.06, 1], palm: [-1, 0, 0], curl: t > 0.24 && t < 1 ? [0.58, 0.42, 0.51, 0.56, 0.6] : OPEN },
+      }
+    },
+  },
+  chocaCinco: {
+    dur: 1.08, snap: () => 1.65,
+    pose(t) {
+      const hit = hold(t, 0.28, 0.46, 0.53, 0.74)
+      return {
+        spine: [7 * hit, 8 * hit, -4], head: [-9 + 6 * hit, -6, 3], hip: [0, 0.032 * hit, 0],
+        R: { at: keys(t, [[0, [0.34, -0.24, 0.32]], [0.28, [0.58, 0.51, 0.21]], [0.46, [-0.36, 0.42, 0.82]], [0.53, [-0.36, 0.42, 0.82]], [0.74, [0.42, 0.53, 0.32]], [1, [0.32, -0.48, 0.29]]]),
+          elbow: 72, palm: [0, 0, 1], fingers: [0.08, 1, 0.12], curl: OPEN },
+      }
+    },
+  },
   abrazo: {
     dur: 1, hold: true,
     pose: (t) => {
       const a = Math.sin(t * 1.6)
+      const close = ease(t / 0.4)
       return {
         spine: [10, a * 1.5, 3 + a], head: [14, 12, 12], hip: [0, -0.01, 0.02], footL: [0.05, 0, 0.05], footR: [-0.05, 0, -0.03],
-        L: { at: [0.06, -0.3, 0.72], elbow: 40, fingers: [-1, 0.15, 0.25], palm: [-0.2, 0, -1], curl: OPEN },
-        R: { at: [0.1, -0.18, 0.72], elbow: 44, fingers: [-1, 0.2, 0.25], palm: [-0.2, 0, -1], curl: FIST },
+        L: { at: mix3([0.48, -0.14, 0.54], [-0.1, -0.24, 0.94], close), elbow: 67, fingers: [-1, 0.15, 0.25], palm: [-0.2, 0, -1], curl: OPEN },
+        R: { at: mix3([0.48, 0, 0.52], [-0.08, -0.07 + 0.025 * a, 0.97], close), elbow: 76, fingers: [-1, 0.2, 0.08], palm: [-0.2, 0, -1], curl: [0.17, 0.1, 0.14, 0.18, 0.23] },
       }
     },
   },
-  selfieTrapo: { dur: 1, hold: true, pose: selfie({ at: [0.42, 0.78, 0.2], elbow: 78, fingers: [0.1, 1, 0], palm: [-0.3, 0, 1], curl: FIST }, 6) },
+  selfieBeso: { dur: 1, hold: true, pose: selfie({ mouth: 1, at: [0.01, 0, 0.024], elbow: 47, fingers: [-1, 0.2, 0.12], palm: [0, 0.1, -1], curl: OPEN }, -9, 8) },
+  selfieFuerza: { dur: 1, hold: true, pose: selfie({ at: [0.52, 0.49, 0.08], elbow: 90, fingers: [-0.2, 1, 0], palm: [-1, 0, 0], curl: FIST }, 9, -4) },
+  selfieSaludo: { dur: 1, hold: true, pose: t => selfie({ at: [0.33 + 0.07 * Math.sin(t * 7), 0.42, 0.31], elbow: 74, fingers: [0.45 * Math.sin(t * 7), 1, 0.1], palm: [0, 0, 1], curl: OPEN }, -3)(t) },
+  sentado: { dur: 1, hold: true, pose: (t) => ({
+    hip: [0, -0.415, -0.02], footL: [0.065, 0, 0.39], footR: [-0.07, 0, 0.32],
+    spine: [11 + Math.sin(t * 2), 0, 0], head: [-6, Math.sin(t) * 17, 0],
+    L: { at: [0.04, -0.65, 0.42], palm: [0, -1, 0], elbow: 33 }, R: { at: [0.21, -0.61, 0.39], elbow: 34 },
+  }) },
+  limpiaIzq: cleanGlass(1),
+  limpiaDer: cleanGlass(-1),
+  vender: { ...entrega('botin'), snap: () => 1.7, pose: (t) => GESTURES.regala.pose(t + 0.25) },
+  recibir: payment(1.42),
+  contar: payment(2.65, (t) => {
+    const flick = Math.sin(t * 17)
+    return { head: [21 + flick * 2, 4, 6], spine: [6, -5, -3],
+      L: { at: [-0.22, -0.14, 0.53], elbow: 28, palm: [-0.2, 0.3, -1], fingers: [-1, 0.5, 0], curl: [0.52 + flick * 0.33, 0.51, 0.72, 0.87, 1] },
+      R: { at: [-0.29 + flick * 0.06, -0.09 + flick * 0.04, 0.51], elbow: 26, fingers: [-1, 0.2, 0], palm: [0, -1, 0], curl: [0.6, 0.18, 0.85, 0.9, 0.9] },
+    }
+  }),
+  racha: payment(2.32, (t) => {
+    const pump = Math.sin(t * 12)
+    return { head: [-9, -12, 8], spine: [-4 - pump * 4, 16, -7], hip: [0.04, -0.04 + 0.035 * pump, 0],
+      R: { at: [0.35, 0.67 + 0.31 * pump, 0.26], elbow: 68, curl: FIST }, L: { at: [0.4, -0.4, 0.32], elbow: 42, curl: FIST } }
+  }),
+  baile: { dur: 3.4, pose: (t) => {
+    const step = Math.sin(t * 8), bounce = Math.cos(t * 16)
+    const arm = (s: number): ArmPose => ({ at: [0.54 + s * step * 0.15, 0.62 + bounce * 0.22, 0.32], elbow: 76, fingers: [0, 1, 0], curl: FIST })
+    return { head: [-12, 16 * step, 0], spine: [-5, -26 * step, step * 13], hip: [step * 0.11, -0.08 + bounce * 0.05, 0], hipTurn: step * 19,
+      footL: [0.12, Math.max(0, -step) * 0.18, 0.13], footR: [-0.12, Math.max(0, step) * 0.18, -0.04], L: arm(1), R: arm(-1) }
+  } },
+  nervios: { dur: 2, pose: (t) => ({ spine: [9, Math.sin(t * 6) * 18, 0], head: [-3, Math.sin(t * 6 + 0.5) * 48, 0], hip: [0, -0.065, 0], L: { at: [-0.2, -0.42, 0.32], elbow: 52 } }) },
+  celular: { dur: 3.2, prop: 'celular', pose: (t) => ({ head: [23 + Math.sin(t * 3), 8, 4], spine: [7, 3, 1], L: { at: [-0.18, 0, 0.57], elbow: 25, fingers: [-1, 0, 0], palm: [0, 0, -1], curl: [0.42 + Math.sin(t * 11) * 0.19, 0.55, 0.64, 0.67, 0.72] } }) },
+  estira: { dur: 2.7, pose: (t) => ({ spine: [-11, 0, 11 * Math.sin(t * 2.32)], head: [-13, 0, 0], L: { at: [0.28, 0.97, 0], fingers: [0, 1, 0], curl: OPEN }, R: { at: [0.28, 0.97, 0] } }) },
+  sudor: { dur: 1.6, pose: (t) => ({ head: [11, 7, 4], L: { mouth: 1, at: [-0.07 + 0.14 * ease(t / 1.5), 0.093, 0.017], elbow: 72, fingers: [-1, 0, 0], palm: [0, 0, -1], curl: OPEN } }) },
+  rasca: { dur: 1.8, pose: (t) => ({ spine: [-7, 4, 0], head: [14, 0, 7], L: { at: [-0.25 + 0.05 * Math.sin(t * 19), -0.49, 0.29], elbow: 36, fingers: [-1, -0.2, 0], palm: [0, 0, -1] } }) },
+  acomoda: { dur: 1.6, pose: (t) => ({ head: [7 + Math.sin(t * 8) * 4, 0, -6], L: { mouth: 1, at: [0.03, 0.146, 0.028], elbow: 68, fingers: [-1, 0.2, 0], curl: PINCH } }) },
+  mira: { dur: 3, pose: (t) => ({ spine: [3, 18 * Math.sin(t * 2), 0], head: [0, 39 * Math.sin(t * 2 + 0.3), 4], hip: [0.055, -0.03, 0] }) },
+  apoya: { dur: 3, pose: (t) => ({ ...FOLK_POSES.jarra(t / 3), spine: [-6, 7, -12], hip: [0.085, -0.046, 0], footR: [-0.1, 0, 0.2] }) },
+  truco: { dur: 2.25, pose: (t) => ({ head: [5, -23, 0], spine: [-4, -9, -6], R: { at: [0.69 + Math.cos(t * 8) * 0.12, 0.08 + Math.sin(t * 8) * 0.26, 0.33], elbow: 53, fingers: [Math.cos(t * 8), Math.sin(t * 8), 0.3], palm: [0, 0, 1], curl: FIST } }) },
+  selfieTrapo: { dur: 1, hold: true, pose: selfie({ at: [0.61, 0.57, 0.12], elbow: 78, fingers: [0.1, 1, 0], palm: [-0.3, 0, 1], curl: FIST }, 6) },
   selfiePulgar: { dur: 1, hold: true, pose: selfie({ at: [0.06, 0.12, 0.5], elbow: 30, fingers: [-0.45, 0.05, 1], palm: [-1, 0, -0.35], curl: [-0.35, 0.85, 0.9, 0.95, 0.95] }, -5) },
   selfieDedos: { dur: 1, hold: true, pose: selfie({ at: [-0.02, 0.3, 0.5], elbow: 50, fingers: [-0.1, 1, 0.1], palm: [0, 0, 1], curl: [0.9, -0.05, -0.05, 0.95, 0.95] }, 10, 4) },
   charla: {
@@ -365,12 +464,28 @@ export const FOLK_POSES = {
     const look = ease((k - 0.55) * 6) * (1 - ease((k - 0.85) * 7))
     return { spine: [30, a * 4 + look * 14, 0], head: [mix(-6, -20, look), look * 52, 0], hip: [0, -0.5, -0.08], footL: [0.12, 0, 0.16], footR: [-0.12, 0.02, -0.22], R: { at: [0.0, -0.05 + a * 0.12, 0.78], elbow: 34, fingers: [-0.3, 0.1, 1], palm: [-0.6, -0.8 + a * 0.6, 0], curl: FIST }, L: { at: [0.0, 0.05 - a * 0.12, 0.76], elbow: 34, fingers: [-0.3, 0.2, 1], palm: [-0.9, 0.1 - a * 0.5, 0], curl: FIST } }
   },
-  guardia: (k: number): Pose => {
+  guardia: (k: number, windup = 0): Pose => {
     const a = Math.sin(k * TAU)
     const b = Math.cos(k * TAU * 2)
+    if (windup) return {
+      spine: [17, -24 + a * 5, a * 3], head: [-14, 22, 0], hip: [a * 0.045 * windup, -0.14 * windup + b * 0.01, -0.03],
+      footL: [0.16, 0, 0.24], footR: [-0.18, 0, -0.2],
+      R: { at: [0.55, 0.22 - 0.4 * windup, 0.22], elbow: 52, fingers: [0.1, 0.9, 0.35], palm: [-0.7, 0, 0.5], curl: FIST },
+      L: { at: [0.06, 0.22, 0.46 + a * 0.06], elbow: 42, fingers: [-0.3, 0.9, 0.5], palm: [-0.6, -0.3, 0.5], curl: FIST },
+    }
     return { spine: [13, -14 + a * 4, a * 2], head: [-9, 14, 0], hip: [a * 0.03, -0.09 + b * 0.012, 0.02], footL: [0.09, 0, 0.17], footR: [-0.1, 0, -0.17], R: { at: [0.5, 0.12 + b * 0.05, 0.4 + a * 0.06], elbow: 52, fingers: [0.1, 0.9, 0.35], palm: [-0.7, 0, 0.5], curl: FIST }, L: { at: [0.1, 0.0 + a * 0.05, 0.6], elbow: 34, fingers: [-0.3, 0.9, 0.5], palm: [-0.6, -0.3, 0.5], curl: OPEN } }
   },
-  trapazo: (k: number): Pose => trapazo(k * TRAPAZO),
+  trapazo: (k: number, windup = 0): Pose => {
+    const t = k * TRAPAZO
+    const p = trapazo(t)
+    if (windup && t < HIT) {
+      const wind = windup * hold(t, 0, 0.22, 0.48, HIT)
+      p.hip![1] -= 0.07 * wind
+      p.spine![1] -= 14 * wind
+      p.R!.at[0] += 0.18 * wind
+    }
+    return p
+  },
   jarra: (k: number): Pose => {
     const a = Math.sin(k * TAU)
     const tap = Math.max(0, Math.sin(k * TAU * 5))

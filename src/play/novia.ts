@@ -45,7 +45,7 @@ export class Novia implements Trouble {
   private t = 0
   private exit: Vec2
 
-  constructor(private w: World, private rng: Rng, private mult: number, private facts: () => Hechos, private earn: (delta: number) => void, private done: (how: Final) => void) {
+  constructor(private w: World, private rng: Rng, private mult: number, private facts: () => Hechos, private earn: (delta: number) => void, private done: (how: Final) => void, private selfie = false) {
     const { city, player: { pos } } = w
     const edge = city.nearestEdge(pos.x, pos.z)!
     const { t, side } = city.onEdge(edge, pos.x, pos.z)
@@ -57,7 +57,7 @@ export class Novia implements Trouble {
     const last = w.save.novia
     this.enojo = ENOJO[last ?? 'nueva']
     w.sound.play('telefono')
-    w.hud.say(YAMILA, last === 'plantada' ? 'Ya sé en qué cuadra estás. No te muevas.' : '¿Dónde estás? Dejá, ya te vi.', 4)
+    w.hud.say(YAMILA, selfie ? '¿Y ese de la foto? Ya voy para allá.' : last === 'plantada' ? 'Ya sé en qué cuadra estás. No te muevas.' : '¿Dónde estás? Dejá, ya te vi.', 4)
   }
 
   get talking() { return this.phase === 'charla' }
@@ -107,6 +107,19 @@ export class Novia implements Trouble {
     w.sound.music('tension')
     w.crowd.scene = this.middle
     this.shot('juntos')
+    if (this.selfie) {
+      this.npc.mood = 'pide'
+      w.hud.say(YAMILA, 'A ver, prestame el celu.', 1.3)
+      this.later(0.55, () => {
+        w.player.gesture('entregarCelu')
+        this.later(0.55, () => {
+          this.npc.mood = 'revisaCelu'
+          w.hud.say(YAMILA, 'Ah, para las fotos sí tenés tiempo.', 2.4)
+          this.later(2.4, () => this.ask())
+        })
+      })
+      return
+    }
     this.says(pick(this.rng, SALUDO[w.save.novia ?? 'nueva']), 'jarra', 3)
     this.later(3, () => this.ask())
   }
@@ -115,7 +128,7 @@ export class Novia implements Trouble {
     const { w, npc } = this
     const { pos } = w.player
     const d = near(npc, pos) || 1
-    const goal = this.hugging ? HUG : TALK
+    const goal = this.hugging ? HUG : this.selfie && !this.asked ? 0.83 : TALK
     const step = Math.max(-1.4 * dt, Math.min(1.4 * dt, goal - d))
     npc.x += ((npc.x - pos.x) / d) * step
     npc.z += ((npc.z - pos.z) / d) * step

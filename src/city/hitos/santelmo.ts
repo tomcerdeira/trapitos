@@ -2,10 +2,11 @@ import { type Rng, seeded } from '../../rules'
 import type { City } from '../city'
 import { contorno, manzanaEn } from '../terrain/lugares'
 import { encoger } from './fachada'
-import { PELOS, PIEL, TELAS, figura } from './figuras'
+import { convocar, presentar } from './elenco'
+import { PELOS, TELAS } from './figuras'
 import { type Kit, type P2, V, pintura } from './kit'
 import { BALDOSA, HIERRO, HIERRO_VERDE, MADERA, PASTO } from './paleta'
-import { farolDoble, guirnalda, persona, puestoFeria, sentado } from './santelmoCalle'
+import { PIEL, farolDoble, gente, guirnalda, persona, puestoFeria, sentado } from './santelmoCalle'
 import type { Hito } from './sitios'
 
 const ROJA = pintura('#a06555', 1)
@@ -50,16 +51,21 @@ function muretes(k: Kit, pts: readonly P2[]): void {
     })
   })
 }
+const TRAJE = pintura('#0f0d0d', 0.85)
 function tango(k: Kit): void {
-  const y = 0.225
-  figura(k, 0.2, y, 0.4, 1.2, { torso: TELA.negra, piernas: TELAS[7], piel: PIEL[1], pelo: PELOS[0], sombrero: TELAS[7] }, { izq: [0.05, -0.08, 0.5], der: [0.02, -0.26, 0.42], paso: 0.26 })
-  figura(k, 0.7, y, 0.55, -1.95, { torso: TELA.roja, piernas: TELAS[7], piel: PIEL[2], pelo: PELOS[1], pollera: TELA.roja }, { izq: [0.02, 0.02, 0.42], der: [0.03, -0.1, 0.46], paso: -0.3 })
+  k.en(0.45, 0.225, 0.475, 1.4, () => {
+    gente(k, 0, 0, -0.295, 0, { torso: TRAJE, piernas: TRAJE, piel: PIEL[1], pelo: PELOS[0], sombrero: TELAS[7] }, { papel: 'tango', izq: [-0.12, -0.18, 0.44], der: [0.28, 0, 0.32], paso: 0.2 })
+    gente(k, 0, 0, 0.295, Math.PI, { torso: TELA.roja, piernas: TRAJE, piel: PIEL[2], pelo: PELOS[1], pollera: TELA.roja, peinado: 'rodete' }, { papel: 'tangoElla', izq: [0.28, 0, 0.3], der: [0.02, 0.05, 0.42], paso: -0.16 })
+  })
 }
 function bandoneon(k: Kit, x: number, z: number, giro: number): void {
+  const caja = (en: Kit) => {
+    for (const s of [-1, 1]) en.caja('liso', s * 0.2, 1.14, 0.34, 0.09, 0.24, 0.24, TELA.negra)
+    en.caja('liso', 0, 1.14, 0.34, 0.31, 0.21, 0.21, TELA.roja, 'ZzYy')
+  }
   k.en(x, 0.225, z, giro, () => {
-    sillaDirector(k, 0.72, TELA.negra); sentado(k, seeded(4))
-    for (const s of [-1, 1]) k.caja('liso', s * 0.2, 0.72, 0.38, 0.09, 0.24, 0.24, TELA.negra)
-    for (let i = 0; i < 6; i++) k.caja('liso', -0.13 + i * 0.052, 0.72, 0.38, 0.03, i % 2 ? 0.2 : 0.23, i % 2 ? 0.2 : 0.23, i % 2 ? TELA.roja : COPETE)
+    sillaDirector(k, 0, TELA.negra)
+    gente(k, 0, 0, 0, Math.PI, { torso: COPETE, piernas: TELAS[7], piel: PIEL[0], pelo: PELOS[0], sombrero: TELAS[7], chaleco: TELA.negra }, { papel: 'bandoneon', izq: [0.02, -0.28, 0.34], der: [-0.02, -0.28, 0.34], sentado: true, aparte: caja })
   })
 }
 
@@ -78,6 +84,7 @@ export function plazaDorrego(city: City): Hito {
       muretes(k, encoger(borde, 1.7))
     },
     *cerca(k) {
+      convocar(k, 'plaza-dorrego')
       const rng = seeded(1586)
       k.piso('cobble', borde, 0.18, BALDOSA).piso('tiles', adentro, 0.2, ROJA).tramo('concrete', -6, 6, 0.1, 0.22, -5, 5, LOSA, 'XxZzY')
       muretes(k, encoger(borde, 1.7))
@@ -101,5 +108,6 @@ export function plazaDorrego(city: City): Hito {
       persona(k, rng, 14.4, 0.2, 8.6, 0.1, { der: [0.05, -0.3, 0.36] }); persona(k, rng, 4.9, 0.2, 5.9, -2.4)
       yield
     },
+    vivo: presentar,
   }
 }

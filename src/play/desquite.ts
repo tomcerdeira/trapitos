@@ -1,3 +1,6 @@
+import { stepOut, streetDriver } from '../cars/bust'
+import type { Auto } from '../cars/auto'
+import type { Actor } from '../people/actor'
 import type { Car } from '../cars/types'
 import type { Blip, HudState } from '../hud/types'
 import type { Npc } from '../people/types'
@@ -47,11 +50,9 @@ export class Desquite implements Trouble {
   private inside: Botin[] | null = null
   private got: { item: Botin | null; at: number } | null = null
   private detour: { x: number; z: number }[] = []
-  private owner: Npc
+  private owner: Npc | null = null
 
   constructor(private w: World, private rng: Rng, readonly car: Car, private price: (b: Botin) => number, private done: (what: Venganza, heat: number) => void) {
-    const h = car.heading
-    this.owner = w.crowd.spawn('conductor', car.x + Math.cos(h) * 1.6, car.z - Math.sin(h) * 1.6)
     w.player.mode = 'quieto'
     w.player.face(car)
   }
@@ -69,7 +70,16 @@ export class Desquite implements Trouble {
 
   update(dt: number): void {
     const { w, car, plan } = this
-    this.stroll()
+    if (!this.owner && WAIT - this.wait + dt >= stepOut) {
+      const along = (car as Auto).exitZ
+      const s = Math.sin(car.heading), c = Math.cos(car.heading)
+      const owner = w.crowd.spawn('conductor', car.x + c * 1.6 + s * along, car.z - s * 1.6 + c * along) as Actor
+      Object.assign(owner, streetDriver(car.plan))
+      owner.heading = car.heading + 1.52
+      owner.fade = owner.tall = 1
+      this.owner = owner
+    }
+    if (this.owner) this.stroll(this.owner)
     // Game time, not a timer: the menu must not open over the pause.
     if (this.wait > 0 && (this.wait -= dt) <= 0) void this.ask()
     if (!plan) return
@@ -102,7 +112,7 @@ export class Desquite implements Trouble {
   private inTheWay(plan: Venganza, side: 1 | -1) {
     const { car } = this
     this.side = side
-    const spots = plan === 'rayado' ? [1.4, 0.7, 0, -0.7, -1.4] : plan === 'vidrio' ? [0.2] : [0.3, -0.3].map((k) => k * car.plan.spec.len)
+    const spots = plan === 'rayado' ? [1.4, 0.7, 0, -0.7, -1.4] : plan === 'vidrio' ? [(car as Auto).paneZ] : [0.3, -0.3].map((k) => k * car.plan.spec.len)
     return spots.map((along) => this.beside(along, STAND)).filter((p) => solids.near(p.x, p.z, 2).some((b) => near(b, car) > 0.8 && overlaps(b, p.x, p.z, 0.25))).length
   }
   private begin(plan: Venganza) {
@@ -135,9 +145,10 @@ export class Desquite implements Trouble {
   }
   private smash() {
     const { w, car } = this
-    const at = this.beside(0.2, STAND)
+    const along = (car as Auto).paneZ
+    const at = this.beside(along, STAND)
     const show = this.got?.item && w.rig.stage ? w.rig.stage.yaw - TO_CAMERA : null
-    w.player.stand(at, show === null ? this.beside(0.2, -1) : { x: at.x + Math.sin(show) * 3, z: at.z + Math.cos(show) * 3 }, 3.4)
+    w.player.stand(at, show === null ? this.beside(along, -1) : { x: at.x + Math.sin(show) * 3, z: at.z + Math.cos(show) * 3 }, 3.4)
     if (near(w.player.pos, at) > 0.25 && this.t < WALK_SECONDS) { this.beat = this.t; return }
     const since = this.t - this.beat
     if (this.blows === ACTOS.vidrio.taps) {
@@ -162,12 +173,14 @@ export class Desquite implements Trouble {
     const { w } = this
     const digging = this.t + DIG
     const inside = this.inside = adentro(this.rng)
+    w.traffic.loot(this.car, inside.map((b) => b.id))
     w.player.gesture('manotea')
     const i = await w.hud.offer({ title: '¿Qué te llevás?', options: inside.map((b) => ({ name: b.name, price: this.price(b), pic: b.id })), seconds: GRAB_SECONDS, valid: () => !this.over })
     if (this.over) return
     const item = i === null ? null : inside[i]
     this.got = { item, at: Math.max(this.t, digging) + (item ? SHOW : 0) }
     if (!item) return
+    w.traffic.loot(this.car, inside.filter((b) => b !== item).map((b) => b.id))
     w.update({ botin: [...w.save.botin, item.id] })
     w.sound.play('ropa', w.player.pos)
     w.player.hold(item.id)
@@ -190,8 +203,8 @@ export class Desquite implements Trouble {
     w.sound.play('desinfla', w.player.pos)
   }
 
-  private stroll() {
-    const { owner, car, w } = this
+  private stroll(owner: Npc) {
+    const { car, w } = this
     const d = near(owner, car) || 1
     if (d < 30) w.crowd.goTo(owner, { x: owner.x + ((owner.x - car.x) / d) * 12 + Math.sin(car.heading) * 8, z: owner.z + ((owner.z - car.z) / d) * 12 + Math.cos(car.heading) * 8 }, 1.7)
   }
@@ -210,7 +223,7 @@ export class Desquite implements Trouble {
   close(): void {
     if (this.over) return
     this.over = true
-    this.w.crowd.remove(this.owner)
+    if (this.owner) this.w.crowd.remove(this.owner)
     if (this.side) { this.w.player.stand(null); this.w.rig.stage = null; this.w.player.mode = 'libre' }
     if (this.plan) return
     this.w.player.face(null)

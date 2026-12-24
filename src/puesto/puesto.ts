@@ -4,13 +4,17 @@ import type { City, Edge } from '../city/city'
 import type { Slot } from '../city/slots'
 import type { Frame, Glow, System, Vec2 } from '../core/types'
 import { U } from '../core/uniforms'
-import { pintura } from '../city/hitos/kit'
+import { type P3, pintura } from '../city/hitos/kit'
+import type { Crowd, Player } from '../people/types'
+import { rankOf, seeded } from '../rules'
 import { hacerChori } from './chori'
 import { hacerConos } from './conos'
+import { Gente, type Progreso } from './gente'
+import { cartel, refugio, rincon } from './rincon'
 import { Humo } from './humo'
 import { crearLamina } from './lamina'
-import { Obra } from './obra'
-import { ACERO, CRUDO } from './paleta'
+import { Obra, lamina } from './obra'
+import { ACERO, CRUDO, GOMA } from './paleta'
 import { hacerParlante } from './parlante'
 import type { Fogon } from './parrilla'
 import { Perro } from './perro/perro'
@@ -19,7 +23,8 @@ import { ARRIMO, type Sitio, alMundo, resolver } from './sitio'
 
 export interface Niveles { conos: 0 | 1 | 2 | 3; parlante: 0 | 1 | 2 | 3; chori: 0 | 1 | 2 | 3; perro: 0 | 1 }
 interface Puesto extends System {
-  set(edge: Edge, at: Vec2, levels: Niveles, slots: readonly Slot[]): void
+  set(edge: Edge, at: Vec2, levels: Niveles, slots: readonly Slot[], progreso: Progreso): void
+  chairAt(): (Vec2 & { heading: number; y: number }) | null
   boxes(x: number, z: number, r: number): Box[]
   glows(): Glow[]
   readonly grill: Vec2 | null
@@ -33,6 +38,24 @@ const CENTRO = 0.42 - ARRIMO
 const SALTO = 0.85
 const ARDOR = 5.5
 const AGUA = pintura('#2c4a55', 0.04)
+const LANAS = ['#6d3f3a', '#3f4d57', '#b6a88c'].map((c) => pintura(c, 1))
+const BALANCEADO = ['#7a5230', '#8f6338', '#6a4326'].map((c) => pintura(c, 0.9))
+
+function frazada(o: Obra) {
+  const [N, M] = [10, 22]
+  const punto = (i: number, j: number): P3 => {
+    const [u, v] = [(j / M) * 2 - 1, 1 - (i / N) * 2]
+    const orilla = Math.max(Math.abs(u), Math.abs(v)) ** 6
+    const caida = Math.max(Math.abs(u), Math.abs(v)) > 0.99 ? 0 : 1
+    return [u * 0.43 + 0.02 * Math.sin(v * 5) * orilla, 0.0155 + caida * orilla * (0.02 + 0.018 * Math.sin(u * 9 + v * 4) + 0.012 * Math.sin(v * 13)), 0.42 + v * 0.245 + 0.018 * Math.sin(u * 6 + 1) * orilla]
+  }
+  const franja = (a: number, b: number) => lamina(Array.from({ length: N + 1 }, (_, i) => Array.from({ length: b - a + 1 }, (__, j) => punto(i, a + j))))
+  for (const [a, b, p] of [[0, 2, 1], [2, 3, 2], [3, 5, 1], [5, 17, 0], [17, 19, 1], [19, 20, 2], [20, 22, 1]] as const) o.pieza(franja(a, b), 'tela', LANAS[p])
+}
+function plato(o: Obra, x: number, z: number) {
+  o.torno([[0.07, 0.001], [0.098, 0], [0.099, 0.008], [0.093, 0.011]], 16, 'liso', GOMA, [x, 0, z])
+  o.torno([[0.094, 0.009], [0.084, 0.046], [0.086, 0.053], [0.081, 0.055], [0.076, 0.05], [0.066, 0.018], [0, 0.015]], 16, 'liso', ACERO, [x, 0, z])
+}
 
 const BULTOS: Record<Armado, readonly (readonly (readonly [number, number])[])[]> = {
   chori: [[], [[-0.22, 0.28], [0.3, 0.28], [0.85, 0.24]], [[-0.75, 0.4], [0, 0.4], [0.65, 0.4], [1.12, 0.28]], [[-0.85, 0.45], [0, 0.45], [0.85, 0.45], [1.6, 0.25]]],
@@ -60,7 +83,15 @@ class PuestoImpl implements Puesto {
   private cajas: Box[] = []
   private t = 0
 
-  constructor(private city: City) {
+  private gente: Gente
+  private asiento: THREE.Mesh | null = null
+  private sombra = false
+  private techo = this.mallas(refugio())
+  private cartel: ReturnType<typeof cartel> | null = null
+  private decoracion = ''
+
+  constructor(private city: City, crowd: Crowd, player: Player) {
+    this.gente = new Gente(crowd, player, this.lamina)
     this.luz.color.setScalar(ARDOR)
     this.perro.malla.visible = false
     this.root.add(this.humo.humo, this.humo.chispas, this.muestra(), this.cucha, this.perro.malla)
@@ -86,7 +117,11 @@ class PuestoImpl implements Puesto {
   private armarCucha(): THREE.Group {
     const o = new Obra()
     o.caja(1.02, 0.008, 0.6, 'carton', CRUDO, [0, 0.004, 0.42, 0.04]).caja(0.5, 0.006, 0.5, 'carton', CRUDO, [-0.2, 0.011, 0.42, -0.2])
-    o.torno([[0, 0.012], [0.075, 0.01], [0.095, 0.0], [0.082, 0.05], [0.077, 0.05], [0.07, 0.022], [0, 0.02]], 24, 'metal', ACERO, [0.6, 0, 0.62]).torno([[0.074, 0.038], [0, 0.0381]], 20, 'liso', AGUA, [0.6, 0, 0.62])
+    frazada(o)
+    plato(o, 0.6, 0.6); plato(o, 0.62, 0.36)
+    o.torno([[0.074, 0.04], [0, 0.0401]], 16, 'liso', AGUA, [0.6, 0, 0.6])
+    const r = seeded(21)
+    for (let i = 0; i < 34; i++) { const [a, q] = [r() * 6.28, Math.sqrt(r()) * 0.056]; o.bola(0.0085, 'liso', BALANCEADO[i % 3], [0.62 + Math.cos(a) * q, 0.024 + r() * 0.012, 0.36 + Math.sin(a) * q], 0.7, 4) }
     const g = this.mallas(o)
     g.visible = false
     return g
@@ -115,10 +150,42 @@ class PuestoImpl implements Puesto {
     return this.niveles.chori && this.sitio && typeof c === 'number' ? alMundo(this.sitio, c, CENTRO) : null
   }
 
-  set(edge: Edge, at: Vec2, levels: Niveles, slots: readonly Slot[]) {
+  chairAt() {
+    const s = this.sitio
+    if (!s || !this.asiento || s.centro.silla === null) return null
+    return { ...alMundo(s, s.centro.silla, CENTRO), heading: s.giro + Math.PI, y: VEREDA + 0.44 }
+  }
+
+  private decorar(progreso: Progreso, mudanza: boolean) {
+    const { save, here } = progreso
+    const clave = [here, rankOf(save.total), ...save.owned].join()
+    if (!mudanza && this.decoracion === clave) return
+    this.sombra = save.total >= 900_000
+    this.decoracion = clave
+    this.cartel?.dispose()
+    this.cartel = null
+    if (this.asiento) {
+      this.asiento.removeFromParent()
+      this.asiento.geometry.dispose()
+      this.asiento = null
+    }
+    const s = this.sitio!
+    if (s.centro.silla === null || !save.owned.includes(here)) return
+    const p = alMundo(s, s.centro.silla, CENTRO)
+    const grupo = this.asiento = new THREE.Mesh(rincon(save).solido.geometria('liso'), this.lamina)
+    grupo.castShadow = grupo.receiveShadow = true
+    this.cartel = cartel(save.total, here)
+    grupo.add(this.cartel.cara, this.cartel.dorso, this.techo)
+    grupo.rotation.y = s.giro
+    grupo.position.set(p.x, VEREDA, p.z)
+    this.root.add(grupo)
+  }
+
+  set(edge: Edge, at: Vec2, levels: Niveles, slots: readonly Slot[], progreso: Progreso) {
     const clave = `${edge.id}:${at.x.toFixed(1)}:${at.z.toFixed(1)}`
     const mudanza = clave !== this.clave
     if (mudanza) { this.sitio = resolver(this.city, edge, at, slots); this.clave = clave }
+    this.decorar(progreso, mudanza)
     const antes = this.niveles
     this.niveles = { ...levels }
     for (const c of ARMADOS) {
@@ -127,6 +194,10 @@ class PuestoImpl implements Puesto {
     }
     if (mudanza || antes.perro !== levels.perro) this.acomodarPerro(!mudanza && levels.perro > antes.perro)
     this.cajas = this.medir()
+    if (mudanza || antes.chori !== levels.chori) {
+      const s = this.sitio!
+      this.gente.atender(levels.chori && s.centro.chori !== null ? { origen: alMundo(s, s.centro.chori, 0), giro: s.giro } : null)
+    }
   }
   private quitar(c: Armado) {
     const p = this.piezas.get(c)
@@ -166,6 +237,7 @@ class PuestoImpl implements Puesto {
     const s = this.sitio!
     const caja = (x: number, z: number, medio: number, fondo: number): Box => ({ ...alMundo(s, x, z), heading: s.giro, halfWidth: medio, halfLen: fondo })
     const bultos = ARMADOS.flatMap((c) => { const x = s.centro[c]; return x === null ? [] : BULTOS[c][this.niveles[c]].map(([dx, m]) => caja(x + dx, CENTRO, m, 0.3)) })
+    if (this.asiento && s.centro.silla !== null) bultos.push(caja(s.centro.silla, CENTRO, 0.82, 0.3))
     return [...bultos, ...s.conos.slice(0, [0, 1, 3, 4][this.niveles.conos]).map((x) => caja(x, 0.24, 0.13, 0.13))]
   }
   boxes(x: number, z: number, r: number): Box[] { return this.cajas.filter((b) => Math.hypot(b.x - x, b.z - z) < r + Math.max(b.halfLen, b.halfWidth)) }
@@ -188,6 +260,8 @@ class PuestoImpl implements Puesto {
 
   update(f: Frame) {
     this.t = f.t
+    this.gente.update(f)
+    this.techo.visible = this.sombra || U.uWet.value > 0.12
     this.armarPendiente()
     this.brasa.color.setScalar(ARDOR * (0.86 + 0.09 * Math.sin(f.t * 7.3) + 0.05 * Math.sin(f.t * 19.1)))
     const lejos = !this.sitio || Math.hypot(f.focus.x - this.sitio.origen.x, f.focus.z - this.sitio.origen.z) > 160 || f.altitude > 160
@@ -208,4 +282,4 @@ class PuestoImpl implements Puesto {
   }
 }
 
-export const createPuesto = (city: City): Puesto => new PuestoImpl(city)
+export const createPuesto = (city: City, crowd: Crowd, player: Player): Puesto => new PuestoImpl(city, crowd, player)

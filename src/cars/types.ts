@@ -1,7 +1,10 @@
+import type { Roads } from './lanes'
+import type { BotinId } from '../ventas'
 import type { CarPlan } from '../rules'
 import type { Glow, System, Vec2 } from '../core/types'
 import type { Slot } from '../city/slots'
 
+export type Reaction = 'ask' | 'angry' | 'pay' | 'refuse'
 export type CarState = 'transito' | 'busca' | 'llega' | 'listo' | 'guiado' | 'estacionado' | 'sale' | 'manejado'
 /** 'busca' circles around; 'llega' goes to the spot; 'listo' waits beside the spot ahead; 'guiado' obeys the trapo. */
 export interface Car {
@@ -31,6 +34,7 @@ export interface DriveInput { throttle: number; steer: number; brake: boolean }
 export interface Box { x: number; z: number; heading: number; halfLen: number; halfWidth: number; low?: boolean }
 
 export interface Traffic extends System {
+  readonly roads: Roads
   readonly cars: readonly Car[]
   carAt(slotId: string): Car | null
   isFree(slot: Slot): boolean
@@ -45,6 +49,8 @@ export interface Traffic extends System {
   startGuide(car: Car): void
   guide(car: Car, cmd: TrapoCommand, dt: number): GuideState
   park(car: Car): void
+  react(car: Car, mood: Reaction): void
+  loot(car: Car, items: readonly BotinId[]): void
   leave(car: Car): void
   dismiss(car: Car): void
   drive(car: Car, input: DriveInput, dt: number): { hit: number }

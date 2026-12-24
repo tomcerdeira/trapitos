@@ -4,8 +4,10 @@ import { loadCity, loadMap, loadStreet } from './assets'
 import { createTraffic } from './cars/traffic'
 import { createBuildings } from './city/buildings'
 import { toMeters } from './city/city'
+import { createElenco } from './city/hitos/elenco'
 import { createHitos } from './city/hitos'
 import { createStreets } from './city/streets'
+import { createStreetLife } from './city/streetLife'
 import { createTerrain } from './city/terrain'
 import { createInput } from './core/input'
 import type { Frame } from './core/types'
@@ -14,16 +16,19 @@ import { U } from './core/uniforms'
 import { challengeUrl, download, drawCard, drawShot, shareNative, shiftText, toPng, tweetUrl } from './hud/card'
 import { createFront } from './hud/front'
 import { createHud } from './hud/hud'
+import { keepPhoto } from './hud/scrapbook'
 import { Stadium } from './futbol/stadium'
 import { createLook } from './look/look'
 import { ARRIVALS } from './people/arrivals'
 import { createCamera } from './people/camera'
 import { createCrowd } from './people/crowd'
+import type { PhotoPartner } from './people/types'
 import { createPlayer } from './people/player'
 import { cuadraOf, doorstep } from './play/cuadra'
 import { Daily } from './play/daily'
 import { loadSave, writeSave } from './play/save'
 import { Shift } from './play/shift'
+import { pause } from './play/job'
 import { isNew, learn, practicing, skipped } from './play/tutorial'
 import { count, countProgress, countVisit } from './stats'
 import type { World } from './play/world'
@@ -70,14 +75,18 @@ const streets = createStreets(city, hitos.skip)
 const buildings = createBuildings(city, hitos.skip, look.quality)
 const rig = createCamera(camera, city)
 const player = createPlayer(city, input, () => rig.yaw)
-const crowd = createCrowd(city)
-const puesto = createPuesto(city)
+const crowd = createCrowd(city, streets.shelters)
+traffic.dressWith((name) => crowd.baked(name))
+const puesto = createPuesto(city, crowd, player)
 const stadium = new Stadium(city, crowd)
-const systems = [terrain, hitos, streets, buildings, traffic, crowd, player, puesto, stadium]
+const systems = [terrain, hitos, streets, buildings, traffic, crowd, player, puesto, stadium, createElenco(crowd)]
 for (const s of systems) scene.add(s.root)
 for (const s of [player, crowd, rig]) s.setObstacles((x, z, r) => [...traffic.boxesNear(x, z, r), ...streets.solids(x, z, r), ...puesto.boxes(x, z, r)])
 traffic.onHonk = (c) => sound.play(c.plan.spec.kind === 'bus' ? 'bocinaBondi' : 'bocina', c)
-traffic.onBump = (c, force) => sound.play(force > 5 ? 'choque' : 'toque', c, Math.min(1, force / 10))
+traffic.onBump = (c, force) => {
+  sound.play(force > 5 ? 'choque' : 'toque', c, Math.min(1, force / 10))
+  if (force > 5 && player.mode === 'manejar') look.replay()
+}
 
 const world: World = {
   city, camera, look, traffic, player, crowd, rig, input, hud, sound, stadium,
@@ -86,10 +95,20 @@ const world: World = {
   peek: () => void peek(),
   fightFor: (l, defending) => void fightFor(l, defending),
   slow(k, seconds) { slowly = { k, left: seconds } },
+  chairAt: () => puesto.chairAt(),
   bark() { puesto.bark(); sound.play('ladrido', puesto.dogAt() ?? player.pos) },
   get save() { return save },
-  update(patch) { save = { ...save, ...patch }; writeSave(save); countProgress(save) },
+  update(patch) {
+    const rank = rankOf(save.total)
+    save = { ...save, ...patch }
+    writeSave(save)
+    countProgress(save)
+    if (patch.owned || rankOf(save.total) !== rank) furnish()
+  },
 }
+
+const streetLife = createStreetLife(world, buildings, streets)
+scene.add(streetLife.root)
 
 type Mode = 'titulo' | 'vuelo' | 'juego' | 'mapa' | 'panel' | 'cancha'
 let mode: Mode = 'titulo'
@@ -104,7 +123,7 @@ const pose = (id: BarrioId) => doorstep(city, cuadras.get(id)!)
 function furnish() {
   const c = cuadras.get(here)!
   const p = pose(here)
-  puesto.set(c.edge, { x: p.x + Math.sin(p.heading) * AHEAD, z: p.z + Math.cos(p.heading) * AHEAD }, spotOf(save, here) as Niveles, c.slots)
+  puesto.set(c.edge, { x: p.x + Math.sin(p.heading) * AHEAD, z: p.z + Math.cos(p.heading) * AHEAD }, spotOf(save, here) as Niveles, c.slots, { save, here })
 }
 function place(id: BarrioId) { sound.place(id); furnish(); const p = pose(id); player.teleport(p.x, p.z, p.heading); dress() }
 const dress = () => player.setGear(save.self.trapo, save.self.llantas, save.puesta)
@@ -181,11 +200,16 @@ async function endShift() {
   world.update({ ...night.patch, day: save.day + 1, best: best !== null && (save.best === null || best < save.best) ? best : save.best })
   const b = s.home.barrio
   const earned = Math.max(0, s.stats.earned)
+  const restore = rig.selfie(player)
+  framing = best !== null ? 'selfiePulgar' : 'selfieFuerza'
+  await pause(450)
   const card = await drawCard(await photo(), { headline: best ? `Mi mejor auto en ${b.name}` : `Un día difícil en ${b.name}`, big: best ? `${best} cm` : s.stats.crashes ? '¡Crunch!' : 'Siesta', sub: `${plata(earned)} en un día · ${rankOf(save.total)}`, foot: '¿Lo dejás más cerca?' })
+  framing = undefined
+  keepPhoto(card)
   const text = shiftText(earned, s.stats.best, b.name)
   hud.dayEnd({ stats: s.stats, day: save.day - 1, money: save.money, night: { total: night.total, lines: [...night.pasó.map(headline), ...(save.rulo === 'llega' ? [`Mañana arranca Rulo. Te da ${plata(porNoche(save))} por noche.`] : [])] }, meta: meta(save), known: save.day === 2 && save.conocidos.length > 0, rank: rankOf(save.total), card }, {
     share: () => share(card, text, best), tweet: () => void open(tweetUrl(text, challengeUrl(best)), '_blank', 'noopener'),
-    next() { hud.close(); s.quit(); startShift(); player.mode = 'libre'; mode = 'juego'; collect() },
+    next() { hud.close(); restore(); s.quit(); startShift(); player.mode = 'libre'; mode = 'juego'; collect() },
   })
 }
 
@@ -256,6 +280,7 @@ function conquer(id: BarrioId) {
     if (won) {
       world.update({ money: save.money - b.cost, owned: [...save.owned, id] })
       sound.play('compra')
+      rig.conquer()
       hud.shout(b.name, 'bien', 'La cuadra es tuya')
       return
     }
@@ -315,27 +340,41 @@ function openPhone(app?: 'ropa' | 'gente') {
     close() { hud.close(); if (shopping) openMap(); else mode = 'juego' },
   }, app ?? (taught === 'celu' ? 'cosa' : taught ?? undefined))
 }
+let partner: PhotoPartner | null = null
 let framing: SelfiePose | null | undefined
 function openPhoto() {
   mode = 'panel'
   framing = null
+  let restore: (() => void) | undefined
   rig.free(true)
   hud.photo(true, {
-    selfie: shopping ? undefined : (pose) => {
-      if (pose && !framing) rig.selfie(player)
-      if (!pose) { rig.follow(player); rig.free(true) }
+    selfie: shopping || player.mode === 'manejar' ? undefined : (pose, guest = null) => {
+      partner = guest
+      if (pose && !framing) restore = rig.selfie(player)
+      if (!pose) { restore?.(); restore = undefined; rig.free(true) }
       framing = pose
     },
     shoot: () => void takeShot(),
-    close() { framing = undefined; hud.photo(false, { shoot() {}, close() {} }); rig.free(false); if (shopping) return openMap(); rig.follow(player); mode = 'juego' },
+    close() {
+      partner = null
+      framing = undefined
+      hud.photo(false, { shoot() {}, close() {} })
+      restore?.()
+      rig.free(false)
+      if (shopping) return openMap()
+      mode = 'juego'
+    },
   })
 }
 async function takeShot() {
+  const guest = partner
   const taken = await photo()
   if (!taken || hud.open) return
   const place = BARRIOS.find((b) => b.id === here)!.name
   const card = await drawShot(taken, framing ? 'Selfie de trapito en' : 'Trapitos en', place)
   if (framing === undefined) return
+  keepPhoto(card)
+  if (guest === 'ayudante') shift?.caughtOnCamera()
   const text = framing ? `Mi selfie de trapito en ${place}.` : `Una foto de ${place} en Trapitos.`
   const png = await toPng(card)
   sound.play('compra')
@@ -422,11 +461,14 @@ function step(real: number) {
   f.quality = look.quality
   U.uTime.value = f.t
   if (mode === 'juego') {
-    if (input.pressed('mapa')) openMap()
-    else if (input.pressed('telefono')) openPhone()
-    else if (input.pressed('foto')) openPhoto()
-    else if (before === 'juego' && input.pressed('pausa')) openPause() // the Esc that closes the photo does not open the pause
-    ;(shift ?? daily)?.update(f)
+    if (!shift?.job?.choosingPrice) {
+      if (player.sitting && (input.pressed('mapa') || input.pressed('telefono') || input.pressed('foto'))) shift?.standUp()
+      if (input.pressed('mapa')) openMap()
+      else if (input.pressed('telefono')) openPhone()
+      else if (input.pressed('foto')) openPhoto()
+      else if (before === 'juego' && input.pressed('pausa')) openPause()
+    }
+    if (mode === 'juego') (shift ?? daily)?.update(f)
   }
   if (peeking !== null) {
     peeking -= dt
@@ -435,7 +477,10 @@ function step(real: number) {
     if (mode === 'cancha' && score) hud.tele({ score, inside: venue.inside, goal: match!.goal === null ? null : match!.goal ? rivalGoal : '¡GOOOOL!' }, () => void leavePeek())
     if (peeking < 0) void leavePeek()
   }
+  rig.partner = framing ? partner : null
   rig.update(f, input.look)
+  look.setFocus(rig.focus)
+  look.record(mode === 'juego' && (player.mode === 'guiar' || player.mode === 'manejar'), mode === 'juego')
   f.altitude = camera.position.y
   if (f.altitude > 60) {
     camera.getWorldDirection(v)
@@ -444,7 +489,10 @@ function step(real: number) {
   } else f.focus.set(player.pos.x, 0, player.pos.z)
   U.uReveal.value.set(player.pos.x, player.pos.y + 1.2, player.pos.z, mode === 'juego' && player.mode !== 'manejar' && !rig.stage?.at ? 1 : 0)
   traffic.setPedestrians([...crowd.positions(), player.pos])
+  crowd.guestPose = rig.guestPose
+  crowd.street(traffic.cars, rig.foe, !!framing, look.env.weather === 'lluvia', partner, save.total)
   for (const s of systems) s.update(f)
+  streetLife.update(f, !!shift?.duel, !!shift?.heat.stars)
   look.setGlows([...streets.glows(), ...buildings.glows(), ...hitos.glows(), ...puesto.glows(), ...traffic.glows()])
   sound.update(dt, { x: camera.position.x, z: camera.position.z, yaw: rig.yaw }, emitters(), { hours: look.env.hours, rain: look.env.weather === 'lluvia' ? look.env.wet : 0, altitude: f.altitude, crowd: crowd.positions().length / 45, tension: shift?.tension ?? 0, match: (shift?.matchday?.noise ?? 0) * (0.3 + 0.7 * Math.max(0, 1 - stadium.far(camera.position) / 260)) })
   if (mode === 'juego') { if (!shift?.duel && !shift?.novia?.talking) sound.music(look.env.night > 0.5 ? 'noche' : 'calle'); play() }

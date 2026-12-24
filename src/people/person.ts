@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import type { FolkClip } from './bake'
 import type { Batch, Dress, Playing } from './batch'
 import type { FolkName } from './clips'
+import type { Vec2 } from '../core/types'
 import { angleTo } from './solid'
 
 const FADE_CLIP = 0.28
@@ -46,6 +47,18 @@ export class Person {
     this.y = damp(this.y, this.floor, 12, dt)
   }
   forget() { this.shown = null; this.playing.track = null!; this.playing.prev = null; this.playing.mix = 0 }
+
+  glance(at: Vec2, dt: number) {
+    let yaw = 0
+    if (this.clip === 'camina' || this.clip === 'canchero' || this.clip === 'mayor' || this.clip === 'apurado' || this.clip === 'saludoMano') {
+      const dx = at.x - this.x, dz = at.z - this.z
+      if (dx * dx + dz * dz < 25) {
+        const angle = angleTo(this.heading, Math.atan2(dx, dz))
+        if (Math.abs(angle) < 1.55) yaw = THREE.MathUtils.clamp(angle, -0.72, 0.72)
+      }
+    }
+    this.playing.gaze = damp(this.playing.gaze ?? 0, yaw, 8, dt)
+  }
 
   turnTo(goal: number, rate: number, dt: number) { this.heading = angleTo(0, this.heading + angleTo(this.heading, goal) * (1 - Math.exp(-rate * dt))) }
 

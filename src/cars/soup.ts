@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 
-export const KIND = { none: 0, lamp: 1, cabin: 2, sign: 3, head: 4, tail: 5, turn: 6, reverse: 7, red: 8, blue: 9 } as const
+export const KIND = { none: 0, lamp: 1, cabin: 2, sign: 3, head: 4, tail: 5, turn: 6, reverse: 7, red: 8, blue: 9, steering: 10 } as const
 export type Kind = (typeof KIND)[keyof typeof KIND]
 export interface Look { color?: THREE.ColorRepresentation; paint?: number; rough?: number; metal?: number; kind?: Kind }
 export type Cell = readonly [number, number, number, number]
@@ -17,6 +17,7 @@ export class Soup {
   private mat: number[] = []
   private index: number[] = []
 
+  get vertices() { return this.pos.length / 3 }
   get triangles() { return this.index.length / 3 }
 
   add(g: THREE.BufferGeometry, look: Look = {}, m: THREE.Matrix4 = new THREE.Matrix4(), cell: Cell = WHITE): this {

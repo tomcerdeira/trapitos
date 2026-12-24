@@ -50,6 +50,7 @@ function bounce(a: Auto, nx: number, nz: number, arm: number): number {
   let [vx, vz] = [fx * a.speed + fz * a.slide, fz * a.speed - fx * a.slide]
   const into = -(vx * nx + vz * nz)
   if (into <= 0) return 0
+  if (into > 0.4) a.impact(-nx, -nz, into * 0.18)
   vx += nx * into * 1.35
   vz += nz * into * 1.35
   const rub = 1 - Math.min(0.25, into * 0.02)

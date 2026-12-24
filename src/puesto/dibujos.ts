@@ -201,14 +201,28 @@ const carton: Dibujo = (g, w, h, r) => {
   g.save(); g.translate(w / 2, h * 0.42); g.rotate(-0.06); texto(g, 'FRÁGIL', 0, 0, '900 92px "Archivo Variable", sans-serif', 'rgba(50,30,18,.75)'); texto(g, 'ESTE LADO ARRIBA', 0, 52, '700 32px "Archivo Variable", sans-serif', 'rgba(50,30,18,.7)'); g.restore()
   rayas(g, r, w, h, 24, ['#6d4d2c'], 0.5, 160, 2, 0.3, 1); borde(g, w, h, '#5a3c20', 0.5, 20)
 }
+const TIZA = '"Chalkboard SE", "Comic Sans MS", "Segoe Print", cursive'
+const aMano = (g: G, r: Rng, s: string, x: number, y: number, alto: number, c: string, lado: -1 | 0 | 1 = 0) => {
+  g.font = `700 ${alto}px ${TIZA}`
+  g.fillStyle = c; g.textAlign = 'left'; g.textBaseline = 'alphabetic'
+  let q = x - (g.measureText(s).width * (lado + 1)) / 2
+  for (const l of s) {
+    g.save(); g.translate(q, y + (r() - 0.5) * alto * 0.07); g.rotate((r() - 0.5) * 0.09)
+    g.globalAlpha = 0.86 + r() * 0.14; g.fillText(l, 0, 0)
+    g.restore()
+    q += g.measureText(l).width
+  }
+}
 const menu: Dibujo = (g, w, h, r) => {
-  fondo(g, w, h, '#1d2522'); motas(g, r, w, h, 90, ['#5d6b66', '#0d1210'], 0.22, 10, 80); rayas(g, r, w, h, 60, ['#a9b5b0'], 0.12, 90, 7, 0.4, 0.4)
-  const tiza = '#f4f1e6'
-  texto(g, 'Hoy hay', w / 2, 74, 'italic 900 56px "Archivo Variable", sans-serif', '#f6cf4e')
-  g.strokeStyle = '#e98a7a'; g.lineWidth = 5; g.beginPath(); g.moveTo(54, 94); g.quadraticCurveTo(w / 2, 106, w - 54, 92); g.stroke()
+  const pizarra = '#1f2624'
+  fondo(g, w, h, pizarra); motas(g, r, w, h, 90, ['#5d6b66', '#0d1210'], 0.2, 10, 80); rayas(g, r, w, h, 70, ['#a9b5b0'], 0.1, 110, 9, 0.4, 0.4)
+  aMano(g, r, 'Hoy hay', w / 2, 76, 58, '#f0cf6a')
+  const trazo = (x0: number, y0: number, x1: number, c: string, l: number) => { g.strokeStyle = c; g.lineWidth = l; g.lineCap = 'round'; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo((x0 + x1) / 2, y0 + 8 * (r() - 0.3), x1, y0 + 4 * (r() - 0.5)); g.stroke() }
+  trazo(70, 97, w - 70, '#e08f80', 5)
   const filas = [['Choripán', '4.500'], ['Bondiola', '7.800'], ['Morcipán', '4.200'], ['Vacío', '8.900'], ['Provoleta', '5.600'], ['Coca o soda', '2.500']]
-  filas.forEach(([a, b], i) => { const y = 154 + i * 50; texto(g, a, 28, y, '700 34px "Archivo Variable", sans-serif', tiza, 'left'); texto(g, b, w - 26, y, '800 34px "Archivo Variable", sans-serif', i === 1 ? '#f6cf4e' : tiza, 'right'); g.fillStyle = 'rgba(244,241,230,.4)'; g.fillRect(28, y + 11, w - 54, 1.5) })
-  g.save(); g.translate(w / 2, 474); g.rotate(-0.03); texto(g, '¡El chimi es gratis!', 0, 0, 'italic 800 33px "Archivo Variable", sans-serif', '#8fd0a0'); g.restore()
+  filas.forEach(([a, b], i) => { const y = 156 + i * 50; aMano(g, r, a, 28, y, 33, '#efece0', -1); aMano(g, r, b, w - 26, y, 33, i === 1 ? '#f0cf6a' : '#efece0', 1); trazo(30, y + 14, w - 30, 'rgba(239,236,224,.3)', 1.5) })
+  aMano(g, r, '¡El chimi es gratis!', w / 2, 480, 31, '#9ccfa8')
+  motas(g, r, w, h, 2600, [pizarra], 0.75, 0.5, 1.6); rayas(g, r, w, h, 30, ['#dfe5e0'], 0.08, 60, 14, 0.2, 0.3)
 }
 const verdura: Dibujo = (g, w, h, r) => {
   fondo(g, w, h, '#d9b98a'); rayas(g, r, w, h, 260, ['#a37f50', '#ecd3aa', '#8a683e'], 0.4, 150, 2, 0, 0.012)

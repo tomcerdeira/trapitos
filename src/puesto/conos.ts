@@ -3,7 +3,7 @@ import { type P3, V } from '../city/hitos/kit'
 import { seeded } from '../rules'
 import { cajon, cono, cubierta, silla } from './muebles'
 import type { Obra } from './obra'
-import { BLANCO, CRUDO, MADERA } from './paleta'
+import { AMARILLO, BLANCO, CELESTE, CRUDO, MADERA } from './paleta'
 import type { Sitio } from './sitio'
 
 const CONOS = [0, 1, 3, 4]
@@ -60,7 +60,12 @@ function reservado(o: Obra, x: number) {
 export function hacerConos(o: Obra, nivel: number, s: Sitio) {
   const puestos = s.conos.slice(0, CONOS[nivel])
   const c = s.centro.conos
-  puestos.forEach((x, i) => cono(o, x, 0, AL_CORDON, i * 1.3 + 0.2, i === 2 ? 0.05 : 0))
+  puestos.forEach((x, i) => {
+    cono(o, x, 0, AL_CORDON, i * 1.3 + 0.2)
+    o.cano([x, 0.51, AL_CORDON], [x, 0.77, AL_CORDON], 0.007, MADERA)
+    for (const k of [-1, 0, 1]) o.caja(0.18, 0.04, 0.006, 'tela', k ? CELESTE : BLANCO, [x + 0.09, 0.7 + k * 0.04, AL_CORDON])
+    o.bola(0.016, 'liso', AMARILLO, [x + 0.09, 0.7, AL_CORDON], 1, 6)
+  })
   if (c === null || nivel < 2) return
   reservado(o, c + 0.6)
   if (nivel < 3) return

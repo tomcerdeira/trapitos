@@ -7,6 +7,8 @@ import { ROOM } from './glsl/room'
 import { COPAS } from '../terrain/copas'
 import { FACE, LAYER } from './styles'
 
+export const hours = { value: 12 }
+
 type Shader = Parameters<THREE.Material['onBeforeCompile']>[0]
 export interface Lod { uLod: { value: THREE.Vector4 }; uSurf: { value: THREE.Texture } }
 export type Ring = { value: THREE.Vector2 }
@@ -54,7 +56,7 @@ vec3 sfN=normalize(vWn);
 
 const base = (lod: Lod, ring: Ring, key: string, compile: (s: Shader) => void, extra: THREE.MeshStandardMaterialParameters = {}) => {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.9, ...extra })
-  m.onBeforeCompile = (s) => { shareUniforms(s); Object.assign(s.uniforms, lod, { uRing: ring }); compile(s) }
+  m.onBeforeCompile = (s) => { shareUniforms(s); Object.assign(s.uniforms, lod, { uRing: ring, uHours: hours }); compile(s) }
   m.customProgramCacheKey = () => key
   return m
 }

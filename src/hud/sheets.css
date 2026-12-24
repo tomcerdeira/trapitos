@@ -71,8 +71,9 @@
   linear-gradient(transparent calc(33.33% - 0.5px), #fff 0, #fff calc(33.33% + 0.5px), transparent 0, transparent calc(66.66% - 0.5px), #fff 0, #fff calc(66.66% + 0.5px), transparent 0); }
 .foto .firma { position: absolute; left: var(--izq); top: var(--arr); width: 168px; aspect-ratio: 760 / 262; }
 .foto .abajo { position: absolute; left: 0; right: 0; bottom: var(--aba); display: grid; justify-items: center; gap: 14px; }
-.foto .poses { display: flex; gap: 8px; }
-.foto .poses .btn { min-height: 44px; padding: 0 14px; font-size: 15px; }
+.foto .poses { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 98vw; }
+.foto .abajo:has(.poses:not([hidden])) .ayuda { display: none; }
+.foto .poses .btn { min-height: 44px; padding: 0 clamp(6px, 1vw, 14px); font-size: 15px; }
 .hud .foto .btn[aria-pressed=true] { background: var(--papel); color: var(--tinta); }
 .toma { width: fit-content; max-width: 100%; }
 .hoja.toma .tarjeta { margin: 0; }

@@ -4,6 +4,7 @@ import type { Quality } from '../core/types'
 import { Pass, passes, target } from './fullscreen'
 import type { Grade } from './grade'
 import { ADAPT, AIR, AIR_BLUR, AO, AO_BLUR, DEPTH, DOWN, FINAL, FOCUS, METER, UP } from './postShaders'
+import { Replay } from './replay'
 
 type Tex = THREE.IUniform<THREE.Texture | null>
 const tex = (): Tex => ({ value: null })
@@ -21,6 +22,7 @@ WHITE.needsUpdate = true
 interface PostInput { camera: THREE.PerspectiveCamera; dt: number; quality: Quality; grade: Grade; focus: number | null; shadows: THREE.DirectionalLight[]; sunAir: number; lampAir: number; sharp: number; snap: boolean }
 
 export class Post {
+  readonly replay = new Replay()
   scene!: THREE.WebGLRenderTarget
   private depth!: THREE.WebGLRenderTarget
   private ao!: THREE.WebGLRenderTarget[]
@@ -41,7 +43,7 @@ export class Post {
     up: new Pass(UP, { uSrc: tex(), uPx: v2(), uGain: num(1) }, THREE.CustomBlending),
     meter: new Pass(METER, { uSrc: tex() }),
     adapt: new Pass(ADAPT, { uMeter: tex(), uPrev: tex(), uRate: num(1), uKey: num(0.2), uMin: num(0.4), uMax: num(3) }),
-    focus: new Pass(FOCUS, { uSrc: tex(), uDepth: tex(), uRange: this.range, uFocus: num(5), uAspect: num(1) }),
+    focus: new Pass(FOCUS, { uSrc: tex(), uDepth: tex(), uRange: this.range, uFocus: num(5), uAspect: num(1), uSamples: num(16) }),
     final: new Pass(FINAL, { uSrc: tex(), uDepth: tex(), uAo: tex(), uAir: tex(), uBloom: tex(), uExposure: tex(), uPx: v2(), uRange: this.range, uAirOn: num(), uBloomGain: num(), uSharp: num(), uSlope: { value: new THREE.Color() }, uShadowTint: { value: new THREE.Color() }, uLightTint: { value: new THREE.Color() }, uPower2: num(1), uSat: num(1) }),
   }
   private size = { w: 0, h: 0, q: '' }
@@ -123,6 +125,7 @@ export class Post {
     this.focus ??= target(w, h)
     const { u } = this.p.focus
     u.uSrc.value = this.scene.texture; u.uDepth.value = this.scene.depthTexture; u.uFocus.value = o.focus; u.uAspect.value = w / h
+    u.uSamples.value = SMALL || o.quality === 'minima' || o.quality === 'baja' ? 12 : 28
     this.p.focus.draw(this.r, this.focus)
     return this.focus
   }
@@ -166,5 +169,6 @@ export class Post {
     u.uSlope.value.copy(o.grade.slope); u.uShadowTint.value.copy(o.grade.shadow); u.uLightTint.value.copy(o.grade.light)
     u.uPower2.value = o.grade.power; u.uSat.value = o.grade.sat
     this.p.final.draw(this.r, null)
+    this.replay.draw(this.r, o.dt, this.p.final)
   }
 }

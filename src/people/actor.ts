@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import type { Vec2 } from '../core/types'
+import { barrioAt } from '../city/streets/zone'
 import type { City } from '../city/city'
-import { type FolkClip, NOVIA_CLIPS } from './bake'
 import { detour } from './detour'
 import { route, shortcut } from './nav'
 import { Person } from './person'
@@ -9,8 +9,8 @@ import { type NearBoxes, clearLine, slide } from './solid'
 import type { Npc, NpcRole } from './types'
 import { type Look, casting } from './wardrobe'
 
-const STILL: Record<Npc['mood'], FolkClip> = { camina: 'quieto', corre: 'quieto', quieto: 'quieto', trabaja: 'trabaja', golpe: 'golpe', festeja: 'festeja', habla: 'habla', guardia: 'guardia', trapazo: 'trapazo', cae: 'cae', dobla: 'dobla', ...NOVIA_CLIPS }
-const BUSY: readonly Npc['mood'][] = ['golpe', 'trapazo', 'cae', 'dobla']
+const HITS: readonly Npc['mood'][] = ['golpe', 'trapazo', 'cae', 'dobla']
+const BUSY: readonly Npc['mood'][] = [...HITS, 'apreton', 'chocaCinco', 'tango', 'correa', 'bandeja']
 export const RADIUS = 0.32
 const ARRIVED = 0.6
 const REACH = [9, 17, 30]
@@ -31,7 +31,7 @@ export class Actor extends Person implements Npc {
 
   constructor(public role: NpcRole, x: number, z: number, look?: Look) {
     super()
-    const c = casting(role, Math.random, look)
+    const c = casting(role, Math.random, barrioAt(x, z), look)
     this.model = c.model
     this.dress = c.dress
     this.tall = c.tall
@@ -43,7 +43,7 @@ export class Actor extends Person implements Npc {
   }
   get mood() { return this._mood }
   set mood(m: Npc['mood']) {
-    if (BUSY.includes(m)) this.replay()
+    if (HITS.includes(m)) this.replay()
     this._mood = m
   }
 
@@ -114,7 +114,9 @@ export class Actor extends Person implements Npc {
     const v = d > 3 ? 0 : d / Math.max(dt, 1e-3)
     this.speed += (v - this.speed) * (1 - Math.exp(-dt * 12))
     const going = this.speed > 0.35 && !BUSY.includes(this._mood)
-    this.set(going ? (this.speed > 2.7 ? 'corre' : 'camina') : STILL[this._mood])
+    const taunt = this.role === 'rival' && (this.mood === 'festeja' || this.mood === 'habla')
+    const still = this.mood === 'camina' || this.mood === 'corre' ? 'quieto' : this.mood
+    this.set(going ? (this.speed > 2.7 ? 'corre' : 'camina') : taunt ? 'burla' : still)
     this.root.position.set(this.x, this.y, this.z)
     this.root.rotation.y = this.heading
   }

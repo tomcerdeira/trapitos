@@ -71,7 +71,7 @@ export interface KitBlock { x: number; z: number; radius: number; lists: Map<Kit
 
 export class Kit {
   readonly root = new THREE.Group()
-  private readonly meshes = new Map<KitType, THREE.InstancedMesh>()
+  readonly meshes = new Map<KitType, THREE.InstancedMesh>()
   private readonly fades = new Map<KitType, Fade>()
   private readonly filled = new Map<KitType, number>()
   private readonly sizes = new Map<KitType, number>()
@@ -86,8 +86,22 @@ export class Kit {
       const g = SHAPES[type]()
       g.setAttribute('aExtra', new THREE.InstancedBufferAttribute(new Float32Array(rule.max), 1).setUsage(THREE.DynamicDrawUsage))
       const m = new THREE.InstancedMesh(g, materialOf(rule.paint, atlas, fade), rule.max)
-      m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(rule.max * 3), 3)
       if (rule.shadow) m.customDepthMaterial = shadowOf(rule.paint, atlas, fade)
+      if (type === 'laundry') {
+        const sway = (s: Shader) => {
+          s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime; uniform vec2 uWind; attribute float aExtra;')
+            .replace('#include <begin_vertex>', `#include <begin_vertex>
+            if(abs(position.x)<1.87 && position.y<1.81){
+              float gust=sin(uTime*2.6+aExtra*37.+position.x*1.4);
+              float angle=clamp(dot(instanceMatrix[2].xz,uWind)*.26+gust*.22,-.9,.9);
+              transformed.z+=(1.82-position.y)*sin(angle);
+              transformed.y+=(1.82-position.y)*(1.-cos(angle));
+            }`)
+        }
+        patch(m.material, 'kit-laundry', fade, sway)
+        patch(m.customDepthMaterial!, 'kit-laundry-depth', fade, sway)
+      }
+      m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(rule.max * 3), 3)
       m.count = 0
       m.visible = false
       m.castShadow = rule.shadow

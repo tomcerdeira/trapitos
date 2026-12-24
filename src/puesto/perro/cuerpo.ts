@@ -7,9 +7,9 @@ import { CABEZA, CUERPO, type Carne, HUESOS, type Hueso, MANDIBULA, NOMBRES } fr
 import { hasta, piel } from './piel'
 
 const { smoothstep } = THREE.MathUtils
-const CARAMELO = new THREE.Color('#a8682f')
-const OSCURO = new THREE.Color('#5f3417')
-const CREMA = new THREE.Color('#ead9bd')
+const CARAMELO = new THREE.Color('#9a6538')
+const OSCURO = new THREE.Color('#33211a')
+const CREMA = new THREE.Color('#e6dac6')
 const TRUFA = new THREE.Color('#120d0c')
 const PIEL = pintura('#ffffff', 0.92)
 
@@ -66,7 +66,7 @@ class Armador {
     const cerca = new Map<Hueso, number>()
     for (const c of l) cerca.set(c.h, Math.min(cerca.get(c.h) ?? 9, hasta(c, x, y, z)))
     const orden = [...cerca].sort((a, b) => a[1] - b[1]).slice(0, 4)
-    const w = orden.map(([, d]) => Math.exp(-(d - orden[0][1]) / 0.014))
+    const w = orden.map(([, d]) => Math.exp(-(d - orden[0][1]) / 0.021))
     const s = w.reduce((a, b) => a + b, 0)
     for (let i = 0; i < 4; i++) { this.huesos.push(orden[i] ? NOMBRES.indexOf(orden[i][0]) : 0); this.pesos.push((w[i] ?? 0) / s) }
   }
@@ -111,7 +111,7 @@ function collar(a: Armador) {
     for (let i = 0; i < p.count; i++) { const t = 0.5 - p.getY(i) / 0.12; const x = p.getX(i) * (1 - t * 0.94); p.setXYZ(i, x, 0.612 - t * 0.115, 0.372 + 0.012 * Math.sin(t * 3) + t * 0.004 - x * x * 7 + Math.sin(x * 90) * 0.0025 * t) }
     punta.computeVertexNormals(); enCelda(punta, 'tela'); k.geo('liso', punta, ROJO); punta.dispose()
     const chapa = enCelda(new THREE.CylinderGeometry(0.013, 0.013, 0.003, 16).rotateX(Math.PI / 2), 'metal')
-    k.en(0.03, 0.583, 0.383, 0.3, () => { k.geo('liso', chapa, ACERO) }); chapa.dispose()
+    k.en(0.03, 0.583, 0.3765, 0.3, () => { k.geo('liso', chapa, ACERO) }); chapa.dispose()
   })
 }
 function unas(a: Armador) {
@@ -123,7 +123,7 @@ function unas(a: Armador) {
 
 export function crearCuerpo(material: THREE.Material): { malla: THREE.SkinnedMesh; huesos: Record<Hueso, THREE.Bone> } {
   const a = new Armador()
-  a.carne(CUERPO, 0.0125, 0.075); a.carne(CABEZA, 0.0072, 0.03); a.carne(MANDIBULA, 0.0065, 0.02)
+  a.carne(CUERPO, 0.0158, 0.075); a.carne(CABEZA, 0.0098, 0.03); a.carne(MANDIBULA, 0.009, 0.02)
   cara(a); collar(a); unas(a)
   const huesos = Object.fromEntries(NOMBRES.map((n) => { const b = new THREE.Bone(); b.name = n; return [n, b] })) as Record<Hueso, THREE.Bone>
   for (const n of NOMBRES) {

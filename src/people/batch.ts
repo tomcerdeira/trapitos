@@ -8,7 +8,7 @@ export const NO_DYE: Dye = [0, 0, 0, 0]
 export const BAND = { value: new THREE.Vector4() }
 export interface Dress { shirt: Dye; pants: Dye; hair: Dye }
 
-export interface Playing { track: Track; at: number; prev: Track | null; prevAt: number; mix: number }
+export interface Playing { gaze?: number; track: Track; at: number; prev: Track | null; prevAt: number; mix: number }
 
 const PARS = /* glsl */`
 uniform highp sampler2D uBones;
@@ -19,7 +19,9 @@ attribute vec4 iPrev;
 attribute vec4 iShirt;
 attribute vec4 iPants;
 attribute vec4 iHair;
-attribute vec2 aHigh;
+attribute vec4 iFace;
+attribute vec4 aHigh;
+uniform float uTime;
 varying vec2 vHigh;
 varying vec4 vShirt;
 varying vec4 vPants;
@@ -41,13 +43,13 @@ mat3x4 folk() {
 }
 `
 const vertex = (src: string) => src
-  .replace('void main() {', `${PARS}\nvoid main() {\nmat3x4 folkM = folk();\nvShirt = iShirt; vPants = iPants; vHair = iHair; vFade = iPrev.w; vHigh = aHigh;`)
+  .replace('void main() {', `${PARS}\nvoid main() {\nmat3x4 folkM = folk();\nvShirt = iShirt; vPants = iPants; vHair = iHair; vFade = iPrev.w; vHigh = aHigh.xy;`)
   .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = normalize(vec4(objectNormal, 0.0) * folkM);')
   .replace('#include <begin_vertex>', 'vec3 transformed = vec4(position, 1.0) * folkM;')
 const FADE = /* glsl */`if (vFade < 0.999 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > vFade) discard;`
 const FRAG = /* glsl */`
 uniform sampler2D uMask;
-uniform vec3 uMean;
+uniform vec2 uMean;
 uniform float uFlood;
 uniform vec4 uBand;
 varying vec2 vHigh;
@@ -59,46 +61,71 @@ vec3 dye(vec3 base, vec4 d, float mean, float mask) {
   float l = dot(base, vec3(0.2126, 0.7152, 0.0722)) / mean;
   return mix(base, d.rgb * clamp(0.18 + 0.82 * l, 0.0, 1.9), d.a * mask);
 }
+vec3 dyeHair(vec3 base, vec4 d, float mask, float around) {
+  float l = max(sqrt(dot(base, vec3(0.2126, 0.7152, 0.0722))) / max(around, 0.05), 0.6);
+  return mix(base, d.rgb * (1.0 - 0.42 * d.g) * min(l * (0.4 + 0.6 * l), 1.6), d.a * mask);
+}
 `
 
 const blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1)
 blank.needsUpdate = true
 
-function means(color: THREE.Texture | null, mask: THREE.Texture | null): THREE.Vector3 {
-  const out = new THREE.Vector3(0.2, 0.2, 0.2)
+function means(color: THREE.Texture | null, mask: THREE.Texture | null): THREE.Vector2 {
+  const out = new THREE.Vector2(0.2, 0.2)
   if (!color || !mask) return out
   const read = (t: THREE.Texture) => { const c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d', { willReadFrequently: true })!; g.drawImage(t.image as CanvasImageSource, 0, 0, 96, 96); return g.getImageData(0, 0, 96, 96).data }
   const [c, m] = [read(color), read(mask)]
   const lin = (v: number) => (v / 255) ** 2.2
-  const sums = [0, 0, 0]
-  const count = [0, 0, 0]
-  for (let i = 0; i < c.length; i += 4) for (let k = 0; k < 3; k++) if (m[i + k] > 200) { sums[k] += lin(c[i]) * 0.2126 + lin(c[i + 1]) * 0.7152 + lin(c[i + 2]) * 0.0722; count[k]++ }
+  const sums = [0, 0]
+  const count = [0, 0]
+  for (let i = 0; i < c.length; i += 4) for (let k = 0; k < 2; k++) if (m[i + k] > 200) { sums[k] += lin(c[i]) * 0.2126 + lin(c[i + 1]) * 0.7152 + lin(c[i + 2]) * 0.0722; count[k]++ }
   return out.fromArray(sums.map((s, k) => Math.max(0.012, count[k] ? s / count[k] : 0.2)))
 }
 
 function materials(b: Baked, flood: { value: number }) {
-  const mask = b.source.emissiveMap ?? blank
+  const motion = b.tracks.has('habla') ? /* glsl */`
+    if (aHigh.x > 1.4) {
+      if (abs(iFace.x) > 0.005) {
+        float yaw = iFace.x * smoothstep(1.4, 1.55, aHigh.x);
+        float c = cos(yaw), s = sin(yaw);
+        transformed.xz = mat2(c, -s, s, c) * transformed.xz;
+      }
+      if (aHigh.z != 0.0) {
+        float phase = fract(uTime * 0.27 + iShirt.g + iHair.r * 7.0 + iFace.w);
+        transformed.y += aHigh.z * (1.0 - smoothstep(0.0, 0.026, abs(phase - 0.5)));
+      }
+      transformed.y += aHigh.w * iFace.z * (0.5 + 0.5 * sin(uTime * 26.0 + iFace.w * 6.28));
+      if (iFace.y != 0.0) {
+        vec2 face = uv * 512.0;
+        float corner = length(vec2(abs(face.x - 384.0) - 13.0, face.y - 103.0));
+        float brow = length(vec2(abs(face.x - 384.0) - 9.0, face.y - 64.0));
+        transformed.y += iFace.y * (0.007 * (1.0 - smoothstep(0.0, 12.0, corner)) + 0.005 * (1.0 - smoothstep(0.0, 8.0, brow)));
+      }
+    }
+  ` : ''
+  const mask = b.hair ?? blank
   const uniforms = { uBones: { value: b.texture }, uMask: { value: mask }, uMean: { value: means(b.source.map, b.source.emissiveMap) }, uFlood: flood, uBand: BAND }
   const m = new THREE.MeshStandardMaterial({ map: b.source.map, normalMap: b.source.normalMap, normalScale: b.source.normalScale.clone(), roughness: b.source.roughness, metalness: 0, alphaTest: b.source.alphaTest, side: THREE.DoubleSide })
   m.onBeforeCompile = (s) => {
     shareUniforms(s)
     Object.assign(s.uniforms, uniforms)
-    s.vertexShader = vertex(s.vertexShader)
+    s.vertexShader = vertex(s.vertexShader).replace('#include <project_vertex>', motion + '\n#include <project_vertex>')
     s.fragmentShader = s.fragmentShader.replace('void main() {', `${FRAG}\nvoid main() {\n${FADE}`).replace('#include <map_fragment>', `#include <map_fragment>
-      vec3 prendas = texture2D(uMask, vMapUv).rgb;
+      vec4 prendas = texture2D(uMask, vMapUv);
       vec4 shirt = vShirt, pants = vPants;
       if (shirt.a > 1.0) { shirt.a -= 1.0; float band = vHigh.x - uBand.w * vHigh.y; if (band > 1.14 && band < 1.32) shirt.rgb = uBand.rgb; }
       if (pants.a > 1.0) { pants.a -= 1.0; pants.rgb = vHigh.x > 0.6 ? pants.rgb : vHigh.x > 0.42 ? vec3(0.4, 0.21, 0.13) : vShirt.rgb; }
       diffuseColor.rgb = dye(diffuseColor.rgb, shirt, uMean.x, prendas.r);
       diffuseColor.rgb = dye(diffuseColor.rgb, pants, uMean.y, prendas.g);
-      diffuseColor.rgb = dye(diffuseColor.rgb, vHair, uMean.z, prendas.b);`)
+      diffuseColor.rgb = dyeHair(diffuseColor.rgb, vHair, prendas.b, prendas.a);`)
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif (!gl_FrontFacing && prendas.b > 0.5) normal = -normal;')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * uFlood;')
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
       float mate = max(prendas.b, step(0.5, vMapUv.y));
       material.specularColor *= 1.0 - 0.8 * mate;
       material.specularF90 *= 1.0 - 0.9 * mate;`)
   }
-  m.customProgramCacheKey = () => 'gente'
+  m.customProgramCacheKey = () => motion ? 'gente' : 'perro'
   // Loose strands cast no shadow: they shadowed each other and left threads of sun on each edge.
   const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: b.source.map, alphaTest: b.source.alphaTest, side: THREE.DoubleSide })
   depth.onBeforeCompile = (s) => { Object.assign(s.uniforms, uniforms); s.vertexShader = vertex(s.vertexShader); s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nif (vMapUv.y > 0.5 && vMapUv.x < 0.5) discard;') }
@@ -106,7 +133,7 @@ function materials(b: Baked, flood: { value: number }) {
   return { m, depth }
 }
 
-const FIELDS = ['iNow', 'iPrev', 'iShirt', 'iPants', 'iHair'] as const
+const FIELDS = ['iNow', 'iPrev', 'iShirt', 'iPants', 'iHair', 'iFace'] as const
 
 class Layer {
   readonly mesh: THREE.InstancedMesh
@@ -136,6 +163,9 @@ class Layer {
     this.data.iShirt.setXYZW(i, ...d.shirt)
     this.data.iPants.setXYZW(i, ...d.pants)
     this.data.iHair.setXYZW(i, ...d.hair)
+    const mood = p.track.expression ?? 0
+    const expression = p.prev ? THREE.MathUtils.lerp(mood, p.prev.expression ?? 0, p.mix) : mood
+    this.data.iFace.setXYZW(i, p.gaze ?? 0, expression, p.track.speaking ? 1 : 0, i * 0.39)
   }
   flush() {
     this.mesh.count = this.n

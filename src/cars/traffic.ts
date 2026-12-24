@@ -1,10 +1,11 @@
+import type { BotinId } from '../ventas'
 import * as THREE from 'three'
 import type { City } from '../city/city'
 import { type Slot, slotsOf } from '../city/slots'
 import type { Frame, Glow, Vec2 } from '../core/types'
 import { U } from '../core/uniforms'
 import { type CarPlan, planCar, seeded } from '../rules'
-import type { Auto, Hail } from './auto'
+import { type Auto, type Hail, openings } from './auto'
 import { buildCatalog } from './catalog'
 import { keyAt } from './flota'
 import { Caller, FAINT } from './caller'
@@ -12,6 +13,8 @@ import { Movers } from './crowdfill'
 import { driveStep } from './drive'
 import { Flow, roomAt } from './flow'
 import { Fleet } from './fleet'
+import type { Baked } from '../people/bake'
+import type { FolkName } from '../people/clips'
 import { CarFx } from './fx'
 import { Kerb, kerbOf } from './kerb'
 import { bend, type Lane, Roads, type Track } from './lanes'
@@ -20,11 +23,12 @@ import { nearBox, overlap } from './obb'
 import { Parking } from './parking'
 import { styleOf } from './personality'
 import { routeTo, upstream } from './route'
-import type { Box, Car, DriveInput, GuideState, Traffic, TrapoCommand } from './types'
+import type { Box, Car, DriveInput, GuideState, Reaction, Traffic, TrapoCommand } from './types'
 import type { VehicleKey } from './vehicles'
 
 const NEAR = { alta: 38, media: 26, baja: 17, minima: 13 }
 const HAIL: Record<Hail, { key: VehicleKey; name: string }> = { patrulla: { key: 'patrulla', name: 'Patrullero' }, grua: { key: 'tow', name: 'Grúa' }, bondi: { key: 'colectivo', name: 'Colectivo' } }
+const reactionSeconds = { ask: 35, pay: 1.8, angry: 1.5, refuse: 1.28 }
 const JOIN = 12
 const RETRY = 0.35
 const SETTLE = 1.6
@@ -32,7 +36,7 @@ const SHORT = 8.5
 const LIMIT = 12
 const still: GuideState = { progress: 0, kerb: 0, rear: 0, front: 0, angle: 0, bumps: 0, bumped: false, drift: 0 }
 
-interface TrafficSounds { onHonk: ((c: Car) => void) | null; onBump: ((c: Car, force: number) => void) | null }
+interface TrafficSounds { onHonk: ((c: Car) => void) | null; onBump: ((c: Car, force: number) => void) | null; dressWith(folk: (name: FolkName) => Baked | null): void }
 
 class CityTraffic implements Traffic, TrafficSounds {
   readonly root = new THREE.Group()
@@ -40,7 +44,7 @@ class CityTraffic implements Traffic, TrafficSounds {
   onBump: ((c: Car, force: number) => void) | null = null
   private readonly catalog = buildCatalog()
   private readonly rng = seeded(20261)
-  private readonly roads: Roads
+  readonly roads: Roads
   private readonly flow: Flow
   private readonly movers: Movers
   private readonly kerb: Kerb
@@ -67,10 +71,11 @@ class CityTraffic implements Traffic, TrafficSounds {
     this.kerb = new Kerb(city, this.catalog)
     this.caller = new Caller(city, this.roads, this.flow, this.movers, this.rng, (x, z, r) => this.seen(x, z, r))
     this.fleet = new Fleet(this.catalog)
-    this.fx = new CarFx(this.catalog)
+    this.fx = new CarFx(this.catalog, (x, z) => city.groundAt(x, z))
     this.root.add(this.fleet.root, this.fx.root)
   }
 
+  dressWith(folk: (name: FolkName) => Baked | null) { this.fx.folk = folk }
   get cars(): readonly Auto[] {
     if (this.kerb.changed || this.movers.changed) {
       this.all = [...this.movers.list, ...this.kerb.parked]
@@ -213,6 +218,8 @@ class CityTraffic implements Traffic, TrafficSounds {
   }
   private knock(a: Auto, hit: Parking['hit']) {
     a.shove(-1.1)
+    const obstacle = hit?.box ?? a.slot
+    if (obstacle) a.impact(obstacle.x - a.x, obstacle.z - a.z, 0.35)
     this.onBump?.(a, hit?.force ?? 0.5)
     const other = hit && this.boxOwner.get(hit.box)
     if (other) this.alarm(other, a, hit.force)
@@ -222,6 +229,7 @@ class CityTraffic implements Traffic, TrafficSounds {
     const ahead = (o.x - by.x) * Math.sin(o.heading) + (o.z - by.z) * Math.cos(o.heading)
     o.shove(Math.sign(ahead) * Math.min(1.4, 0.5 + force * 0.6), 0.35)
     if (!o.moving) o.alarm = 6
+    o.impact(by.x - o.x, by.z - o.z, force * 0.25)
   }
 
   park(car: Car) {
@@ -232,6 +240,12 @@ class CityTraffic implements Traffic, TrafficSounds {
     a.parking = a.lane = a.turn = a.next = a.move = a.goal = null
     this.kerb.add(a, true)
   }
+  react(car: Car, mood: Reaction) {
+    const a = car as Auto
+    a.reaction = mood
+    a.reactedAt = this.clock
+  }
+  loot(car: Car, items: readonly BotinId[]) { (car as Auto).loot = items }
   leave(car: Car) {
     const a = car as Auto
     if (a.state === 'sale') return
@@ -261,7 +275,8 @@ class CityTraffic implements Traffic, TrafficSounds {
     const a = car as Auto
     if (a.state !== 'manejado') this.takeWheel(a)
     const near = [...this.kerb.near(a.x, a.z, 9), ...this.movers.list.filter((o) => o !== a && Math.hypot(o.x - a.x, o.z - a.z) < 14)]
-    const hit = driveStep(a, input, dt, this.city, near, (o, force) => { this.alarm(o, a, force); this.onBump?.(a, force) })
+    const hit = driveStep(a, input, dt, this.city, near, (o, force) => this.alarm(o, a, force))
+    if (hit > 0.4) this.onBump?.(a, hit)
     if (input.throttle > 0.5 && a.speed < 8 && this.rng() < dt * 14) this.fx.puff(a)
     return { hit }
   }
@@ -284,7 +299,8 @@ class CityTraffic implements Traffic, TrafficSounds {
     else if (what === 'vidrio') {
       a.cracks = Math.round(part * 3)
       a.shove(0, -a.side * 0.3)
-      const pane = at(0.2, this.fx.paneOf(a), 0.42)
+      const door = openings[a.key]
+      const pane = at(a.paneZ, door ? (door[2] + door[3]) / 2 : this.fx.paneOf(a), 0.42)
       if (part < 1) this.fx.debris.chips(pane, out, 7)
       else { a.alarm = 6; this.fx.debris.shatter(pane, out, this.city.groundAt(pane.x + out.x * 0.5, pane.z + out.z * 0.5)) }
     } else if (what === 'gomas') { a.flat = part; a.shove(0, -a.side * 0.12); this.fx.debris.hiss({ x: from.x - out.x * 0.4, y: 0.32, z: from.z - out.z * 0.4 }, out) }
@@ -461,11 +477,20 @@ class CityTraffic implements Traffic, TrafficSounds {
     const away = (a: Auto) => Math.hypot(a.x - cam.x, a.z - cam.z, cam.y)
     for (const { a, dist } of this.cars.map((a) => ({ a, dist: away(a) })).sort((p, q) => p.dist - q.dist)) {
       if (a.moving || a.alarm > 0 || a.sinking || Math.abs(a.pitch) + Math.abs(a.roll) > 0.0005) a.settle(dt)
+      if (a.reaction) {
+        const elapsed = f.t - a.reactedAt
+        if (a.moving || elapsed > reactionSeconds[a.reaction]) a.reaction = null
+        a.door = a.reaction === 'refuse' && openings[a.key] ? THREE.MathUtils.smoothstep(elapsed, 0.15, 0.48) * (1 - THREE.MathUtils.smoothstep(elapsed, 0.9, 1.28)) : 0
+      }
+      if (a.reaction || a.windowDown) {
+        const down = a.reaction && a.reaction !== 'angry'
+        a.windowDown = THREE.MathUtils.clamp(a.windowDown + dt * (down ? 1.8 : -1.6), 0, 1)
+      }
       const visible = this.seen(a.x, a.z, a.dims.len * 0.75)
       if (!visible && dist > 34) continue
       a.wasNear = dist < lod + (a.wasNear ? 3 : 0)
       this.fleet.add(a, a.wasNear, dist > 85, night, f.t)
-      if (visible) this.fx.add(a, a.wasNear, dist, cam, night, f.t)
+      if (visible) this.fx.add(a, a.wasNear, dist, cam, night, f.t, f.focus)
     }
     this.fleet.end()
     this.fx.end(dt, night)
