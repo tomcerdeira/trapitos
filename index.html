@@ -8,6 +8,9 @@
     <meta name="description" content="You are a trapito in Buenos Aires. You have a rag, a street and eight barrios to win. A free 3D game in your browser." />
     <meta name="apple-mobile-web-app-title" content="Trapitos" />
     <link rel="canonical" href="https://www.trapitos.xyz/" />
+    <link rel="alternate" hreflang="en" href="https://www.trapitos.xyz/" />
+    <link rel="alternate" hreflang="es" href="https://www.trapitos.xyz/es/" />
+    <link rel="alternate" hreflang="x-default" href="https://www.trapitos.xyz/" />
     <link rel="describedby" type="text/plain" href="/llms.txt" />
     <link rel="icon" type="image/png" href="/icon.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -43,23 +46,22 @@
     </script>
     <script>
       // Same choice as the game (src/hud/idioma.ts), made before the first paint.
-      try { var saved = localStorage.getItem('trapitos-idioma') } catch (e) {}
-      document.documentElement.lang = saved === 'es' ? 'es' : 'en'
+      try { if (location.pathname === '/' && localStorage.getItem('trapitos-idioma') === 'es') location.replace('/es/' + location.search) } catch (e) {}
       if (/[?&]reto=/.test(location.search)) location.replace('/play/' + location.search) // old challenge links
     </script>
-    <link rel="stylesheet" href="./src/landing/landing.css" />
+    <link rel="stylesheet" href="/src/landing/landing.css" />
   </head>
   <body>
     <header>
       <picture>
-        <source media="(max-width: 760px) and (orientation: portrait)" srcset="./src/landing/hero-phone.webp" width="720" height="1280" />
-        <img src="./src/landing/hero.webp" width="1600" height="900" fetchpriority="high" alt="" />
+        <source media="(max-width: 760px) and (orientation: portrait)" srcset="/src/landing/hero-phone.webp" width="720" height="1280" />
+        <img src="/src/landing/hero.webp" width="1600" height="900" fetchpriority="high" alt="" />
       </picture>
       <video id="hero" data-film="hero" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
-      <h1><img src="./src/landing/logo.webp" width="1100" height="357" alt="Trapitos" /></h1>
+      <h1><img src="/src/landing/logo.webp" width="1100" height="357" alt="Trapitos" /></h1>
       <nav>
         <a href="https://github.com/tomcerdeira/trapitos">GitHub</a>
-        <button type="button" id="lang"><span lang="en">Español</span><span lang="es">English</span></button>
+        <span lang="en"><a href="/es/" hreflang="es" data-lang="es">Español</a></span><span lang="es"><a href="/" hreflang="en" data-lang="en">English</a></span>
       </nav>
       <div class="lead">
         <p class="line"><span lang="en">You have a rag.<br />The street is yours.</span><span lang="es">Tenés un trapo.<br />La calle es tuya.</span></p>
@@ -73,22 +75,22 @@
         <p class="what"><span lang="en">In Buenos Aires, a <em>trapito</em> waves a rag, helps you park and asks for a tip. Everyone has a story about one. Here, the story is yours.</span><span lang="es">En Buenos Aires todos tienen una anécdota con un trapito: te hace señas con un trapo, te ayuda a estacionar y te pide una moneda. Acá el trapito sos vos.</span></p>
         <ul>
           <li>
-            <video data-film="guide" muted loop playsinline preload="none" width="1280" height="720" poster="./src/landing/guide.webp" aria-hidden="true"></video>
+            <video data-film="guide" muted loop playsinline preload="none" width="1280" height="720" poster="/src/landing/guide.webp" aria-hidden="true"></video>
             <h3><span lang="en">Guide them in</span><span lang="es">Guialos</span></h3>
             <p><span lang="en">Whistle at a car, wave the rag and shout at the right moment. The closer to the kerb, the better the tip.</span><span lang="es">Silbale a un auto, revoleá el trapo y gritá en el momento justo. Cuanto más cerca del cordón, mejor la propina.</span></p>
           </li>
           <li>
-            <video data-film="price" muted loop playsinline preload="none" width="1280" height="720" poster="./src/landing/price.webp" aria-hidden="true"></video>
+            <video data-film="price" muted loop playsinline preload="none" width="1280" height="720" poster="/src/landing/price.webp" aria-hidden="true"></video>
             <h3><span lang="en">Name your price</span><span lang="es">Poné el precio</span></h3>
             <p><span lang="en">A tip, the going rate or far too much. Some drivers pay. Some tell you the street is public.</span><span lang="es">A voluntad, la tarifa o un disparate. Algunos pagan. Otros te dicen que la calle es pública.</span></p>
           </li>
           <li>
-            <video data-film="steal" muted loop playsinline preload="none" width="1280" height="720" poster="./src/landing/steal.webp" aria-hidden="true"></video>
+            <video data-film="steal" muted loop playsinline preload="none" width="1280" height="720" poster="/src/landing/steal.webp" aria-hidden="true"></video>
             <h3><span lang="en">They did not pay?</span><span lang="es">¿No te pagaron?</span></h3>
             <p><span lang="en">Their car is all alone now. Scratch it, let the tyres down or take it for a drive.</span><span lang="es">El auto quedó solito. Rayalo, desinflale las gomas o llevátelo a dar una vuelta.</span></p>
           </li>
           <li>
-            <video data-film="fight" muted loop playsinline preload="none" width="1280" height="720" poster="./src/landing/fight.webp" aria-hidden="true"></video>
+            <video data-film="fight" muted loop playsinline preload="none" width="1280" height="720" poster="/src/landing/fight.webp" aria-hidden="true"></video>
             <h3><span lang="en">Win the block</span><span lang="es">Ganate la cuadra</span></h3>
             <p><span lang="en">Every barrio has a boss. He has a rag too.</span><span lang="es">Cada barrio tiene su dueño. Él también tiene un trapo.</span></p>
           </li>
@@ -99,42 +101,42 @@
         <h2><span lang="en">Start in La Boca.<br />Finish at the Obelisco.</span><span lang="es">Empezás en La Boca.<br />Terminás en el Obelisco.</span></h2>
         <ul>
           <li>
-            <img src="./src/landing/boca.webp" width="750" height="1000" loading="lazy" alt="" />
+            <img src="/src/landing/boca.webp" width="750" height="1000" loading="lazy" alt="" />
             <h3 class="plate">La Boca</h3>
             <p><span lang="en">Painted tin and lost tourists.</span><span lang="es">Chapa pintada y turistas perdidos.</span></p>
           </li>
           <li>
-            <img src="./src/landing/mataderos.webp" width="750" height="1000" loading="lazy" alt="" />
+            <img src="/src/landing/mataderos.webp" width="750" height="1000" loading="lazy" alt="" />
             <h3 class="plate">Mataderos</h3>
             <p><span lang="en">A fair, empanadas and vans that never turn.</span><span lang="es">Feria, empanadas y fletes que no doblan.</span></p>
           </li>
           <li>
-            <img src="./src/landing/santelmo.webp" width="750" height="1000" loading="lazy" alt="" />
+            <img src="/src/landing/santelmo.webp" width="750" height="1000" loading="lazy" alt="" />
             <h3 class="plate">San Telmo</h3>
             <p><span lang="en">Cobblestones, antiques and chaos on Sundays.</span><span lang="es">Adoquines, anticuarios y caos los domingos.</span></p>
           </li>
           <li>
-            <img src="./src/landing/palermo.webp" width="750" height="1000" loading="lazy" alt="" />
+            <img src="/src/landing/palermo.webp" width="750" height="1000" loading="lazy" alt="" />
             <h3 class="plate">Palermo</h3>
             <p><span lang="en">Brunch, and 4x4s that never saw mud.</span><span lang="es">Brunch, y cuatro por cuatro que nunca vieron barro.</span></p>
           </li>
           <li>
-            <img src="./src/landing/nunez.webp" width="750" height="1000" loading="lazy" alt="" />
+            <img src="/src/landing/nunez.webp" width="750" height="1000" loading="lazy" alt="" />
             <h3 class="plate">Núñez</h3>
             <p><span lang="en">Match day. Everyone is late.</span><span lang="es">Día de partido. Todos llegan tarde.</span></p>
           </li>
           <li>
-            <img src="./src/landing/recoleta.webp" width="750" height="1000" loading="lazy" alt="" />
+            <img src="/src/landing/recoleta.webp" width="750" height="1000" loading="lazy" alt="" />
             <h3 class="plate">Recoleta</h3>
             <p><span lang="en">French balconies. The tip comes with a sour face.</span><span lang="es">Balcones franceses. La propina viene con mala cara.</span></p>
           </li>
           <li>
-            <img src="./src/landing/madero.webp" width="750" height="1000" loading="lazy" alt="" />
+            <img src="/src/landing/madero.webp" width="750" height="1000" loading="lazy" alt="" />
             <h3 class="plate">Puerto Madero</h3>
             <p><span lang="en">Cars that cost more than the block.</span><span lang="es">Autos que valen más que la cuadra.</span></p>
           </li>
           <li>
-            <img src="./src/landing/obelisco.webp" width="750" height="1000" loading="lazy" alt="" />
+            <img src="/src/landing/obelisco.webp" width="750" height="1000" loading="lazy" alt="" />
             <h3 class="plate">El Obelisco</h3>
             <p><span lang="en">There is nothing above this.</span><span lang="es">No hay nada más arriba que esto.</span></p>
           </li>
@@ -144,8 +146,8 @@
 
     <footer>
       <picture>
-        <source media="(max-width: 760px) and (orientation: portrait)" srcset="./src/landing/night-phone.webp" width="720" height="1280" />
-        <img src="./src/landing/night.webp" width="1920" height="1080" loading="lazy" alt="" />
+        <source media="(max-width: 760px) and (orientation: portrait)" srcset="/src/landing/night-phone.webp" width="720" height="1280" />
+        <img src="/src/landing/night.webp" width="1920" height="1080" loading="lazy" alt="" />
       </picture>
       <div class="lead">
         <h2><span lang="en">There is a spot. Go.</span><span lang="es">Hay lugar. Dale.</span></h2>
@@ -157,6 +159,6 @@
         <p><span lang="en">Made by</span><span lang="es">Hecho por</span> <a href="https://x.com/t0m_c">Tomás Cerdeira</a></p>
       </div>
     </footer>
-    <script type="module" src="./src/landing/landing.ts"></script>
+    <script type="module" src="/src/landing/landing.ts"></script>
   </body>
 </html>
