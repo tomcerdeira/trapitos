@@ -9,7 +9,6 @@ import { Sprites } from './sprites'
 
 const PLATES = { cols: 4, rows: 12 }
 const LETTERS = 'ABCDEFGHJKLMNPRSTUVWXYZ'
-/** Mercosur license plates, different for each copy. */
 function plateSheet(): THREE.CanvasTexture {
   const c = document.createElement('canvas')
   c.width = c.height = 1024
@@ -53,7 +52,6 @@ const shadowSheet = () => canvasTexture(64, 128, (g) => {
   g.roundRect(13, 13, 38, 102, 9)
   g.fill()
 })
-/** Low beam patch on the asphalt. */
 const poolSheet = () => canvasTexture(128, 256, (g) => {
   g.fillStyle = '#000'
   g.fillRect(0, 0, 128, 256)
@@ -99,7 +97,6 @@ class Copies {
 
 interface Puff { x: number; y: number; z: number; vx: number; vz: number; age: number; dark: number }
 
-/** What goes with the cars: contact shadow, plates, drivers, beams, glints and smoke. */
 export class CarFx {
   readonly debris = new Esquirlas()
   readonly root = new THREE.Group()
@@ -239,7 +236,6 @@ gl_FragColor = vec4(vec3(1.0, 0.86, 0.62) * a * uHaz, 1.0);
 
   paneOf(a: Auto): number { return this.catalog.get(a.key)!.height * 0.77 }
 
-  /** Exhaust puff. */
   puff(a: Auto) {
     if (this.puffs.length > 80) return
     const back = a.dims.len / 2 + 0.05

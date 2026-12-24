@@ -1,7 +1,6 @@
 .juego { position: absolute; inset: 0; transition: opacity 0.35s, visibility 0.35s; }
 .juego.fuera { opacity: 0; visibility: hidden; }
 .juego.fuera button { pointer-events: none; }
-/* Very soft shadow in the corners: the text has no boxes. */
 .juego::before {
   content: ''; position: absolute; inset: 0;
   background:
@@ -14,7 +13,6 @@
 
 .plata { top: var(--arr); right: var(--der); text-align: right; text-shadow: var(--sombra); }
 .plata .total { display: block; font-size: 52px; }
-/* The next barrio: also on the day's last screen. */
 .meta { font-size: 15px; font-weight: 700; }
 .meta div { height: 5px; margin-top: 5px; border-radius: 3px; overflow: hidden; background: rgba(255, 250, 238, 0.28); }
 .meta i { display: block; height: 100%; border-radius: 3px; background: var(--oro); transition: width 0.7s; }
@@ -130,7 +128,6 @@
 .enojo > div { height: 10px; margin-top: 6px; border-radius: 5px; background: var(--velo); box-shadow: inset 0 0 0 2px #fff; overflow: hidden; }
 .enojo i { display: block; height: 100%; background: linear-gradient(90deg, #ffc944, #ff5a4a 280px); transform-origin: 0 50%; transition: transform 0.6s cubic-bezier(0.2, 0.9, 0.3, 1); }
 .enojo.apuro b { color: #ff8475; }
-/* While they argue only the money and the anger stay. */
 .hud:has(.enojo:not([hidden])) :is(.mini, .lugar, .meta, .acciones-pc, .marca3d) { visibility: hidden; }
 .hud:has(.enojo:not([hidden])) .apoyo { bottom: calc(var(--aba) + 12px); }
 .vejiga.apuro > div { box-shadow: inset 0 0 0 3px #ff8475; }
@@ -147,7 +144,6 @@
 .hud.tactil .balizas { position: absolute; top: 158px; white-space: nowrap; }
 .hud.tactil.chico .juego:has(.viaje:not([hidden])) .balizas { top: 184px; }
 
-/* Phone, guiding: the gauge takes the place of the minimap, away from the thumbs. */
 .hud.chico .guia { left: calc(var(--izq) - 6px); top: calc(var(--arr) - 6px); bottom: auto; width: 270px; height: 146px; transform: none; }
 .hud.chico .guia::before { inset: -50px -30px -30px -60px; }
 .hud.chico .guia canvas { width: 115px; height: 146px; }
@@ -170,7 +166,6 @@
   .hud .hoja { max-height: calc((100dvh - 48px) / 1.3); }
   .hud .celu { height: min(780px, calc((100dvh - 48px) / 1.3)); }
 }
-/* narrow desktop window: the gauge covers the street plate and the bills cover the map */
 @media (max-width: 1150px) {
   .hud:not(.chico)[data-abajo='guia'] .lugar { visibility: hidden; }
 }

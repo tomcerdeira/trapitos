@@ -5,11 +5,8 @@ import { reachOf } from '../city/streets/footprint'
 import type { Vec2 } from '../core/types'
 import { estorbosCerca } from './estorbos'
 
-/** Strip against the curb where everything goes: leaves the rest of the sidewalk free, which at the narrowest is 1.4 m. */
 export const FRANJA = 0.7
-/** Models are drawn centered 42 cm from the curb and are pulled in by this. */
 export const ARRIMO = 0.07
-/** Length each thing takes at its largest level: so nothing moves when upgraded. */
 export const LARGO = { chori: 3.5, parlante: 1.9, perro: 1.5, conos: 3.2 } as const
 export type Cosa = keyof typeof LARGO
 const ALCANCE = 15
@@ -18,7 +15,6 @@ const JUGADOR = 0.75
 const CONO = 0.2
 const ESQUINA = 12
 const PREFERIDO: Record<Cosa, number> = { chori: 2.9, parlante: -2.2, perro: 1.2, conos: -5.4 }
-/** Longest first: it has the fewest places. */
 const ORDEN: readonly Cosa[] = ['chori', 'parlante', 'conos', 'perro']
 
 /** Local sidewalk system: x along the curb, z from the curb toward the wall, origin in front of the player. */
@@ -27,7 +23,6 @@ export interface Sitio {
   origen: Vec2
   centro: Record<Cosa, number | null>
   conos: number[]
-  /** Curb stretch that gets painted, in local x. */
   pintado: readonly [number, number]
 }
 export const alMundo = (s: Pick<Sitio, 'giro' | 'origen'>, x: number, z: number): Vec2 => {
@@ -38,7 +33,6 @@ export const alMundo = (s: Pick<Sitio, 'giro' | 'origen'>, x: number, z: number)
 type Tramo = readonly [number, number]
 const libre = (ocupado: readonly Tramo[], a: number, b: number) => ocupado.every(([p, q]) => b <= p || a >= q)
 
-/** The free center closest to the preferred one. */
 function buscar(ocupado: readonly Tramo[], limites: Tramo, largo: number, x: number): number | null {
   const cabe = (c: number) => c - largo / 2 >= limites[0] && c + largo / 2 <= limites[1] && libre(ocupado, c - largo / 2, c + largo / 2)
   for (let d = 0; d <= ALCANCE; d += 0.1) for (const c of [x + d, x - d]) if (cabe(c)) return c

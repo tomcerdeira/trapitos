@@ -4,7 +4,6 @@ import { U } from '../core/uniforms'
 import { NO_REFLECT } from './reflection'
 
 // With MSAA vP can leave ±1 at the edge: without max() the drop subtracts light and leaves black dots.
-// Drops and splashes around the camera. Everything moves in the vertex; street lamps light them via the light map.
 
 const COUNT: Record<Quality, number> = { alta: 5200, media: 3000, baja: 1300, minima: 700 }
 const SPLASHES: Record<Quality, number> = { alta: 1400, media: 700, baja: 220, minima: 100 }
@@ -60,7 +59,6 @@ function strips(vertexShader: string, fragmentShader: string, count: number, uni
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3))
   g.setIndex([0, 1, 2, 0, 2, 3])
   g.setAttribute('seed', new THREE.InstancedBufferAttribute(Float32Array.from({ length: count * 3 }, () => Math.random()), 3))
-  // Premultiplied blend: the drop adds light and barely covers what is behind.
   const m = new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor })
   const mesh = new THREE.Mesh(g, m)
   mesh.frustumCulled = false

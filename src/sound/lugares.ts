@@ -2,15 +2,13 @@ import type { BarrioId } from '../rules'
 import { suave } from './dsp'
 
 export interface Clima { hours: number; rain: number; indoors?: boolean; altitude: number; crowd: number; match: number }
-export interface Suceso { grupo: string; /** Average seconds between two. */ cada: number; gan: number; cerca: number; dist: readonly [number, number]; cuando: (c: Clima, noche: number) => number; tono?: number }
+export interface Suceso { grupo: string; cada: number; gan: number; cerca: number; dist: readonly [number, number]; cuando: (c: Clima, noche: number) => number; tono?: number }
 export const bajoTecho = (c: Clima) => 1 - suave((c.altitude - 30) / 90)
-/** `pesos` multiplies the shared beds and events; anything not listed stays at 1. Wind is weighted at ground level only: in flight it is the same everywhere. */
 export interface Paisaje { camas: readonly { id: string; nivel: (c: Clima, noche: number) => number }[]; sucesos: readonly Suceso[]; pesos: Readonly<Record<string, number>>; radio: number }
 
 const s = (grupo: string, cada: number, gan: number, cerca: number, dist: readonly [number, number], cuando: Suceso['cuando'] = bajoTecho, tono?: number): Suceso => ({ grupo, cada, gan, cerca, dist, cuando, tono })
 const deDia = (c: Clima, n: number) => bajoTecho(c) * (1 - n) * (1 - c.rain)
 const mas = (deNoche: number) => (c: Clima, n: number) => bajoTecho(c) * (1 + (deNoche - 1) * n)
-/** It sounds the same from above, until the flight has fully climbed. */
 const lejano = (c: Clima) => 1 - suave((c.altitude - 250) / 400)
 
 export const PAISAJES: Record<BarrioId, Paisaje> = {

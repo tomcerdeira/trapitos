@@ -15,7 +15,6 @@ const forma = (xz: readonly number[], huecos: readonly (readonly (readonly [numb
 }
 const MUNDO = '#include <project_vertex>\nvSuelo = (modelMatrix * vec4(transformed, 1.0)).xz;'
 
-/** Asphalt for the whole city, under the detailed street. */
 export function crearSueloCiudad(city: City): THREE.Mesh {
   const m = new THREE.MeshStandardMaterial({ map: texture('asphalt_d'), color: '#c9c8c6', roughness: 0.95, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 6 })
   m.onBeforeCompile = (s) => {
@@ -44,13 +43,11 @@ export function crearSueloCiudad(city: City): THREE.Mesh {
   return o
 }
 
-/** Suburb neighborhoods: 2.4 km cells, each with its rotated grid. */
 export const CELDA = 2400
 export const PASO_X = 112
 export const PASO_Z = 92
 export const CALLE = 13
 const GIROS = Uint8Array.from({ length: 64 * 64 }, ((rng) => () => rng() * 255)(seeded(1580)))
-/** Radians of the grid in a cell. */
 export const giroDe = (i: number, j: number): number => (GIROS[(j & 63) * 64 + (i & 63)] / 255) * 1.5 - 0.75
 let giros: THREE.DataTexture | null = null
 function texturaGiros() {
@@ -104,7 +101,6 @@ const CONURBANO = `#include <color_fragment>
   diffuseColor.rgb = mix(c, pampa, rural);
   luzCalle = calle * (1.0 - rural) * smoothstep(0.985, 1.0, max(cos(l.x * 0.21), 0.0) + 0.02) + 0.035 * (1.0 - rural) * smoothstep(2.0, 10.0, px);`
 
-/** Greater Buenos Aires up to the horizon: low blocks, avenues, greenery and then countryside. */
 export function crearConurbano(): THREE.Object3D {
   const m = new THREE.MeshStandardMaterial({ color: '#fff', roughness: 0.96, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 8 })
   m.onBeforeCompile = (s) => {

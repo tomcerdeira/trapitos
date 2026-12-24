@@ -28,7 +28,7 @@ if (!still) {
       const film = target as HTMLVideoElement
       if (!isIntersecting) { film.pause(); continue }
       load(film)
-      void film.play().catch(() => {}) // the browser may refuse: the still picture stays
+      void film.play().catch(() => {}) // the still picture stays
     }
   }, { threshold: 0.25 })
   document.querySelectorAll<HTMLVideoElement>('video[data-film]').forEach((film) => seen.observe(film))

@@ -13,10 +13,9 @@ const setup = (data: Uint8Array<ArrayBuffer>, size: number): THREE.DataArrayText
   t.generateMipmaps = true
   t.anisotropy = 8
   t.needsUpdate = true
-  t.onUpdate = () => { t.image.data = null } // 47 MB that nobody reads again
+  t.onUpdate = () => { t.image.data = null }
   return t
 }
-/** Neutral gray while the real textures are packed. */
 export const blankSurfaces = () => setup(Uint8Array.from({ length: DEPTH * 4 }, (_, i) => (i < LAYERS.length * 4 ? [128, 200, 128, 128][i % 4] : 0)), 1)
 export const packedSurfaces = setup
 

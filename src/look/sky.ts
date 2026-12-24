@@ -10,12 +10,9 @@ export interface SkyState {
   sun: THREE.Vector3
   moon: THREE.Vector3
   night: number
-  /** Cloud coverage, 0 to 1. */
   cover: number
-  /** 0 scattered clouds, 1 storm layer. */
   storm: number
   turbidity: number
-  /** Kilometers the wind has traveled. */
   drift: THREE.Vector2
 }
 
@@ -34,7 +31,6 @@ void main() {
   gl_FragColor = vec4(gas + dark * uNightK, 1.0);
 }`
 
-/** Sky color without sun or stars: used by the dome and the environment map. */
 export const SKY_LOOKUP = /* glsl */ `
 uniform sampler2D uLut, uCloudA, uCloudB; uniform float uCloudMix, uStorm, uFlash; uniform vec3 uFlashDir;
 ${SKY_MAP}

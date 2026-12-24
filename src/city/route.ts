@@ -1,7 +1,6 @@
 import type { Vec2 } from '../core/types'
 import type { City, Edge } from './city'
 
-/** Route along streets between two points (bounded Dijkstra, avenues preferred). Empty if none. */
 export function route(city: City, from: Vec2, to: Vec2, reach = 3000): Vec2[] {
   const [a, b] = [city.nearestEdge(from.x, from.z), city.nearestEdge(to.x, to.z)]
   if (!a || !b) return []

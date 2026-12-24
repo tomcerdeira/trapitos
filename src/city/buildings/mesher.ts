@@ -1,4 +1,3 @@
-/** GPU-ready geometry: one array per attribute. */
 export interface MeshData { pos: Float32Array; nrm: Int8Array; fuv: Float32Array; dim: Uint16Array; a: Uint8Array; b: Uint8Array; c: Uint8Array; d: Uint8Array; index: Uint32Array | Uint16Array; radius: number; y: number }
 
 export interface Look { style: number; layer: number; seed: number; face: number; color: number; bays: number; trim: number; flags: number; door: number; garage: number; dirt: number; floors: number; w: number; h: number; ground: number; floor: number }
@@ -12,7 +11,6 @@ const grow = <T extends Float32Array | Int8Array | Uint16Array | Uint8Array | Ui
 }
 const cm = (v: number) => Math.min(65535, Math.max(0, Math.round(v * 100)))
 
-/** Gathers quads with their lot data. The buffers are reused between blocks. */
 export class Mesher {
   count = 0
   tris = 0
@@ -63,7 +61,6 @@ export class Mesher {
     this.tri(a, a + 1, a + 2)
     this.tri(a, a + 2, a + 3)
   }
-  /** Box facing (nx, nz), resting on y0. No bottom cap. */
   box(cx: number, cz: number, nx: number, nz: number, w: number, d: number, y0: number, y1: number) {
     const [tx, tz] = [nz, -nx]
     const p = (u: number, v: number, y: number): V3 => [cx + tx * u + nx * v, y, cz + tz * u + nz * v]

@@ -1,17 +1,13 @@
 import * as THREE from 'three'
 import { Rig } from './rig'
 
-// Single phase for walking and running: the planted foot moves at ground speed.
+export interface Gait { clip: THREE.AnimationClip; stride: number; offset: number }
 
-export interface Gait { clip: THREE.AnimationClip; /** Meters per cycle. */ stride: number; /** Phase at which the left foot reaches the front. */ offset: number }
-
-/** The clip without the tracks for bones this skeleton does not have. */
 export function fitClip(rig: Rig, clip: THREE.AnimationClip): THREE.AnimationClip {
   const known = new Set(rig.bones.map((b) => b.name))
   return new THREE.AnimationClip(clip.name, clip.duration, clip.tracks.filter((t) => known.has(t.name.slice(0, t.name.lastIndexOf('.')))))
 }
 
-/** Measures stride and phase of a clip on a real skeleton. */
 export function measureGait(rig: Rig, clip: THREE.AnimationClip): Gait {
   const mixer = new THREE.AnimationMixer(rig.skeletonRoot)
   const action = mixer.clipAction(clip).play()
@@ -54,10 +50,8 @@ export class Locomotion {
   private extraWeight = 0
   private gaits: { walk: Gait; run: Gait }
   phase = 0
-  /** 0 still, 1 moving. */
   moving = 0
   running = 0
-  /** How much the clip's step is lengthened to avoid frantic kicking at high speed. */
   warp = 1
 
   constructor(private rig: Rig, clips: ReadonlyMap<string, THREE.AnimationClip>) {
@@ -69,7 +63,6 @@ export class Locomotion {
     this.run = play(this.gaits.run.clip)
   }
 
-  /** Full-body clip for a gesture; null releases it. */
   overlay(clip: THREE.AnimationClip | null) {
     if (!clip) { this.extraWeight = 0; return }
     const next = this.mixer.clipAction(clip)

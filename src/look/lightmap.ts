@@ -3,18 +3,14 @@ import type { Glow } from '../core/types'
 import { U } from '../core/uniforms'
 import { target } from './fullscreen'
 
-// Map of artificial light seen from above. Follows the player in whole texels so it doesn't shimmer.
-
 const SPAN = 256
 const SIZE = 512
 const MAX = 400
-/** With this, power 1 is a street lamp. */
 const GAIN = 9
 
 const VERT = /* glsl */ `
 attribute vec4 spot; attribute vec3 tint; varying vec2 vP; varying vec3 vTint; uniform vec4 uRect;
 void main() { vP = position.xy; vTint = tint; vec2 m = spot.xy + position.xy * spot.z; gl_Position = vec4((m - uRect.xy) * uRect.z * 2.0 - 1.0, 0.0, 1.0); }`
-// Falloff of a light at mid height: short plateau and long tail reaching zero at the radius.
 const FRAG = /* glsl */ `
 varying vec2 vP; varying vec3 vTint;
 void main() { float d2 = dot(vP, vP); if (d2 > 1.0) discard; float w = 1.0 - d2; gl_FragColor = vec4(vTint * w * w / (1.0 + 19.0 * d2), 1.0); }`

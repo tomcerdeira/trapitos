@@ -15,7 +15,6 @@ const FORMA: readonly Seccion[] = [
 ]
 const FORMA_NOCHE: readonly Seccion[] = [S(4, ACORDES_C, null, 'parche', 0.8), S(8, ACORDES_C, C, 'ancho', 0.45), S(8, ACORDES_A, A, 'fila', 0.5), S(4, ACORDES_A, null, 'parche', 0.75), S(8, ACORDES_C, C, 'ancho', 0.5)]
 
-/** Bass drum with cymbal: the mallet hits low and the cymbal answers in the gap. */
 const BOMBOS = [[[0, 1], [0.75, 0.7], [1.5, 0.75], [2, 0.9], [3, 0.8]], [[0, 1], [0.75, 0.7], [1.5, 0.75], [2.25, 0.7], [2.75, 0.75], [3.5, 0.85]]] as const
 const PLATOS = [[[0.5, 1], [1, 1], [1.75, 1], [2.5, 1], [3.5, 0]], [[0.5, 1], [1, 1], [1.75, 1], [2.5, 1], [3, 0]]] as const
 function parche(k: number, fuerza: number, noche: boolean, r: Rng): Nota[] {

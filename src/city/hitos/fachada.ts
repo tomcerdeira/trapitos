@@ -7,7 +7,6 @@ import { HIERRO, MARCO, VIDRIO, vidrio } from './paleta'
 /** Everything faces +z and rests on plane `z`. */
 export interface Abertura { marco?: Pintura; vidrio?: Pintura; postigo?: Pintura; fronton?: 'recto' | 'arco' | 'triangulo'; reja?: Pintura; grueso?: number }
 
-/** Window with protruding frame, leaves, sill and crown. `y` is the sill. */
 export function ventana(k: Kit, x: number, y: number, z: number, w: number, h: number, o: Abertura = {}): void {
   const m = o.marco ?? MARCO
   const g = o.grueso ?? 0.16
@@ -28,7 +27,6 @@ export function fronton(k: Kit, x: number, y: number, z: number, w: number, h: n
   k.recorte(key, new THREE.Shape([new THREE.Vector2(-w / 2, 0), new THREE.Vector2(w / 2, 0), new THREE.Vector2(0, h)]), d, x, y, z, p)
 }
 
-/** Balcony with slab, rail and bars. */
 export function balcon(k: Kit, x: number, y: number, z: number, w: number, fondo: number, alto: number, hierro: Pintura = HIERRO, losa: Pintura = MARCO, paso = 0.16): void {
   k.caja('liso', x, y - 0.08, z + fondo / 2, w, 0.16, fondo, losa)
   k.caja('liso', x, y + alto, z + fondo - 0.04, w, 0.05, 0.07, hierro).caja('liso', x, y + 0.1, z + fondo - 0.04, w, 0.03, 0.04, hierro)
@@ -40,12 +38,10 @@ export function balcon(k: Kit, x: number, y: number, z: number, w: number, fondo
   }
 }
 
-/** Cornice of three moldings, `y` is the base. */
 export function cornisa(k: Kit, x0: number, x1: number, y: number, z: number, vuelo: number, alto: number, p: Pintura, key: Clave = 'liso'): void {
   for (const [a, b, v] of [[0, 0.34, 0.35], [0.34, 0.7, 0.72], [0.7, 1, 1]] as const) k.tramo(key, x0 - vuelo * v, x1 + vuelo * v, y + a * alto, y + b * alto, z - 0.3, z + vuelo * v, p)
 }
 
-/** Column with base, entasis, collarino and abacus. */
 export function columna(k: Kit, x: number, y: number, z: number, r: number, h: number, p: Pintura, seg = 14, key: Clave = 'liso'): void {
   k.caja('liso', x, y + r * 0.2, z, r * 2.7, r * 0.4, r * 2.7, p).caja('liso', x, y + h - r * 0.18, z, r * 2.7, r * 0.36, r * 2.7, p)
   k.torno(key, [[r * 1.3, r * 0.4], [r * 1.28, r * 0.62], [r * 1.02, r * 0.85], [r, r * 1.1], [r * 0.99, h * 0.4], [r * 0.84, h - r * 1.7], [r * 0.95, h - r * 1.6], [r * 0.86, h - r * 1.45], [r * 1.25, h - r * 0.36]], x, y, z, p, seg)
@@ -59,7 +55,6 @@ export function balaustrada(k: Kit, x0: number, x1: number, y: number, z: number
   for (let i = 0; i <= m; i++) k.caja('liso', x0 + ((x1 - x0) * i) / m, y + alto / 2 + 0.05, z, 0.5, alto + 0.1, 0.5, p)
 }
 
-/** Wall with pierced semicircular arches, centered on x. Returns the centers. */
 export function arqueria(k: Kit, key: Clave, x: number, y: number, z: number, n: number, paso: number, alto: number, luz: number, fondo: number, p: Pintura, arranque = alto - luz / 2 - 0.8): number[] {
   const w = n * paso
   const s = new THREE.Shape([[-w / 2, 0], [w / 2, 0], [w / 2, alto], [-w / 2, alto]].map(([a, b]) => new THREE.Vector2(a, b)))
@@ -73,7 +68,6 @@ export function arqueria(k: Kit, key: Clave, x: number, y: number, z: number, n:
   return centros.map((c) => c + x)
 }
 
-/** Ribbed dome with lantern and spire. Returns the height of the top. */
 export function cupula(k: Kit, x: number, y: number, z: number, r: number, h: number, piel: Pintura, nervio: Pintura, nervios = 16, seg = 40, key: Clave = 'liso'): number {
   const perfil = Array.from({ length: 13 }, (_, i): P2 => { const t = (i / 12) * 0.455 * Math.PI; return [r * Math.cos(t), h * Math.sin(t)] })
   k.torno(key, perfil, x, y, z, piel, seg, true)
@@ -87,7 +81,6 @@ export function cupula(k: Kit, x: number, y: number, z: number, r: number, h: nu
   return y + h * Math.sin(0.455 * Math.PI)
 }
 
-/** Panel of repeated windows. */
 export function paneles(k: Kit, x0: number, x1: number, z: number, filas: readonly number[], w: number, h: number, paso: number, rng: Rng, o: Abertura = {}, prendidas = 0.45): void {
   const n = Math.floor((x1 - x0) / paso)
   const ini = (x0 + x1) / 2 - (n * paso) / 2
@@ -95,14 +88,12 @@ export function paneles(k: Kit, x0: number, x1: number, z: number, filas: readon
 }
 
 export interface Lado { x: number; z: number; giro: number; largo: number }
-/** Each side of the polygon as a front facing outward. */
 export const lados = (pts: readonly P2[]): Lado[] => pts.map((a, i) => {
   const b = pts[(i + 1) % pts.length]
   const [dx, dz] = [b[0] - a[0], b[1] - a[1]]
   return { x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, giro: Math.atan2(dz, -dx), largo: Math.hypot(dx, dz) }
 })
 
-/** Polygon shifted inward by `d` meters (positive). */
 export function encoger(pts: readonly P2[], d: number): P2[] {
   const n = pts.length
   return pts.map((p, i): P2 => {

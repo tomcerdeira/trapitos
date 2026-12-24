@@ -3,7 +3,6 @@ import * as THREE from 'three'
 // Two different costs delay each material's first frame: compiling the program, which the browser does in parallel,
 // and building the GPU draw state, which depends on the target and is only created by actually drawing.
 
-/** Layer that exists only during preparation. */
 const LAYER = 30
 const BATCH = 5
 
@@ -22,7 +21,6 @@ function keyOf(o: Drawn): string {
   const tint = has(o, 'instanceColor') ? !!(o as unknown as THREE.InstancedMesh).instanceColor : false
   return [list(o.material).map((m) => m.uuid).join(), kind, tint, casts(o), o.customDepthMaterial?.uuid, shape, !!o.geometry?.index].join('|')
 }
-/** One object for each distinct combination of material and geometry. */
 export function samples(scene: THREE.Scene): Drawn[] {
   const found = new Map<string, Drawn>()
   const size = (o: Drawn) => (has(o, 'isInstancedMesh') ? (o as unknown as THREE.InstancedMesh).count : 1)
@@ -35,7 +33,6 @@ export function samples(scene: THREE.Scene): Drawn[] {
   return [...found.values()]
 }
 
-/** The same depth material three will build for this object's shadow. */
 function depthOf(o: Drawn, m: THREE.Material): THREE.Material {
   const cut = m as THREE.MeshStandardMaterial
   const d = o.customDepthMaterial ?? new THREE.MeshDepthMaterial()
@@ -54,7 +51,6 @@ export class Preparer {
 
   constructor(private r: THREE.WebGLRenderer) {}
 
-  /** Requests all programs without waiting for any. `into` is the final target: color space is part of the program. */
   async request(scene: THREE.Scene, camera: THREE.Camera, objects: readonly Drawn[], lights: readonly THREE.DirectionalLight[], into: THREE.WebGLRenderTarget) {
     const depthScene = new THREE.Scene()
     depthScene.add(...lights.map(() => { const l = new THREE.DirectionalLight(); l.castShadow = true; return l }))
@@ -83,7 +79,6 @@ export class Preparer {
       await new Promise((done) => setTimeout(done, 30))
     }
   }
-  /** The GPU works in another process: waits for the requested work to finish without freezing the page. */
   async settled() {
     const gl = this.r.getContext() as WebGL2RenderingContext
     const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
@@ -95,7 +90,6 @@ export class Preparer {
     }
     gl.deleteSync(fence)
   }
-  /** Draws each case once, a few at a time, on all targets. */
   async warm(objects: readonly Drawn[], cameras: readonly THREE.Camera[], always: readonly THREE.Object3D[], draw: () => void, onProgress: (f: number) => void) {
     const masks = cameras.map((c) => c.layers.mask)
     for (let i = 0; i < objects.length; i += BATCH) {
@@ -108,7 +102,6 @@ export class Preparer {
   }
 }
 
-/** Makes it visible to the preparation layer even if far, empty or hidden. Returns how to restore it. */
 function expose(o: THREE.Object3D): () => void {
   const undo: (() => void)[] = []
   const set = (target: object, key: string, value: unknown) => {

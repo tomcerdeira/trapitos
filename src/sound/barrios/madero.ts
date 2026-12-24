@@ -1,6 +1,5 @@
 import { type Acorde, acordes, con, conducir, despejar, frase, grave, type Nota, type Tema, transportar, ubicarSeccion } from '../armonia'
 
-/** The motif at a slow pace, with leaps the bandoneon reaches by sliding. */
 const FUELLE = frase(`A4.4 C5.4 E5.8 | E5.2 D5.4 C5.4 D5.2 E5.4 | ~F5.10 E5.2 D5.4 | E5.12 -.4 | A4.2 C5.2 ~A5.8 G5.4 | F5.6 E5.2 D5.4 A4.4 | ~G#5.6 F5.2 E5.4 D5.4 | C5.4 B4.4 A4.8`)
 const PIANO = frase(`-.4 E5.2 A5.2 G5.8 | -.4 C5.2 E5.2 A5.8 | -.4 D5.2 F5.2 E5.8 | -.4 C5.2 D5.2 B4.8 | -.4 A4.2 C5.2 E5.8 | -.4 F5.2 E5.2 D5.8 | -.4 G#4.2 B4.2 F5.8 | E5.12 -.4`)
 const ACORDES = acordes('Am9 Fmaj7 Dm9 Am9 Fmaj7 Dm9 E7b9 Am9')
@@ -9,13 +8,11 @@ interface Seccion { largo: number; canto: Nota[][] | null; voz: 'bandoneon' | 'p
 const S = (largo: number, canto: Nota[][] | null, voz: Seccion['voz'], pulso: Seccion['pulso']): Seccion => ({ largo, canto, voz, pulso })
 const FORMA: readonly Seccion[] = [S(4, null, null, 1), S(8, FUELLE, 'bandoneon', 2), S(8, PIANO, 'piano', 1), S(8, FUELLE, 'bandoneon', 2), S(4, null, null, 2)]
 const FORMA_NOCHE: readonly Seccion[] = [S(4, null, null, 0), S(8, PIANO, 'piano', 0), S(8, FUELLE, 'bandoneon', 1), S(4, null, null, 1)]
-/** 3-3-2 in slow motion. */
 const BAJO = [[0, 0, 1.4], [1.5, 0, 1.3], [3, 7, 0.9]] as const
 
 function maquina(k: number, nivel: number, acordesK: Acorde): Nota[] {
   if (!nivel) return []
   const n: Nota[] = [{ i: 'patada', t: 0, v: 0.9 }, { i: 'patada', t: k % 2 ? 2.75 : 2.5, v: 0.6 }]
-  // A tick that bounces and fades: the echo is written out, so no extra node is needed.
   for (const [t, v] of [[0.75, 0.6], [1.5, 0.4], [2.25, 0.26], [3, 0.16]] as const) n.push({ i: 'tic', t, v })
   if (nivel < 2) return n
   n.push({ i: 'aro', t: 1, v: 0.5 }, { i: 'aro', t: 3, v: 0.6 }, { i: 'escobilla1', t: 2.75, v: 0.4 })

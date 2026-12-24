@@ -26,7 +26,6 @@ export function blanco(n: number, r: Rng): Onda {
   return o
 }
 
-/** Kellet pink noise. */
 export function rosa(n: number, r: Rng): Onda {
   const o = new Float32Array(n)
   let a = 0, b = 0, c = 0
@@ -40,7 +39,6 @@ export function rosa(n: number, r: Rng): Onda {
   return o
 }
 
-/** State variable filter (TPT): stable even if the frequency moves on every sample. */
 export class Svf {
   lp = 0
   bp = 0
@@ -66,7 +64,6 @@ export class Svf {
     this.z2 = v2 + this.lp
     return this
   }
-  /** Band pass with gain 1 at the center. */
   banda(x: number) { return this.run(x).bp * this.k }
 }
 
@@ -81,7 +78,6 @@ export function filtrar(x: Onda, tipo: Tipo, f: number | ((s: number) => number)
   return o
 }
 
-/** Filters in a circle: the filter tail comes back in at the start, so the loop has no seam. */
 export function filtrarLazo(x: Onda, tipo: Tipo, f: number | ((s: number) => number), q = 0.707): Onda {
   const doble = new Float32Array(x.length * 2)
   doble.set(x)
@@ -90,7 +86,6 @@ export function filtrarLazo(x: Onda, tipo: Tipo, f: number | ((s: number) => num
   return filtrar(doble, tipo, typeof f === 'number' ? f : (s) => f(s % n), q).slice(x.length)
 }
 
-/** Joins the ends with an equal power crossfade. Returns `x.length - cruce` samples. */
 export function cerrarLazo(x: Onda, cruce = largo(0.4)): Onda {
   const n = x.length - cruce
   const o = x.slice(0, n)
@@ -101,7 +96,6 @@ export function cerrarLazo(x: Onda, cruce = largo(0.4)): Onda {
   return o
 }
 
-/** Adds a resonant mode: a decaying sine. */
 export function modo(o: Onda, t0: number, f: number, caida: number, amp: number, ataque = 0.0004, fase = 0) {
   if (f > SR * 0.45) return
   const i0 = largo(t0)
@@ -140,7 +134,6 @@ export function saturar(x: Onda, k: number): Onda {
   return x
 }
 
-/** Burst of filtered noise with a percussive envelope. */
 export function rafaga(r: Rng, dur: number, f: number, q: number, ataque: number, caida: number, tipo: Tipo = 'banda'): Onda {
   return multiplicar(filtrar(blanco(largo(dur), r), tipo, f, q), (t) => golpeEnv(t, ataque, caida))
 }
@@ -166,7 +159,6 @@ export function terminar(canales: Onda[], entra = 0.0015, sale = 0.02): Onda[] {
   return normalizar(limpios)
 }
 
-/** Sawtooth with a corrected step (polyBLEP). `fase` and `paso` in turns. */
 export function sierra(fase: number, paso: number) {
   let v = 2 * fase - 1
   if (fase < paso) { const t = fase / paso; v -= t + t - t * t - 1 } else if (fase > 1 - paso) { const t = (fase - 1) / paso; v -= t * t + t + t + 1 }
@@ -176,7 +168,6 @@ export function cuadrada(fase: number, paso: number, ancho = 0.5) {
   return sierra(fase, paso) - sierra((fase + 1 - ancho) % 1, paso) + 2 * ancho - 1
 }
 
-/** Half the sampling rate. `lazo` if the whole wave repeats. */
 export function decimar(x: Onda, lazo: boolean): Onda {
   const filtro = lazo ? filtrarLazo : filtrar
   const y = filtro(filtro(x, 'lp', 9000, 0.54), 'lp', 9000, 1.31)

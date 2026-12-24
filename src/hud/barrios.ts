@@ -10,7 +10,6 @@ type Actions = NonNullable<Parameters<Hud['cityMap']>[1]>
 interface Tag { id: BarrioId; el: HTMLElement; stem: HTMLElement; tip: HTMLElement; w: number; h: number; dx: number; dy: number; x: number; y: number }
 
 const GAP = 6
-/** Possible places around the point: above, beside and farther and farther out. In multiples of the size. */
 const SPOTS: [number, number][] = [
   [0, -1], [0.62, -0.9], [-0.62, -0.9], [0.68, 0.1], [-0.68, 0.1], [0, 0.9], [0, -2.1], [0.8, -1.9], [-0.8, -1.9],
   [0.95, 1.1], [-0.95, 1.1], [0, 2], [0, -3.2], [1.15, -2.9], [-1.15, -2.9], [1.3, 0], [-1.3, 0], [0, 3.1], [-1.2, 2.4], [1.2, 2.4], [-1.6, -1.2], [0, -4.4],
@@ -78,7 +77,6 @@ export function createBarrioMap(): BarrioMap {
     x >= 8 && x + t.w <= area.w - 8 && y >= area.top && y + t.h <= area.bottom &&
     done.every((o) => x + t.w + gap < o.x || o.x + o.w + gap < x || y + t.h + gap < o.y || o.y + o.h + gap < y)
 
-  /** When everything around is taken, the nearest free gap on the screen. */
   const scan = (t: Tag, px: number, py: number, done: Tag[]) => {
     let best = { x: clamp(px - t.w / 2, 8, area.w - t.w - 8), y: clamp(py - t.h, area.top, area.bottom - t.h) }
     let near = Infinity
@@ -93,7 +91,6 @@ export function createBarrioMap(): BarrioMap {
     const spot = ([a, b]: [number, number]) => ({ x: px - t.w / 2 + a * t.w, y: py - t.h / 2 + b * (t.h + 8) })
     const home = spot(SPOTS[0])
     if (free(t, home.x, home.y, done, GAP * 3)) return home
-    // The previous position has priority: the labels don't jump while the camera turns.
     const kept = { x: px + t.dx, y: py + t.dy }
     if ((t.dx || t.dy) && free(t, kept.x, kept.y, done)) return kept
     return SPOTS.map(spot).find((p) => free(t, p.x, p.y, done)) ?? scan(t, px, py, done)
@@ -134,7 +131,6 @@ export function createBarrioMap(): BarrioMap {
       const done: Tag[] = []
       for (const t of tags) {
         const raw = at(t.id)
-        // Out of frame or behind the panel the label sticks to the edge: otherwise you could not travel to that barrio.
         const seen = raw.visible && raw.y < area.bottom
         const p = seen ? raw : { x: clamp(raw.x, 8, area.w - 8), y: clamp(raw.y, area.top, area.bottom) }
         t.stem.style.visibility = t.tip.style.visibility = seen ? 'visible' : 'hidden'

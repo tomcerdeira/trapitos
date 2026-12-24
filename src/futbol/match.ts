@@ -1,11 +1,8 @@
 import type { Vec2 } from '../core/types'
 import type { Rng } from '../rules'
 
-// The game on the pitch, in stadium coordinates: x is the long axis, the home side attacks toward +x.
-
 const L = 52.5
 const W = 34
-/** Shirt by shirt, for the side that attacks toward +x. The keeper goes first. */
 const FORMATION: readonly Vec2[] = [
   { x: -50, z: 0 }, { x: -32, z: -24 }, { x: -35, z: -8 }, { x: -35, z: 8 }, { x: -32, z: 24 },
   { x: -12, z: -16 }, { x: -16, z: 0 }, { x: -12, z: 16 }, { x: 11, z: -23 }, { x: 15, z: 0 }, { x: 11, z: 23 },

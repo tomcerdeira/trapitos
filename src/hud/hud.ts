@@ -19,14 +19,12 @@ import { createTele } from './tele'
 import type { Hud } from './types'
 import { showWelcome } from './welcome'
 
-/** `front` allows showing the loading screen before the city exists: createFront(root), then pass it here. */
 export function createHud(root: HTMLElement, city: City, front: Front = createFront(root)): Hud {
   const el = h('div.hud')
   const over = h('div.hud')
   over.style.zIndex = '30'
   root.append(el, over)
 
-  /** Subtitles and hints are stacked: they never overlap. */
   const stack = h('div.apoyo')
   const play = createPlay(city)
   const map = createBarrioMap()

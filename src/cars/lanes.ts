@@ -5,21 +5,16 @@ import { wrap } from './obb'
 // Lanes and curves over the street network. No three.
 
 export interface Pt { x: number; z: number; heading: number }
-/** Segment being traveled: lane straight, corner curve or maneuver. */
 export interface Track { len: number; at(s: number): Pt }
-/** One direction of a street. */
 export interface Way {
   id: number
   edge: Edge
-  /** 1 = from a to b. */
   dir: 1 | -1
   from: number
   to: number
   heading: number
-  /** Meters from the nodes to the stop line. */
   cutIn: number
   cutOut: number
-  /** Meters to the right of the axis, from the right lane to the left. */
   lanes: number[]
   laneWidth: number
   vmax: number
@@ -49,7 +44,6 @@ export function straight(p: Pt, len: number): Track {
   const [fx, fz] = [Math.sin(p.heading), Math.cos(p.heading)]
   return { len, at: (s) => ({ x: p.x + fx * s, z: p.z + fz * s, heading: p.heading }) }
 }
-/** Smooth curve between two positions with heading. `pull` lengthens the handles. */
 export function bend(a: Pt, b: Pt, pull = 0.42, n = 14): Track & { pts: Pt[] } {
   const h = Math.hypot(b.x - a.x, b.z - a.z) * pull
   const [p1, p2] = [{ x: a.x + Math.sin(a.heading) * h, z: a.z + Math.cos(a.heading) * h }, { x: b.x - Math.sin(b.heading) * h, z: b.z - Math.cos(b.heading) * h }]
@@ -69,7 +63,6 @@ export const [GREEN, YELLOW, CLEAR] = [16, 3, 2]
 export const HALF = GREEN + YELLOW + CLEAR
 const lit = new WeakMap<City, Map<number, boolean>>()
 
-/** There is a traffic light where an avenue crosses another street. */
 export function hasLights(city: City, node: number): boolean {
   if (!lit.has(city)) lit.set(city, new Map())
   const known = lit.get(city)!
@@ -80,12 +73,10 @@ export function hasLights(city: City, node: number): boolean {
   }
   return known.get(node)!
 }
-/** Light color for whoever reaches the node via that street. `t` = Frame.t. */
 export function lightPhase(city: City, node: number, edge: Edge, t: number): Light {
   const c = (((t + lightOffset(city, node, edge)) % (HALF * 2)) + HALF * 2) % (HALF * 2)
   return c < GREEN ? 'verde' : c < GREEN + YELLOW ? 'amarillo' : 'rojo'
 }
-/** Seconds that light's cycle runs ahead. */
 export function lightOffset(city: City, node: number, edge: Edge): number {
   const es = city.nodes[node].edges.map((id) => city.edges[id])
   const main = es.reduce((a, b) => (b.width > a.width ? b : a))
@@ -103,7 +94,6 @@ export class Roads {
 
   constructor(readonly city: City) { this.dead = this.prune() }
 
-  /** Directions that lead nowhere: nobody enters there. */
   private prune(): Uint8Array {
     const { edges, nodes } = this.city
     const dead = new Uint8Array(edges.length * 2)
@@ -119,7 +109,6 @@ export class Roads {
     }
     return dead
   }
-  /** Drivable even if there is no way to continue afterwards. */
   legal(e: Edge, dir: 1 | -1): boolean { return e.road >= 5 && e.length >= 22 && !(dir < 0 && e.oneWay) }
   alive(e: Edge, dir: 1 | -1): boolean { return !this.dead[e.id * 2 + (dir > 0 ? 0 : 1)] }
 
@@ -160,7 +149,6 @@ export class Roads {
     const l = this.laneCache.get(w.id)!
     return l[Math.min(index, l.length - 1)]
   }
-  /** Meters along the lane for a point on the street. */
   along(w: Way, p: Vec2): number {
     const t = this.city.onEdge(w.edge, p.x, p.z).t
     return (w.dir > 0 ? t : w.edge.length - t) - w.cutIn
@@ -181,14 +169,12 @@ export class Roads {
   /** Negative: turns left. */
   static angle(a: Way, b: Way): number { return -wrap(b.heading - a.heading) }
 
-  /** Allowed exits from a lane: the right one turns right, the left one turns left. */
   options(l: Lane, ways = this.exits(l.way)): Lane[] {
     const last = l.way.lanes.length - 1
     const all = ways.map((w) => ({ w, a: Roads.angle(l.way, w) }))
     const ok = all.filter(({ a }) => (a > 0.6 ? l.index === 0 : a < -0.6 ? l.index === last : true) && Math.abs(a) < 2.5)
     return (ok.length ? ok : all).map(({ w, a }) => this.lane(w, a > 0.6 ? 0 : a < -0.6 ? w.lanes.length - 1 : Math.min(l.index, w.lanes.length - 1)))
   }
-  /** Lanes from which this one can be entered. */
   entries(to: Lane): Lane[] {
     const all = this.city.nodes[to.way.from].edges.flatMap((id) => {
       const e = this.city.edges[id]
@@ -211,7 +197,6 @@ export class Roads {
     this.turnCache.set(key, turn)
     return turn
   }
-  /** Do two curves at the same corner cross? */
   clash(a: Turn, b: Turn): boolean {
     if (a.from === b.from) return false
     const key = a.key < b.key ? `${a.key}|${b.key}` : `${b.key}|${a.key}`

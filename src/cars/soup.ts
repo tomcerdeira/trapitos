@@ -1,17 +1,14 @@
 import * as THREE from 'three'
 
-/** What the surface does in the vehicle shader. */
 export const KIND = { none: 0, lamp: 1, cabin: 2, sign: 3, head: 4, tail: 5, turn: 6, reverse: 7, red: 8, blue: 9 } as const
 export type Kind = (typeof KIND)[keyof typeof KIND]
 export interface Look { color?: THREE.ColorRepresentation; paint?: number; rough?: number; metal?: number; kind?: Kind }
-/** Atlas cell: u, v, width, height. */
 export type Cell = readonly [number, number, number, number]
 
 const WHITE: Cell = [0.9985, 0.9985, 0, 0]
 const m3 = new THREE.Matrix3()
 const v = new THREE.Vector3()
 
-/** Merges loose parts into a single geometry with the material written into the vertices. */
 export class Soup {
   private pos: number[] = []
   private nor: number[] = []
@@ -53,12 +50,11 @@ export class Soup {
     return this
   }
 
-  /** Shrinks the mesh by snapping vertices to a grid. `seams` respects the texture seams. */
   coarse(cell: number, seams: boolean): Soup {
     const out = new Soup()
     const spots = new Map<number, number>()
     const [kinds, verts] = [new Map<number, number>(), new Map<number, number>()]
-    const at: number[] = [] // vertex that sets the position of each spot
+    const at: number[] = []
     const id = (m: Map<number, number>, k: number) => { const old = m.get(k); if (old !== undefined) return old; m.set(k, m.size); return m.size - 1 }
     const to: number[] = []
     for (let i = 0; i < this.pos.length / 3; i++) {
@@ -95,7 +91,6 @@ export class Soup {
     return out
   }
 
-  /** Moves the texture color to the vertices: the far version has no map. */
   bake(sample: (u: number, v: number) => [number, number, number]): Soup {
     for (let i = 0; i < this.uv.length / 2; i++) {
       const s = sample(this.uv[i * 2], this.uv[i * 2 + 1])

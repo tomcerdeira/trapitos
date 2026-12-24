@@ -3,14 +3,11 @@ import { trim } from '../look/trim'
 import { shareUniforms } from '../core/uniforms'
 import type { Baked, Track } from './bake'
 
-/** A color and how much it tints: 0 leaves the original clothes. One more on the shirt is the home team's band across the chest; on the pants, shorts and socks. */
 export type Dye = readonly [number, number, number, number]
 export const NO_DYE: Dye = [0, 0, 0, 0]
-/** Color of that band, and how much it slants (meters up per meter to the left). */
 export const BAND = { value: new THREE.Vector4() }
 export interface Dress { shirt: Dye; pants: Dye; hair: Dye }
 
-/** Which cycle is playing and which one it comes from. */
 export interface Playing { track: Track; at: number; prev: Track | null; prevAt: number; mix: number }
 
 const PARS = /* glsl */`
@@ -47,7 +44,6 @@ const vertex = (src: string) => src
   .replace('void main() {', `${PARS}\nvoid main() {\nmat3x4 folkM = folk();\nvShirt = iShirt; vPants = iPants; vHair = iHair; vFade = iPrev.w; vHigh = aHigh;`)
   .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = normalize(vec4(objectNormal, 0.0) * folkM);')
   .replace('#include <begin_vertex>', 'vec3 transformed = vec4(position, 1.0) * folkM;')
-/** Dithered fade-in: without transparency nothing needs sorting. */
 const FADE = /* glsl */`if (vFade < 0.999 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > vFade) discard;`
 const FRAG = /* glsl */`
 uniform sampler2D uMask;
@@ -68,7 +64,6 @@ vec3 dye(vec3 base, vec4 d, float mean, float mask) {
 const blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1)
 blank.needsUpdate = true
 
-/** Mean luminance of each garment: with it tinting keeps wrinkles and shadows. */
 function means(color: THREE.Texture | null, mask: THREE.Texture | null): THREE.Vector3 {
   const out = new THREE.Vector3(0.2, 0.2, 0.2)
   if (!color || !mask) return out
@@ -98,7 +93,6 @@ function materials(b: Baked, flood: { value: number }) {
       diffuseColor.rgb = dye(diffuseColor.rgb, pants, uMean.y, prendas.g);
       diffuseColor.rgb = dye(diffuseColor.rgb, vHair, uMean.z, prendas.b);`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * uFlood;')
-      // Hair and cap are matte: with the sun head-on the grazing shine turned them gray.
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
       float mate = max(prendas.b, step(0.5, vMapUv.y));
       material.specularColor *= 1.0 - 0.8 * mate;
@@ -157,7 +151,6 @@ function rowsAt(t: Track, at: number): [number, number, number] {
   return [t.row + i, t.row + (t.once ? Math.min(i + 1, t.frames - 1) : (i + 1) % t.frames), f - Math.floor(f)]
 }
 
-/** All copies of a character: two draw calls at most. */
 export class Batch {
   readonly near: Layer
   readonly far: Layer

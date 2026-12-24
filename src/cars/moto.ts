@@ -52,7 +52,6 @@ function rider(s: Soup, p: Pose, helmet: boolean) {
   }
   head(s, V(0, p.neck.y + 0.16, p.neck.z + 0.05), helmet)
 }
-/** Knee forward, with thigh and calf of equal length. */
 function kneeOf(hip: THREE.Vector3, foot: THREE.Vector3): THREE.Vector3 {
   const d = foot.clone().sub(hip)
   const bend = Math.sqrt(Math.max(0.01, 0.43 ** 2 - (d.length() / 2) ** 2))

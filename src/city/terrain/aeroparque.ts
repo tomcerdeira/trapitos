@@ -67,7 +67,6 @@ function luces(k: Kit) {
 
 function terminal(k: Kit) {
   k.tramo('liso', 232, 274, 0.1, 12, 200, 880, VIDRIO, 'XxZz').tramo('liso', 231.6, 274.4, 5.6, 6.6, 199.6, 880.4, PANEL, 'XxZz').tramo('liso', 231.6, 274.4, 0.1, 1.3, 199.6, 880.4, PANEL, 'XxZz')
-  // Wavy roof
   const n = 68
   const y = (i: number) => 12.4 + 1.7 * Math.abs(Math.sin((i / n) * Math.PI * 8.5))
   const z = (i: number) => 192 + (696 * i) / n
@@ -98,7 +97,6 @@ function hangares(k: Kit) {
   }
 }
 
-/** Complete Aeroparque. The flying plane repeats takeoff and landing, and is visible from the whole coast. */
 export function crearAeroparque(city: City): { objetos: THREE.Object3D[]; detalle: THREE.Mesh[]; update(f: Frame): void } {
   const [piso, pista, k] = [new Kit(), new Kit(), new Kit()]
   piso.piso('liso', contorno(aeroparque(city)), 0.17, PASTO)

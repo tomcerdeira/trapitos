@@ -1,6 +1,5 @@
 import { azar, blanco, entre, filtrar, filtrarLazo, golpeEnv, largo, modo, multiplicar, type Onda, rafaga, rosa, saturar, SR, suave, sumar, Svf, terminar, vacia } from './dsp'
 
-/** Disc horn: harmonics with the diaphragm peak near 2.4 kHz and a start that rises in pitch. */
 function disco(o: Onda, f: number, dur: number, a: number, pico: number, t0 = 0) {
   const i0 = largo(t0), n = Math.min(o.length - i0, largo(dur + 0.09))
   for (let k = 1; k * f < 9500; k++) {
@@ -20,7 +19,6 @@ export function bocina(i: number): Onda[] {
   for (const d of toques) { disco(o, a, d, 0.5, 2300, t); disco(o, b, d, 0.45, 2700, t); t += d + 0.1 }
   return terminar([saturar(o.slice(0, largo(t + 0.05)), 0.6)], 0.003, 0.03)
 }
-/** City bus air horn: three trumpets, the puff comes first. */
 export function bocinaBondi(i: number): Onda[] {
   const dur = i ? 0.45 : 0.95, o = vacia(dur + 0.3), r = azar(1010 + i)
   for (const [f, a] of [[233, 0.5], [277.5, 0.45], [350, 0.4]] as const) disco(o, f, dur, a, 1500, 0.02)
@@ -28,7 +26,6 @@ export function bocinaBondi(i: number): Onda[] {
   return terminar([saturar(o, 0.7)], 0.004, 0.05)
 }
 
-/** Rubber and brake pad: squeal with friction. `goma` = skid screech. */
 function roce(semilla: number, dur: number, f: (t: number) => number, goma: boolean): Onda[] {
   const r = azar(semilla), o = vacia(dur), ruido = filtrar(blanco(o.length, r), 'lp', goma ? 90 : 40)
   const filtros = [new Svf(), new Svf(), new Svf()]
@@ -52,7 +49,6 @@ export function chirrido(i: number): Onda[] {
   const [o] = roce(1050 + i, dur, (t) => [980, 1120, 890][i] * (1 - 0.13 * t / dur + 3 * tiembla[Math.min(tiembla.length - 1, largo(t))]), true)
   return terminar([multiplicar(saturar(o, 1.1), (t) => suave(t / 0.05) * (1 - suave((t - dur + 0.35) / 0.35)))], 0.006, 0.05)
 }
-/** Air release of the bus brakes: the "pssshh" with a whistle. */
 export function aire(): Onda[] {
   const dur = 0.95, r = azar(1060), n = blanco(largo(dur), r)
   const o = multiplicar(filtrar(n, 'hp', (t) => 1500 + 1300 * Math.min(1, t / 0.5)), (t) => golpeEnv(t, 0.004, 0.17) + 0.16 * golpeEnv(t - 0.1, 0.05, 0.3))
@@ -66,7 +62,6 @@ function bocinaChica(o: Onda): Onda {
   sumar(caja, filtrar(caja, 'banda', 1650, 2.5), 0, 0.9)
   return caja
 }
-/** Car alarm: four of the classic songs, one after another. */
 export function alarma(): Onda[] {
   const dur = 4.4, o = vacia(dur)
   let fase = 0
@@ -79,7 +74,6 @@ export function alarma(): Onda[] {
   }
   return terminar([bocinaChica(o)], 0.004, 0.05)
 }
-/** Police car: slow wail and then the "yelp". */
 export function sirena(): Onda[] {
   const dur = 5.6, o = vacia(dur)
   let fase = 0
@@ -92,7 +86,6 @@ export function sirena(): Onda[] {
 }
 
 export interface Motor { cilindros: number; tiempos: 2 | 4; rpm: number; pulso: number; modos: readonly (readonly [number, number, number])[]; aspira: number; golpeteo: number; brillo: number; semilla: number }
-/** Exhaust and engine block: [Hz, q, level]. */
 const NAFTA = [[82, 1.6, 0.6], [160, 2.2, 0.75], [300, 2.4, 0.75], [560, 2.2, 0.55], [1150, 1.8, 0.34], [2400, 1.3, 0.2]] as const
 const GASOIL = [[52, 1.8, 1], [104, 2.4, 0.9], [210, 3, 0.65], [430, 2.6, 0.45], [980, 2, 0.3], [1900, 1.8, 0.2]] as const
 const ESCAPE_2T = [[165, 2, 0.7], [330, 3, 1], [690, 4, 0.8], [1380, 3.5, 0.5], [2700, 2.5, 0.28], [4300, 2, 0.12]] as const
@@ -107,7 +100,6 @@ export const MOTORES = {
   motoAlto: { cilindros: 1, tiempos: 2, rpm: 6200, pulso: 0.0005, modos: ESCAPE_2T, aspira: 0.24, golpeteo: 0.06, brillo: 7000, semilla: 7 },
 } as const satisfies Record<string, Motor>
 
-/** Loop of about 3 s with real explosions: each cylinder has its own delay and strength, so the idle "limps". */
 export function lazoMotor(m: Motor): Onda {
   const r = azar(1100 + m.semilla), ciclo = (m.tiempos === 4 ? 120 : 60) / m.rpm, ciclos = Math.round(3 / ciclo), n = largo(ciclos * ciclo)
   const explosion = new Float32Array(n), aspira = new Float32Array(n), golpes = new Float32Array(n)
@@ -129,7 +121,6 @@ export function lazoMotor(m: Motor): Onda {
   sumar(o, golpes, 0, m.golpeteo * 2.4)
   return saturar(filtrarLazo(filtrarLazo(o, 'lp', m.brillo, 0.6), 'hp', 38), 1.3)
 }
-/** Rubber rolling on asphalt. */
 export const lazoRodadura = (): Onda => {
   const r = azar(1130), x = rosa(largo(4), r), o = filtrarLazo(x, 'banda', 780, 0.6)
   sumar(o, filtrarLazo(x, 'banda', 2600, 0.7), 0, 0.3)

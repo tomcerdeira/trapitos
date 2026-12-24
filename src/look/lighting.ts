@@ -10,12 +10,9 @@ const CITY_GLOW = new THREE.Color(0.026, 0.027, 0.04)
 const PALE = new THREE.Color(0.7, 1.1, 1.85)
 const STORM_GREY = new THREE.Color(0.86, 0.97, 1.08)
 
-/** Computes the current light and distributes it to the shared uniforms. */
 export class Lighting {
-  /** Color of the active directional light, sun or moon. */
   readonly beam = new THREE.Color()
   readonly beamDirection = new THREE.Vector3()
-  /** Mean sky irradiance on a horizontal surface. */
   readonly skyLight = new THREE.Color()
   readonly disc = new THREE.Color()
   private d = new THREE.Vector3()
@@ -30,7 +27,6 @@ export class Lighting {
     moonDirection(hours, state.moon)
     const y = state.sun.y
     state.night = 1 - smoothstep(y, -0.13, 0.03)
-    // Humid morning, cleaner air at noon and some dust in the afternoon.
     state.turbidity = 1.5 + 1.6 * smoothstep(1 - Math.abs(hours - 6.5) / 2.5, 0, 1) + 0.9 * smoothstep(hours, 15, 19) + state.storm * 1.5
     skyPower(y, this.power)
     this.aimBeam(y)
@@ -69,7 +65,6 @@ export class Lighting {
     skyLight.lerp(c.copy(STORM_GREY).multiplyScalar(grey * (1.1 + 0.9 * Math.max(0, y))), state.storm * 0.85)
     skyLight.add(c.setRGB(0.09, 0.15, 0.3).multiplyScalar(state.night))
   }
-  /** Adds the sky in several directions, given by turn from the sun and height. */
   private gather(out: THREE.Color, looks: readonly (readonly [turn: number, up: number, weight: number])[]) {
     const { state, d, c, power } = this
     out.setScalar(0)
@@ -78,7 +73,6 @@ export class Lighting {
       const [r, g, b] = skyRadiance(d, state.sun, state.turbidity)
       out.add(c.setRGB(r * power.x, g * power.y, b * power.z).multiplyScalar(w))
     }
-    // Mixing a yellow horizon and a blue zenith gives a green that real air does not have.
     out.g = lerp(out.g, Math.min(out.g, (out.r + out.b) * 0.5), 1 - 0.75 * smoothstep(state.sun.y, 0.2, 0.6))
     const grey = 0.2126 * out.r + 0.7152 * out.g + 0.0722 * out.b
     out.lerp(c.copy(PALE).multiplyScalar(grey), 0.75 * smoothstep(state.sun.y, 0.25, 0.65))

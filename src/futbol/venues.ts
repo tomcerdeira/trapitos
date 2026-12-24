@@ -9,7 +9,6 @@ import type { BarrioId } from '../rules'
 export type Tone = readonly [number, number, number]
 type Kit = 'home' | 'homeKeeper' | 'away' | 'awayKeeper' | 'referee'
 
-/** Everything that differs from one stadium to another on match day. In stadium coordinates the camera sits at -z. */
 export interface Venue {
   teams: readonly [string, string]
   hail: string
@@ -18,13 +17,11 @@ export interface Venue {
   curve: readonly Paso[]
   tiers: readonly Bandeja[]
   boxes?: { heights: readonly number[]; half: number; z: number }
-  /** From 0 to 1, for bowls with far more seats than fans: the higher, the sooner it fills. */
   pull?(s: { y: number; z: number }): number
   seat: { y: number; z: number }
   over: number
   papers: { width: number; z: number; depth: number }
   kits: Record<Kit, Dress>
-  /** Band across the shirts dyed with `banded`; `slant` turns it into a sash. */
   band: { street: Tone; stands: Tone; slant: number }
   fans: readonly (readonly [Dye, number])[]
   shirts: readonly (readonly [string, number])[]

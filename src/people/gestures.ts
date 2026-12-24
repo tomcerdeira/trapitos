@@ -1,7 +1,6 @@
 import type { ArmPose, Curl, Pose } from './pose'
 import type { Gesture } from './types'
 
-// Trapito hand signals. Each one returns the target pose at second `t`; the springs do the rest.
 // Arms: [out, up, forward] from the shoulder, 1 = arm stretched. The trapo goes in the right hand.
 
 type V3 = [number, number, number]
@@ -10,9 +9,7 @@ const clamp = (x: number) => Math.min(1, Math.max(0, x))
 const ease = (x: number) => { const k = clamp(x); return k * k * (3 - 2 * k) }
 const mix = (a: number, b: number, k: number) => a + (b - a) * k
 const mix3 = (a: V3, b: V3, k: number): V3 => [mix(a[0], b[0], k), mix(a[1], b[1], k), mix(a[2], b[2], k)]
-/** Rises between a and b, falls between c and d. */
 const hold = (t: number, a: number, b: number, c: number, d: number) => ease((t - a) / (b - a)) * (1 - ease((t - c) / (d - c)))
-/** Keyframe to keyframe with smoothing; times in seconds. */
 function keys(t: number, list: [number, V3][]): V3 {
   if (t <= list[0][0]) return list[0][1]
   for (let i = 1; i < list.length; i++) if (t < list[i][0]) return mix3(list[i - 1][1], list[i][1], ease((t - list[i - 1][0]) / (list[i][0] - list[i - 1][0])))
@@ -21,26 +18,20 @@ function keys(t: number, list: [number, V3][]): V3 {
 
 const OPEN: Curl = [0.05, 0.02, 0.02, 0.04, 0.08]
 const FIST: Curl = [0.7, 0.8, 0.85, 0.9, 0.9]
-/** Fingertips together, pointing up. */
 const PINCH: Curl = [1.4, 0.6, 0.62, 0.68, 0.76]
 
 export type Prop = 'mate' | 'llave' | 'cascote' | 'botin' | 'ramo' | 'billetes'
 export interface GestureDef {
-  /** Seconds. For the held ones, one cycle. */
   dur: number
   hold?: boolean
   pose: (t: number) => Pose
-  /** Faster springs at that moment. */
   snap?: (t: number) => number
   clip?: 'festejo'
-  /** 0 to 1: how much the trapo stretches and thins. */
   whip?: (t: number) => number
   prop?: Prop
-  /** Radians the whole body has turned at that moment. */
   spin?: (t: number) => number
 }
 
-/** Sweep with both arms to one side; `s` 1 is the character's left. */
 function sweep(t: number, s: 1 | -1): Pose {
   const w = t * TAU * 1.25
   const k = 0.5 - 0.5 * Math.cos(w)
@@ -54,7 +45,6 @@ function sweep(t: number, s: 1 | -1): Pose {
   }
 }
 
-/** Fingers bunched together: "¿qué hacés, maestro?". */
 function bronca(t: number): Pose {
   const inn = hold(t, 0, 0.28, 1.95, 2.3)
   const beat = Math.sin(t * TAU * 2.7) * inn
@@ -63,10 +53,8 @@ function bronca(t: number): Pose {
   return { spine: [13 * inn - beat * 1.6, slow * 5, slow * 3], head: [-9 * inn + beat * 4, slow * -7, 11 * inn + slow * 3], hip: [slow * 0.02, -0.02 * inn + beat * 0.006, 0.03 * inn], footL: [0.05, 0, 0.06], footR: [-0.05, 0, -0.04], L: arm(1), R: arm(0.85) }
 }
 
-/** Two whole beats of the bunched fingers: it can loop. */
 export const RECLAMO = 2 / 1.35
 
-/** The left hand gives what it holds. */
 const entrega = (prop: Prop): GestureDef => ({
   dur: 1.9, prop,
   pose: (t) => {
@@ -127,7 +115,6 @@ function trapazo(t: number): Pose {
   return { ...p, R: { ...p.R, at: mix3(at, [0.4 + Math.cos(a) * 0.22, 0.86, -0.05 + Math.sin(a) * 0.3], k * (1 - ease((t - 0.5) / 0.15))) } as ArmPose }
 }
 
-/** Takes a hit: shrinks, covers the face and recovers. */
 export const HURT: GestureDef = {
   dur: 0.75,
   snap: (t) => (t < 0.16 ? 2.4 : 1),
@@ -194,7 +181,6 @@ export const GESTURES: Record<Gesture, GestureDef> = {
       }
     },
   },
-  // First rubs the fingers; then opens the palm and bounces it: "dale, poné".
   cobrar: {
     dur: 2.6,
     pose: (t) => {
@@ -222,7 +208,6 @@ export const GESTURES: Record<Gesture, GestureDef> = {
   latigazo: { dur: 0.95, pose: latigazo, snap: (t) => (t > 0.2 && t < 0.5 ? 3 : 1.6), whip: (t) => hold(t, 0.05, 0.22, 0.5, 0.8) },
   reves: { dur: 0.95, pose: reves, snap: (t) => (t > 0.18 && t < 0.5 ? 3 : 1.7), whip: (t) => hold(t, 0.05, 0.2, 0.52, 0.8) },
   giro: { dur: 0.98, pose: giro, snap: () => 2.4, whip: (t) => hold(t, 0.04, 0.12, 0.55, 0.85), spin: (t) => ease((t - TURN[0]) / (TURN[1] - TURN[0])) * -TAU },
-  // The key goes in the left hand: the car is always on that side.
   raya: {
     dur: 1, hold: true, prop: 'llave',
     pose: (t) => ({ spine: [9, 12, 7 + Math.sin(t * 9)], head: [9, 24 + Math.sin(t * 2.2) * 9, 0], L: { at: [0.62, -0.64 + Math.sin(t * 13) * 0.012, 0.22], elbow: 34, fingers: [0.95, -0.25, 0.3], palm: [0.1, -0.9, 0.3], curl: [0.35, 0.45, 0.75, 0.9, 0.9] }, R: { at: [0.5, -0.45, -0.2], elbow: 44, fingers: [0.5, -0.4, 0.3], palm: [0, -1, 0], curl: FIST } }),
@@ -357,7 +342,6 @@ export const GESTURES: Record<Gesture, GestureDef> = {
   },
 }
 
-/** Poses for the people: the player does not use them, they are baked in a loop. `k` goes from 0 to 1 over the cycle. */
 export const FOLK_POSES = {
   celular: (k: number): Pose => {
     const a = Math.sin(k * TAU)

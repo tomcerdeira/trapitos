@@ -4,7 +4,6 @@ import { sampleNoise } from './noise'
 import type { Outline } from './outline'
 import { mainAxis } from './outline'
 
-/** Plaza axes: `u` along the longer side, half sizes hx, hz and own center. */
 export interface PlazaFrame { ax: Vec2; cx: number; cz: number; hx: number; hz: number; strip: boolean }
 const LARGE = 95
 const STRIP = 19

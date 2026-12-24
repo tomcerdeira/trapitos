@@ -37,7 +37,6 @@ const reached = (s: Save): EventName[] => EVENTS.filter((e) => {
   }
 })
 
-/** One visit per day. What an old save had already done is noted, not counted. */
 export function countVisit(s: Save): void {
   if (!sent || sent.day === today()) return
   const first = !sent.day

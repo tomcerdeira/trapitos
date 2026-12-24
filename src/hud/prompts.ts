@@ -2,7 +2,6 @@ import type { Action, Input } from '../core/inputTypes'
 import { h, show, text } from './dom'
 import type { HudState } from './types'
 
-/** Only to draw the key: src/core/input.ts is the one in charge. */
 const KEY: Record<Action, string> = {
   silbar: 'Q', usar: 'E', ahi: 'Espacio', correr: 'Shift', latigazo: 'F', mapa: 'M', telefono: 'Tab',
   pausa: 'Esc', foto: 'P', precio1: '1', precio2: '2', precio3: '3', precio4: '4', mirar: 'V',
@@ -17,7 +16,6 @@ export function createPrompts(): Prompts {
   const now = h('section')
   const fixed = Object.fromEntries((['telefono', 'mapa', 'foto', 'pausa'] as const).map((a) => [a, h('span', {}, h('kbd.tecla', {}, KEY[a]), LABEL[a])])) as Record<Fija, HTMLElement>
   const pc = h('div.acciones-pc', {}, now, h('p.siempre', {}, ...Object.values(fixed)))
-  // One fixed button per action: Input.bind has no way to unbind.
   const buttons = new Map(ACTIONS.map((a) => [a, h('button', { type: 'button', hidden: true })]))
   const thumbs = h('div.dedos', {}, ...buttons.values())
   const extra = (label: string) => h('button', { type: 'button' }, label)

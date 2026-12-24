@@ -9,11 +9,9 @@ type G = CanvasRenderingContext2D
 
 export interface CardData {
   headline: string
-  /** The number you can read from afar: "$148.300" or "9 cm". */
   big: string
   sub: string
   foot: string
-  /** Daily challenge: centimetres per car, null if it crashed. */
   cms?: (number | null)[]
 }
 
@@ -41,7 +39,6 @@ function shade(g: G) {
   g.fillStyle = side; g.fillRect(0, 0, W, H)
 }
 
-/** City bus frame: double line and scrolls in the corners. */
 function frame(g: G, W: number, H: number) {
   const m = 24
   for (const [w, c] of [[7, INK], [3.4, '#ffc944']] as const) { g.strokeStyle = c; g.lineWidth = w; g.strokeRect(m, m, W - m * 2, H - m * 2) }
@@ -79,7 +76,6 @@ function squares(g: G, cms: (number | null)[], x: number, y: number) {
 
 const fonts = () => Promise.all(['900 extra-condensed 40px', '600 20px', 'italic 800 19px'].map((f) => document.fonts.load(`${f} "Archivo Variable"`)))
 
-/** The picture with frame and signature: tall for stories if the phone is upright, wide if not. */
 export async function drawShot(photo: Blob, title: string, place: string): Promise<HTMLCanvasElement> {
   await fonts()
   const im = await createImageBitmap(photo)
@@ -109,7 +105,6 @@ export async function drawShot(photo: Blob, title: string, place: string): Promi
   return cv
 }
 
-/** 1200x675 poster to share. */
 export async function drawCard(photo: Blob | null, d: CardData): Promise<HTMLCanvasElement> {
   await fonts()
   const cv = document.createElement('canvas')

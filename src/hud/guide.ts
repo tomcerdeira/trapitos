@@ -1,7 +1,6 @@
 import { calm, clamp, device, h, replay, show, sized, text } from './dom'
 import type { HudState } from './types'
 
-/** Optional extras from the caller. `side`: kerb to the right (1) or left (-1) of the car. `view`: -1 if the camera faces the front of the car. */
 export type GuideView = NonNullable<HudState['guide']> & { side?: 1 | -1; view?: 1 | -1 }
 type State = GuideView
 /** Same conditions as "clavado" and as the moment when "¡ahí!" counts in src/play/job.ts. */
@@ -9,7 +8,7 @@ const INSIDE = 0.72
 const STRAIGHT = 4
 type G = CanvasRenderingContext2D
 const CAR = { len: 4.4, wide: 1.85 }
-const GAP = 7.6 // metres between the neighbouring cars
+const GAP = 7.6
 const PX = 18.5
 const KERB_X = 122
 const DEEP = 42
@@ -17,7 +16,6 @@ const REAR_Y = 168
 
 export interface Guide { el: HTMLElement; set(s: State | null): void }
 
-/** Sketch seen from above, like paint marks on the asphalt. It is rotated and mirrored to match what the camera sees. */
 export function createGuide(): Guide {
   const cv = h('canvas', { 'aria-hidden': 'true' })
   const cm = h('b.cm.fina')
@@ -90,7 +88,6 @@ function paint(g: G, s: State, good: boolean, hit: boolean, now: number) {
   const y = REAR_Y - clamp(s.rear, 0, 12) * PX - l / 2
   g.save()
   g.translate(x, y)
-  // The angle swings the nose out to the street: the tail ends up closer to the kerb.
   g.rotate((-s.angle * Math.PI) / 180)
   const color = hit ? '#ff6a58' : good ? '#6fe3a1' : '#fff'
   carBody(g, w, l)
@@ -125,7 +122,6 @@ function arrow(g: G, dir: number, tail: number, w: number, now: number, o: { sid
   g.strokeStyle = '#0e1019'; g.lineWidth = 4; g.stroke()
   g.fillStyle = '#ffc944'; g.fill()
   if (!device.touch) {
-    // Undoes arrow, mirror and rotation so the letter reads upright.
     g.translate(11, 0)
     g.scale(dir * o.side * o.view, o.view)
     g.fillStyle = '#0e1019'; g.font = '800 10px "Archivo Variable", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'

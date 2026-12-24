@@ -2,8 +2,7 @@ import type { Rng } from '../../rules'
 import { FACE } from './styles'
 import { type Poly, at, area, rayTo } from './geom'
 
-/** Lot: polygon in meters from the block center and what each side is (front, party wall, rear). */
-export interface Lot { poly: Poly; faces: number[]; width: number; depth: number; corner: boolean; side: number; /** Open space behind what is built. */ rear: Poly | null }
+export interface Lot { poly: Poly; faces: number[]; width: number; depth: number; corner: boolean; side: number; rear: Poly | null }
 
 interface Side { ax: number; az: number; dx: number; dz: number; len: number; c0: number; c1: number; t0: number; t1: number }
 
@@ -11,7 +10,6 @@ const SHORT = 11
 const OCHAVA = 3.2
 const { front, party, back } = FACE
 
-/** Removes nearly collinear points: the wall moves no more than 30 cm. */
 function simplify(pts: ArrayLike<number>): Poly {
   let p: Poly = Array.from(pts)
   for (let changed = true; changed && p.length > 6; ) {
@@ -41,7 +39,6 @@ function makeSides(p: Poly): Side[] {
   })
 }
 
-/** Corner lot with chamfer, or with the short sides the block already has. */
 function cornerLot(p: Poly, a: Side, b: Side, run: number[], c: number, index: number): Lot | null {
   const cross = a.dx * b.dz - a.dz * b.dx
   const s = ((b.ax - a.ax) * b.dz - (b.az - a.az) * b.dx) / cross
@@ -99,7 +96,6 @@ function rowLots(p: Poly, s: Side, index: number, rng: Rng, wide: number): Lot[]
   return out
 }
 
-/** Splits a block into lots with chamfers and a block heart. `wide` enlarges the lots where there are towers. */
 export function splitBlock(pts: ArrayLike<number>, rng: Rng, wide: number): { outline: Poly; lots: Lot[] } {
   const outline = simplify(pts)
   const sides = makeSides(outline)

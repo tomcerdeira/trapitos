@@ -5,7 +5,6 @@ import { ganancia, type Mezcla, Perilla } from './mezcla'
 import type { Emitter } from './sound'
 
 type Clase = Emitter['kind']
-/** rpm of each loop, idle, and rpm per m/s in each gear. */
 const CLASES = {
   auto: { bajo: 'motor/autoBajo', alto: 'motor/autoMedio', rb: 850, ra: 2300, ralenti: 820, sube: 2700, baja: 1350, marchas: [520, 300, 205, 155, 122], nivel: 0.62, cerca: 4 },
   bondi: { bajo: 'motor/bondiBajo', alto: 'motor/bondiAlto', rb: 620, ra: 1600, ralenti: 600, sube: 1950, baja: 1000, marchas: [420, 235, 150, 105], nivel: 1, cerca: 6 },
@@ -14,7 +13,6 @@ const CLASES = {
 const CANALES = 8
 const PASO = 0.05
 const SONIDO = 343
-/** The real effect at 40 km/h is barely noticeable: it is exaggerated a little. */
 const DOPPLER = 1.6
 
 class Lazo {
@@ -122,7 +120,6 @@ class Voz {
   }
 }
 
-/** The player's engine: three loops crossfaded by revs, not positioned. */
 class Propio {
   private lazos: Lazo[] = []
   private readonly filtro: BiquadFilterNode
@@ -193,7 +190,6 @@ export class Motores {
     this.rueda.start()
     for (const v of this.voces) v.rodar(this.rueda)
   }
-  /** The nearest ones. One already sounding gets 25% leeway so it does not jump from one to another. */
   private elegir(o: Oyente, trafico: readonly Emitter[]) {
     for (const m of this.mejores) { m.e = null; m.d = 160 }
     for (const e of trafico) {

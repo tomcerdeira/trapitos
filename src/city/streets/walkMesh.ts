@@ -73,7 +73,6 @@ function fill(g: Strip, b: Block, o: Outline, ax: { x: number; z: number }) {
   }
 }
 
-/** `bare`: no fill, someone else draws the inside. */
 export function walkGeometry(city: City, b: Block, bare = false): THREE.BufferGeometry {
   const o = outlineOf(city, b)
   const ax = mainAxis(o)

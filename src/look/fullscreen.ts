@@ -6,10 +6,8 @@ triangle.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1
 triangle.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([0, 0, 2, 0, 0, 2]), 2))
 const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)
 
-/** All passes created, to compile them before playing. */
 export const passes: Pass<Record<string, THREE.IUniform>>[] = []
 
-/** A fullscreen shader. */
 export class Pass<T extends Record<string, THREE.IUniform>> {
   readonly material: THREE.ShaderMaterial
   readonly u: T

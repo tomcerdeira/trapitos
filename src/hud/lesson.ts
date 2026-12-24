@@ -44,7 +44,6 @@ const TOUCH: Record<LessonId, Hint> = {
 }
 const BUTTON: Partial<Record<LessonId, Action>> = { silbar: 'silbar', frenar: 'ahi', ofrecer: 'usar', celu: 'telefono', ropa: 'telefono', mapa: 'mapa' }
 
-/** One hint at a time. In portrait they stack with the subtitles; otherwise they go next to what they teach. */
 export function createLesson(host: HTMLElement, stack: HTMLElement, glow: (a: Action | null) => void) {
   let node: HTMLElement | null = null
   let shown = ''

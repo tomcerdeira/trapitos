@@ -58,7 +58,6 @@ const copy = (from: THREE.Texture, c: HTMLCanvasElement) => {
   return t
 }
 
-/** Owner of the player's texture, relief and arm and leg thickness. */
 export class Outfit {
   private base: ImageData
   private bump: ImageData
@@ -91,7 +90,6 @@ export class Outfit {
     mesh.geometry.setAttribute('position', this.shape)
   }
 
-  /** The zipper pull uses the same drawing as the neck and came out skin colored: it now uses the belly one. */
   private hideTag() {
     const uv = this.mesh.geometry.attributes.uv
     const z = (i: number) => this.rest[i * 3 + 2]
@@ -116,13 +114,11 @@ export class Outfit {
     this.slim(k)
   }
 
-  /** Tints each zone and keeps the creases of the original fabric. */
   private paint(k: Look) {
     const { width: W, height: H, data: src } = this.base
     const out = this.g.createImageData(W, H)
     const d = out.data
     const lum = (x: number, y: number) => { const i = (y * W + x) * 4; return (src[i] + src[i + 1] * 2 + src[i + 2]) / 4 }
-    /** Creases from a leg, mirrored, for the chest: the original has the vest there. */
     const fold = (u: number, v: number) => lum(Math.floor((0.04 + 0.2 * mirror(u / 0.2)) * W), Math.floor((0.13 + 0.25 * mirror(v / 0.25)) * H)) / 74
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const i = (y * W + x) * 4
@@ -153,7 +149,6 @@ export class Outfit {
     this.g.putImageData(out, 0, 0)
   }
 
-  /** Skin and plain garments do not get the jacket relief. */
   private flatten(k: Look) {
     const { width: W, height: H, data: src } = this.bump
     const out = this.bumpG.createImageData(W, H)
@@ -169,7 +164,6 @@ export class Outfit {
     this.normal.needsUpdate = true
   }
 
-  /** Without fabric over them, arms and calves are thinner than the model's clothes. */
   private slim(k: Look) {
     const { uv, normal } = this.mesh.geometry.attributes
     const a = this.shape.array as Float32Array
@@ -186,7 +180,6 @@ export class Outfit {
   }
 }
 
-/** The model's head comes with a cap. Without buying it, the visor is hidden and the crown becomes short hair. */
 export class Head {
   private g: CanvasRenderingContext2D
   private map: THREE.CanvasTexture
@@ -237,8 +230,6 @@ export class Head {
   }
 }
 
-// ---------- Details, in texture coordinates 0 to 1 ----------
-
 type Pen = CanvasRenderingContext2D
 const rect = (g: Pen, color: string, x: number, y: number, w: number, h: number) => { g.fillStyle = color; g.fillRect(x, y, w, h) }
 const poly = (g: Pen, color: string, ...p: number[]) => { g.fillStyle = color; g.beginPath(); for (let i = 0; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.fill() }
@@ -257,7 +248,6 @@ const DETAIL: Record<string, ((g: Pen) => void) | undefined> = {
     rect(g, 'rgba(150,52,40,.42)', 0.28, 0.555, 0.46, 0.022)
     rect(g, 'rgba(150,52,40,.3)', 0.28, 0.583, 0.46, 0.008)
     back(g, () => { word(g, 'rgba(150,52,40,.55)', 'KIOSCO', 0, -0.04, 0.032); word(g, 'rgba(150,52,40,.45)', 'EL TÍO', 0, 0, 0.03) })
-    // Torn but clean from so much washing: soft stains and holes with frayed edges.
     for (const [x, y, r] of [[0.4, 0.62, 0.05], [0.63, 0.5, 0.04], [0.55, 0.66, 0.05], [0.42, 0.2, 0.06], [0.6, 0.14, 0.05]]) {
       const s = g.createRadialGradient(x, y, 0, x, y, r)
       s.addColorStop(0, 'rgba(70,52,30,.34)'); s.addColorStop(1, 'rgba(70,52,30,0)')
@@ -287,7 +277,6 @@ const DETAIL: Record<string, ((g: Pen) => void) | undefined> = {
   },
   saco: (g) => suit(g, 'rgb(16,20,34)', '#f2f4f6', '#8c1c24'),
   luces(g) {
-    // Sequins: each one shines differently.
     for (let i = 0; i < 9000; i++) {
       const [x, y] = [(i * 0.61803) % 1, (i * 0.75487) % 0.83]
       if (['torso', 'manga'].includes(zoneOf(x, y))) dot(g, ['rgba(255,240,170,.9)', 'rgba(255,205,84,.8)', 'rgba(120,76,8,.6)'][i % 3], x, y, 0.0028)
@@ -314,14 +303,10 @@ function suit(g: Pen, lapel: string, shirt: string, tie: string) {
   for (const x of [0, 0.7]) rect(g, shirt, x, 0.79, 0.3, 0.012)
 }
 
-// ---------- Head ----------
-
 const paint = (color: string, roughness: number, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness })
 const part = (g: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = true; return o }
-/** Ellipsoidal cap: width, height and depth. */
 const shell = (w: number, h: number, d: number, down = Math.PI / 2) => new THREE.SphereGeometry(1, 28, 12, 0, Math.PI * 2, 0, down).scale(w, h, d)
 
-/** Origin at the head bone, front +z, measurements in meters. */
 export function makeHats(): Record<'boina' | 'anteojos' | 'pelo', THREE.Group> {
   const group = (...kids: THREE.Object3D[]) => { const g = new THREE.Group().add(...kids); g.visible = false; return g }
   const wool = paint('#0c0b0b', 1)
@@ -333,7 +318,6 @@ export function makeHats(): Record<'boina' | 'anteojos' | 'pelo', THREE.Group> {
   const anteojos = group(
     part(lens, black, 0.033, 0.079, 0.118), part(lens, black, -0.033, 0.079, 0.118), part(new THREE.BoxGeometry(0.03, 0.005, 0.005), black, 0, 0.087, 0.124),
     ...[1, -1].map((s) => part(new THREE.BoxGeometry(0.004, 0.006, 0.12).rotateY(s * 0.16), black, s * 0.071, 0.086, 0.062)))
-  // Under the cap the model is hollow: this is the hairline.
   const pelo = group(part(shell(0.078, 0.07, 0.081), paint('#120e0c', 1), 0.004, 0.13, 0.028))
   return { boina, anteojos, pelo }
 }

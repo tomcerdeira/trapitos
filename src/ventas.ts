@@ -9,20 +9,16 @@ export interface Venta {
   id: VentaId
   name: string
   note: string
-  /** Price in units of $1.500, times the barrio multiplier. */
   pay: number
-  /** What the one who needs it says. */
   pistas: readonly string[]
 }
 export interface Cosa extends Venta {
   id: CosaId
   cost: number
-  /** Barrios taken over that are needed before they sell it to you. */
   barrios: number
 }
 export interface Botin extends Venta {
   id: BotinId
-  /** How often it is left inside a car, against the others. */
   hay: number
 }
 
@@ -36,7 +32,6 @@ export const COSAS: readonly Cosa[] = [
   { id: 'flores', name: 'Flores', note: 'Un ramo. Perdona casi todo.', cost: 220_000, barrios: 4, pay: 3, pistas: ['Hoy es mi aniversario. Me acabo de acordar.', 'Voy a conocer a mi suegra.', 'Llego dos horas tarde a casa. Me van a matar.'] },
   { id: 'paraguas', name: 'Paraguas', note: 'Aguantan una sola tormenta.', cost: 350_000, barrios: 5, pay: 3.4, pistas: ['Salí sin mirar el pronóstico.', 'Tengo zapatos de gamuza y el cielo está negro.', 'Me acabo de hacer el pelo. Si llueve, lloro.'] },
 ]
-/** Out of a broken window. Each one is sold once. */
 export const BOTIN: readonly Botin[] = [
   { id: 'estereo', name: 'Estéreo', note: 'Con los cables colgando. Todavía busca la radio.', hay: 3, pay: 3.6, pistas: ['Me afanaron el estéreo la semana pasada.', 'Manejo en silencio hace un mes. Me escucho pensar.'] },
   { id: 'celu', name: 'Celu usado', note: 'Suena cada tanto. Dice "Mamá".', hay: 2, pay: 5.2, pistas: ['Se me cayó el teléfono al inodoro.', 'Necesito un celu barato para mi vieja.'] },
@@ -51,9 +46,7 @@ export const BOTIN: readonly Botin[] = [
 const VENTAS: readonly Venta[] = [...COSAS, ...BOTIN]
 export const venta = (id: VentaId): Venta => VENTAS.find((v) => v.id === id)!
 export const robado = (id: VentaId): id is BotinId => BOTIN.some((b) => b.id === id)
-/** Everything there is to offer, without repeats. */
 export const lleva = (s: Save): VentaId[] => [...s.cosas, ...new Set(s.botin)]
-/** Three different things in sight inside a car. */
 export const adentro = (rng: Rng): Botin[] => BOTIN.map((b) => ({ b, k: rng() ** (1 / b.hay) })).sort((x, y) => y.k - x.k).slice(0, 3).map(({ b }) => b)
 export const sinUno = (botin: readonly BotinId[], id: BotinId): BotinId[] => botin.filter((_, i) => i !== botin.indexOf(id))
 
@@ -62,10 +55,8 @@ export const abierta = (s: Save, c: Cosa): boolean => s.owned.length >= c.barrio
 export const precio = (b: Barrio, c: Venta, boost: number): number => Math.round((1500 * c.pay * b.mult * boost) / 100) * 100
 
 const DULCES: readonly VentaId[] = ['chupetines', 'gomitas']
-/** Probability of buying something other than what they need. */
 export const suerte = (need: VentaId, got: VentaId): number => need === got ? 1 : DULCES.includes(need) && DULCES.includes(got) ? 0.65 : got === 'vidrios' || robado(got) ? 0.3 : 0.12
 
-/** What this driver needs: almost always something you carry, sometimes something you have not bought yet. */
 export function necesita(rng: Rng, s: Save, local: readonly CosaId[], rain: boolean): VentaId {
   if (s.botin.length && (!s.cosas.length || rng() < 0.5)) return pick(rng, [...new Set(s.botin)])
   const open = COSAS.filter((c) => abierta(s, c)).map((c) => c.id)
@@ -73,7 +64,6 @@ export function necesita(rng: Rng, s: Save, local: readonly CosaId[], rain: bool
   const need = pick(rng, rng() < 0.8 ? have : open)
   return rain && need === 'vidrios' ? pick(rng, s.cosas) : need
 }
-/** Up to three to offer: the right one is always there if you have it. */
 export function bandeja(rng: Rng, s: Save, need: VentaId): VentaId[] {
   const all = lleva(s)
   const rest = all.filter((c) => c !== need).map((c) => [rng(), c] as const).sort((a, b) => a[0] - b[0]).map(([, c]) => c)

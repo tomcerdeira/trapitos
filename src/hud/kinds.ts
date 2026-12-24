@@ -3,7 +3,6 @@ import type { Blip } from './types'
 export type Kind = Blip['kind']
 export interface Look { color: string; shape: 'cuadro' | 'punto' | 'rombo' | 'triangulo'; edge: boolean }
 
-/** `edge`: when it falls outside the minimap, an arrow marks it on the border. */
 export const KINDS: Record<Kind, Look> = {
   lugar: { color: '#6fe3a1', shape: 'cuadro', edge: false },
   busca: { color: '#ffffff', shape: 'punto', edge: false },

@@ -1,9 +1,7 @@
-// Scanned materials (Poly Haven), trees, sky and real CABA city blocks.
 import { copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
 import sharp from 'sharp'
 
 const RAW = 'assets-raw/poly'
-// gray: stored without color to tint it per building
 const SURFACES = {
   asphalt: ['asphalt_02'], cobble: ['cobblestone_floor_08'], tiles: ['concrete_tiles_02'], plaster: ['grey_plaster_02', true], worn: ['damaged_plaster', true],
   chapa: ['corrugated_iron_02', true], brick: ['brick_wall_10'], concrete: ['concrete_pavement', true], panel: ['concrete_tile_facade', true], grass: ['aerial_grass_rock'],
@@ -12,20 +10,19 @@ await Promise.all(Object.entries(SURFACES).map(async ([k, [src, grey]]) => {
   let d = sharp(`${RAW}/${src}_Diffuse.jpg`).resize(1024, 1024)
   if (grey) {
     const { channels } = await sharp(`${RAW}/${src}_Diffuse.jpg`).greyscale().stats()
-    const k = Math.min(205 / channels[0].mean, 26 / channels[0].stdev) // even contrast: soft stains
+    const k = Math.min(205 / channels[0].mean, 26 / channels[0].stdev)
     d = d.greyscale().linear(k, 205 - k * channels[0].mean)
   }
   await d.webp({ quality: 80 }).toFile(`public/a/${k}_d.webp`)
   await sharp(`${RAW}/${src}_nor_gl.jpg`).resize(1024, 1024).webp({ quality: 82 }).toFile(`public/a/${k}_n.webp`)
   if (existsSync(`${RAW}/${src}_Rough.jpg`)) await sharp(`${RAW}/${src}_Rough.jpg`).resize(512, 512).greyscale().webp({ quality: 75 }).toFile(`public/a/${k}_r.webp`)
 }))
-// Trees: the green canopy is boosted; 'jaca' is the same canopy in bloom.
 await Promise.all([['tree0', 0, false], ['tree1', 1, false], ['tree2', 2, false], ['jaca0', 0, true], ['jaca1', 1, true]].map(async ([out, i, bloom]) => {
   const { data, info } = await sharp(`assets-raw/conv/tree${i}.png`).resize(1024).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
   for (let k = 0; k < data.length; k += 4) {
     const [r, g, b] = [data[k], data[k + 1], data[k + 2]]
-    if (r > g * 1.06) continue // trunk
-    const l = 14 + 118 * Math.min(1, (r + g + b) / 3 / 190) ** 1.35 // no white tips on the edge
+    if (r > g * 1.06) continue
+    const l = 14 + 118 * Math.min(1, (r + g + b) / 3 / 190) ** 1.35
     const tint = bloom ? [1.28, 0.98, 1.75] : [0.72, 0.92, 0.42]
     for (let c = 0; c < 3; c++) data[k + c] = Math.min(255, l * tint[c])
   }
@@ -33,7 +30,7 @@ await Promise.all([['tree0', 0, false], ['tree1', 1, false], ['tree2', 2, false]
 }))
 copyFileSync(`${RAW}/german_town_street.hdr`, 'public/a/sol.hdr')
 
-// ---------- Blocks: Int16 [point count, type, x, y, ...] ----------
+// Blocks: Int16 [point count, type, x, y, ...]
 const ORIGIN = [-58.434, -34.615]
 const KX = Math.cos((34.61 * Math.PI) / 180)
 const UNIT = 1.6e5 // 1 degree of latitude = 160.000 steps (0,7 m)

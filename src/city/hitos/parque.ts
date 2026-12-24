@@ -11,7 +11,6 @@ export const dentro = (x: number, z: number, p: readonly P2[]): boolean => {
   return hit
 }
 
-/** Buenos Aires plaza lamp: iron post and globe. */
 export function farol(k: Kit, x: number, z: number, y = 0.15): void {
   k.torno('liso', [[0.17, 0], [0.16, 0.35], [0.08, 0.5], [0.055, 0.7], [0.045, 3.2], [0.09, 3.3], [0.12, 3.42]], x, y, z, HIERRO_VERDE, 10)
   k.torno('liso', [[0.1, 0], [0.2, 0.14], [0.21, 0.27], [0.13, 0.42], [0.001, 0.47]], x, y + 3.42, z, FAROL, 12, true)
@@ -23,7 +22,6 @@ export function banco(k: Kit, x: number, z: number, giro: number, y = 0.15): voi
     for (const s of [-0.7, 0.7]) k.caja('liso', s, 0.22, 0, 0.06, 0.44, 0.45, HIERRO_VERDE).barra('liso', V(s, 0.4, -0.26), V(s, 0.95, -0.38), 0.06, HIERRO_VERDE)
   })
 }
-/** Loose trees inside the polygon, away from the clearings `[x, z, radio]`. */
 export function arboleda(k: Kit, pts: readonly P2[], n: number, claros: readonly [number, number, number][], tipos: readonly Species[], rng: Rng, alto: [number, number] = [8, 14]): void {
   const [xs, zs] = [pts.map((p) => p[0]), pts.map((p) => p[1])]
   const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)]
@@ -34,7 +32,6 @@ export function arboleda(k: Kit, pts: readonly P2[], n: number, claros: readonly
     n--
   }
 }
-/** Low, cheap canopies for the far version. */
 export function copasLejos(k: Kit, pts: readonly P2[], n: number, claros: readonly [number, number, number][], rng: Rng): void {
   const [xs, zs] = [pts.map((p) => p[0]), pts.map((p) => p[1])]
   const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)]
@@ -48,14 +45,12 @@ export function copasLejos(k: Kit, pts: readonly P2[], n: number, claros: readon
 }
 const VERDES = ['#3f5226', '#4a5f2c', '#364a22', '#55672f'].map((c) => pintura(c, 1))
 
-/** Irregular closed curve for lakes and paths. */
 export const mancha = (cx: number, cz: number, rx: number, rz: number, giro: number, n = 40, ruido = 0.12): P2[] => Array.from({ length: n }, (_, i): P2 => {
   const t = -(i / n) * Math.PI * 2
   const r = 1 + ruido * Math.sin(t * 2 + 1) + ruido * 0.7 * Math.cos(t * 3)
   const [a, b] = [Math.cos(t) * rx * r, Math.sin(t) * rz * r]
   return [cx + a * Math.cos(giro) - b * Math.sin(giro), cz + a * Math.sin(giro) + b * Math.cos(giro)]
 })
-/** Fixed-width path between points. */
 export function sendero(k: Kit, pts: readonly P2[], ancho: number, y = 0.19): void {
   for (let i = 0; i < pts.length - 1; i++) {
     const [a, b] = [pts[i], pts[i + 1]]

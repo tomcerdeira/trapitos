@@ -11,9 +11,7 @@ import * as voz from './voz'
 export interface Receta {
   id: string
   hacer: () => Onda[]
-  /** Start and end of the loop in seconds. */
   lazo?: readonly [number, number]
-  /** Store at 22 kHz: it is dark and loses nothing. */
   mitad?: boolean
 }
 export interface Hecho { id: string; canales: Onda[]; sr: number; lazo?: readonly [number, number] }
@@ -23,7 +21,6 @@ export const uno = (id: string, hacer: () => Onda[]): Receta => ({ id, hacer })
 export function cama(id: string, hacer: () => Onda | Onda[], mitad = false): Receta {
   return { id, mitad, lazo: [0, Infinity], hacer: () => { const o = hacer(); return parejo(Array.isArray(o) ? o : [o]) } }
 }
-/** Beds and engines are brought to the same energy, not the same peak. */
 function parejo(c: Onda[]): Onda[] {
   let e = 0
   for (const x of c) for (const s of x) e += s * s

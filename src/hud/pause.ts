@@ -54,5 +54,4 @@ export function createPause(sheets: Sheets): Pause {
   }
 }
 
-/** Credits opened from the pause go back to the pause. */
 export const creditsFrom = (sheets: Sheets, pause: Pause) => () => showCredits(sheets, () => { if (pause.on) pause.back(); else sheets.close() })

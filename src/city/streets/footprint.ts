@@ -24,17 +24,14 @@ export function boxesOf(it: Item, feet: readonly Foot[]): Box[] {
   return feet.map((f) => ({ x: it.x + (f.x * c + f.z * s) * it.sx, z: it.z + (-f.x * s + f.z * c) * it.sx, heading: it.turn + (f.turn ?? 0), halfWidth: f.hx * it.sx, halfLen: f.hz * it.sx, low: f.low }))
 }
 export const trunkBox = (it: Item, r: number): Box => ({ x: it.x, z: it.z, heading: it.turn, halfWidth: r * it.sx, halfLen: r * it.sx })
-/** Half extent of the box in a unit direction. */
 export const reachOf = (b: Box, nx: number, nz: number): number => {
   const [s, c] = [Math.sin(b.heading), Math.cos(b.heading)]
   return Math.abs(nx * c - nz * s) * b.halfWidth + Math.abs(nx * s + nz * c) * b.halfLen
 }
 
 const CELL = 6
-/** No box measures more than this from its center. */
 const WIDEST = 3.9
 const key = (i: number, j: number) => i * 65536 + j
-/** Grid of solid boxes: queried several times per frame. */
 export class Solids {
   private cells = new Map<number, Box[]>()
   private at = (b: Box) => key(Math.floor(b.x / CELL), Math.floor(b.z / CELL))

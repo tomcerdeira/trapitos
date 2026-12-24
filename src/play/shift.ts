@@ -30,13 +30,10 @@ const DAY_START = 16.5
 const DAY_HOURS = 7.5
 const DAY_SECONDS = 420
 const FIRST_DAY_SECONDS = 180
-/** The clock stops here if the day runs late. */
 const MIDNIGHT = 0.999
-/** The first day's sure moment: a limousine after this many cars, or at this second. */
 const TREAT_CARS = 3
 const TREAT_AT = 95
 const TREAT_WAIT = 120
-/** How the drivers who remember you behave. `fear`: like levels of sweet talk. */
 const BACK = { bien: { pay: 1.5, fear: 4 }, mal: { pay: 0.7, fear: -5 } }
 const BACK_AGAIN = 0.2
 const FREE_SLOTS = 5
@@ -57,19 +54,15 @@ const FAN_DRIVERS = 0.7
 const PUMP_WAIT = 28
 const PUMP_PAY = 1.5
 const SAVED_SECONDS = 7
-/** Seconds until the need to pee, the first time and the next ones. */
 const PEE_FIRST = [50, 190] as const
 const PEE_AGAIN = [190, 380] as const
 const PEE_CLEANING = 1500
 const PRACTICE_PRICE_SECONDS = 12
-/** When the girlfriend shows up: the first time for sure, then some days. */
 const VISIT_FIRST = [60, 150] as const
 const VISIT_AGAIN = [70, 300] as const
 const VISIT_DAYS = 0.55
-/** After the sandwich. */
 const FED = { seconds: 90, pay: 1.2 }
 
-/** A day on the block: demand, jobs, problems, surprises and clock. */
 export class Shift {
   readonly stats: Stats = emptyStats()
   combo = 0
@@ -141,7 +134,6 @@ export class Shift {
     this.openSlots()
   }
 
-  /** The barrio boss defends the block before you can work. */
   challenge(done: (won: boolean) => void): void {
     const { city, player } = this.w
     const { edge } = this.home
@@ -165,7 +157,6 @@ export class Shift {
     this.w.update({ money: Math.max(0, this.w.save.money + delta), total: this.w.save.total + Math.max(0, delta) })
   }
 
-  /** The free spot closest to the player. */
   private candidate(): Slot | null {
     const p = this.w.player.pos
     const s = this.free().sort((a, b) => near(a, p) - near(b, p))[0]
@@ -198,7 +189,6 @@ export class Shift {
     if (!first && !valet && !special && this.stats.parked && wantsRival(this.rng)) this.rival = new Rival(w, this.rng, this.job, this.level, (d) => { this.duel = d })
   }
 
-  /** Someone from an earlier day. The first free chance of the day is always theirs. */
   private comeBack(): Conocido | null {
     const [who, ...rest] = this.known
     if (!who || (this.greeted && this.rng() > BACK_AGAIN)) return null
@@ -226,7 +216,7 @@ export class Shift {
     this.w.sound.play(paid > 0 ? 'billete' : 'mal')
     if (r.late) this.heat.add(0.6)
     this.record({ car: r.car, slot: r.slot, plan: r.car.plan, grade: r.grade, kerb: r.kerb, price: 'voluntad', paid }, !r.late)
-    if (r.late) this.w.traffic.leave(r.car) // otherwise it ends up blocking the street
+    if (r.late) this.w.traffic.leave(r.car)
   }
 
   private settle(r: JobResult | null) {
@@ -329,7 +319,6 @@ export class Shift {
       this.matchday!.parkAlone(free.slice(SCARCE).filter((s) => near(s, p) > ELBOW_ROOM && this.w.traffic.isFree(s)))
     }
     const close = (q: { x: number; z: number }) => near(q, p) < CALL_RANGE
-    // Never while you are on a car: it could be the one that leaves.
     this.relief = this.busy || free.some(close) ? 0 : this.relief + SQUEEZE_EVERY
     if (this.relief < FREE_EVERY) return
     this.relief = 0
@@ -367,7 +356,7 @@ export class Shift {
     const { w } = this
     const whipped = this.swing(f.dt)
     if (this.duel) { this.duel.update(f.dt, whipped); return }
-    if (this.novia?.talking) { this.novia.update(f.dt); return } // the street waits while they argue
+    if (this.novia?.talking) { this.novia.update(f.dt); return }
     this.t += f.dt
     this.fed -= f.dt
     w.look.env.hours = (DAY_START + Math.min(MIDNIGHT, this.t / this.seconds) * DAY_HOURS) % 24
@@ -375,7 +364,7 @@ export class Shift {
     this.matchday?.update(f.dt)
     const rush = !!this.matchday?.rush
     if (rush) this.pack(f.dt)
-    else if (this.packed) this.openSlots() // the match can also end while you are inside the stadium
+    else if (this.packed) this.openSlots()
     this.packed = rush
     this.job?.update(f.dt)
     this.valet?.update(f.dt)
@@ -425,7 +414,6 @@ export class Shift {
     })
   }
 
-  /** Someone from the barrio passes by and throws out a line. */
   private passerby(dt: number, busy: boolean) {
     if (busy || (this.chatter -= dt) > 0) return
     this.chatter = PASSERBY_EVERY + this.rng() * 20
@@ -438,7 +426,6 @@ export class Shift {
 
   private get trouble(): Trouble | null { return this.duel ?? this.valet ?? this.desquite ?? (this.encargo?.driving ? this.encargo : null) ?? (this.heat.stars ? this.heat : null) ?? this.threats.current ?? (this.meada?.over === false ? this.meada : null) ?? (this.novia?.active ? this.novia : null) ?? this.encargo }
 
-  /** What to teach right now. */
   get lesson(): LessonId | null {
     const { save } = this.w
     if (this.ventas.busy || this.valet || this.trouble) return null

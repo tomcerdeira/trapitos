@@ -1,5 +1,3 @@
-// Porteño fileteado drawn on canvas: scrolls with light and shadow, leaves, flowers and lettering.
-
 type G = CanvasRenderingContext2D
 interface Ink { base: string; light: string; dark: string }
 const GOLD: Ink = { base: '#e8b43a', light: '#fff0b0', dark: '#8a5a10' }
@@ -8,7 +6,6 @@ const GREEN: Ink = { base: '#2f9a55', light: '#b8f0b4', dark: '#0f4a26' }
 const SKY: Ink = { base: '#4fa3dc', light: '#d8f2ff', dark: '#1a4a75' }
 const PINK: Ink = { base: '#ef8fae', light: '#ffe3ea', dark: '#9a3355' }
 
-/** Brush stroke: thick in the middle, thin at the tips, with shadow below and highlight above. */
 function brush(g: G, path: (t: number) => [number, number], w: number, ink: Ink, n = 46) {
   const pass = (color: string, dx: number, dy: number, k: number) => {
     g.fillStyle = color
@@ -24,7 +21,6 @@ function brush(g: G, path: (t: number) => [number, number], w: number, ink: Ink,
   pass(ink.base, 0, 0, 1)
   pass(ink.light, -w * 0.25, -w * 0.3, 0.32)
 }
-/** Scroll: goes in straight and curls up. */
 function scroll(g: G, x: number, y: number, r: number, dir: 1 | -1, up: 1 | -1, ink: Ink) {
   brush(g, (t) => {
     const a = t * Math.PI * 2.7
@@ -50,7 +46,6 @@ const pearls = (g: G, x: number, y: number, dir: number, r: number, ink: Ink) =>
   for (let i = 0; i < 5; i++) { const k = r * (1 - i * 0.17); for (const [c, m, d] of [[ink.dark, 1.15, 0.2], [ink.base, 1, 0], [ink.light, 0.35, -0.3]] as const) { g.fillStyle = c; g.beginPath(); g.arc(x + dir * i * r * 2.4 + d * k, y + d * k, k * m, 0, 7); g.fill() } }
 }
 
-/** Symmetric border centered at (x, y). */
 export function garland(g: G, x: number, y: number, h: number) {
   for (const d of [1, -1] as const) {
     leaf(g, x + d * h * 0.55, y, h * 0.75, d > 0 ? 0 : Math.PI, GREEN)
@@ -62,7 +57,6 @@ export function garland(g: G, x: number, y: number, h: number) {
   }
   flower(g, x, y, h * 0.42, PINK)
 }
-/** Filete lettering: dark outline, gradient fill and highlight. */
 export function lettering(g: G, text: string, x: number, y: number, size: number, max: number, top = '#fff6cf', bottom = '#e39a1c') {
   g.textAlign = 'center'
   g.textBaseline = 'middle'
@@ -90,7 +84,6 @@ export const LINES: Line[] = [
   { number: '0', route: 'POR LAS DUDAS', company: 'Transportes Ya Fue', roof: '#efe6cc', low: '#14603c', belt: '#e0a91f', trim: '#f4ead0' },
 ]
 export const SHEET = { w: 2048, row: 512, side: 1400, front: 366, rear: 282 }
-/** Meters to pixels: 3 meters tall fit in one row. */
 const PX = SHEET.row / 3
 
 function bands(g: G, l: Line, x: number, w: number, y0: number) {
@@ -106,7 +99,6 @@ function bands(g: G, l: Line, x: number, w: number, y0: number) {
   for (const m of [1.47, 1.2, 2.47, 2.35, 0.55]) g.fillRect(x, at(m), w, 0.028 * PX)
 }
 
-/** The four branch lines on a single sheet, one row each. */
 export function liverySheet(): HTMLCanvasElement {
   const c = document.createElement('canvas')
   c.width = SHEET.w
@@ -143,7 +135,6 @@ export function liverySheet(): HTMLCanvasElement {
   g.fillRect(SHEET.w - 6, c.height - 6, 6, 6)
   return c
 }
-/** Lit front sign: number and branch, one row per line. */
 export function drawSign(g: G, l: Line, x: number, y: number, w: number, h: number) {
   g.fillStyle = '#14120e'
   g.fillRect(x, y, w, h)

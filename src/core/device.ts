@@ -1,6 +1,5 @@
 import * as THREE from 'three'
 
-/** Phones, tablets and low-memory machines: half-size textures and fewer samples per pixel from startup. */
 export const SMALL = matchMedia('(pointer: coarse)').matches || ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 4
 
 /** Releases the CPU copy once the GPU has the data. Only for meshes nobody reads again. */

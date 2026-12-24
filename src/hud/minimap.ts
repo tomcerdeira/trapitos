@@ -4,7 +4,6 @@ import { calm, clamp, h, mix, sized } from './dom'
 import { KINDS, type Look } from './kinds'
 import type { Blip } from './types'
 
-/** Walking view and view with a marked route: range in metres, pixels of the 86 disc per metre, vanishing. */
 const NEAR = { reach: 330, zoom: 0.62, lean: 0.0026 }
 const FAR = { reach: 540, zoom: 0.45, lean: 0.0016 }
 const REFRESH = 25
@@ -49,7 +48,6 @@ export function createMinimap(city: City): Minimap {
       const [sin, cos] = [Math.sin(yaw), Math.cos(yaw)]
       const z0 = mix(NEAR.zoom, FAR.zoom, far) * k
       const lean = mix(NEAR.lean, FAR.lean, far)
-      /** World metres to pixels: up is where the camera looks, with a soft vanishing. */
       const put = (x: number, z: number): [number, number] => {
         const [dx, dz] = [x - c.x, z - c.z]
         const right = -dx * cos + dz * sin
@@ -100,7 +98,6 @@ function paintRoads(g: G, city: City, roads: { e: Edge; avenue: boolean }[], put
   }
 }
 
-/** What is left of the route, starting at the car: the part already driven is not drawn. */
 function ahead(c: Vec2, route: readonly Vec2[]): Vec2[] {
   let best = { d: Infinity, i: 0, p: route[0] }
   for (let i = 0; i < route.length - 1; i++) {
@@ -193,7 +190,6 @@ function north(g: G, a: number, R: number, k: number) {
   g.restore()
 }
 
-/** The sun crosses the arc from 6 to 20; then the moon does. */
 function sky(g: G, hours: number, r: number, k: number) {
   const day = hours >= 6 && hours < 20
   const f = day ? (hours - 6) / 14 : ((hours - 20 + 24) % 24) / 10

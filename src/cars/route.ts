@@ -1,7 +1,6 @@
 import type { Rng } from '../rules'
 import type { Lane, Roads, Turn } from './lanes'
 
-/** Shortest path by lanes, in meters. null if too far. */
 export function routeTo(roads: Roads, from: Lane, s: number, to: Lane, goal: number, max: number): { turns: Turn[]; len: number } | null {
   if (from === to && s < goal) return { turns: [], len: goal - s }
   const open: { lane: Lane; len: number; turns: Turn[] }[] = [{ lane: from, len: from.len - s, turns: [] }]
@@ -21,7 +20,6 @@ export function routeTo(roads: Roads, from: Lane, s: number, to: Lane, goal: num
   return null
 }
 
-/** A point `dist` meters before reaching `to`, with the remaining curves. */
 export function upstream(roads: Roads, rng: Rng, to: Lane, goal: number, dist: number): { lane: Lane; s: number; turns: Turn[] } | null {
   let [lane, left] = [to, dist - goal]
   const turns: Turn[] = []

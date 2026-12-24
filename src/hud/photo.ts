@@ -6,7 +6,6 @@ import type { Hud, SelfiePose } from './types'
 
 const POSES: [SelfiePose, string][] = [['selfieTrapo', 'Trapo arriba'], ['selfiePulgar', 'Pulgar'], ['selfieDedos', 'Dedos en V']]
 
-/** Photo framing: thirds, signature and shutter. */
 export function createPhoto(host: HTMLElement): { set: Hud['photo']; off(): void } {
   let el: HTMLElement | null = null
   let keys: AbortController | null = null

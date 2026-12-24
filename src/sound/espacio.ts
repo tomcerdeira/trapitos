@@ -6,7 +6,6 @@ export interface Oyente { x: number; z: number; yaw: number; altura: number }
 export interface Lugar { dist: number; pan: number; gan: number; corte: number; eco: number }
 
 const CERCA = 4
-/** Pan, level, brightness and echo of a point in the world. Writes into `s` to avoid garbage on every frame. */
 export function ubicar(o: Oyente, x: number, z: number, s: Lugar, cerca = CERCA): Lugar {
   const dx = x - o.x, dz = z - o.z, plano = Math.hypot(dx, dz), d = Math.hypot(plano, Math.max(0, o.altura - 2))
   const lado = plano > 0.01 ? (-dx * Math.cos(o.yaw) + dz * Math.sin(o.yaw)) / Math.max(plano, 2.5) : 0
@@ -15,7 +14,6 @@ export function ubicar(o: Oyente, x: number, z: number, s: Lugar, cerca = CERCA)
   s.pan = lado * 0.82
   s.gan = d < cerca ? 1 : (cerca / d) ** 1.15
   s.corte = Math.max(420, 17000 / (1 + (d / 38) ** 1.25)) * (1 - 0.35 * Math.max(0, -frente))
-  // Far away, more wall than direct sound arrives.
   s.eco = Math.min(0.9, 0.14 + d / 85)
   return s
 }
@@ -23,7 +21,6 @@ export function ubicar(o: Oyente, x: number, z: number, s: Lugar, cerca = CERCA)
 export interface Tiro { gan: number; pan?: number; corte?: number; eco?: number; tono?: number; demora?: number }
 interface Canal { entrada: GainNode; filtro: BiquadFilterNode; pan: StereoPannerNode; eco: GainNode; fuente: AudioBufferSourceNode | null; fin: number; peso: number }
 
-/** Fixed channels per bus. If none is free the weakest one is turned off, with a short ramp. */
 export class Pileta {
   private readonly canales: Canal[]
   constructor(private readonly m: Mezcla, bus: Bus, n: number) {

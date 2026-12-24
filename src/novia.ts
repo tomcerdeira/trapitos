@@ -4,12 +4,9 @@ import type { Gesture } from './people/types'
 import { type Rng, type Save, pick, plata, shuffled } from './rules'
 import { type BotinId, venta } from './ventas'
 
-/** How the last visit ended. null in the save: they have not met yet. */
 export type Visita = 'bien' | 'promesa' | 'mal' | 'plantada'
 
-/** What she can see: her questions come from here, and a lie that does not fit gets caught. */
 export interface Hechos { save: Save; parked: number; earned: number; partido: boolean }
-/** `enojo`: how much her anger moves, from -1 to 1. */
 export interface Respuesta { dice: string; gesto: Gesture; enojo: number; contesta: string; pose: NoviaClip; da?: BotinId }
 export interface Pregunta { dice: string; pose: NoviaClip; opciones: Respuesta[] }
 
@@ -112,11 +109,9 @@ function quien(rng: Rng, { save }: Hechos, enojo: number): Pregunta {
   return pick(rng, list)
 }
 
-/** Where, doing what, and with whom. The good answer is not always in the same place. */
 export const preguntas = [(_: Rng, h: Hechos) => donde(h), haciendo, quien] as const
 export const mezcladas = (rng: Rng, p: Pregunta): Pregunta => ({ ...p, opciones: shuffled(rng, p.opciones) })
 
 export const RECLAMOS = ['Mañana vence el alquiler y no pusiste un peso.', 'Cortaron la luz. Cené con la linterna del celu.', 'El sábado cumple mi vieja. El regalo lo ponés vos.', 'La heladera hace eco. Hay un limón y una duda.', 'Me debés las zapatillas que te compré. Con interés.'] as const
 export const SIN_UN_PESO = 2000
-/** A share of what they have, more the angrier she is. */
 export const reclamo = (money: number, mult: number, enojo: number): number => Math.round(Math.min(money * 0.25, 7000 * mult * (0.6 + enojo)) / 100) * 100

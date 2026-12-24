@@ -2,12 +2,10 @@ import * as THREE from 'three'
 import { type Kit, type Pintura, V, pintura } from './kit'
 
 export interface Ropa { torso: Pintura; piernas: Pintura; piel: Pintura; pelo: Pintura; pollera?: Pintura; sombrero?: Pintura }
-/** Arms: [hand x, hand y, hand z] relative to the shoulder on each side. */
 export interface Pose { izq?: [number, number, number]; der?: [number, number, number]; paso?: number; inclina?: number; soloTorso?: boolean }
 
 const ZAPATO = pintura('#1c1816', 0.4)
 
-/** Life-size figure, 1.74 m, made with lathed shapes. */
 export function figura(k: Kit, x: number, y: number, z: number, giro: number, r: Ropa, pose: Pose = {}): void {
   const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(pose.inclina ?? 0, giro, 0, 'YXZ')).setPosition(x, y, z)
   k.con(m, () => {

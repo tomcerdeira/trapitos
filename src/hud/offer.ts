@@ -6,7 +6,6 @@ import type { OfferAsk } from './types'
 
 const MAX_STEP = 0.25
 
-/** What you carry on the tray: chosen with 1, 2, 3 or a tap. With no answer, it goes away. */
 export function askOffer(host: HTMLElement, q: OfferAsk, input: Input | null): { done: Promise<number | null>; finish(i: number | null): void; poll(): void } {
   const keys = new AbortController()
   let resolve: (i: number | null) => void
@@ -27,7 +26,6 @@ export function askOffer(host: HTMLElement, q: OfferAsk, input: Input | null): {
     resolve(i)
   }
   addEventListener('keydown', (e) => { if (!e.repeat && !host.classList.contains('fuera') && ['1', '2', '3'].includes(e.key)) finish(Number(e.key) - 1) }, { signal: keys.signal })
-  /** Runs once per frame of play. The gap of a pause does not count. */
   function poll() {
     const now = performance.now()
     left -= Math.min(MAX_STEP, (now - last) / 1000)

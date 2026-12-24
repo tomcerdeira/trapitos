@@ -22,6 +22,5 @@ export const FOCO = pintura('#fff3d8', 0.4, 0, '#ffdf9c', 9)
 const VIDRIO = pintura('#12181c', 0.06, 0.1)
 const PRENDIDOS = [pintura('#1a1d1d', 0.08, 0, '#ffb964', 1.1), pintura('#1a1d1d', 0.08, 0, '#ffd195', 0.7), pintura('#171c1f', 0.08, 0, '#ffe7c4', 1.6), pintura('#14191c', 0.08, 0, '#ff9f4a', 0.4)]
 
-/** Window glass: some stay lit at night. */
 export const vidrio = (rng: Rng, parte = 0.5): Pintura => (rng() < parte ? PRENDIDOS[Math.floor(rng() * PRENDIDOS.length)] : VIDRIO)
 export { VIDRIO }

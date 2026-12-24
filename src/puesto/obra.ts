@@ -6,7 +6,6 @@ import { CELDAS, LAMINA, type NombreCelda } from './celdas'
 export type Lugar = readonly [x: number, y: number, z: number, ry?: number, rx?: number, rz?: number]
 const MARGEN = 3
 
-/** Remaps a part's 0 to 1 UVs into its cell on the sheet. `parte` uses a piece: u0, v0, u1, v1. */
 export function enCelda(g: THREE.BufferGeometry, celda: NombreCelda, parte: readonly [number, number, number, number] = [0, 0, 1, 1]): THREE.BufferGeometry {
   const c = CELDAS[celda]
   const uv = g.getAttribute('uv') as THREE.BufferAttribute
@@ -18,7 +17,6 @@ export function enCelda(g: THREE.BufferGeometry, celda: NombreCelda, parte: read
   return g
 }
 
-/** Part by part: `solido` receives light, `fuego` glows by itself, by day and without power. */
 export class Obra {
   readonly solido = new Kit()
   readonly fuego = new Kit()
@@ -34,11 +32,9 @@ export class Obra {
     this.solido.con(m, () => this.fuego.con(m, f))
     return this
   }
-  /** Box with chamfered edges: `canto` 0 leaves it sharp. */
   caja(w: number, h: number, d: number, celda: NombreCelda, p: Pintura, at: Lugar, canto = 0, parte?: readonly [number, number, number, number]): this {
     return this.pieza(canto ? new RoundedBoxGeometry(w, h, d, 1, canto) : new THREE.BoxGeometry(w, h, d), celda, p, at, parte)
   }
-  /** Flat two-sided sheet, front toward +z. */
   hoja(w: number, h: number, celda: NombreCelda, p: Pintura, at: Lugar, dorso: NombreCelda = celda): this {
     const [x, y, z, ry = 0, rx = 0, rz = 0] = at
     return this.en(x, y, z, ry, () => { this.pieza(new THREE.PlaneGeometry(w, h), celda, p, [0, 0, 0.001]).pieza(new THREE.PlaneGeometry(w, h), dorso, p, [0, 0, -0.001, Math.PI]) }, rx, rz)
@@ -59,7 +55,6 @@ export class Obra {
   bola(r: number, celda: NombreCelda, p: Pintura, at: Lugar, achata = 1, lados = 10): this {
     return this.pieza(new THREE.SphereGeometry(r, lados, Math.ceil(lados * 0.7)).scale(1, achata, 1), celda, p, at)
   }
-  /** Something that emits its own light. Color goes from 0 to 1 and the material multiplies it. */
   arde(g: THREE.BufferGeometry, p: Pintura, at: Lugar = [0, 0, 0]): this {
     const [x, y, z, ry = 0, rx = 0, rz = 0] = at
     this.fuego.con(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')).setPosition(x, y, z), () => { this.fuego.geo('liso', g, p) })

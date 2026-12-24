@@ -14,9 +14,7 @@ import type { Block, City } from './city'
 
 export interface Buildings extends System {
   glows(): Glow[]
-  /** Resolves when the whole far city and the textures are in place. */
   readonly ready: Promise<void>
-  /** There is requested geometry that is not visible yet. */
   busy(): boolean
 }
 
@@ -29,16 +27,14 @@ const REACH: Record<Quality, { near: number; mid: number; kit: number; texture: 
 const BAND = 36
 const MID_CELL = 420
 const FAR_CELL = 1300
-/** From here the far city uses one volume per block. */
 const COARSE = 1900
-/** And from here, one per side of the block. */
 const ULTRA = 3800
 const LIGHTS = 26
 const AHEAD = 650
 const TONES = ['#ffb067', '#ffd9a8', '#cfe2ff', '#ffc98c']
 
 interface Near extends KitBlock { mesh: THREE.Mesh; lights: ShopLight[] }
-interface Cell { key: string; x: number; z: number; radius: number; ids: number[]; mesh: THREE.Mesh | null; asked: boolean; /** Fine, simple and minimal boxes of a far cell. */ boxes: [number, number, number] }
+interface Cell { key: string; x: number; z: number; radius: number; ids: number[]; mesh: THREE.Mesh | null; asked: boolean; boxes: [number, number, number] }
 
 const geometryOf = (d: MeshData): THREE.BufferGeometry => {
   const g = new THREE.BufferGeometry()
@@ -50,7 +46,6 @@ const geometryOf = (d: MeshData): THREE.BufferGeometry => {
   return g
 }
 
-/** Groups blocks into square cells. */
 function cellsOf(blocks: readonly Block[], size: number): Cell[] {
   const map = new Map<string, Cell>()
   for (const b of blocks) {
@@ -141,7 +136,6 @@ class CityBuildings implements Buildings {
     else if (a.type === 'far') this.addFar(a)
     else { this.lod.uSurf.value.dispose(); this.lod.uSurf.value = packedSurfaces(a.data, a.size); this.done() }
   }
-  /** Uploads to the GPU gradually so the frame does not stall. */
   private unpack() {
     let cost = 0
     while (this.inbox.length && cost < 1) {
@@ -151,17 +145,14 @@ class CityBuildings implements Buildings {
     }
   }
 
-  /** From the air the dithered band looks like noise: it shrinks to a clean cut. */
   private aim(f: Frame) {
     const eye = f.camera.position
-    // With the camera almost horizontal the focus lands very far: the detail does not detach from what is near
     const k = Math.min(1, AHEAD / Math.max(1, Math.hypot(f.focus.x - eye.x, f.focus.z - eye.z)))
     this.center.set(eye.x + (f.focus.x - eye.x) * k, eye.z + (f.focus.z - eye.z) * k)
     this.lod.uLod.value.set(this.center.x, this.center.y, THREE.MathUtils.lerp(BAND, 2, THREE.MathUtils.smoothstep(f.altitude, 60, 250)), 0)
   }
   private dist(o: { x: number; z: number }) { return Math.hypot(o.x - this.center.x, o.z - this.center.y) }
 
-  /** `load`: radius being built even if not shown yet, to land with everything ready. */
   private streamNear(reach: number, load: number): number {
     let ready = reach
     if (load > 0) for (const b of this.city.blocksNear(this.center.x, this.center.y, load + 70)) {
@@ -207,7 +198,7 @@ class CityBuildings implements Buildings {
     const mid = this.shown.mid > BAND ? this.shown.mid : -1
     const near = this.shown.near > BAND ? this.shown.near : -1
     const outer = Math.max(mid, near)
-    const horizon = 2700 + altitude * 24 // from the sidewalk, the buildings hide everything else
+    const horizon = 2700 + altitude * 24
     this.rings.near.value.set(-1, near)
     this.rings.mid.value.set(near, mid)
     this.rings.far.value.set(outer, 1e6)
@@ -249,5 +240,4 @@ class CityBuildings implements Buildings {
   }
 }
 
-/** All the buildings in the city. `skip`: blocks drawn by another system. */
 export const createBuildings = (city: City, skip: ReadonlySet<number>, quality: Quality = 'alta'): Buildings => new CityBuildings(city, skip, quality)

@@ -20,7 +20,6 @@ WHITE.needsUpdate = true
 
 export interface PostInput { camera: THREE.PerspectiveCamera; dt: number; quality: Quality; grade: Grade; focus: number | null; shadows: THREE.DirectionalLight[]; sunAir: number; lampAir: number; sharp: number; snap: boolean }
 
-/** Everything that happens between the HDR scene and the canvas. */
 export class Post {
   scene!: THREE.WebGLRenderTarget
   private depth!: THREE.WebGLRenderTarget
@@ -72,7 +71,6 @@ export class Post {
     this.bloom = Array.from({ length: LEVELS.alta }, (_, i) => target(w >> (i + 1), h >> (i + 1), compact))
   }
 
-  /** Compiles all passes, including those of levels not in use. */
   request() { for (const p of passes) p.compile(this.r, p.material === this.p.final.material ? null : this.scene) }
 
   render(o: PostInput) {

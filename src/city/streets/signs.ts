@@ -13,7 +13,6 @@ const BLADE_H = 0.25
 const SIZE_MAX = 1.35
 const CABLE: Finish = { color: '#0e0f10', rough: 0.8, glow: GLOW.cable }
 
-/** A line of letters centered on the origin, facing +z. */
 function lettering(text: string, height: number, width: number, bg: string): { g: THREE.BufferGeometry; w: number } | null {
   const list = [...text].map((c) => glyph(c))
   const total = list.reduce((s, q) => s + q.w, 0) * height
@@ -37,7 +36,6 @@ function lettering(text: string, height: number, width: number, bg: string): { g
   return { g: out, w: total * k }
 }
 
-/** Blue plate with the name on both sides, parallel to its street. */
 function blade(name: string, x: number, y: number, z: number, dx: number, dz: number): THREE.BufferGeometry[] {
   const text = lettering(name.toUpperCase(), LINE, SIZE_MAX, BLUE.color)
   if (!text) return []
@@ -69,7 +67,6 @@ type P = readonly [number, number, number]
 interface Strand { a: P; b: P; sag: number }
 const SPANS = 12
 const THICK = 0.011
-/** All the cables of a block in a single mesh: three-sided prisms. */
 function cables(strands: Strand[]): THREE.BufferGeometry {
   const [pos, normal, idx]: number[][] = [[], [], []]
   for (const { a, b, sag } of strands) {

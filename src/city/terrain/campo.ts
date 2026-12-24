@@ -4,7 +4,6 @@ import type { P2 } from '../hitos/kit'
 import { COPAS, declarar } from './copas'
 import { texturaManchas } from './ondas'
 
-/** Woods with clearings, winding paths and, in the reserve by the river, lagoons. */
 const BOSQUE = `
         float monte = smoothstep(0.34, 0.5, texture2D(manchas, vSuelo * 0.0047).g + 0.12 * medio);
         float claro = smoothstep(0.5, 0.62, texture2D(manchas, vSuelo * 0.0019).a);
@@ -16,8 +15,6 @@ const BOSQUE = `
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.075, 0.075, 0.045), laguna);`
 
 const hechos = new Map<boolean, THREE.MeshStandardMaterial>()
-/** `arbolado` paints treetops and shadows, for squares seen from far away.
- * Grass, ballast and runway. The paint's metalness is the part covered by weeds. Vertex color with blotches at three scales, no visible repetition. */
 export function materialCampo(arbolado = false): THREE.MeshStandardMaterial {
   const antes = hechos.get(arbolado)
   if (antes) return antes
@@ -45,7 +42,6 @@ export function materialCampo(arbolado = false): THREE.MeshStandardMaterial {
   return m
 }
 
-/** Long axis of an outline: center, unit direction. */
 export function ejeLargo(pts: readonly P2[]): { x: number; z: number; ux: number; uz: number } {
   let [a, x, z] = [0, 0, 0]
   let [xx, zz, xz] = [0, 0, 0]
@@ -57,7 +53,6 @@ export function ejeLargo(pts: readonly P2[]): { x: number; z: number; ux: number
   return { x, z, ux: Math.cos(t), uz: Math.sin(t) }
 }
 
-/** Inner spans of the line through (x, z) with direction (ux, uz), in meters along the line. */
 export function cortes(pts: readonly P2[], x: number, z: number, ux: number, uz: number): P2[] {
   const t = pts.flatMap((a, i) => {
     const b = pts[(i + 1) % pts.length]

@@ -2,7 +2,6 @@ export const DEPTH = /* glsl */ `
 varying vec2 vUv; uniform sampler2D uDepth; uniform vec2 uRange;
 void main() { float d = textureLod(uDepth, vUv, 0.0).r; gl_FragColor = vec4(uRange.x * uRange.y / (uRange.y - (uRange.y - uRange.x) * d), 0.0, 0.0, 1.0); }`
 
-/** Horizon-based occlusion (GTAO) at half resolution, with normals derived from depth. */
 export const AO = /* glsl */ `
 varying vec2 vUv; uniform sampler2D uDepth; uniform vec2 uPx, uProj; uniform float uSlices;
 #define PI 3.14159265
@@ -50,7 +49,6 @@ void main() {
   gl_FragColor = vec4(sum / max(w, 1e-3));
 }`
 
-/** Lit air: sun rays cut by the shadows and street lamp halos. */
 export const AIR = /* glsl */ `
 precision highp sampler2DShadow;
 varying vec2 vUv; uniform sampler2D uDepth, uLightMap; uniform sampler2DShadow uShadowB, uShadowC;
@@ -87,7 +85,6 @@ export const AIR_BLUR = /* glsl */ `
 varying vec2 vUv; uniform sampler2D uSrc; uniform vec2 uPx;
 void main() { vec3 s = vec3(0.0); for (int x = -2; x < 2; x++) for (int y = -2; y < 2; y++) s += textureLod(uSrc, vUv + (vec2(x, y) + 0.5) * uPx, 0.0).rgb; gl_FragColor = vec4(s / 16.0, 1.0); }`
 
-/** 13-sample downsample. The first one also thresholds: only what truly shines passes. */
 export const DOWN = /* glsl */ `
 varying vec2 vUv; uniform sampler2D uSrc, uExposure; uniform vec2 uPx; uniform float uCut;
 vec3 s(float x, float y) { vec3 c = textureLod(uSrc, vUv + vec2(x, y) * uPx, 0.0).rgb; return any(isnan(c)) ? vec3(0.0) : clamp(c, 0.0, 120.0); }

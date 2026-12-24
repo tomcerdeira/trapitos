@@ -7,19 +7,16 @@ interface Wall { a: Vec2; dx: number; dz: number; len: number }
 interface Hit { e: Edge; s: number; u0: number; u1: number; w0: number; w1: number }
 
 const PARALLEL = 0.95
-/** Wider than this is no longer that street's sidewalk. */
 const WALK_MAX = 15
 const WALK_MIN = -1
 const SHORT = 6
 
 const on = (w: Wall, u: number): Vec2 => ({ x: w.a.x + w.dx * u, z: w.a.z + w.dz * u })
-/** Meters from the point to the street curb, measured outward from the block. */
 const toKerb = (city: City, b: Block, e: Edge, s: number, p: Vec2): number => {
   const n = city.nodes[e.a]
   return ((b.cx + p.x - n.x) * -e.dz + (b.cz + p.z - n.z) * e.dx - e.shift) * s - e.road / 2
 }
 
-/** Streets running along the wall, each with the piece it gets. */
 function hits(city: City, b: Block, w: Wall, edges: readonly Edge[]): Hit[] {
   const out: Hit[] = []
   for (const e of edges) {
@@ -29,7 +26,6 @@ function hits(city: City, b: Block, w: Wall, edges: readonly Edge[]): Hit[] {
     const t = (n.x - b.cx - w.a.x) * w.dx + (n.z - b.cz - w.a.z) * w.dz
     const [u0, u1] = [Math.max(0, Math.min(t, t + c * e.length)), Math.min(w.len, Math.max(t, t + c * e.length))]
     if (u1 - u0 < Math.min(SHORT, w.len * 0.5)) continue
-    // The block is on the right of the street when the wall runs the same way as a→b.
     const s = c > 0 ? 1 : -1
     const [w0, w1] = [toKerb(city, b, e, s, on(w, u0)), toKerb(city, b, e, s, on(w, u1))]
     if ((w0 + w1) / 2 <= WALK_MAX && Math.min(w0, w1) >= WALK_MIN) out.push({ e, s, u0, u1, w0, w1 })
@@ -37,7 +33,6 @@ function hits(city: City, b: Block, w: Wall, edges: readonly Edge[]): Hit[] {
   return out.sort((p, q) => p.w0 + p.w1 - q.w0 - q.w1)
 }
 
-/** No overlap: the closest street wins, and short gaps go to the neighbor. */
 function share(list: Hit[], len: number): Hit[] {
   const out: Hit[] = []
   for (const h of list) {
@@ -68,7 +63,6 @@ function runsOf(city: City, b: Block, w: Wall, edges: readonly Edge[]): Run[] {
   return out
 }
 
-/** Consecutive segments facing the same street are one: the curb is a straight line. */
 function fuse(runs: Run[]): Run[] {
   const same = (p: Run, q: Run) => p.edge !== null && p.edge === q.edge && p.dx * q.dx + p.dz * q.dz > 0
   const out: Run[] = []
@@ -81,7 +75,6 @@ function fuse(runs: Run[]): Run[] {
   return out
 }
 
-/** Walks the block and rests each segment on its street's curb. */
 export function facing(city: City, b: Block, ring: readonly Vec2[]): Run[] {
   const edges = city.edgesNear(b.cx, b.cz, b.radius + 30)
   const runs = ring.flatMap((a, i) => {

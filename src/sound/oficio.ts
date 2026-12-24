@@ -2,7 +2,6 @@ import { azar, blanco, entre, filtrar, largo, mezclar, modo, multiplicar, type O
 import { charco } from './camas'
 import { billete, moneda } from './golpes'
 
-/** Sprayer: plastic trigger and two fan-shaped jets. */
 export function rociador(i: number): Onda[] {
   const r = azar(2100 + i), o = vacia(0.62)
   for (const [t, a] of [[0.01, 1], [0.27 + 0.03 * i, 0.85]] as const) {
@@ -19,7 +18,6 @@ export function pis(i: number): Onda[] {
   for (let k = 0; k < 46; k++) { const t = r() * (dur - 0.06); sumar(o, charco(r), t, 0.5 * r() * forma(t)) }
   return terminar([o], 0.004, 0.05)
 }
-/** Squeegee: the rubber squeals because it sticks and slips, and the water runs ahead. */
 export function limpiavidrios(i: number): Onda[] {
   const dur = 0.95, r = azar(2110 + i), o = vacia(dur), base = [620, 540, 700][i]
   let fase = 0, tiembla = 0
@@ -36,13 +34,11 @@ export function limpiavidrios(i: number): Onda[] {
   sumar(y, rafaga(r, 0.05, 900, 0.9, 0.001, 0.01), dur - 0.13, 0.9)
   return terminar([y], 0.006, 0.05)
 }
-/** "Look what I have": three little wooden notes going up, the last one left floating. */
 export function ofrecer(): Onda[] {
   const o = vacia(0.6)
   for (const [t, f, a, c] of [[0, 659.3, 0.6, 0.07], [0.075, 880, 0.7, 0.08], [0.15, 1174.7, 0.9, 0.17]] as const) { modo(o, t, f, c, a, 0.0014); modo(o, t, f * 3.93, c * 0.22, a * 0.24, 0.0004) }
   return terminar([o], 0.001, 0.12)
 }
-/** Small sale: the wrapper that crackles and two coins in the hand. */
 export function venta(i: number): Onda[] {
   const o = vacia(1), papel = filtrar(billete(i % 3)[0], 'hp', 2600)
   sumar(o, papel, 0, 0.6)
@@ -50,7 +46,6 @@ export function venta(i: number): Onda[] {
   sumar(o, moneda((i + 1) % 3)[0], 0.36, 0.5)
   return terminar([o], 0.001, 0.2)
 }
-/** Thermos: open, pour, and the cup fills, which is why the pitch rises. */
 export function cafe(): Onda[] {
   const dur = 1.7, r = azar(2130), o = vacia(dur)
   modo(o, 0.01, 640, 0.018, 0.7, 0.0004)
@@ -61,7 +56,6 @@ export function cafe(): Onda[] {
   for (let k = 0; k < 70; k++) { const t = entre(r, 0.16, 1.45); sumar(o, charco(r), t, entre(r, 0.1, 0.5) * forma(t)) }
   return terminar([o], 0.002, 0.15)
 }
-/** Clothes: two shakes of cloth and the zip going up. */
 export function ropa(i: number): Onda[] {
   const r = azar(2140 + i), o = vacia(0.95)
   for (const [t, d, a] of [[0, 0.2, 0.8], [0.19, 0.24, 1]] as const) sumar(o, multiplicar(filtrar(blanco(largo(d), r), 'banda', (s) => 700 + 1900 * Math.sin(Math.PI * s / d), 0.7), (s) => Math.sin(Math.PI * Math.min(1, s / d)) ** 1.6), t, a)

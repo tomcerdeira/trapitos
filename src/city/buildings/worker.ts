@@ -14,7 +14,6 @@ const avenues = new Map<number, number[][]>()
 const mesher = new Mesher()
 const key = (i: number, j: number) => i * 4096 + j
 
-/** Avenues in a grid: each segment is recorded in the cells it crosses. */
 function indexAvenues(a: Float32Array) {
   for (let i = 0; i < a.length; i += 5) {
     const row = Array.from(a.subarray(i, i + 5))

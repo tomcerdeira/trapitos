@@ -8,9 +8,7 @@ const SHAPE = {
   rombo: 'M13 0l12 13-12 18L1 13Z',
   triangulo: 'M1 3h24L13 31Z',
 } as const
-/** Who wins when two overlap. */
 const RANK: Record<Kind, number> = { chorro: 9, policia: 8, grua: 7, jefe: 6, novia: 5.5, cliente: 5, mision: 4, lugar: 3, kiosco: 2, busca: 1 }
-/** The ones that matter even when out of frame. */
 const EDGE: ReadonlySet<Kind> = new Set(['chorro', 'policia', 'grua', 'cliente', 'jefe', 'novia'])
 const BOX = { w: 54, h: 76 }
 const SHIFTS: [number, number][] = [[0, 0], [BOX.w, 0], [-BOX.w, 0], [0, -BOX.h]]
@@ -18,7 +16,6 @@ const SHIFTS: [number, number][] = [[0, 0], [BOX.w, 0], [-BOX.w, 0], [0, -BOX.h]
 interface Item { el: HTMLElement; label: HTMLElement; dist: HTMLElement; arrow: HTMLElement; shift: number }
 interface Spot { x: number; y: number }
 
-/** Free frame of the interface: the notices of what was left outside rest there. */
 function frame() {
   const [w, hgt] = [innerWidth, innerHeight]
   if (device.compact && w > hgt) return { l: 168, r: w - 236, t: 110, b: hgt - 34 }
@@ -26,7 +23,6 @@ function frame() {
   return { l: 40, r: w - 40, t: 180, b: hgt - 230 }
 }
 
-/** Point of the frame towards what is out of view, and the angle for the arrow. */
 function toEdge(m: Marker): Spot & { angle: number } {
   const f = frame()
   const [cx, cy] = [(f.l + f.r) / 2, (f.t + f.b) / 2]
@@ -54,7 +50,6 @@ export function createMarkers() {
     return { el: node, label, dist, arrow, shift: 0 }
   }
 
-  /** First free offset; the one from the previous frame goes first so they don't jump. */
   const settle = (it: Item, p: Spot, placed: Spot[]): Spot | null => {
     for (const i of [it.shift, 0, 1, 2, 3]) {
       const q = { x: p.x + SHIFTS[i][0], y: p.y + SHIFTS[i][1] }

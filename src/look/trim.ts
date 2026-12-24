@@ -6,7 +6,6 @@ const box = new THREE.Frustum()
 const both = new THREE.Matrix4()
 const p = new Float32Array(24)
 
-/** How many copies, counting from the first, are enough to cover what `camera` sees. The mesh may be offset, not rotated. */
 function reach(mesh: THREE.InstancedMesh, camera: THREE.Camera, radius: number): number {
   box.setFromProjectionMatrix(both.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem)
   const at = mesh.matrixWorld.elements

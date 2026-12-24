@@ -55,7 +55,6 @@ export function edgeGeometry(city: City, e: Edge): Placed {
   return { geometry: s.geometry(), x, z }
 }
 
-/** Cobblestone intersection. On asphalt the general floor is enough. */
 export function nodeGeometry(city: City, n: RoadNode): Placed | null {
   if (!nodeCobble(city, n)) return null
   const e = city.edges[n.edges[0]]
@@ -77,7 +76,6 @@ export function nodeGeometry(city: City, n: RoadNode): Placed | null {
   return { geometry: s.geometry(), x, z }
 }
 
-/** General floor that follows the player. */
 export function floorGeometry(size: number): THREE.BufferGeometry {
   const s = new Sheet([0, 0, 0, 0], [0, 0, 0, 0], [1, 0])
   const n = 6

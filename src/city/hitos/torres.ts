@@ -87,7 +87,7 @@ export function barolo(city: City): Hito {
       o.position.set(pie.x, 0.1, pie.z)
       o.rotation.y = giro + Math.PI
       const compartida = o.getObjectByProperty('isMesh', true) as THREE.Mesh | undefined
-      if (compartida) { compartida.geometry = compartida.geometry.clone(); iluminar(compartida) } // the detail is freed when moving away
+      if (compartida) { compartida.geometry = compartida.geometry.clone(); iluminar(compartida) }
       g.add(o)
       return () => {}
     },

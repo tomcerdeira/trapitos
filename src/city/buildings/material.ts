@@ -15,7 +15,6 @@ const after = (src: string, chunk: string, code: string): string => {
   if (!src.includes(chunk)) throw new Error(`Falta ${chunk} en el shader`)
   return src.replace(chunk, `${chunk}\n${code}`)
 }
-/** Hooks the computed surface into each stage of the standard material, without removing any three block. */
 function hook(s: Shader, vertexPars: string, vertexMain: string, pars: string, main: string) {
   s.vertexShader = after(after(after(s.vertexShader, '#include <common>', vertexPars), '#include <begin_vertex>', vertexMain), '#include <beginnormal_vertex>', NORMAL_GUARD)
   let f = after(s.fragmentShader, '#include <common>', pars)
@@ -94,7 +93,7 @@ export const farMaterial = (lod: Lod, ring: Ring): THREE.MeshStandardMaterial =>
   s, 'attribute vec4 aWall; attribute vec4 aRoof; varying vec4 vWall; varying vec4 vRoof; varying float vAng; varying vec3 vWp; varying vec3 vRel;',
   'vWall=aWall; vRoof=aRoof; vAng=aRoof.w*3.14159265/256.; vWp=(modelMatrix*vec4(transformed,1.)).xyz; vRel=mat3(modelMatrix)*transformed+(modelMatrix[3].xyz-cameraPosition);',
   `varying vec4 vWall; varying vec4 vRoof; varying float vAng; varying vec3 vWp; varying vec3 vRel;\n${COMMON}\n${COPAS}`, FAR_MAIN,
-), { flatShading: true }) // no normals in the mesh: they come from the derivatives
+), { flatShading: true })
 
 /** Shadow that respects the same ring clipping: otherwise the coarse level darkens the fine one. */
 export function ringDepth(lod: Lod, ring: Ring): THREE.MeshDepthMaterial {

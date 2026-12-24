@@ -4,7 +4,6 @@ import { type Rng, seeded } from '../../rules'
 type G = CanvasRenderingContext2D
 export const CELL = 512
 const GRID = 4
-/** Cell [column, row] of each drawing. */
 export const ART = {
   platanoA: [0, 0], platanoB: [1, 0], tipaA: [2, 0], tipaB: [3, 0],
   jacaA: [0, 1], jacaB: [1, 1], borrachoA: [2, 1], borrachoB: [3, 1],
@@ -13,7 +12,6 @@ export const ART = {
 } as const
 export type Art = keyof typeof ART
 
-/** uv inside the cell, with margin for the mipmaps. */
 export function artUv(art: Art, u: number, v: number): [number, number] {
   const [c, r] = ART[art]
   const m = 0.006
@@ -47,7 +45,6 @@ function veins(g: G, r: number, color: string) {
 }
 
 interface Leafage { count: number; draw(g: G, rng: Rng, light: number): void }
-/** Twig with leaves: back ones darker, front ones lit. */
 function cluster(g: G, rng: Rng, l: Leafage, twig: string) {
   const c = CELL / 2
   g.strokeStyle = twig
@@ -151,7 +148,6 @@ function soil(g: G, rng: Rng) {
   for (let i = 0; i < 9000; i++) { const l = 9 + rng() * 26; g.fillStyle = hsl(26 + rng() * 10, 26, l, 0.5); const r = 1 + rng() * 5; g.fillRect(rng() * CELL, rng() * CELL, r, r) }
   for (let i = 0; i < 420; i++) { g.strokeStyle = hsl(80 + rng() * 25, 34, 20 + rng() * 14, 0.8); g.lineWidth = 2; const [x, y] = [rng() * CELL, rng() * CELL]; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (rng() - 0.5) * 22, y + (rng() - 0.5) * 22); g.stroke() }
 }
-/** Ground with fallen leaves or flowers: denser at the center. */
 function litter(g: G, rng: Rng, n: number, draw: (g: G, rng: Rng) => void) {
   for (let i = 0; i < n; i++) {
     const [a, d] = [rng() * 7, Math.pow(rng(), 0.72) * CELL * 0.48]

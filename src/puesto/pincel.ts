@@ -3,7 +3,6 @@ import { type Rng } from '../rules'
 export type G = CanvasRenderingContext2D
 const TAU = Math.PI * 2
 
-/** Random specks and stains within w x h. */
 export function motas(g: G, r: Rng, w: number, h: number, n: number, colores: readonly string[], alfa: number, chico: number, grande: number) {
   for (let i = 0; i < n; i++) {
     g.globalAlpha = alfa * (0.3 + r() * 0.7)
@@ -13,7 +12,6 @@ export function motas(g: G, r: Rng, w: number, h: number, n: number, colores: re
   }
   g.globalAlpha = 1
 }
-/** Thin lengthwise streaks: grain, scratches, hair. */
 export function rayas(g: G, r: Rng, w: number, h: number, n: number, colores: readonly string[], alfa: number, largo: number, ancho: number, angulo = 0, desvio = 0.1) {
   g.lineCap = 'round'
   for (let i = 0; i < n; i++) {
@@ -25,7 +23,6 @@ export function rayas(g: G, r: Rng, w: number, h: number, n: number, colores: re
   }
   g.globalAlpha = 1
 }
-/** Dirt that collects at the edges. */
 export function borde(g: G, w: number, h: number, color: string, alfa: number, ancho: number) {
   g.globalAlpha = alfa
   for (const [x0, y0, x1, y1, a, b, c, d] of [[0, 0, ancho, 0, 0, 0, ancho, h], [w, 0, w - ancho, 0, w - ancho, 0, ancho, h], [0, 0, 0, ancho, 0, 0, w, ancho], [0, h, 0, h - ancho, 0, h - ancho, w, ancho]]) {
@@ -36,7 +33,6 @@ export function borde(g: G, w: number, h: number, color: string, alfa: number, a
   g.globalAlpha = 1
 }
 
-/** Tapering stroke: the basic fileteado gesture, with shadow, color and highlight. */
 function pincelada(g: G, pts: readonly (readonly [number, number])[], ancho: number, color: string) {
   const n = pts.length
   for (const [tinta, k, dx, dy] of [['rgba(10,6,4,.85)', 1.5, 0.12, 0.16], [color, 1, 0, 0], ['rgba(255,255,255,.75)', 0.28, -0.16, -0.2]] as const) {
@@ -53,7 +49,6 @@ function pincelada(g: G, pts: readonly (readonly [number, number])[], ancho: num
     g.fill()
   }
 }
-/** Scroll: a stem that starts at `a` and curls, with acanthus leaves on the outside. */
 export function voluta(g: G, x: number, y: number, r: number, a: number, giro: 1 | -1, color: string, hoja: string) {
   const pts: [number, number][] = []
   const [cx, cy] = [x + Math.cos(a) * r * 1.5 - Math.sin(a) * r * giro, y + Math.sin(a) * r * 1.5 + Math.cos(a) * r * giro]
@@ -80,7 +75,6 @@ export function flor(g: G, x: number, y: number, r: number, color: string, centr
   g.fillStyle = '#5a2a10'; g.beginPath(); g.arc(x, y, r * 0.3, 0, TAU); g.fill()
   g.fillStyle = centro; g.beginPath(); g.arc(x - r * 0.04, y - r * 0.05, r * 0.22, 0, TAU); g.fill()
 }
-/** Letter with volume: block down and to the right, gradient fill, highlight and outline. */
 export function letrero(g: G, texto: string, x: number, y: number, alto: number, max: number, claro: string, oscuro: string, bloque: string) {
   g.save()
   g.font = `italic 900 ${alto}px "Archivo Variable", sans-serif`
@@ -95,7 +89,6 @@ export function letrero(g: G, texto: string, x: number, y: number, alto: number,
   g.fillStyle = d; g.fillText(texto, 0, 0)
   g.restore()
 }
-/** Double pinstripe with the ends turned inward. */
 export function marco(g: G, w: number, h: number, m: number, color: string, fino: string) {
   for (const [q, l, c] of [[m, m * 0.34, color], [m * 1.75, m * 0.13, fino]] as const) {
     const r = m * 1.5

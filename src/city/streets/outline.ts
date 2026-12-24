@@ -2,20 +2,15 @@ import type { Vec2 } from '../../core/types'
 import type { Block, City, Edge } from '../city'
 import { type Run, facing } from './facing'
 
-/** Sidewalk side in block coordinates. (ax, az) is on the inner line, parallel to the curb; the outside is (nx, nz). */
 export interface Side {
   ax: number; az: number
   dx: number; dz: number
   nx: number; nz: number
   len: number
   walk: number
-  /** Sidewalk where the wall gets closest to the curb. */
   least: number
-  /** Free meters to the block across the street (wall to wall). */
   gap: number
-  /** Street that marks this curb. */
   edge: Edge | null
-  /** True corner at the start and at the end. */
   cornerA: boolean
   cornerB: boolean
 }
@@ -44,7 +39,6 @@ function ringOf(b: Block): Vec2[] {
   return s.length >= 3 ? s : p
 }
 
-/** Distance from the middle of the side to the first block across. */
 function gapAhead(near: Block[], b: Block, x: number, z: number, nx: number, nz: number): number {
   let best = 60
   for (const o of near) {
@@ -63,10 +57,8 @@ function gapAhead(near: Block[], b: Block, x: number, z: number, nx: number, nz:
   return best
 }
 
-/** The opposite sidewalk also takes space: in a narrow alley what there is gets shared. */
 const walkIn = (walk: number, gap: number) => (gap >= walk * 2 + 3 ? walk : Math.max(0.35, Math.min(walk, (gap - 3) / 2, gap / 2)))
 
-/** Where the inner lines of two consecutive segments cross; if they almost continue, each ends on its own. */
 function joint(p: Run, q: Run): [Vec2, Vec2] {
   const v = p.to
   const foot = (r: Run): Vec2 => { const t = (v.x - r.ax) * r.dx + (v.z - r.az) * r.dz; return { x: r.ax + r.dx * t, z: r.az + r.dz * t } }
@@ -106,7 +98,6 @@ export function outlineOf(city: City, b: Block): Outline {
   return out
 }
 
-/** Direction of the longest side: orders tiles and paths. */
 export function mainAxis(o: Outline): Vec2 {
   const s = o.sides.reduce((a, b) => (b.len > a.len ? b : a))
   return { x: s.dx, z: s.dz }

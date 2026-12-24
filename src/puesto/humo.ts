@@ -11,7 +11,6 @@ const TOTAL = HUMO + POLVO
 const VIDA_HUMO = 3.4
 const VIDA_POLVO = 0.75
 
-/** Soft cloud with ragged edges. */
 function nube(): THREE.CanvasTexture {
   const c = document.createElement('canvas')
   c.width = c.height = 128
@@ -45,7 +44,6 @@ const [der, arr, tinta] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.C
 const HUMO_DIA = new THREE.Color('#d9d5cd')
 const POLVO_COLOR = new THREE.Color('#b9a88e')
 
-/** Grill smoke, shopping dust and sparks. Two fixed meshes: nothing is ever created during play. */
 export class Humo {
   readonly humo: THREE.Mesh
   readonly chispas: THREE.Mesh
@@ -62,7 +60,6 @@ export class Humo {
     this.humo.renderOrder = 5
   }
 
-  /** Puff of dust at ground level when something new drops. */
   golpe(x: number, y: number, z: number, radio: number) {
     for (let i = 0; i < 13; i++) {
       const [a, v] = [(i / 13) * 6.28 + this.r() * 0.4, 0.9 + this.r() * 1.1]
@@ -79,7 +76,6 @@ export class Humo {
     this.dibujarHumo(e, fogon)
     this.dibujarChispas()
   }
-  /** `u` is the heading of the grill's length. */
   private nacer(f: Frame, g: Fogon & { u: number }) {
     const { r } = this
     const suelto = () => { const k = (r() - 0.5) * g.ancho; return { x: g.x + Math.cos(g.u) * k, z: g.z - Math.sin(g.u) * k + (r() - 0.5) * 0.2 } }
@@ -112,7 +108,6 @@ export class Humo {
       const s = t >= 1 ? 0 : m.talla * (polvo ? 0.5 + t * 1.3 : 1 + t * 3.4)
       const a = polvo ? 0.5 * (1 - t) ** 1.5 : (0.17 - 0.08 * U.uNight.value) * Math.min(1, t * 5) * (1 - t) ** 1.4
       tinta.copy(polvo ? POLVO_COLOR : HUMO_DIA)
-      // The embers tint it from below: visible at night
       if (!polvo && g) { const k = Math.exp(-(m.y - g.y) * 2.6) * U.uNight.value; tinta.r += k * 0.35; tinta.g += k * 0.12; tinta.b += k * 0.05 }
       const [sn, cs] = [Math.sin(m.giro + m.edad * 0.3) * s, Math.cos(m.giro + m.edad * 0.3) * s]
       ;[[-cs + sn, -sn - cs], [cs + sn, sn - cs], [cs - sn, sn + cs], [-cs - sn, -sn + cs]].forEach(([u, v], k) => {

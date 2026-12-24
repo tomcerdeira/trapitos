@@ -4,10 +4,9 @@ import type { BlockPlan, Mass } from './plan'
 import { ROOF, STYLE } from './styles'
 
 /** 8-vertex boxes for the far city. Positions in decimeters. `wall.w` = roof type * 16 + random, `roof.w` = heading. */
-export interface FarData { pos: Int16Array; wall: Uint8Array; roof: Uint8Array; boxes: number; /** Boxes of the simple version, after the others. */ coarse: number; /** Boxes for beyond 5 km. */ ultra: number; radius: number; y: number }
+export interface FarData { pos: Int16Array; wall: Uint8Array; roof: Uint8Array; boxes: number; coarse: number; ultra: number; radius: number; y: number }
 export const FAR_YARD = 8
 export const FAR_LEAF = 9
-/** Box cap per cell, all three versions combined. */
 const FAR_MAX = 16000
 
 const quadOf = (p: Poly): Poly => {
@@ -20,7 +19,6 @@ const quadOf = (p: Poly): Poly => {
   return [...a, (tip[0] + tip2[0]) / 2, (tip[1] + tip2[1]) / 2, ...c, ...d]
 }
 
-/** Merges neighboring lots of similar height: from far away they are drawn as one. */
 function merge(masses: Mass[], span: number, step: number): Mass[] {
   const out: Mass[] = []
   for (const m of masses) {
@@ -42,7 +40,7 @@ export class FarBuilder {
   constructor(private readonly cx: number, private readonly cz: number) {}
 
   private box(p: Poly, y0: number, y1: number, taper: number, wall: number, roof: number, kind: number, seed: number, angle: number) {
-    if (this.boxes >= FAR_MAX) return // from far away, better to miss some volumes than the whole cell
+    if (this.boxes >= FAR_MAX) return
     this.boxes++
     const [mx, mz] = [(p[0] + p[2] + p[4] + p[6]) / 4, (p[1] + p[3] + p[5] + p[7]) / 4]
     for (const [y, k] of [[y0, 1], [y1, taper]]) for (let i = 0; i < 4; i++) {
@@ -60,13 +58,11 @@ export class FarBuilder {
       this.box([x - s + ox, z - s + oz, x + s + ox, z - s + oz, x + s + ox, z + s + oz, x - s + ox, z + s + oz], 0.5, r * 2.3 + 1, 0.55, 0x52663a, 0x5a6d3c, FAR_LEAF, Math.floor(rng() * 255), rng() * 1.5)
     }
   }
-  /** Horizon version: one volume per block, no trees. Goes after all the `add` calls. */
   addCoarse(b: BlockPlan) {
     const before = this.boxes
     this.masses(b, merge(b.masses, 110, 14))
     this.coarse += this.boxes - before
   }
-  /** One volume per side of the block. */
   addUltra(b: BlockPlan) {
     const before = this.boxes
     this.masses(b, merge(b.masses, 400, 30))
@@ -91,7 +87,6 @@ export class FarBuilder {
     return { pos, wall: Uint8Array.from(this.wall), roof: Uint8Array.from(this.roof), boxes: this.boxes - this.coarse - this.ultra, coarse: this.coarse, ultra: this.ultra, radius: r / 10, y: y / 10 }
   }
 }
-/** Index shared by all far cells. */
 export function farIndex(): Uint32Array {
   const cube = [1, 0, 4, 1, 4, 5, 2, 1, 5, 2, 5, 6, 3, 2, 6, 3, 6, 7, 0, 3, 7, 0, 7, 4, 4, 6, 5, 4, 7, 6]
   return Uint32Array.from({ length: FAR_MAX * 30 }, (_, i) => Math.floor(i / 30) * 8 + cube[i % 30])

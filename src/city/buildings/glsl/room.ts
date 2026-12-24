@@ -1,4 +1,3 @@
-/** Rooms and shops behind the glass, ray-computed inside a box. */
 export const ROOM = /* glsl */ `
 struct Box { float x0; float x1; float y0; float y1; float R; };
 /** Shelves: \`cell\` is the size of each product. */

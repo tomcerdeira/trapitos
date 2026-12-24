@@ -12,19 +12,16 @@ const CRIOLLA = pintura('#a8341a', 0.2)
 const MOSTAZA = pintura('#e0a912', 0.35)
 const MAYO = pintura('#f0ead6', 0.35)
 
-/** Filament lamp with socket. */
 export function foquito(o: Obra, x: number, y: number, z: number, s = 1) {
   o.cano([x, y, z], [x, y - 0.045 * s, z], 0.014 * s, NEGRO, 'liso', 0.017 * s, 8)
   o.pieza(new THREE.SphereGeometry(0.031 * s, 12, 9).scale(1, 1.2, 1), 'liso', FOCO, [x, y - 0.075 * s, z])
 }
-/** Wicker basket with bread. */
 function panera(o: Obra, x: number, y: number, z: number, r: Rng, n = 9) {
   const MIMBRE = pintura('#c89a5e', 1)
   for (let i = 0; i < 6; i++) o.pieza(new THREE.TorusGeometry(0.125 + i * 0.006, 0.0095, 6, 26).rotateX(PI / 2).scale(1.35, 1, 0.92), 'madera', MIMBRE, [x, y + 0.01 + i * 0.017, z])
   o.caja(0.27, 0.01, 0.18, 'mantel', CRUDO, [x, y + 0.055, z])
   for (let i = 0; i < n; i++) pan(o, x + (r() - 0.5) * 0.12, y + 0.075 + Math.floor(i / 3) * 0.042, z - 0.06 + (i % 3) * 0.058, (r() - 0.5) * 0.7, (r() - 0.5) * 0.25, 0.92)
 }
-/** Sauces: chimi, criolla, mustard and mayonnaise. */
 function salsas(o: Obra, x: number, y: number, z: number, paso = 0.085) {
   botella(o, x, y, z, CHIMI, ROJO, 0.27); botella(o, x + paso, y, z + 0.02, CHIMI, ROJO, 0.27); botella(o, x + paso * 2, y, z, CRIOLLA, VERDE, 0.24)
   for (const [i, p] of [MOSTAZA, MAYO].entries()) o.torno([[0, 0], [0.027, 0.002], [0.028, 0.13], [0.02, 0.145], [0.007, 0.19], [0.003, 0.196]], 14, 'liso', p, [x + paso * (2.9 + i * 0.75), y, z + 0.01])
@@ -33,7 +30,6 @@ function rueda(o: Obra, x: number, z: number, R: number) {
   o.pieza(new THREE.TorusGeometry(R - 0.022, 0.021, 9, 36), 'liso', GOMA, [x, R, z]).pieza(new THREE.TorusGeometry(R - 0.047, 0.009, 6, 36), 'metal', CROMO, [x, R, z]).cano([x, R, z - 0.045], [x, R, z + 0.045], 0.024, HIERRO, 'metal', 0.024, 12)
   for (let i = 0; i < 20; i++) { const a = (i / 20) * PI * 2; const s = i % 2 ? 0.028 : -0.028; o.cano([x + Math.cos(a + 0.25) * 0.02, R + Math.sin(a + 0.25) * 0.02, z + s], [x + Math.cos(a) * (R - 0.05), R + Math.sin(a) * (R - 0.05), z], 0.0018, CROMO, 'liso', 0.0018, 4, false) }
 }
-/** Paneled parasol with fringe. */
 function sombrilla(o: Obra, x: number, y0: number, z: number, y: number, R: number) {
   const GAJOS = 8
   o.cano([x, y0, z], [x, y + 0.42, z], 0.019, BLANCO, 'metal', 0.017, 12).bola(0.028, 'liso', ROJO, [x, y + 0.44, z])
@@ -62,7 +58,6 @@ function sombrilla(o: Obra, x: number, y0: number, z: number, y: number, R: numb
     o.cano([x, y + 0.36, z], [x + e[0] * 0.97, e[1] + 0.005, z + e[2] * 0.97], 0.004, ACERO, 'liso', 0.004, 5, false).cano([x, y + 0.06, z], [x + e[0] * 0.5, y + 0.27, z + e[2] * 0.5], 0.0035, ACERO, 'liso', 0.0035, 5, false)
   }
 }
-/** Built-in grill: tray, embers, grate and the meat. */
 function plancha(o: Obra, x: number, y: number, z: number, w: number, d: number, r: Rng, completa: boolean) {
   for (const s of [-1, 1]) o.caja(w, 0.11, 0.014, 'hollin', OXIDO, [x, y, z + (s * d) / 2]).caja(0.014, 0.11, d, 'hollin', OXIDO, [x + (s * w) / 2, y, z])
   brasas(o, x, y - 0.045, z, w - 0.03, d - 0.03, Math.round(w * 210), r)
@@ -94,7 +89,6 @@ function carrito(o: Obra, r: Rng): Fogon {
   return { x: -0.38, y: alto + 0.02, z, ancho: 0.62 }
 }
 
-/** Striped awning: curved fabric sheet with scalloped valance. */
 function toldo(o: Obra, w: number, y0: number, z0: number, y1: number, z1: number) {
   const N = 32
   for (const dentro of [false, true]) {
@@ -113,7 +107,6 @@ function toldo(o: Obra, w: number, y0: number, z0: number, y1: number, z1: numbe
     o.pieza(g, 'toldo', CRUDO)
   }
 }
-/** String of small bulbs between two points. */
 function guirnalda(o: Obra, a: P3, b: P3, cuelga: number, n: number) {
   const p = (t: number): P3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - cuelga * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t]
   o.curva(Array.from({ length: 9 }, (_, i) => p(i / 8)), 0.004, NEGRO, 'liso', 24, 5)
@@ -146,7 +139,6 @@ function puestoGrande(o: Obra, r: Rng): Fogon {
   guirnalda(o, [-w / 2, 2.55, z - d / 2 + 0.05], [w / 2, 2.55, z - d / 2 + 0.05], 0.1, 6)
   return { x: -0.62, y: alto + 0.03, z: z - 0.02, ancho: 1 }
 }
-/** Easel chalkboard, at the end of the stall. */
 function pizarron(o: Obra, x: number, z: number, giro: number) {
   o.en(x, 0, z, giro, () => {
     for (const s of [0, PI]) o.en(0, 0, 0, s, () => o.en(0, 0.5, 0.115, 0, () => { o.caja(0.48, 0.86, 0.02, 'madera', MADERA, [0, 0, 0], 0.005).pieza(new THREE.PlaneGeometry(0.42, 0.56), 'menu', CRUDO, [0, 0.09, 0.0115]).pieza(new THREE.PlaneGeometry(0.42, 0.13), 'carro', CRUDO, [0, -0.29, 0.0115], [0.15, 0.2, 0.85, 0.8]); for (const t of [-1, 1]) o.caja(0.035, 0.98, 0.022, 'madera', MADERA_OSCURA, [t * 0.235, -0.01, 0.002]) }, -0.2))

@@ -20,7 +20,6 @@ const TODOS = [
   puenteDeLaMujer, ...docks, mataderos, teatroColon, congreso, casaRosada, barolo, kavanagh, torreMonumental,
 ]
 
-/** Famous places at real scale. `skip`: blocks already filled by them or the terrain. */
 export function createHitos(city: City): System & { skip: Set<number>; glows(): Glow[] } {
   const hitos = TODOS.map((f) => f(city))
   const manzanas = [...hitos.flatMap((h) => h.manzanas), ...diques(city), ...playas(city), aeroparque(city)]

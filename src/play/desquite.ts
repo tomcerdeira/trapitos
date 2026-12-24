@@ -12,17 +12,14 @@ interface Acto { label: string; done: string; taps: number; heat: number }
 const REACH = 3
 const SECONDS = 22
 const WAIT = 1.3
-/** From the side of the car to the body. */
 const STAND = 0.44
 const WALK_SECONDS = 2.2
-/** Share of the car per second. */
 const SCRATCH = 0.55
 const HIT_AT = 0.29
 const GRAB_AT = 0.5
 const GRAB_SECONDS = 7
 const DIG = 1
 const SHOW = 1.7
-/** Three quarters to the camera, with the left hand in sight. */
 const TO_CAMERA = Math.PI * 0.8
 const NOT_THESE = ['limo', 'bus', 'ufo', 'flete']
 const ORDER: Venganza[] = ['rayado', 'vidrio', 'gomas', 'auto']
@@ -97,7 +94,6 @@ export class Desquite implements Trouble {
   }
 
 
-  /** A point beside the car: `along` its length, `out` from its side. */
   private beside(along: number, out: number) {
     const { x, z, heading, plan } = this.car
     const [s, c, w] = [Math.sin(heading), Math.cos(heading), this.side * (plan.spec.width / 2 + out)]
@@ -119,7 +115,6 @@ export class Desquite implements Trouble {
     const end = Math.sign((pos.x - car.x) * Math.sin(car.heading) + (pos.z - car.z) * Math.cos(car.heading)) || 1
     if (swap) this.detour = [this.beside(end * (car.plan.spec.len / 2 + 0.45), -car.plan.spec.width - STAND), this.beside(end * (car.plan.spec.len / 2 + 0.45), STAND)]
     w.player.mode = 'quieto'
-    // The left hand on the car: on one side walks to the tail, on the other to the nose.
     const facing = plan === 'rayado' ? car.heading + (this.side > 0 ? Math.PI : 0) : car.heading - (this.side * Math.PI) / 2
     w.rig.stage = { yaw: facing + { rayado: 0.62, vidrio: 0.9, gomas: 0.75, auto: 0 }[plan], pitch: 0.1, zoom: plan === 'rayado' ? 0.74 : 0.66, low: { rayado: 0.3, vidrio: 0.12, gomas: 0.72, auto: 0 }[plan] }
   }

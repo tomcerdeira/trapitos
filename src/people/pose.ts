@@ -7,26 +7,21 @@ import { type Rig, type Side, SIDES, outward } from './rig'
 /** Arm in units of stretched arm from the shoulder: out, up, forward. */
 export interface ArmPose {
   at: [number, number, number]
-  /** Degrees the elbow rises: 0 hangs, 90 at shoulder height. */
   elbow?: number
   fingers?: [number, number, number]
   palm?: [number, number, number]
   curl?: Curl
-  /** 1: fingers almost straight, bent from the knuckle (bunched fingers, pinch). */
   flat?: number
   /** 1: `at` becomes meters from the mouth and drives the fingertips. */
   mouth?: number
 }
 export interface Pose {
-  /** Degrees: forward, turn to the left, tilt to the left. */
   spine?: [number, number, number]
   head?: [number, number, number]
-  /** Meters: left, up, forward. */
   hip?: [number, number, number]
   hipTurn?: number
   L?: ArmPose
   R?: ArmPose
-  /** Meters each foot shifts: left, up, forward. */
   footL?: [number, number, number]
   footR?: [number, number, number]
 }
@@ -60,7 +55,6 @@ export function writePose(p: Pose, out: Float32Array) {
   }
 }
 
-/** Frequency of each channel in Hz: heavy parts go slow, the hand arrives last but fast. */
 const FREQ = new Float32Array(CH.size)
 for (let i = 0; i < CH.size; i++) {
   if (i < CH.head) FREQ[i] = 3.6
@@ -74,13 +68,11 @@ export class PoseSprings {
   private v = new Float32Array(CH.size)
   constructor() { writePose({}, this.x) }
 
-  /** `snap` multiplies the speed: a whip crack cannot arrive late. */
   step(goal: Float32Array, dt: number, snap = 1) {
     const n = Math.max(1, Math.ceil(dt / 0.009))
     const h = dt / n
     for (let i = 0; i < CH.size; i++) {
       const w = FREQ[i] * snap * Math.PI * 2
-      // Implicit: stable with any step.
       const damp = 1.44 * w * h
       const f = 1 / (1 + damp + w * w * h * h)
       for (let k = 0; k < n; k++) {
@@ -88,7 +80,6 @@ export class PoseSprings {
         this.x[i] += this.v[i] * h
       }
     }
-    // An arm that just came in does not travel from the shoulder: it appears in place and the weight ramps up.
     for (const o of [CH.L, CH.R]) if (this.x[o] < 0.04 && goal[o] > 0) for (let k = 1; k < 12; k++) { this.x[o + k] = goal[o + k]; this.v[o + k] = 0 }
   }
   set(goal: Float32Array) { this.x.set(goal); this.v.fill(0) }
@@ -129,7 +120,6 @@ export class PoseRig {
     this.head = HEAD.map(([n, k]) => [rig.id(n), k])
   }
 
-  /** Rotates a bone chain in character axes, in degrees. */
   private chain(list: [number, number][], pitch: number, yaw: number, roll: number, w: number) {
     for (const [i, k] of list) {
       this.rig.turn(i, Y, yaw * DEG * k * w)
@@ -152,7 +142,6 @@ export class PoseRig {
     this.bendHead(p[3], p[4], p[5])
   }
 
-  /** Stores where the clip left the feet, before moving the hips. */
   captureFeet() {
     for (const s of SIDES) {
       const i = this.rig.leg[s].end
@@ -160,7 +149,6 @@ export class PoseRig {
       this.feet[s].rot.copy(this.rig.rot[i])
     }
   }
-  /** Feet stay planted even if the hips drop. `lift`: meters the ground rises under each foot. `warp`: lengthens the step. */
   legs(p: Float32Array, lift: Record<Side, number>, warp = 1) {
     const hip = this.rig.pos[this.ids.pelvis].z
     for (const s of SIDES) {
@@ -202,7 +190,6 @@ export class PoseRig {
     const wrist = tmp.copy(mouth).add(target).addScaledVector(fingers.normalize(), -rig.handLen)
     target.multiplyScalar(long).add(rig.pos[l.a]).lerp(wrist, near)
     target.lerpVectors(rig.pos[l.end], target, w)
-    // With the arm half blended in, the elbow starts from where the clip has it.
     const e = p[o + 4] * DEG
     pole.set(Math.sin(e) * side + 0.12 * side, -Math.cos(e), -0.35).applyQuaternion(chest).normalize()
     if (w < 1) {

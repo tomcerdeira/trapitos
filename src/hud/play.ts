@@ -19,7 +19,6 @@ const COUNT_MS = 700
 
 export interface Play extends Pick<Hud, 'set' | 'minimap' | 'markers'> { el: HTMLElement; bind(i: Input): void; glow: Prompts['glow'] }
 
-/** Counts up to the new value no matter who calls it or how often. */
 function counter(el: HTMLElement) {
   let [from, to, t0, seen] = [0, 0, 0, false]
   return (v: number) => {
@@ -47,7 +46,6 @@ function createPlaque() {
       const now = performance.now()
       const key = `${s}\n${b}`
       if (key !== next) { next = key; since = now }
-      // On corners the name flickers: wait until it settles.
       if (next !== shown && (now - since > SETTLE_MS || !shown)) {
         shown = next
         until = now + PLAQUE_MS

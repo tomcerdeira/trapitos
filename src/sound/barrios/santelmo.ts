@@ -5,7 +5,6 @@ import type { Rng } from '../dsp'
 const A = frase(`A4.2 C5.2 E5.3 E5.1 D5.2 C5.2 D5.2 E5.2 | F5.3 E5.1 D5.2 E5.2 C5.4 A4.4 | B4.2 D5.2 F5.3 F5.1 E5.2 D5.2 E5.2 F5.2 | ~G#5.3 F5.1 E5.2 D5.2 E5.6 -.2 |
   A5.3 G5.1 F5.2 E5.2 F5.3 E5.1 D5.2 F5.2 | E5.3 D5.1 C5.2 B4.2 C5.4 E5.4 | D5.2 B4.2 G#4.2 B4.2 E5.3 D5.1 C5.2 B4.2 | A4.3 A4.1 A4.2 B4.2 A4.4 -.4`)
 const ACORDES_A = acordes('Am6 Am E7b9 E7 Dm Am E7 Am')
-/** The second part moves to major, like someone opening the blinds. */
 const B = frase(`G4.2 C5.2 E5.3 E5.1 D5.2 C5.2 D5.2 E5.2 | G5.4 E5.2 C5.2 G4.6 -.2 | F5.3 F5.1 E5.2 D5.2 B4.2 D5.2 G5.4 | ~E5.8 -.4 E5.2 F5.2 |
   A5.4 G5.2 F5.2 C5.4 F5.4 | E5.4 D5.2 C5.2 A4.4 C5.4 | B4.2 C5.2 D5.2 E5.2 F5.2 E5.2 D5.2 G#4.2 | A4.6 -.2 A4.2 B4.2 C5.2 D5.2`)
 const ACORDES_B = acordes('C C G7 C F Am E7 Am')
@@ -15,7 +14,6 @@ const S = (largo: number, a: readonly Acorde[], canto: Nota[][] | null, voz: Sec
 const FORMA: readonly Seccion[] = [
   S(4, ACORDES_A, null, null, false), S(8, ACORDES_A, A, 'bandoneon', true), S(8, ACORDES_B, B, 'violin', true), S(8, ACORDES_A, A, 'piano', false), S(8, ACORDES_B, B, 'bandoneon', true), S(4, ACORDES_A, null, null, true), S(8, ACORDES_A, A, 'duo', true),
 ]
-/** Habanera: long, short, long, long. It is the step of the milonga. */
 const PASO = [[0, 0, 0.7], [0.75, 1, 0.22], [1, 2, 0.45], [1.5, 1, 0.45]] as const
 
 function bajos(a: Acorde, sigue: Acorde, r: Rng): Nota[] {

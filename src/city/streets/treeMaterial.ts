@@ -5,7 +5,6 @@ import { treeAtlas } from './treeAtlas'
 const CUT = 0.42
 type Shader = Parameters<THREE.Material['onBeforeCompile']>[0]
 
-/** Wind: branch sway plus leaf tremble. Shared by the canopy and its shadow. */
 const SWAY_PARS = 'varying float vHoja; attribute vec2 aHoja; uniform float uTime; uniform vec2 uWind;'
 const SWAY = /* glsl */ `
   vHoja = aHoja.x;
@@ -21,7 +20,6 @@ const SWAY = /* glsl */ `
   vec3 tiembla = sin(uTime * vec3(4.1, 5.3, 3.7) + transformed.yzx * 2.3 + fase);
   transformed += tiembla * aHoja.x * fuerza * 0.035;`
 
-/** Mipmaps thin out the leaf: alpha is compensated with distance. */
 const ALPHA = /* glsl */ `
 #ifdef USE_MAP
   vec2 texel = vMapUv * 2048.0;
@@ -31,7 +29,6 @@ const ALPHA = /* glsl */ `
 CANTO
 #include <alphatest_fragment>`
 
-/** A sheet seen edge-on reads as a brush stroke: it is removed. */
 const EDGE_ON = /* glsl */ `
 if (vHoja > 0.5) diffuseColor.a *= smoothstep(0.1, 0.38, abs(dot(normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))), normalize(vViewPosition))));`
 
