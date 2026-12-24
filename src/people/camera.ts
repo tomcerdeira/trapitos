@@ -122,15 +122,18 @@ class Rig implements CameraRig {
     this.aim.set(first.look)
     this.fov = first.fov
   }
-  selfie(p: Player) { this.player = p; this.enter('selfie'); this.pitch = 0.06; this.zoom = 1 }
+  /** Turns the player to the camera: what was in front is now behind. */
+  selfie(p: Player) { this.isFree = false; p.heading = angleTo(0, this.yaw + Math.PI); this.player = p; this.enter('selfie'); this.blend = 1; this.pitch = 0.06; this.zoom = 1 }
   /** From the phone: a bit above the eyes, on the side of the arm that holds it. */
   private atArm(out: View) {
     const { pos, heading } = this.player!
     const [s, c] = [Math.sin(heading), Math.cos(heading)]
-    const reach = 0.86 * this.zoom
+    const reach = (this.tall ? 1 : 0.86) * this.zoom
     const side = this.tall ? 0.1 : 0.2
     out.look.set(pos.x + c * -(this.tall ? 0.02 : 0.12), pos.y + 1.53, pos.z - s * -(this.tall ? 0.02 : 0.12))
     out.pos.set(pos.x + (s * Math.cos(this.pitch) * reach) + c * side, pos.y + 1.56 + Math.sin(this.pitch) * reach, pos.z + (c * Math.cos(this.pitch) * reach) - s * side)
+    this.city.collide(out.pos, 0.15)
+    this.yaw = Math.atan2(out.pos.x - pos.x, out.pos.z - pos.z)
     out.fov = this.tall ? 78 : 60
     out.roll = 0
   }

@@ -5,7 +5,7 @@ import { metaLine } from './meta'
 import type { Sheets } from './sheet'
 import type { Hud } from './types'
 
-function shareButtons(a: { share(): Promise<string>; tweet(): void }): HTMLElement[] {
+export function shareButtons(a: { share(): Promise<string>; tweet(): void }): HTMLElement[] {
   const share = h('button.btn', { type: 'button', onclick: async () => {
     text(share, 'Armando la foto')
     try { text(share, await a.share()) } catch (e) { console.error('No se pudo compartir', e); text(share, 'No se pudo. Probá de nuevo') }

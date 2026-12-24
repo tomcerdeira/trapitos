@@ -25,6 +25,7 @@ class Controls implements Input {
   readonly look = { dx: 0, dy: 0, zoom: 0 }
   private _touch = matchMedia('(pointer: coarse)').matches
   private _enabled = true
+  private _viewing = false
   private keys = new Set<string>()
   private down = new Map<Action, number>()
   private fresh = new Set<Action>()
@@ -62,9 +63,13 @@ class Controls implements Input {
   set enabled(on: boolean) {
     this._enabled = on
     if (on) return
-    this.release()
+    if (!this._viewing) this.release()
     if (document.pointerLockElement === this.canvas) document.exitPointerLock()
   }
+
+  /** Pictures and the stand: the camera can be turned, nothing else. */
+  get viewing() { return this._viewing }
+  set viewing(on: boolean) { if (this._viewing !== on) { this._viewing = on; this.release() } }
 
   get move() {
     this.pollPad()
@@ -139,23 +144,23 @@ class Controls implements Input {
   }
 
   private onDown = (e: PointerEvent) => {
-    if (!this._enabled) return
+    if (!this._enabled && !this._viewing) return
     e.preventDefault()
     this.seen(e)
     if (e.pointerType === 'mouse') {
       this.mouse = e.pointerId
-      if (e.button === 0 && !document.pointerLockElement) void Promise.resolve(this.canvas.requestPointerLock?.()).catch(() => { /* without permission drag remains */ })
+      if (this._enabled && e.button === 0 && !document.pointerLockElement) void Promise.resolve(this.canvas.requestPointerLock?.()).catch(() => { /* without permission drag remains */ })
       return
     }
     const f = { id: e.pointerId, x: e.clientX, y: e.clientY }
-    if (e.clientX < innerWidth / 2 && !this.stick) { this.stick = { ...this.inside(f), nx: 0, ny: 0, over: false }; this.showStick() }
+    if (this._enabled && e.clientX < innerWidth / 2 && !this.stick) { this.stick = { ...this.inside(f), nx: 0, ny: 0, over: false }; this.showStick() }
     else if (this.eyes.length < 2) this.eyes.push(f)
   }
   /** The ring is never covered by the edge or the phone's bar. */
   private inside(f: Finger): Finger { return { id: f.id, x: Math.max(RING + 14, f.x), y: Math.min(innerHeight - RING - 26, f.y) } }
 
   private onMove = (e: PointerEvent) => {
-    if (!this._enabled) return
+    if (!this._enabled && !this._viewing) return
     if (e.pointerType === 'mouse') { this.mouseLook(e); return }
     if (this.stick?.id === e.pointerId) { this.pushStick(this.stick, e); return }
     const f = this.eyes.find((q) => q.id === e.pointerId)
@@ -196,7 +201,7 @@ class Controls implements Input {
     if (this.stick?.id === e.pointerId) { this.stick = null; this.showStick() }
     this.eyes = this.eyes.filter((f) => f.id !== e.pointerId)
   }
-  private onWheel = (e: WheelEvent) => { e.preventDefault(); if (this._enabled) this.look.zoom += Math.max(-1, Math.min(1, e.deltaY * 0.004)) }
+  private onWheel = (e: WheelEvent) => { e.preventDefault(); if (this._enabled || this._viewing) this.look.zoom += Math.max(-1, Math.min(1, e.deltaY * 0.004)) }
 
   /** One read per frame: gamepad state does not notify with events. */
   private pollPad() {

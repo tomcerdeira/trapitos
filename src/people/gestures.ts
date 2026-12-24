@@ -100,7 +100,7 @@ function giro(t: number): Pose {
 
 const selfie = (R: ArmPose, lean: number, bend = 0) => (t: number): Pose => {
   const a = Math.sin(t * TAU * 0.4)
-  return { spine: [-3 + bend, 9, lean + a], head: [2, -8, -lean * 1.6 + a * 2], hip: [0.03, -0.012, 0], footL: [0.03, 0, 0.05], L: { at: [0.42, 0.26, 0.9], elbow: 34, fingers: [-0.1, 0.8, 0.6], palm: [-0.2, 0, -1], curl: [0.3, 0.3, 0.35, 0.4, 0.45] }, R }
+  return { spine: [-3 + bend, 9, lean + a], head: [3, -27, -lean * 1.6 + a * 2], hip: [0.03, -0.012, 0], footL: [0.03, 0, 0.05], L: { at: [0.42, 0.26, 0.9], elbow: 34, fingers: [-0.1, 0.8, 0.6], palm: [-0.2, 0, -1], curl: [0.3, 0.3, 0.35, 0.4, 0.45] }, R }
 }
 
 export const TRAPAZO = 1.45
@@ -258,8 +258,8 @@ export const GESTURES: Record<Gesture, GestureDef> = {
     pose: (t) => { const b = Math.sin(t * TAU * 2.4); return { spine: [20, b * 4, 0], head: [-14, 0, b * 5], hip: [0, -0.1 + b * 0.02, -0.06], hipTurn: b * 7, footL: [-0.09, 0, 0.06], footR: [0.09, 0, -0.03], L: { at: [-0.1, -0.7, 0.36], elbow: 30, fingers: [-0.4, -0.8, 0.2], palm: [0, 0, -1], curl: FIST }, R: { at: [-0.06, -0.72, 0.38], elbow: 30, fingers: [-0.4, -0.8, 0.2], palm: [0, 0, -1], curl: FIST } } },
   },
   selfieTrapo: { dur: 1, hold: true, pose: selfie({ at: [0.42, 0.78, 0.2], elbow: 78, fingers: [0.1, 1, 0], palm: [-0.3, 0, 1], curl: FIST }, 6) },
-  selfiePulgar: { dur: 1, hold: true, pose: selfie({ at: [0.22, 0.02, 0.58], elbow: 40, fingers: [-0.9, 0.1, 0.35], palm: [0, 0.1, -1], curl: [-0.3, 0.85, 0.9, 0.95, 0.95] }, -5) },
-  selfieDedos: { dur: 1, hold: true, pose: selfie({ at: [0.4, 0.2, 0.5], elbow: 66, fingers: [-0.1, 1, 0.1], palm: [0, 0, 1], curl: [0.9, -0.05, -0.05, 0.95, 0.95] }, 10, 4) },
+  selfiePulgar: { dur: 1, hold: true, pose: selfie({ at: [0.06, 0.12, 0.5], elbow: 30, fingers: [-0.45, 0.05, 1], palm: [-1, 0, -0.35], curl: [-0.35, 0.85, 0.9, 0.95, 0.95] }, -5) },
+  selfieDedos: { dur: 1, hold: true, pose: selfie({ at: [-0.02, 0.3, 0.5], elbow: 50, fingers: [-0.1, 1, 0.1], palm: [0, 0, 1], curl: [0.9, -0.05, -0.05, 0.95, 0.95] }, 10, 4) },
   charla: {
     dur: 3.2,
     pose: (t) => {

@@ -333,6 +333,8 @@ export const EN: Record<string, string> = {
 
   // Photo
   'Modo foto': 'Photo mode', 'Volver': 'Back', 'Sacar la foto': 'Take the photo',
+  'Trapo arriba': 'Rag up', 'Pulgar': 'Thumbs up', 'Dedos en V': 'Peace sign', 'Tu foto': 'Your photo', 'Guardar': 'Save', 'Sacar otra': 'Take another',
+  'Selfie de trapito en': 'Trapito selfie in', 'Trapitos en': 'Trapitos in', 'La foto quedó copiada. Pegala en el posteo.': 'The photo is copied. Paste it in the post.', 'La foto quedó guardada. Sumala al posteo.': 'The photo is saved. Add it to the post.',
   'Arrastrá y pellizcá': 'Drag and pinch', 'Arrastrá y usá la rueda': 'Drag and use the wheel',
 
   // Results and sharing
@@ -464,6 +466,8 @@ export const PATTERNS: [RegExp, (...groups: string[]) => string][] = [
   [/^Desafío (\d+): (\d+)\u00a0cm de promedio$/, (n, cm) => `Challenge ${n}: ${cm}\u00a0cm average`],
   [/^Desafío (\d+)$/, (n) => `Challenge ${n}`],
   [/^Trapitos, desafío (\d+)\n(.+)\nPromedio: (\d+) cm$/, (n, grid, cm) => `Trapitos, challenge ${n}\n${grid}\nAverage: ${cm} cm`],
+  [/^Mi selfie de trapito en (.+)\.$/, (b) => `My trapito selfie in ${b}.`],
+  [/^Una foto de (.+) en Trapitos\.$/, (b) => `A photo of ${b} in Trapitos.`],
   [/^Hice (\$[\d.]+) de trapito en (.+?)( y dejé un auto a \d+ cm)?\.\n\n¿Lo estacionás más cerca\?$/,
     (money, b, best) => `I made ${money} as a trapito in ${b}${best.replace(/^ y dejé un auto a (\d+) cm$/, ' and parked a car $1 cm from the curb')}.\n\nCan you park it closer?`],
 

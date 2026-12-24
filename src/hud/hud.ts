@@ -7,7 +7,7 @@ import { createLesson } from './lesson'
 import { askOffer } from './offer'
 import { createPause, creditsFrom } from './pause'
 import { createPhone } from './phone'
-import { createPhoto } from './photo'
+import { createPhoto, showShot } from './photo'
 import { createPlay } from './play'
 import { askPrice } from './price'
 import { showNews } from './novedades'
@@ -122,6 +122,7 @@ export function createHud(root: HTMLElement, city: City, front: Front = createFr
     welcome: (a) => showWelcome(sheets, a),
     tele,
     photo(on, a) { shooting = on; photo.set(on, a); if (on) speech.hush(); mode() },
+    shot: showShot(sheets),
     close() {
       cancelChoice?.()
       price?.finish('voluntad')

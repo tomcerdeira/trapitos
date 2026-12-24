@@ -14,4 +14,5 @@ export interface Input {
   end(): void
   /** With a panel open the game receives nothing. */
   enabled: boolean
+  viewing: boolean
 }

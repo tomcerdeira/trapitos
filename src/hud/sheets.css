@@ -70,7 +70,15 @@
   linear-gradient(90deg, transparent calc(33.33% - 0.5px), #fff 0, #fff calc(33.33% + 0.5px), transparent 0, transparent calc(66.66% - 0.5px), #fff 0, #fff calc(66.66% + 0.5px), transparent 0),
   linear-gradient(transparent calc(33.33% - 0.5px), #fff 0, #fff calc(33.33% + 0.5px), transparent 0, transparent calc(66.66% - 0.5px), #fff 0, #fff calc(66.66% + 0.5px), transparent 0); }
 .foto .firma { position: absolute; left: var(--izq); top: var(--arr); width: 168px; aspect-ratio: 760 / 262; }
-.foto .mandos { position: absolute; left: 0; right: 0; bottom: var(--aba); display: flex; align-items: center; justify-content: center; gap: 28px; }
+.foto .abajo { position: absolute; left: 0; right: 0; bottom: var(--aba); display: grid; justify-items: center; gap: 14px; }
+.foto .poses { display: flex; gap: 8px; }
+.foto .poses .btn { min-height: 44px; padding: 0 14px; font-size: 15px; }
+.hud .foto .btn[aria-pressed=true] { background: var(--papel); color: var(--tinta); }
+.toma { width: fit-content; max-width: 100%; }
+.hoja.toma .tarjeta { margin: 0; }
+.hoja.toma .tarjeta canvas { width: auto; max-width: 100%; max-height: min(58dvh, 640px); margin: 0 auto; }
+.toma .nota { margin: 12px 0 0; }
+.foto .mandos { display: flex; align-items: center; justify-content: center; gap: 28px; }
 .foto .mandos > * { flex: 0 0 130px; }
 .hud .foto .tiro { flex: 0 0 78px; height: 78px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 4px #fff, inset 0 0 0 7px var(--tinta), 0 4px 20px rgba(0, 0, 0, 0.5); }
 .hud .foto .tiro:active { background: var(--oro); transform: scale(0.94); }
