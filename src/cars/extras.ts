@@ -76,6 +76,7 @@ export function cabin(s: Soup, key: string, [x, y, z]: [number, number, number],
   const top = y - 0.23
   box(width * 0.71, 0.14, 0.19, dark, 0, top - 0.075, dash + 0.05)
   const furnished = ['taxi', 'p405', 'limo'].includes(key)
+  if (!furnished) box(width * 0.76, 0.045, 1.18, dark, 0, Math.max(0.22, y - 0.95), z + 0.08)
   for (const side of [-1, 1]) {
     if (!furnished) {
       box(0.4, 0.08, 0.39, dark, side * x, y - 0.6, z + 0.045)
@@ -88,12 +89,22 @@ export function cabin(s: Soup, key: string, [x, y, z]: [number, number, number],
       s.add(new RoundedBoxGeometry(0.16, 0.087, 0.068, 1, 0.025), { color: dark }, at(edge + side * 0.04, top + 0.09, dash - 0.155))
       s.add(new THREE.BoxGeometry(0.137, 0.068, 0.006), { color: '#b5c6da', metal: 0.9, rough: 0.08 }, at(edge + side * 0.04, top + 0.09, dash - 0.191))
     }
-    s.add(new THREE.CircleGeometry(0.04, 12), { color: '#c5e0e4', kind: KIND.sign }, at(x + side * 0.05, top - 0.044, dash - 0.052, 0, Math.PI))
-    box(0.003, 0.03, 0.005, '#f3322e', x + side * 0.05, top - 0.03, dash - 0.058)
+    const cx = x + side * 0.052, cy = top - 0.053
+    s.add(new THREE.CircleGeometry(0.047, 18), { color: '#080e17' }, at(cx, cy, dash - 0.052, 0, Math.PI))
+    for (let i = -4; i <= 4; i++) {
+      const angle = i * 0.54
+      s.add(new THREE.BoxGeometry(0.003, 0.009, 0.003), { color: i > 2 ? '#ff522e' : '#a1e9ff', kind: KIND.sign },
+        at(cx, cy, dash - 0.055).multiply(new THREE.Matrix4().makeRotationZ(angle)).multiply(at(0, 0.037, 0)))
+    }
+    s.add(new THREE.BoxGeometry(0.004, 0.033, 0.004).translate(0, 0.016, 0).rotateZ(side * 1.1), { color: '#ff4627', kind: KIND.sign }, at(cx, cy, dash - 0.059))
+    s.add(new THREE.BoxGeometry(0.015, 0.006, 0.004), { color: side > 0 ? '#49ed90' : '#ffaf39', kind: KIND.sign }, at(cx, cy - 0.022, dash - 0.059))
   }
-  if (!furnished) s.add(new THREE.TorusGeometry(0.163, 0.014, 5, 18), { color: dark }, at(x, y - 0.338, z + 0.429, -0.42))
-  box(0.29, 0.023, 0.026, dark, x, y - 0.338, z + 0.429)
-  box(0.085, 0.075, 0.042, trim, x, y - 0.338, z + 0.429)
+  const hub = at(x, y - 0.338, z + 0.429, -0.42)
+  s.add(new THREE.TorusGeometry(0.16, 0.015, 6, 24), { color: '#0c0c0d' }, hub)
+  for (const angle of [0, Math.PI, -Math.PI / 2]) {
+    s.add(new THREE.BoxGeometry(0.15, 0.023, 0.018).translate(0.08, 0, 0).rotateZ(angle), { color: trim, kind: KIND.steering }, hub)
+  }
+  s.add(new THREE.CylinderGeometry(0.05, 0.05, 0.045, 12).rotateX(Math.PI / 2), { color: dark }, hub)
   box(0.117, 0.04, 0.012, '#31667a', 0, top - 0.063, dash - 0.05)
   if (key === 'sport') return
   box(0.2, 0.065, 0.04, dark, 0, y + 0.03, z + 0.29)

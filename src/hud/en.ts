@@ -49,6 +49,8 @@ export const EN: Record<string, string> = {
   '¡Vení, que te enseño a usar el trapo!': "Come here, I'll teach you how to use a rag!", 'Te ganó': 'He beat you',
   'El auto es tuyo': 'The car is yours', 'Terminá de estacionarlo': 'Finish parking it',
   '¡Pará, pará! ¡Ese auto es mío!': 'Stop, stop! That car is mine!', '¡Eh, pibe! ¡Ese lo vi yo primero!': 'Hey, kid! I saw that one first!', '¡Correte, que de este me encargo yo!': "Move over, I'll handle this one!",
+  'A ver, prestame el celu.': 'Let me see your phone.',
+  'Ah, para las fotos sí tenés tiempo.': 'So you do have time for photos.',
   '¿Y ese de la foto? Ya voy para allá.': 'Who’s that guy in the photo? I’m on my way.',
   '¡Con vos estacionan de oído!': 'You park by ear, huh?',
   'Uh, llegué tarde.': 'Oh, too late.', 'La próxima es mía, eh.': 'The next one is mine, eh.',

@@ -48,12 +48,14 @@ export class Encounters {
   update(dt: number, busy: boolean): void {
     for (const [k, left] of this.on) if (left - dt > 0) this.on.set(k, left - dt); else this.stop(k)
     this.scene?.update(dt)
-    if (this.rareLeft > 0 && (this.rareLeft -= dt) <= 0) this.closeScene()
+    if (this.rare) this.rareIn -= dt
     if (busy) return
-    if (this.rare && (this.rareIn -= dt) <= 0 && !this.scene && this.next > 20) {
+    if (this.rareLeft > 0 && (this.rareLeft -= dt) <= 0) this.closeScene()
+    if (this.rare && this.rareIn <= 0 && !this.scene) {
       this.startRare(this.rare)
       return
     }
+    if (this.rareLeft > 0) { this.next -= dt; return }
     if (!this.night && this.w.look.env.hours > 21.5) { this.night = true; this.start('ufo'); return }
     if ((this.next -= dt) > 0) return
     this.next = 55 + this.rng() * 30

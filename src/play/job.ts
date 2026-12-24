@@ -31,15 +31,24 @@ export class Job {
   state: (GuideState & { side: 1 | -1; view: 1 | -1 }) | null = null
   private t = 0
   private lastCall = 0
-  private asked = false
+  private pending: Omit<JobResult, 'price' | 'paid'> | null = null
   private spot = { x: 0, z: 0, heading: 0 }
 
   constructor(private w: World, readonly car: Car, readonly slot: Slot, private terms: Terms, private done: (r: JobResult | null) => void) {
     w.traffic.call(car, slot)
   }
 
+  get choosingPrice() { return this.phase === 'cobrar' && !this.pending }
+
   update(dt: number): void {
     this.t += dt
+    if (this.phase === 'cobrar' && this.pending && this.t >= (this.terms.free ? 1.1 : 0.7)) {
+      const result = this.pending
+      this.pending = null
+      if (!this.terms.free) return void this.ask(result)
+      this.release()
+      return this.end({ ...result, price: 'voluntad', paid: 0 })
+    }
     if (this.phase === 'llega') this.waitCar()
     else if (this.phase === 'espera') this.waitPlayer()
     else if (this.phase === 'guiar') this.steer(dt)
@@ -115,8 +124,7 @@ export class Job {
     if (back > 0 && this.t - this.lastCall > 0.62) { this.lastCall = this.t; sound.play(Math.abs(m.x) > 0.35 ? 'quebra' : 'dale', this.car) }
     sound.engine({ rpm: 850 + Math.abs(this.car.speed) * 700, load: Math.abs(back) })
     if (g.bumped) { this.w.rig.shake(0.5); sound.play('toque', this.car); navigator.vibrate?.(60) }
-    if (input.pressed('ahi') && g.progress > FAR_ENOUGH) void this.finish(g)
-    else if (g.bumps >= 3) void this.finish(g)
+    if (g.bumps >= 3 || (input.pressed('ahi') && g.progress > FAR_ENOUGH)) this.finish(g)
   }
 
   private release() {
@@ -126,9 +134,8 @@ export class Job {
     this.w.rig.follow(this.w.player)
   }
 
-  private async finish(g: GuideState) {
-    if (this.asked) return
-    this.asked = true
+  private finish(g: GuideState) {
+    if (this.phase !== 'guiar') return
     const { w, car, slot, terms } = this
     const seen = gradeGuide(g, w.save.self)
     const grade = terms.gift && seen === 'choque' ? 'lejos' : seen
@@ -147,25 +154,32 @@ export class Job {
     const word = SHOUT[grade][Math.floor(terms.rng() * SHOUT[grade].length)]
     w.hud.shout(word, grade === 'clavado' ? 'bien' : grade === 'choque' ? 'mal' : 'neutro', grade === 'choque' ? undefined : `a ${cm} cm del cordón`)
     const result = { car, slot, plan: car.plan, grade, kerb: g.kerb }
-    if (terms.free) { await pause(1100); this.release(); return this.end({ ...result, price: 'voluntad', paid: 0 }) }
-    if (grade === 'choque') {
+    if (!terms.free && grade === 'choque') {
       const paid = -crashCost(terms.barrio, car.plan.spec)
       w.hud.say(car.plan.driver.name, car.plan.driver.chau, 3)
       this.release()
       return this.end({ ...result, price: 'voluntad', paid })
     }
-    w.rig.negotiate()
-    await pause(700)
+    if (!terms.free) w.rig.negotiate()
+    this.t = 0
+    this.pending = result
+  }
+
+  private async ask(result: Omit<JobResult, 'price' | 'paid'>) {
+    const { w, car, terms } = this
+    const { grade } = result
     w.player.gesture('cobrar')
     const boost = terms.boost(grade === 'clavado')
     const amounts = Object.fromEntries((['voluntad', 'tarifa', 'picante', ...(terms.match?.() ? ['partido' as const] : [])] as const).map((p) => [p, Math.round((priceFor(terms.barrio, car.plan.spec, p) * comboMult(terms.combo) * boost) / 100) * 100])) as PriceAsk['amounts']
     const price = await w.hud.askPrice({ plan: { ...car.plan, line: terms.line ?? car.plan.line }, amounts, seconds: terms.seconds ?? 5 })
+    if (this.phase !== 'cobrar') return
     const tip = resolveTip(terms.rng, { barrio: terms.barrio, plan: car.plan, price, grade, combo: terms.combo, labia: w.save.self.labia + (terms.fear ?? 0), boost })
     w.traffic.react(car, tip.ok ? 'pay' : 'refuse')
     w.hud.say(car.plan.driver.name, tip.ok ? car.plan.driver.gracias : car.plan.driver.chau, 3)
     if (tip.ok) { w.hud.shout(`+${plata(tip.amount)}`, 'plata'); w.sound.play('billete') } else w.sound.play('mal')
     w.player.gesture(!tip.ok ? 'bronca' : grade === 'clavado' && terms.combo ? 'racha' : tip.amount >= amounts.tarifa ? 'contar' : 'recibir')
     this.release()
+    if (tip.ok) w.rig.payment()
     this.end({ ...result, price, paid: tip.amount, refused: !tip.ok })
   }
 

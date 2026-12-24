@@ -5,7 +5,7 @@ import type { Slot } from '../city/slots'
 import type { Frame, Glow, System, Vec2 } from '../core/types'
 import { U } from '../core/uniforms'
 import { pintura } from '../city/hitos/kit'
-import type { Crowd } from '../people/types'
+import type { Crowd, Player } from '../people/types'
 import { rankOf } from '../rules'
 import { hacerChori } from './chori'
 import { hacerConos } from './conos'
@@ -67,13 +67,14 @@ class PuestoImpl implements Puesto {
 
   private gente: Gente
   private asiento: THREE.Mesh | null = null
+  private sombra = false
   private techo = this.mallas(refugio())
   private cartel: ReturnType<typeof cartel> | null = null
   private decoracion = ''
   private contratos = ''
 
-  constructor(private city: City, crowd: Crowd) {
-    this.gente = new Gente(city, crowd, this.lamina)
+  constructor(private city: City, crowd: Crowd, player: Player) {
+    this.gente = new Gente(city, crowd, player, this.lamina)
     this.luz.color.setScalar(ARDOR)
     this.perro.malla.visible = false
     this.root.add(this.humo.humo, this.humo.chispas, this.muestra(), this.cucha, this.perro.malla)
@@ -137,12 +138,13 @@ class PuestoImpl implements Puesto {
   private decorar(progreso: Progreso, mudanza: boolean) {
     const { save, here } = progreso
     const contratos = [here, ...save.ayudantes.filter((id) => save.owned.includes(id))].join()
-    if (contratos !== this.contratos) {
-      this.gente.contratar(progreso)
+    if (mudanza || contratos !== this.contratos) {
+      this.gente.contratar(progreso, this.sitio!)
       this.contratos = contratos
     }
     const clave = [here, rankOf(save.total), ...save.owned].join()
     if (!mudanza && this.decoracion === clave) return
+    this.sombra = save.total >= 900_000
     this.decoracion = clave
     this.cartel?.dispose()
     this.cartel = null
@@ -243,7 +245,7 @@ class PuestoImpl implements Puesto {
   update(f: Frame) {
     this.t = f.t
     this.gente.update(f)
-    this.techo.visible = U.uWet.value > 0.12
+    this.techo.visible = this.sombra || U.uWet.value > 0.12
     this.armarPendiente()
     this.brasa.color.setScalar(ARDOR * (0.86 + 0.09 * Math.sin(f.t * 7.3) + 0.05 * Math.sin(f.t * 19.1)))
     const lejos = !this.sitio || Math.hypot(f.focus.x - this.sitio.origen.x, f.focus.z - this.sitio.origen.z) > 160 || f.altitude > 160
@@ -264,4 +266,4 @@ class PuestoImpl implements Puesto {
   }
 }
 
-export const createPuesto = (city: City, crowd: Crowd): Puesto => new PuestoImpl(city, crowd)
+export const createPuesto = (city: City, crowd: Crowd, player: Player): Puesto => new PuestoImpl(city, crowd, player)

@@ -2,20 +2,24 @@ import * as THREE from 'three'
 import type { Frame } from '../core/types'
 import { shareUniforms, U } from '../core/uniforms'
 import { Batch, NO_DYE, type Dress } from '../people/batch'
+import { outfit } from '../people/wardrobe'
+import { seeded } from '../rules'
 import type { World } from '../play/world'
 import type { Buildings } from './buildings'
 import { hours } from './buildings/material'
+import { ROLL_HOURS } from './buildings/styles'
 import type { Streets } from './streets'
 import { footstep, walkerStep } from './streets/groundShader'
 import { hash, sampleNoise } from './streets/noise'
-import { mainAxis, outlineOf } from './streets/outline'
+import { barrioAt, nights } from './streets/zone'
+import { mainAxis, outlineOf, type Side } from './streets/outline'
 
 const { cos, sin, PI, hypot, atan2, abs } = Math
 const work: Dress = { shirt: [1, .21, .02, 1], pants: [.03, .06, .1, 1], hair: NO_DYE }
 const trash: Dress = { ...work, shirt: [.57, .92, .03, 1] }
 const home: Dress = { shirt: NO_DYE, pants: NO_DYE, hair: NO_DYE }
 
-interface Spot { x: number; z: number; turn: number; seed: number; width: number; built: boolean; flight: number }
+interface Spot { x: number; z: number; turn: number; seed: number; width: number; built: boolean; flight: number; side: Side; u: number; offset: number; heading: number }
 
 export function createStreetLife({ city, crowd, player, look, traffic }: World, buildings: Buildings, streets: Streets) {
   const root = new THREE.Group()
@@ -58,7 +62,7 @@ export function createStreetLife({ city, crowd, player, look, traffic }: World, 
     if (!people) {
       const model = crowd.baked('m01')
       if (!model) return
-      people = new Batch(model, 12)
+      people = new Batch(model, 16)
       root.add(people.far.mesh)
     }
     const track = people.baked.tracks.get(clip)!
@@ -76,7 +80,7 @@ export function createStreetLife({ city, crowd, player, look, traffic }: World, 
         const px = ax + s.dx * u + s.nx * s.walk * .5, pz = az + s.dz * u + s.nz * s.walk * .5
         if (hypot(px - x, pz - z) > 47) continue
         const seed = hash(px * 3 + pz) * 1000
-        next.push({ x: px, z: pz, turn: atan2(s.nx, s.nz), seed, width: s.walk, built: b.kind === 0, flight: spots.find((p) => p.seed === seed)?.flight ?? -100 })
+        next.push(spots.find((p) => p.side === s && p.u === u) ?? { side: s, u, offset: 0, heading: atan2(s.dx, s.dz), x: px, z: pz, turn: atan2(s.nx, s.nz), seed, width: s.walk, built: b.kind === 0, flight: -100 })
       }
     }
     spots = next.sort((a, b) => hypot(a.x - x, a.z - z) - hypot(b.x - x, b.z - z)).slice(0, 24)
@@ -84,13 +88,53 @@ export function createStreetLife({ city, crowd, player, look, traffic }: World, 
     lastZ = z
   }
 
-  function pet(p: Spot, t: number, cat: boolean) {
+  const pets: Spot[] = [], flocks: Spot[] = []
+  const dog = (p: Spot) => Math.floor(p.seed) % 12 >= 7
+  function pet(p: Spot, f: Frame) {
+    const t = f.t, cat = !dog(p)
     const k = p.seed % 1, scale = cat ? .64 : .76 + k * .56
     const long = !cat && k < .34, pointed = cat || k > .65
     const coat = [0x443932, 0xb06d3d, 0xdac6a2, 0x302e31][Math.floor(k * 4)]
-    const phase = t * (cat ? .44 : .62) + p.seed
-    const along = 2.3 * sin(phase), stride = sin(12 * along / scale) * cos(phase)
-    place(p.x + cos(p.turn) * along, .15, p.z - sin(p.turn) * along, p.turn + PI * .5 * Math.tanh(cos(phase) * 10))
+    const { dx, dz, nx, nz, len } = p.side
+    let target = 2.3 * sin(t * (cat ? .44 : .62) + p.seed), speed = cat ? 1 : 1.5
+    let alert = false
+    if (!cat) {
+      const x = player.pos.x - p.x, z = player.pos.z - p.z
+      const along = x * dx + z * dz
+      if (player.mode !== 'manejar' && abs(x * nx + z * nz) < p.width / 2 + 1 && abs(along - p.offset) < 9) {
+        target = along - Math.sign(along - p.offset) * Math.min(1.6, abs(along - p.offset))
+        speed = 3.3
+        alert = true
+      }
+      let nearest = 17
+      for (const q of flocks) {
+        const distance = abs(q.u - p.u - p.offset)
+        if (q.side !== p.side || t - q.flight < 9.2 || distance >= nearest) continue
+        nearest = distance
+        target = q.u - p.u
+        speed = 4.8
+        alert = true
+      }
+      for (const q of pets) {
+        if (q === p || !dog(q) || q.side !== p.side) continue
+        const gap = q.u + q.offset - p.u - p.offset
+        if (abs(gap) > 15 || (alert && abs(gap) > 2)) continue
+        if (abs(gap) < 1.4 || sin(t * .45 + p.seed + q.seed) > 0) {
+          target = p.offset + gap - Math.sign(gap) * 1.45
+          speed = 2.4
+          alert = true
+        }
+      }
+    }
+    const delta = THREE.MathUtils.clamp(target, 1 - p.u, len - 1 - p.u) - p.offset
+    const step = THREE.MathUtils.clamp(delta, -speed * f.dt, speed * f.dt)
+    p.offset += step
+    if (abs(delta) > .02) {
+      const turn = atan2(dx * delta, dz * delta) - p.heading
+      p.heading += atan2(sin(turn), cos(turn)) * Math.min(1, f.dt * 10)
+    }
+    const stride = sin(10 * p.offset / scale) * Math.min(1, abs(step) / Math.max(.001, f.dt))
+    place(p.x + dx * p.offset, .15, p.z + dz * p.offset, p.heading)
     anchor.scale(piece.scale.set(scale, scale * (long ? .71 : 1), scale * (long ? 1.3 : 1)))
     part(balls, coat, 0, .37, 0, .28, .31, .7)
     part(balls, coat, 0, .51, .31, .26, .27, .25)
@@ -101,13 +145,15 @@ export function createStreetLife({ city, crowd, player, look, traffic }: World, 
       part(balls, 0x181a14, side * .065, .555, .407, .035, .037, .028)
       for (const end of [-1, 1]) part(balls, coat, side * .085, .18, end * (.2 + stride * side * .065), .095, .39, .11, -stride * side * end * .48)
     }
-    part(balls, coat, .05 * sin(5 * t), .51, -.39, .072, .43, .076, cat ? -.42 : -.92, .36 * sin(5 * t))
+    const wag = sin((alert ? 14 : 5) * t)
+    part(balls, coat, .05 * wag, .51, -.39, .072, .43, .076, cat ? -.42 : -.92, (alert ? .72 : .36) * wag)
     if (k > .65) part(balls, 0x312b28, 0, .438, -.06, .27, .205, .44)
     if (!cat) part(balls, 0xa42821, 0, .42, .27, .29, .074, .26)
   }
 
   function flock(p: Spot, t: number) {
-    if (t - p.flight > 9 && hypot(player.pos.x - p.x, player.pos.z - p.z) < 3.6) p.flight = t
+    if (t - p.flight > 9 && (hypot(player.pos.x - p.x, player.pos.z - p.z) < 3.6 ||
+      pets.some((q) => dog(q) && q.side === p.side && abs(q.u + q.offset - p.u) < 2.5))) p.flight = t
     for (let i = 0; i < 4; i++) {
       const age = Math.max(0, t - p.flight - i * .046)
       if (age > 2 && age < 8) continue
@@ -180,11 +226,39 @@ export function createStreetLife({ city, crowd, player, look, traffic }: World, 
     }
   }
 
+  const locals = new WeakMap<object, Dress[]>()
   let watch = 0, shutter = 0
   function fronts(f: Frame, fighting: boolean, police: boolean) {
     const { x, z } = player.pos
     watch = THREE.MathUtils.clamp(watch + f.dt * (fighting ? 1.7 : -.48), 0, 1)
     shutter = THREE.MathUtils.clamp(shutter + f.dt * (police || hours.value < 6 || hours.value >= 22 ? 1.9 : -1), 0, 1)
+    let keepers = 0, chatting = false
+    for (const shop of buildings.shops) {
+      const { nx, nz, open, close } = shop
+      const px = shop.x - nx * .95, pz = shop.z - nz * .95
+      if (hypot(px - x, pz - z) > 26 || (x - px) * nx + (z - pz) * nz < -.65) continue
+      const margin = Math.min(hours.value - open, close - hours.value)
+      const turn = atan2(nx, nz)
+      if (margin > -.06 && margin < ROLL_HOURS + .06 && keepers < 3) {
+        place(px, .15, pz, turn + PI)
+        person('trabaja', home, f.t + open, THREE.MathUtils.smoothstep(Math.min(margin, ROLL_HOURS - margin), -.06, 0))
+        keepers++
+      } else if (!chatting && hours.value >= 19 && margin > .25 && look.env.weather !== 'lluvia') {
+        const zone = barrioAt(px, pz)
+        if (!zone || hours.value >= nights[zone].until) continue
+        let pair = locals.get(shop)
+        if (!pair) {
+          const rng = seeded(Math.floor(px * 31 + pz))
+          pair = [outfit('m01', rng, zone), outfit('m01', rng, zone)]
+          locals.set(shop, pair)
+        }
+        for (const side of [-1, 1]) {
+          place(px + side * nz * .65, .15, pz - side * nx * .65, turn - side * PI / 2)
+          person(side > 0 ? 'habla' : 'escucha', pair[side > 0 ? 0 : 1], f.t + side)
+        }
+        chatting = true
+      }
+    }
     let vendors = 0
     for (const k of streets.kiosks) {
       if (k.level !== 0 || hypot(k.x - x, k.z - z) > 32) continue
@@ -325,7 +399,8 @@ export function createStreetLife({ city, crowd, player, look, traffic }: World, 
     fronts(f, fighting, police)
     steps(f)
     parkedLeaves(f)
-    let site = false, vents = 0, pets = 0, flocks = 0
+    let site = false, vents = 0
+    pets.length = flocks.length = 0
     const low = f.quality === 'minima' || f.quality === 'baja'
     for (const p of spots) {
       const d = hypot(x - p.x, z - p.z)
@@ -334,9 +409,11 @@ export function createStreetLife({ city, crowd, player, look, traffic }: World, 
       const kind = Math.floor(p.seed) % 12
       if (kind === 0 && !site && p.built && p.width >= 2.4) { scaffold(p, f.t); site = true }
       if (kind === 1 && vents++ < (low ? 1 : 2)) steam(p, f)
-      if (kind >= 2 && kind <= 4 && flocks++ < (low ? 1 : 3)) flock(p, f.t)
-      if (kind >= 5 && kind <= 8 && pets++ < (low ? 2 : 4)) pet(p, f.t, kind < 7)
+      if (kind >= 2 && kind <= 4 && flocks.length < (low ? 1 : 3)) flocks.push(p)
+      if (kind >= 5 && kind <= 8 && pets.length < (low ? 2 : 4)) pets.push(p)
     }
+    for (const p of pets) pet(p, f)
+    for (const p of flocks) flock(p, f.t)
     people?.flush()
     for (const mesh of meshes) {
       mesh.visible = mesh.count > 0

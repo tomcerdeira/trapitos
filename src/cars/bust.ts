@@ -1,8 +1,26 @@
 import * as THREE from 'three'
+import type { CarPlan } from '../rules'
+import { dye } from '../people/wardrobe'
 import { type Kind, Soup } from './soup'
 
 const SKIN = ['#c98f6b', '#a86f4c', '#e0b090', '#8a5a3c', '#d6a07c', '#b57f5c', '#c38a66']
 const HAIR = ['#17110d', '#3a2416', '#6b6b6b', '#241a14', '#8a6a3a', '#0f0f10', '#cfcac2']
+const shirts = ['#30527a', '#8c3b2e', '#d8d2c2', '#3f5a42', '#202227', '#b58a3e'].map(color => dye(color, 1))
+const faces: Record<string, number> = {
+  Hincha: 0, Tachero: 0, 'Recién recibida': 1, 'Mamá al volante': 1, Influencer: 1,
+  Jubilado: 2, 'Economista de la tele': 2, Turista: 3, Cheto: 3, 'Porteño de ley': 0,
+}
+
+const models = ['m01', 'f01', 'm08', 'm16'] as const
+export const driverFace = (plan: CarPlan) => faces[plan.driver.name] ?? 0
+export const driverShirt = (plan: CarPlan) => shirts[(plan.color.charCodeAt(2) || 0) % shirts.length]
+export const driverPants = '#232b40'
+export const stepOut = 0.85
+export function streetDriver(plan: CarPlan) {
+  const face = driverFace(plan)
+  return { model: models[face], dress: { shirt: driverShirt(plan), pants: dye(driverPants, 1), hair: dye(HAIR[face], 1) } }
+}
+
 const m = (x: number, y: number, z: number, sx = 1, sy = 1, sz = 1, rx = 0) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, 0, 0)), new THREE.Vector3(sx, sy, sz))
 
 export function bust(shirt: string, i: number, kind: Kind = 0, paint = 0): Soup {
@@ -70,19 +88,17 @@ export function driverBust(i: number): THREE.BufferGeometry {
     if (i === 2) oval('#c4c1bc', 0, -0.038, 0.097, 0.039, 0.012, 0.013)
     else oval(hair, 0.021, 0.097, 0.05, 0.073, 0.052, 0.061)
   }
-  let sleeve = 0, forearm = 0
+  const joints = new Array(s.vertices).fill(0)
   for (const x of [-1, 1]) {
     const elbow = P(x * 0.236, -0.456, 0.127)
     const hand = P(x * 0.16, -0.338, 0.429)
-    if (x > 0) sleeve = s.vertices
     limb(s, P(x * 0.18, -0.272, -0.01), elbow, 0.056, '#ffffff', 1)
-    if (x > 0) forearm = s.vertices
+    while (joints.length < s.vertices) joints.push(x)
     limb(s, elbow, hand, 0.038, skin)
+    while (joints.length < s.vertices) joints.push(x * 2)
     grip(s, hand, skin)
+    while (joints.length < s.vertices) joints.push(x * 3)
   }
-  const joints = new Uint8Array(s.vertices)
-  joints.fill(1, sleeve, forearm)
-  joints.fill(2, forearm)
-  return s.build().setAttribute('aJoint', new THREE.Uint8BufferAttribute(joints, 1))
+  return s.build().setAttribute('aJoint', new THREE.Int8BufferAttribute(joints, 1))
 }
 export { limb }

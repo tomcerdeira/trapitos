@@ -27,7 +27,8 @@ export class Acting {
   get raisingRag() { return this.name === 'selfieTrapo' && this.t < 0.26 }
   get whip(): number { return this.def?.whip?.(this.t) ?? 0 }
   get spin(): number { return this.def?.spin?.(this.t) ?? 0 }
-  get prop(): GestureDef['prop'] { return this.def?.prop }
+  get timedProp() { return this.def?.showProp ? this.def.prop : undefined }
+  get prop() { return this.def?.showProp && !this.def.showProp(this.t) ? undefined : this.def?.prop }
 
   play(g: Gesture) {
     if ((this.def === HURT && this.t < 0.45) || (this.name === 'tumba' && this.t < this.def!.dur)) return

@@ -5,15 +5,16 @@ import { trim } from '../look/trim'
 import { carMaterial, farMaterial, glassMaterial, type Livery } from './material'
 import type { VehicleKey, VehicleModel } from './vehicles'
 
-type Attrs = { tint: THREE.InstancedBufferAttribute; lamp: THREE.InstancedBufferAttribute; misc: THREE.InstancedBufferAttribute }
+type Attrs = { cabin?: THREE.InstancedBufferAttribute; tint: THREE.InstancedBufferAttribute; lamp: THREE.InstancedBufferAttribute; misc: THREE.InstancedBufferAttribute }
 const instanced = (n: number, size: number) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * size), size); a.setUsage(THREE.DynamicDrawUsage); return a }
 
 class Batch {
   readonly mesh: THREE.InstancedMesh
   readonly attrs: Attrs | null
-  constructor(geometry: THREE.BufferGeometry, material: THREE.Material, readonly cap: number, state: boolean, shadow: boolean) {
+  constructor(geometry: THREE.BufferGeometry, material: THREE.Material, readonly cap: number, state: boolean, shadow: boolean, cabin = false) {
     this.attrs = state ? { tint: instanced(cap, 3), lamp: instanced(cap, 4), misc: instanced(cap, 4) } : null
     if (this.attrs) { geometry.setAttribute('aTint', this.attrs.tint); geometry.setAttribute('aLamp', this.attrs.lamp); geometry.setAttribute('aMisc', this.attrs.misc) }
+    if (cabin && this.attrs) geometry.setAttribute('aCabin', this.attrs.cabin = instanced(cap, 4))
     this.mesh = new THREE.InstancedMesh(geometry, material, cap)
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
     this.mesh.frustumCulled = false
@@ -30,6 +31,7 @@ class Batch {
     this.mesh.count++
     m.toArray(this.mesh.instanceMatrix.array, i * 16)
     if (!this.attrs || !a) return
+    this.attrs.cabin?.setXYZW(i, a.dentX, a.dentZ, a.dent, a.steer)
     this.attrs.tint.array.set(a.tint, i * 3)
     this.attrs.lamp.array.set(lamps!, i * 4)
     this.attrs.misc.array.set(misc!, i * 4)
@@ -40,6 +42,7 @@ class Batch {
     const n = this.mesh.count
     const list: [THREE.InstancedBufferAttribute, number][] = [[this.mesh.instanceMatrix, 16]]
     if (this.attrs) list.push([this.attrs.tint, 3], [this.attrs.lamp, 4], [this.attrs.misc, 4])
+    if (this.attrs?.cabin) list.push([this.attrs.cabin, 4])
     for (const [a, size] of list) { a.clearUpdateRanges(); a.addUpdateRange(0, n * size); a.needsUpdate = true }
   }
 }
@@ -67,12 +70,12 @@ export class Fleet {
     const far = new Map<Livery, THREE.Material>()
     for (const model of catalog.values()) {
       if (!far.has(model.livery)) far.set(model.livery, farMaterial(model.livery, model.livery === 'dibujo' ? model.map : null))
-      const paint = carMaterial(model.map, model.livery, model.seat)
+      const paint = carMaterial(model.map, model.livery, model)
       const rare = ['limo', 'tow', 'campeones', 'ufo', 'patrulla'].includes(model.key)
       const copies = rare ? 6 : NEAR_COPIES
       const bank: Bank = {
-        model, body: new Batch(model.body, paint, copies, true, true), mid: new Batch(model.mid, far.get(model.livery)!, rare ? 8 : MID_COPIES, true, true), far: new Batch(model.far, far.get(model.livery)!, rare ? 8 : FAR_COPIES, true, false),
-        glass: model.glass && new Batch(model.glass, glassMaterial(model.glassTint, model.glassAlpha, model.height, model.seat, model.key === 'taxi' || model.key === 'p405' || model.key === 'fiat147'), copies, true, false),
+        model, body: new Batch(model.body, paint, copies + 1, true, true, !!model.seat), mid: new Batch(model.mid, far.get(model.livery)!, rare ? 8 : MID_COPIES, true, true), far: new Batch(model.far, far.get(model.livery)!, rare ? 8 : FAR_COPIES, true, false),
+        glass: model.glass && new Batch(model.glass, glassMaterial(model), copies, true, false),
         wheel: model.wheel && new Batch(model.wheel, carMaterial(model.map, ''), copies * 4, true, true),
       }
       if (bank.glass) bank.glass.mesh.renderOrder = 2
@@ -93,6 +96,11 @@ export class Fleet {
     if (!near) { (remote ? bank.far : bank.mid).push(base, a, this.lamps, this.misc); return }
     bank.body.push(base, a, this.lamps, this.misc)
     bank.glass?.push(base, a, this.lamps, this.misc)
+    if (a.door > 0) {
+      this.misc[3] = -a.door
+      bank.body.push(base, a, this.lamps, this.misc)
+      this.misc[3] = 2
+    }
     if (!bank.wheel) return
     base.compose(spot, quat.setFromEuler(euler.set(0, a.heading, 0)), one)
     for (const w of m.wheels) {
@@ -122,6 +130,6 @@ export class Fleet {
       s[1] = Math.max(a.blinker < 0 || a.hazards ? tick : 0, alarm)
     }
     s[2] = a.side * (Math.min(1.99, Math.abs(a.dirt)) + 2 * (Math.round(a.scratch * 31) + 32 * a.cracks + (a.dirt < 0 ? 128 : 0)))
-    s[3] = a.key === 'colectivo' || a.key === 'moto' ? a.skin * 0.25 : a.dent + (a.door > 0 ? 4 : a.reaction ? 2 : 0)
+    s[3] = a.key === 'colectivo' || a.key === 'moto' ? a.skin * 0.25 : a.door > 0 ? 2 : a.windowDown
   }
 }

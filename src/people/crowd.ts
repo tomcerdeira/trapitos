@@ -14,15 +14,14 @@ import { Pelea } from './pelea'
 import type { Person } from './person'
 import { CrowdProps } from './props'
 import { Cartera, attachment } from './cartera'
-import { type NearBoxes, clearSpot, insideBuilding, overlaps, slide, solids } from './solid'
-import type { Crowd, FanGoal, Npc, NpcRole, PhotoPartner } from './types'
+import { type NearBoxes, clearSpot, slide, solids } from './solid'
+import type { Crowd, FanGoal, GuestPose, Npc, NpcRole, PhotoPartner } from './types'
 import { rivalCap, tattoo } from './style'
 import { StreetProps } from './streetProps'
 import { dye } from './wardrobe'
-import { Walker } from './walkers'
+import { type Shelter, Walker } from './walkers'
 
 const ZERO = new THREE.Vector3()
-const PHOTO_SPOTS = [[0.59, -0.12], [0.53, 0.12], [0.47, -0.38], [0.75, -0.28], [-0.49, -0.24]] as const
 const MAX = 80
 const RAGS: Partial<Record<NpcRole, number>> = { rival: 3, jefe: 4 }
 const FAN_SHARE = 0.75
@@ -46,6 +45,7 @@ class Multitud implements Crowd {
   private moving: Car[] = []
   private foe: Vec2 | null = null
   private rain = false
+  private total = 0
   private selfie = false
   private partner: PhotoPartner | null = null
   private guest: Actor | null = null
@@ -66,13 +66,13 @@ class Multitud implements Crowd {
   private turn = 0
   private serial = 1
   private origin = new THREE.Vector3()
-  private view = new THREE.Vector3()
+  guestPose: GuestPose | null = null
   private frustum = new THREE.Frustum()
   private sphere = new THREE.Sphere(new THREE.Vector3(), 1.3)
   private m = new THREE.Matrix4()
   private people: Vec2[] = []
 
-  constructor(private city: City) {
+  constructor(private city: City, private shelters: ReadonlySet<Shelter>) {
     this.root.add(...this.props.meshes, this.streetProps.root, this.pelea.root, this.cartera.root, this.cap)
     void this.load()
   }
@@ -99,7 +99,8 @@ class Multitud implements Crowd {
     while (this.jobs.length && performance.now() < end) if (this.jobs[0].next().done) this.jobs.shift()
   }
 
-  street(cars: readonly Car[], foe: Vec2 | null, selfie: boolean, rain: boolean, partner: PhotoPartner | null = null) {
+  street(cars: readonly Car[], foe: Vec2 | null, selfie: boolean, rain: boolean, partner: PhotoPartner | null = null, total = 0) {
+    this.total = total
     this.moving.length = 0
     for (const c of cars) if (Math.abs(c.speed) > 1.3) this.moving.push(c)
     if (this.selfie !== selfie || this.foe !== foe) this.onlookers.length = 0
@@ -180,7 +181,8 @@ class Multitud implements Crowd {
         w.watch({ x, z }, at % 2 ? 'aplaude' : 'filma', this.dt)
     } else if (this.applause && Math.hypot(w.x - this.applause.x, w.z - this.applause.z) < 15) {
       w.watch(this.applause, 'aplaude', this.dt)
-    } else return false
+    } else if (this.rain) return w.shelter(this.city, this.near, this.dt, this.shelters, this.walkers)
+    else return !this.foe && !this.selfie && w.greet(f.focus, this.total, this.dt)
     return true
   }
 
@@ -297,16 +299,9 @@ class Multitud implements Crowd {
   }
 
   private photo(f: Frame, partner: PhotoPartner) {
-    const dir = f.camera.getWorldDirection(this.view)
-    const yaw = Math.atan2(-dir.x, -dir.z)
+    if (!this.guestPose) return
+    const { x, z, heading: yaw, side } = this.guestPose
     const s = Math.sin(yaw), c = Math.cos(yaw)
-    const boxes = this.near(f.focus.x, f.focus.z, 3)
-    const [side, depth] = PHOTO_SPOTS.find(([side, depth]) => {
-      const x = f.focus.x + c * side + s * depth, z = f.focus.z - s * side + c * depth
-      if (insideBuilding(this.city, x, z, 0.26)) return false
-      return !boxes.some(b => overlaps(b, x, z, 0.25) || !b.low && overlaps(b, x + s * 0.36, z + c * 0.36, 0.19))
-    }) ?? PHOTO_SPOTS[0]
-    const x = f.focus.x + c * side + s * depth, z = f.focus.z - s * side + c * depth
     if (partner === 'perro') {
       if (!this.dogs) return
       this.dogPlay.track = this.dogs.baked.tracks.get('quieto')!
@@ -345,6 +340,7 @@ class Multitud implements Crowd {
     // Behind the camera and close it is still drawn: its shadow may enter the frame.
     if (fade <= 0 || f.altitude > 140 || (d > 9 && !this.frustum.intersectsSphere(this.sphere))) return false
     const layer = d < SHARP[f.quality] ? batch.near : batch.far
+    if (p instanceof Walker && !p.goal) p.glance(f.focus, this.dt)
     p.matrix(this.origin, this.m)
     layer.add(this.m, p.playing, p.dress, fade)
     const item = p instanceof Walker ? p.carry : p.clip === 'toma' ? 'mate' : null
@@ -353,7 +349,7 @@ class Multitud implements Crowd {
       if (p.model === 'policia') this.streetProps.add('policia', this.m, p.playing)
       if (item) this.streetProps.add(item, this.m, p.playing)
     }
-    if (p.clip === 'celular' || p.clip === 'celularCamina' || p.clip === 'filma' && !item && !(p instanceof Actor && p.root.children.length)) this.props.phone(this.m, p.playing)
+    if (p.clip === 'revisaCelu' || p.clip === 'celular' || p.clip === 'celularCamina' || p.clip === 'filma' && !item && !(p instanceof Actor && p.root.children.length)) this.props.phone(this.m, p.playing)
     return true
   }
 
@@ -368,4 +364,4 @@ class Multitud implements Crowd {
   }
 }
 
-export function createCrowd(city: City): Crowd { return new Multitud(city) }
+export function createCrowd(city: City, shelters: ReadonlySet<Shelter>): Crowd { return new Multitud(city, shelters) }

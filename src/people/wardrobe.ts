@@ -23,6 +23,7 @@ const LOCAL: Record<BarrioId, Dye[]> = {
 const CIVILIANS: readonly FolkName[] = ['m01', 'm08', 'm14', 'm16', 'm18', 'f01', 'f08', 'f12']
 const WOMEN: readonly FolkName[] = ['f01', 'f08', 'f12']
 
+export const silverHair = (dress: Dress) => SILVER.includes(dress.hair)
 export const isWoman = (n: FolkName): boolean => WOMEN.includes(n)
 export const anyone = (r: Rng): FolkName => pick(r, CIVILIANS)
 

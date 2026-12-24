@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { U } from '../core/uniforms'
 import { release } from '../core/device'
-import type { Frame, Glow, Quality, System } from '../core/types'
+import type { Frame, Glow, Quality, System, Vec2 } from '../core/types'
 import type { Box } from '../cars/types'
 import type { Block, City, Edge } from './city'
 import { furnitureMaterial } from './streets/furnitureMaterial'
@@ -37,6 +37,7 @@ const unit = (u: Partial<Unit>): Unit => ({ meshes: [], trees: [], things: [], l
 
 export interface Streets extends System {
   readonly kiosks: ReadonlySet<Placed[number]>
+  readonly shelters: ReadonlySet<Vec2 & { turn: number }>
   readonly bins: ReadonlySet<Placed[number]>
   glows(): Glow[]
   streetName(edge: Edge): string
@@ -60,6 +61,7 @@ class Streamer {
   private lit: Glow[] = []
   private feet: FeetOf = feetOf(this.furniture)
   readonly kiosks = new Set<Placed[number]>()
+  readonly shelters = new Set<Placed[number]>()
   readonly bins = new Set<Placed[number]>()
   readonly solids = new Solids()
 
@@ -105,6 +107,7 @@ class Streamer {
       const things = this.furniture.pool.add(p.things)
       for (const item of things) {
         if (item.kind === this.furniture.kind.kiosco) this.kiosks.add(item)
+        if (item.kind === this.furniture.kind.refugio) this.shelters.add(item)
         if (item.kind === this.furniture.kind.contenedor) this.bins.add(item)
       }
       return unit({ trees: this.forest.pool.add([...p.trees, ...p.tufts]), things, lamps: p.lamps, boxes })
@@ -160,7 +163,7 @@ class Streamer {
   private drop(key: string, u: Unit) {
     for (const m of u.meshes) { this.root.remove(m); m.geometry.dispose() }
     this.forest.pool.remove(u.trees)
-    for (const t of u.things) { this.kiosks.delete(t); this.bins.delete(t) }
+    for (const t of u.things) { this.kiosks.delete(t); this.shelters.delete(t); this.bins.delete(t) }
     this.furniture.pool.remove(u.things)
     this.solids.remove(u.boxes)
     this.units.delete(key)
@@ -191,5 +194,5 @@ const interleave = <T,>(lists: T[][]): T[] => {
 export function createStreets(city: City, skip: ReadonlySet<number> = new Set()): Streets {
   const streetName = createNames(city)
   const s = new Streamer(city, streetName, skip)
-  return { root: s.root, kiosks: s.kiosks, bins: s.bins, update: (f) => s.update(f), glows: () => s.glows(), streetName, solids: (x, z, r) => s.solids.near(x, z, r) }
+  return { root: s.root, kiosks: s.kiosks, shelters: s.shelters, bins: s.bins, update: (f) => s.update(f), glows: () => s.glows(), streetName, solids: (x, z, r) => s.solids.near(x, z, r) }
 }

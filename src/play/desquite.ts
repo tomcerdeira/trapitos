@@ -1,3 +1,6 @@
+import { stepOut, streetDriver } from '../cars/bust'
+import type { Auto } from '../cars/auto'
+import type { Actor } from '../people/actor'
 import type { Car } from '../cars/types'
 import type { Blip, HudState } from '../hud/types'
 import type { Npc } from '../people/types'
@@ -67,8 +70,14 @@ export class Desquite implements Trouble {
 
   update(dt: number): void {
     const { w, car, plan } = this
-    if (!this.owner && WAIT - this.wait + dt >= 0.85) {
-      this.owner = w.crowd.spawn('conductor', car.x + Math.cos(car.heading) * 1.6, car.z - Math.sin(car.heading) * 1.6)
+    if (!this.owner && WAIT - this.wait + dt >= stepOut) {
+      const along = (car as Auto).exitZ
+      const s = Math.sin(car.heading), c = Math.cos(car.heading)
+      const owner = w.crowd.spawn('conductor', car.x + c * 1.6 + s * along, car.z - s * 1.6 + c * along) as Actor
+      Object.assign(owner, streetDriver(car.plan))
+      owner.heading = car.heading + 1.52
+      owner.fade = owner.tall = 1
+      this.owner = owner
     }
     if (this.owner) this.stroll(this.owner)
     // Game time, not a timer: the menu must not open over the pause.
@@ -103,7 +112,7 @@ export class Desquite implements Trouble {
   private inTheWay(plan: Venganza, side: 1 | -1) {
     const { car } = this
     this.side = side
-    const spots = plan === 'rayado' ? [1.4, 0.7, 0, -0.7, -1.4] : plan === 'vidrio' ? [0.2] : [0.3, -0.3].map((k) => k * car.plan.spec.len)
+    const spots = plan === 'rayado' ? [1.4, 0.7, 0, -0.7, -1.4] : plan === 'vidrio' ? [(car as Auto).paneZ] : [0.3, -0.3].map((k) => k * car.plan.spec.len)
     return spots.map((along) => this.beside(along, STAND)).filter((p) => solids.near(p.x, p.z, 2).some((b) => near(b, car) > 0.8 && overlaps(b, p.x, p.z, 0.25))).length
   }
   private begin(plan: Venganza) {
@@ -136,9 +145,10 @@ export class Desquite implements Trouble {
   }
   private smash() {
     const { w, car } = this
-    const at = this.beside(0.2, STAND)
+    const along = (car as Auto).paneZ
+    const at = this.beside(along, STAND)
     const show = this.got?.item && w.rig.stage ? w.rig.stage.yaw - TO_CAMERA : null
-    w.player.stand(at, show === null ? this.beside(0.2, -1) : { x: at.x + Math.sin(show) * 3, z: at.z + Math.cos(show) * 3 }, 3.4)
+    w.player.stand(at, show === null ? this.beside(along, -1) : { x: at.x + Math.sin(show) * 3, z: at.z + Math.cos(show) * 3 }, 3.4)
     if (near(w.player.pos, at) > 0.25 && this.t < WALK_SECONDS) { this.beat = this.t; return }
     const since = this.t - this.beat
     if (this.blows === ACTOS.vidrio.taps) {

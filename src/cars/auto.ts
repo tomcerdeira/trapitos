@@ -6,6 +6,14 @@ import type { Dims, Parking } from './parking'
 import type { Box, Car, CarState, Reaction } from './types'
 import type { VehicleKey } from './vehicles'
 
+// Side glass bounds in model space: rear post, hinge, beltline, roof.
+export const openings: Partial<Record<VehicleKey, [number, number, number, number]>> = {
+  fiat147: [-0.3, 0.6, 0.89, 1.26], p405: [-0.28, 0.74, 0.9, 1.34], taxi: [-0.28, 0.74, 0.9, 1.34],
+  sedan: [-0.24, 0.67, 0.9, 1.29], hatch: [-0.35, 0.62, 0.9, 1.28], coupe: [-0.59, 0.46, 0.83, 1.29],
+  minivan: [0.12, 1.02, 1.1, 1.64], offroad: [-0.43, 0.53, 1.29, 1.71], pickup: [0.1, 0.97, 1.13, 1.63],
+  sport: [-0.54, 0.47, 0.72, 0.91], truck: [1.33, 2.44, 1.34, 1.9], limo: [1.54, 2.49, 0.89, 1.33],
+}
+
 const FLAT = 0.065
 export type Hail = 'patrulla' | 'grua' | 'bondi'
 let ids = 0
@@ -72,7 +80,10 @@ export class Auto implements Car {
   reaction: Reaction | null = null
   reactedAt = 0
   door = 0
+  windowDown = 0
   dent = 0
+  dentX = 0
+  dentZ = 0
   loot: readonly BotinId[] = []
   /** 1 left, -1 right, 2 hazards. */
   blinker = 0
@@ -86,6 +97,21 @@ export class Auto implements Car {
   private readonly tilt: number
 
   constructor(public plan: CarPlan, readonly key: VehicleKey, readonly dims: Dims) { this.tilt = dims.width < 1 ? 0.45 : 0.12 }
+
+  get exitZ() { return (openings[this.key]?.[0] ?? -0.3) + 0.24 }
+  get paneZ() {
+    const door = openings[this.key]
+    return door ? (door[0] + door[1]) / 2 : 0.2
+  }
+
+  impact(dx: number, dz: number, strength: number) {
+    const c = Math.cos(this.heading), s = Math.sin(this.heading)
+    const x = dx * c - dz * s, z = dx * s + dz * c
+    const scale = Math.max(Math.abs(x) / this.dims.width, Math.abs(z) / this.dims.len) || 1
+    this.dentX = x * 0.46 / scale
+    this.dentZ = z * 0.47 / scale
+    this.dent = Math.min(1, this.dent + strength)
+  }
 
   get hazards() { return this.blinker > 1 || this.state === 'guiado' || !!this.reaction }
   get sinking() { return Math.abs(this.y + FLAT * this.flat) > 1e-3 }

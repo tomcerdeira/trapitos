@@ -4,12 +4,14 @@ import type { Carry } from './streetProps'
 import type { Vec2 } from '../core/types'
 import type { Block, City } from '../city/city'
 import { barrioAt } from '../city/streets/zone'
+import { detour } from './detour'
 import { cornerOf, corners, crossing } from './nav'
 import { Person } from './person'
 import type { FanGoal } from './types'
-import { type NearBoxes, around, pushBoxes, slide } from './solid'
-import { anyone, dye, fanDress, isWoman, outfit } from './wardrobe'
+import { type NearBoxes, around, clearLine, pushBoxes, slide } from './solid'
+import { anyone, dye, fanDress, isWoman, outfit, silverHair } from './wardrobe'
 
+export type Shelter = Vec2 & { turn: number }
 type Habit = 'pasea' | 'mira' | 'charla'
 
 export class Walker extends Person {
@@ -18,6 +20,12 @@ export class Walker extends Person {
   private daily: FolkClip = 'camina'
   private item: Carry | null = null
   private umbrella = false
+  private cover: Shelter | null = null
+  private path: Vec2[] = []
+  private search = 0
+  private greeting = 0
+  private known = false
+  private recognitionThreshold = 0
   private dodging = 0
   private sidestep = 0
   habit: Habit = 'pasea'
@@ -45,14 +53,19 @@ export class Walker extends Person {
     this.dress = outfit(this.model, r, zone)
     if (this.suit) this.dress.shirt = this.dress.pants = dye(r() < 0.5 ? '#1b2435' : '#333439', 0.98)
     this.umbrella = r() < 0.68
-    this.tall = 0.9 + r() * 0.18
-    this.wide = 0.9 + r() * 0.28
-    this.pace = 1.05 + r() * 0.55
+    const older = silverHair(this.dress)
+    const hurried = !older && (this.suit || r() < 0.26)
+    this.tall = (older ? 0.87 : 0.91) + r() * 0.18
+    this.wide = 0.85 + r() * 0.42
+    this.pace = (older ? 0.8 : hurried ? 1.7 : 1.12) + r() * 0.32
+    this.recognitionThreshold = r()
     const k = r()
     this.dog = null
     this.habit = 'pasea'
     if (k < 0.12) { this.set('perro'); this.dog = { x: 0, z: 0, heading: 0, at: r() }; this.pace = Math.min(this.pace, 1.25) }
     else if (k < 0.3) { this.set('celularCamina'); this.pace = Math.min(this.pace, 1.15) }
+    else if (older) this.set('mayor')
+    else if (hurried) this.set('apurado')
     else if (k < 0.47) { this.item = 'bolsa'; this.set('camina') }
     else if (k < 0.53 && !this.suit) { this.item = 'carrito'; this.set('empuja'); this.pace = 1.05 }
     else if (k < 0.7 && !isWoman(this.model)) this.set('canchero')
@@ -105,9 +118,63 @@ export class Walker extends Person {
   }
 
   resume(rain: boolean) {
+    if (!rain) { this.cover = null; this.search = 0 }
     const cover = rain && this.umbrella && this.habit === 'pasea' && !this.goal && !this.dog
     this.carry = cover ? 'paraguas' : this.item
     this.set(cover ? 'carga' : this.daily)
+  }
+
+  greet(player: Vec2, total: number, dt: number) {
+    if (this.habit !== 'pasea' || this.item || this.daily === 'celularCamina') return false
+    const dx = player.x - this.x, dz = player.z - this.z
+    const distance = Math.hypot(dx, dz)
+    if (distance > 6) { this.greeting = 0; return false }
+    if (!this.known && total >= 50_000 && this.recognitionThreshold < Math.min(0.9, 0.22 + Math.log10(total / 50_000) * 0.3)
+      && dx * Math.sin(this.heading) + dz * Math.cos(this.heading) > 0) {
+      this.known = true
+      this.greeting = 1.75
+    }
+    if ((this.greeting -= dt) <= 0) return false
+    this.watch(player, 'saludoMano', dt)
+    return true
+  }
+
+  shelter(city: City, near: NearBoxes, dt: number, shelters: ReadonlySet<Shelter>, others: readonly Walker[]) {
+    if (this.umbrella || this.habit !== 'pasea' || this.item === 'carrito') return false
+    if (!this.cover && (this.search -= dt) <= 0) {
+      this.search = 2 + this.rnd()
+      let best = 22
+      for (const stop of shelters) {
+        const dx = stop.x - this.x, dz = stop.z - this.z
+        const d = Math.hypot(dx, dz)
+        if (d > best) continue
+        if (others.some(w => w.cover === stop) || !clearLine(city, this, stop, 0.3)) continue
+        this.cover = stop
+        best = d
+      }
+      if (this.cover) {
+        const { x, z, turn } = this.cover
+        const target = { x: x + Math.sin(turn) * 0.39, z: z + Math.cos(turn) * 0.39 }
+        this.path = detour(city, this, target, 0.33, best + 3, near)
+        const end = this.path.at(-1)
+        if (!end || Math.hypot(end.x - target.x, end.z - target.z) > 0.45) this.cover = null
+      }
+    }
+    const stop = this.cover
+    if (!stop) return false
+    const next = this.path[0]
+    if (next && Math.hypot(this.x - next.x, this.z - next.z) < 0.25) this.path.shift()
+    if (!this.path.length) {
+      this.carry = null
+      this.speed = 0
+      this.turnTo(stop.turn, 5, dt)
+      this.set('quieto')
+    } else if (!this.approach(city, near, dt, this.path[0].x, this.path[0].z, 3.4)) {
+      this.cover = null
+      this.search = 4
+      return false
+    }
+    return true
   }
 
   watch(p: Vec2, clip: FolkClip, dt: number) {

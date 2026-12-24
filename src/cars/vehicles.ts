@@ -117,7 +117,6 @@ export function upholstery(s: Soup, len: number, width: number, rows: number[]) 
   const put = (g: THREE.BufferGeometry, x: number, y: number, z: number, rx = 0, look: Look = seat) => s.add(g, look, new THREE.Matrix4().makeRotationX(rx).setPosition(x, y, z))
   put(new THREE.BoxGeometry(width * 0.86, 0.05, len * 0.62), 0, 0.3, -0.05)
   put(new THREE.CapsuleGeometry(0.13, width * 0.62, 4, 10).rotateZ(Math.PI / 2), 0, 0.82, rows[0] + 0.78, 0, { color: '#131416', rough: 0.8 })
-  put(new THREE.TorusGeometry(0.17, 0.014, 7, 22), width * 0.21, 0.88, rows[0] + 0.55, -0.45, { color: '#0c0c0d', rough: 0.6 })
   for (const [i, z] of rows.entries()) for (const x of i ? [0] : [-0.21, 0.21]) {
     const w = i ? width * 0.62 : 0.3
     put(new THREE.CapsuleGeometry(0.08, w, 4, 8).rotateZ(Math.PI / 2).scale(1, 1, 3), x * width, 0.5, z + 0.16)

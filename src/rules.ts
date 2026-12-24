@@ -81,7 +81,7 @@ export const CARS: Record<CarKind, CarSpec> = {
 
 const PAINT = ['#8e1b16', '#1d3f7a', '#e9e7e0', '#b9bcc0', '#5d6268', '#17181b', '#2f5a45', '#c9b48a', '#6f8fa8']
 
-export interface CarPlan { spec: CarSpec; color: string; driver: Driver; line: string; slack: number }
+export interface CarPlan { returning?: 'happy' | 'upset'; spec: CarSpec; color: string; driver: Driver; line: string; slack: number }
 
 export function planCar(rng: Rng, tier: number, forced?: CarKind): CarPlan {
   const pool = Object.values(CARS).filter((c) => c.tier <= tier)
@@ -105,7 +105,7 @@ const VUELVE = {
 export const recordar = (list: readonly Conocido[], { spec, color, driver }: CarPlan, bien: boolean): Conocido[] =>
   ['limo', 'bus', 'ufo'].includes(spec.kind) ? [...list] : [{ kind: spec.kind, color, driver: driver.name, bien }, ...list].slice(0, MEMORIA)
 export function planVuelta(rng: Rng, c: Conocido): CarPlan {
-  return { ...planCar(rng, 0, c.kind), color: c.color, driver: [...DRIVERS, TACHERO].find((d) => d.name === c.driver) ?? TACHERO, line: pick(rng, VUELVE[c.bien ? 'bien' : 'mal']) }
+  return { ...planCar(rng, 0, c.kind), returning: c.bien ? 'happy' : 'upset', color: c.color, driver: [...DRIVERS, TACHERO].find((d) => d.name === c.driver) ?? TACHERO, line: pick(rng, VUELVE[c.bien ? 'bien' : 'mal']) }
 }
 
 export const conHincha = (rng: Rng, plan: CarPlan): CarPlan => ({ ...plan, driver: HINCHA, line: pick(rng, HINCHA.lines) })

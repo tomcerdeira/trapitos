@@ -8,7 +8,7 @@ export const NO_DYE: Dye = [0, 0, 0, 0]
 export const BAND = { value: new THREE.Vector4() }
 export interface Dress { shirt: Dye; pants: Dye; hair: Dye }
 
-export interface Playing { track: Track; at: number; prev: Track | null; prevAt: number; mix: number }
+export interface Playing { gaze?: number; track: Track; at: number; prev: Track | null; prevAt: number; mix: number }
 
 const PARS = /* glsl */`
 uniform highp sampler2D uBones;
@@ -19,6 +19,7 @@ attribute vec4 iPrev;
 attribute vec4 iShirt;
 attribute vec4 iPants;
 attribute vec4 iHair;
+attribute vec4 iFace;
 attribute vec4 aHigh;
 uniform float uTime;
 varying vec2 vHigh;
@@ -78,23 +79,25 @@ function means(color: THREE.Texture | null, mask: THREE.Texture | null): THREE.V
 }
 
 function materials(b: Baked, flood: { value: number }) {
-  const frown = b.tracks.get('jarra')
-  const smile = b.tracks.get('huele')
-  const talk = b.tracks.get('habla')
-  const motion = talk ? /* glsl */`
-    if (aHigh.z != 0.0) {
-      float phase = fract(uTime * 0.27 + iShirt.g + iHair.r * 7.0 + float(gl_InstanceID) * 0.39);
-      transformed.y += aHigh.z * (1.0 - smoothstep(0.0, 0.026, abs(phase - 0.5)));
+  const motion = b.tracks.has('habla') ? /* glsl */`
+    if (aHigh.x > 1.4) {
+      if (abs(iFace.x) > 0.005) {
+        float yaw = iFace.x * smoothstep(1.4, 1.55, aHigh.x);
+        float c = cos(yaw), s = sin(yaw);
+        transformed.xz = mat2(c, -s, s, c) * transformed.xz;
+      }
+      if (aHigh.z != 0.0) {
+        float phase = fract(uTime * 0.27 + iShirt.g + iHair.r * 7.0 + iFace.w);
+        transformed.y += aHigh.z * (1.0 - smoothstep(0.0, 0.026, abs(phase - 0.5)));
+      }
+      transformed.y += aHigh.w * iFace.z * (0.5 + 0.5 * sin(uTime * 26.0 + iFace.w * 6.28));
+      if (iFace.y != 0.0) {
+        vec2 face = uv * 512.0;
+        float corner = length(vec2(abs(face.x - 384.0) - 13.0, face.y - 103.0));
+        float brow = length(vec2(abs(face.x - 384.0) - 9.0, face.y - 64.0));
+        transformed.y += iFace.y * (0.007 * (1.0 - smoothstep(0.0, 12.0, corner)) + 0.005 * (1.0 - smoothstep(0.0, 8.0, brow)));
+      }
     }
-    if (aHigh.w != 0.0 && iNow.x >= ${talk.row}.0 && iNow.x < ${talk.row + talk.frames}.0)
-      transformed.y += aHigh.w * (0.5 + 0.5 * sin(uTime * 26.0 + iNow.x * 0.3));
-  ` : ''
-  const expression = frown && smile ? /* glsl */`
-    vec2 face = uv * 512.0;
-    float corner = length(vec2(abs(face.x - 384.0) - 13.0, face.y - 103.0));
-    float brow = length(vec2(abs(face.x - 384.0) - 9.0, face.y - 64.0));
-    vec2 mood = step(vec2(${smile.row}.0), vec2(iNow.x, iPrev.x)) * 2.0 - step(vec2(${frown.row}.0), vec2(iNow.x, iPrev.x));
-    transformed.y += mix(mood.x, mood.y, iNow.w) * (0.005 * (1.0 - smoothstep(0.0, 12.0, corner)) + 0.003 * (1.0 - smoothstep(0.0, 8.0, brow)));
   ` : ''
   const mask = b.source.emissiveMap ?? blank
   const uniforms = { uBones: { value: b.texture }, uMask: { value: mask }, uMean: { value: means(b.source.map, b.source.emissiveMap) }, uFlood: flood, uBand: BAND }
@@ -102,7 +105,7 @@ function materials(b: Baked, flood: { value: number }) {
   m.onBeforeCompile = (s) => {
     shareUniforms(s)
     Object.assign(s.uniforms, uniforms)
-    s.vertexShader = vertex(s.vertexShader).replace('#include <project_vertex>', motion + expression + '\n#include <project_vertex>')
+    s.vertexShader = vertex(s.vertexShader).replace('#include <project_vertex>', motion + '\n#include <project_vertex>')
     s.fragmentShader = s.fragmentShader.replace('void main() {', `${FRAG}\nvoid main() {\n${FADE}`).replace('#include <map_fragment>', `#include <map_fragment>
       vec3 prendas = texture2D(uMask, vMapUv).rgb;
       vec4 shirt = vShirt, pants = vPants;
@@ -117,7 +120,7 @@ function materials(b: Baked, flood: { value: number }) {
       material.specularColor *= 1.0 - 0.8 * mate;
       material.specularF90 *= 1.0 - 0.9 * mate;`)
   }
-  m.customProgramCacheKey = () => expression ? 'gente-novia' : motion ? 'gente' : 'perro'
+  m.customProgramCacheKey = () => motion ? 'gente' : 'perro'
   // Loose strands cast no shadow: they shadowed each other and left threads of sun on each edge.
   const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: b.source.map, alphaTest: b.source.alphaTest, side: THREE.DoubleSide })
   depth.onBeforeCompile = (s) => { Object.assign(s.uniforms, uniforms); s.vertexShader = vertex(s.vertexShader); s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nif (vMapUv.y > 0.5 && vMapUv.x < 0.5) discard;') }
@@ -125,7 +128,7 @@ function materials(b: Baked, flood: { value: number }) {
   return { m, depth }
 }
 
-const FIELDS = ['iNow', 'iPrev', 'iShirt', 'iPants', 'iHair'] as const
+const FIELDS = ['iNow', 'iPrev', 'iShirt', 'iPants', 'iHair', 'iFace'] as const
 
 class Layer {
   readonly mesh: THREE.InstancedMesh
@@ -155,6 +158,9 @@ class Layer {
     this.data.iShirt.setXYZW(i, ...d.shirt)
     this.data.iPants.setXYZW(i, ...d.pants)
     this.data.iHair.setXYZW(i, ...d.hair)
+    const mood = p.track.expression ?? 0
+    const expression = p.prev ? THREE.MathUtils.lerp(mood, p.prev.expression ?? 0, p.mix) : mood
+    this.data.iFace.setXYZW(i, p.gaze ?? 0, expression, p.track.speaking ? 1 : 0, i * 0.39)
   }
   flush() {
     this.mesh.count = this.n

@@ -93,3 +93,20 @@ export function trophy(parent: THREE.Object3D) {
     }
   })
 }
+
+export function terrace(parent: THREE.Object3D, x: number) {
+  return prop(parent, x, 0, -0.42, ({ rod, ball }) => {
+    rod(ink, 0, 0.045, 0, 0.31, 0.09, 0.17)
+    rod(ink, 0, 0.55, 0, 0.044, 1.04)
+    rod(wood, 0, 1.02, 0, 0.55, 0.075)
+    rod(cream, 0, 1.07, 0, 0.56, 0.03)
+    rod(wood, 0, 1.61, -0.23, 0.024, 1.18)
+    rod('#13757b', 0, 2.29, -0.23, 1.06, 0.4, 0.055)
+    rod(cream, 0, 2.09, -0.23, 1.06, 0.085)
+    ball(gold, 0, 2.5, -0.23, 0.067)
+    for (const s of [-1, 1]) {
+      rod('#ded9c4', s * 0.27, 1.1, 0.09, 0.155, 0.025)
+      rod(sky, s * 0.21, 1.18, -0.15, 0.046, 0.18, 0.061)
+    }
+  })
+}

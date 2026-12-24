@@ -35,6 +35,8 @@ export const SPECS: StyleSpec[] = [
 ]
 
 export const HOME = { y: 0.85, h: 1.75 }
+export const SHOP_HOURS = [[7, 19], [8, 20], [9, 21], [10, 22], [16.75, 21.5], [17.5, 22.5], [18.25, 23.25], [19, 24]] as const
+export const ROLL_HOURS = .12
 const SHOP = { y: 0.35, h: 2.5 }
 export const shopTop = (ground: number): number => SHOP.y + Math.min(SHOP.h, ground - 1.25)
 
@@ -45,6 +47,7 @@ export const STYLE_GLSL = [
   vec4s('WIN_B', SPECS.map((s) => [s.surround, s.arch, s.cols, s.blinds])),
   `const float CORNICE[${SPECS.length}] = float[${SPECS.length}](${SPECS.map((s) => f(s.cornice)).join(',')});`,
   `const float TILE[${LAYER_METERS.length}] = float[${LAYER_METERS.length}](${LAYER_METERS.map((m) => f(1 / m)).join(',')});`,
+  `const vec2 shopHours[${SHOP_HOURS.length}] = vec2[${SHOP_HOURS.length}](${SHOP_HOURS.map((pair) => `vec2(${pair.map(f).join(',')})`).join(',')});`,
   `const vec2 ROLLER = vec2(${f(ROLLER.w / 2)},${f(ROLLER.h)});`,
   `const vec4 HOME = vec4(${[HOME.y, HOME.h, SHOP.y, SHOP.h].map(f).join(',')});`,
 ].join('\n')

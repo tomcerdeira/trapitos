@@ -68,7 +68,9 @@ class Trapito implements Player {
   private target: Vec2 | null = null
   private aim: { at: Vec2; t: number } | null = null
   private lean = { pitch: 0, roll: 0, turn: 0 }
-  private look = { yaw: 0, pitch: 0 }
+  private look = { yaw: 0 }
+  private gaze = new THREE.Vector3()
+  private headRotation = new THREE.Quaternion()
   private lift: Record<Side, number> = { L: 0, R: 0 }
   private capsules: Capsule[] = [0.155, 0.15, 0.1, 0.1].map((r) => ({ a: new THREE.Vector3(), b: new THREE.Vector3(), r }))
   private hand = new THREE.Vector3()
@@ -101,6 +103,7 @@ class Trapito implements Player {
     void extraClips().then((m) => { this.cheer = fitClip(this.rig, m.get('festejo')!) })
   }
 
+  get currentGesture() { return this.acting.current }
   get sitting() { return !!this.seated }
   get speed() { return Math.hypot(this.vel.x, this.vel.z) }
   get mode() { return this._mode }
@@ -192,13 +195,13 @@ class Trapito implements Player {
     this.body.rotation.set(this.lean.pitch * 0.011, this.heading + this.acting.spin, 0, 'YXZ')
     this.body.updateMatrix()
     const action = this.acting.current
-    this.cloth.group.visible = !action?.startsWith('selfie') || action === 'selfieTrapo'
+    this.cloth.group.visible = action !== 'abrazo' && action !== 'saludoMano' && action !== 'chocaCinco' && (!action?.startsWith('selfie') || action === 'selfieTrapo')
     if (!this.cloth.group.visible || this.acting.raisingRag) this.cloth.reset()
     if (this.cloth.group.visible) this.swingCloth(dt, f.t)
   }
 
   private wish(): Vec2 {
-    if (this.blow) return { x: 0, z: 0 }
+    if (this.blow || this.input.viewing) return { x: 0, z: 0 }
     if (this.aim) {
       const [dx, dz] = [this.aim.at.x - this.pos.x, this.aim.at.z - this.pos.z]
       const d = Math.hypot(dx, dz) || 1
@@ -274,7 +277,7 @@ class Trapito implements Player {
   private turn(dt: number, want: Vec2): number {
     let goal = this.heading
     let rate = 0
-    if (this.blow) rate = 0
+    if (this.blow || this.input.viewing) rate = 0
     else if (this.aim) { goal = Math.atan2(this.aim.at.x - this.pos.x, this.aim.at.z - this.pos.z); rate = 20 }
     else if (this.spot?.face && Math.hypot(want.x, want.z) < 0.8) { goal = Math.atan2(this.spot.face.x - this.pos.x, this.spot.face.z - this.pos.z); rate = 12 }
     else if (Math.hypot(want.x, want.z) > 0.1) { goal = Math.atan2(want.x, want.z); rate = 15 - this.speed * 0.9 }
@@ -295,7 +298,6 @@ class Trapito implements Player {
     this.dirt = clamp(this.dirt + dt * this.speed * (0.00045 + U.uWet.value * 0.001), 0, 1)
     this.bruise = Math.max(0, this.bruise - dt / 65)
     acting.update(dt, this.input.enabled && this.mode === 'libre' && this.speed < 0.12 && !this.target && !this.spot, this.hats.boina.visible || !this.hats.pelo.visible, this.effort > 0.2)
-    this.headLook.express(t, acting.current, this.bruise, this.effort)
     this.outfit.weather(U.uWet.value, this.effort, this.dirt)
     const p = acting.springs.x.slice()
     const still = 1 - loco.moving
@@ -309,9 +311,12 @@ class Trapito implements Player {
     poses.captureFeet()
     poses.body(p)
     this.lookAround(dt, turning)
+    this.headLook.express(t, acting.current, this.bruise, this.effort, this.gaze, dt)
     this.plant(dt)
     poses.legs(p, { L: this.lift.L + this.sink, R: this.lift.R + this.sink }, THREE.MathUtils.lerp(1, loco.warp, loco.moving))
     poses.arms(p)
+    const { R, L } = rig.arm
+    this.outfit.sleeves(rig.pos[R.end].y - rig.pos[R.a].y, rig.pos[L.end].y - rig.pos[L.a].y)
     rig.skeletonRoot.updateMatrixWorld(true)
     this.showProps(dt, t)
     this.holdHats()
@@ -323,11 +328,17 @@ class Trapito implements Player {
     let yaw = p ? angleTo(this.heading, Math.atan2(p.x - this.pos.x, p.z - this.pos.z)) : angleTo(this.heading, this.yaw())
     if (Math.abs(yaw) > 1.9) yaw = 0
     const lead = clamp(turning * 0.16, -0.5, 0.5)
-    const busy = this.acting.current ? 0.35 : 1
+    const busy = this.acting.current && !p ? 0.35 : 1
     this.look.yaw = damp(this.look.yaw, clamp(yaw * 0.8, -1.05, 1.05) * busy + lead, 6, dt)
     const deg = (this.look.yaw * 180) / Math.PI
     this.poses.bendSpine(0, deg * 0.24, 0)
     this.poses.bendHead(-this.lean.pitch * 0.6, deg * 0.72, this.lean.roll * 0.4)
+    const action = this.currentGesture
+    if (action === 'celular' || action === 'contar') this.gaze.set(0, -0.25, 1)
+    else if (p) {
+      this.headRotation.multiplyQuaternions(this.rig.rot[this.rig.id('Head')], this.headRest)
+      this.gaze.set(Math.sin(yaw), 0, Math.cos(yaw)).applyQuaternion(this.headRotation.invert())
+    } else this.gaze.set(lead, 0, 1)
   }
 
   private plant(dt: number) {
@@ -352,7 +363,7 @@ class Trapito implements Player {
   private showProps(dt: number, t: number) {
     for (const [name, o] of Object.entries(this.props)) {
       const on = this.acting.prop === name
-      const k = damp(o.scale.x, on ? 1 : 0, on ? 12 : 9, dt)
+      const k = this.acting.timedProp === name ? Number(on) : damp(o.scale.x, on ? 1 : 0, on ? 12 : 9, dt)
       o.scale.setScalar(Math.max(k, 0.001))
       o.visible = k > 0.03
       if (!o.visible) continue
@@ -361,7 +372,11 @@ class Trapito implements Player {
       if (name === 'mate' || name === 'botin' || name === 'celular') {
         const tilt = this.acting.current === 'limpiaIzq' ? 0.4 : this.acting.current === 'limpiaDer' ? -0.4 : 0
         o.rotation.z = damp(o.rotation.z, tilt, 14, dt)
-        if (name === 'celular') o.rotation.x = 0.52
+        if (name === 'celular') {
+          const passing = this.currentGesture === 'entregarCelu'
+          o.rotation.x = passing ? 1.32 : 0.52
+          if (passing) o.position.y += 0.006
+        }
         continue
       }
       if (name === 'billetes') {
@@ -372,6 +387,7 @@ class Trapito implements Player {
       }
       const palm = this.rig.palmOf('L')
       across.crossVectors(palm, down).normalize()
+      if (name === 'billetes' && this.acting.timedProp) o.position.addScaledVector(across, -0.045).addScaledVector(palm, 0.012)
       o.quaternion.setFromRotationMatrix(this.grip.makeBasis(down, across, palm.crossVectors(down, across)))
     }
   }

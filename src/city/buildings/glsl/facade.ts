@@ -1,4 +1,4 @@
-import { LAYER, STYLE_GLSL } from '../styles'
+import { LAYER, ROLL_HOURS, SHOP_HOURS, STYLE_GLSL } from '../styles'
 
 export const FACADE = /* glsl */ `
 ${STYLE_GLSL}
@@ -76,8 +76,10 @@ void pane(inout Surf s, Op o, vec2 q, float sd, vec3 d, vec3 S, vec3 h, float sh
     float fan=aa(q.y-2.2)*aa(sd-.06); s.col=mix(s.col,vec3(.02,.025,.03),fan); s.rough=mix(s.rough,.05,fan); s.emi=WARM*uNight*uPower*fan*.8*lampLevel();
     float knob=length(q-vec2(.07,1.05))-.035; s.col=mix(s.col,vec3(.6,.42,.16),aa(-knob)); s.col*=1.-.7*aa(.008-abs(q.x)); return;
   }
-  bool roller=o.kind==GARAGE||(o.kind==SHOP&&closed);
+  float lift=o.h*(1.-shut);
+  bool roller=o.kind==GARAGE||(o.kind==SHOP&&(closed||q.y>o.y0+lift));
   if(roller){
+    if(o.kind==SHOP) q.y-=lift;
     float f=fract(q.y/.11); float k=1.-smoothstep(.2,.6,gFw/.11); vec3 sheet=h.y<.35?vec3(.33,.34,.34):st==0||h.y>.7?boatPaint(h.x)*.8:blind*1.3;
     vec4 a=h.z<(st==0?.95:st==1||st==7||st==8?.8:.45)?art(floor(fract(h.z*7.3+seed*.137)*11.99),vec2(q.x/(2.*o.hw)+.5,(q.y-o.y0)/o.h),vec2(2.*o.hw,o.h)):vec4(0.); sheet=sheet*(1.-a.a)+a.rgb;
     s.col=sheet*(1.-k*.45*smoothstep(.75,1.,f)); s.col*=.68+.42*tx(1.,q+seed,.3).r*2.; s.col*=1.-.45*smoothstep(.5,0.,q.y)*tx(0.,q+seed,.3).r*1.6; s.n=normalize(vec3(0.,k*(f-.5)*.9,1.)); s.rough=.55; return;
@@ -147,10 +149,14 @@ void facade(inout Surf s, vec2 uv, vec4 dim, vec4 sty, vec4 col, vec4 trimF, vec
   float ch=ground?gH:fH;
   Op o=pickOp(st,fc,ground,b,bw,gH,fH,ext,flags); if(o.hw<.2||o.h<.3) return;
   vec3 h=h32(vec2(b+W*3.7,fl*3.1+seed*1.37));
-  float schedule=mod(seed,4.);
-  bool closed=(flags&2)!=0 || (o.kind==SHOP && (uHours<7.+schedule || uHours>=20.+schedule));
+  bool closed=(flags&2)!=0;
   float blindOdds=WIN_B[st].w; float shut=o.kind==WINDOW&&h.z<blindOdds?(h.x<.25?1.:h.x*.75):0.; vec3 blind=blindColor(seed);
-  if(o.kind==SHOP) shut=closed?1.:1.-smoothstep(.0,.09,min(uHours-7.-schedule,20.+schedule-uHours));
+  if(o.kind==SHOP){
+    vec2 hours=shopHours[int(seed)%${SHOP_HOURS.length}];
+    float margin=min(uHours-hours.x,hours.y-uHours);
+    closed=closed||margin<=0.;
+    shut=closed?1.:1.-smoothstep(0.,${ROLL_HOURS},margin);
+  }
   float px=max(length(gDx),length(gDy))/min(bw,ch); float far=smoothstep(.25,.65,px);
   float sd=opSd(p,o); float cov=mix(aa(sd),clamp(2.*o.hw*o.h/(bw*ch),0.,1.),far);
   vec3 lamp=WARM; float lit=0.;

@@ -106,6 +106,28 @@ export class Outfit {
     this.lapels = makeLapels(mesh)
     mesh.add(this.lapels)
     mesh.geometry.setAttribute('position', this.shape)
+    const { uv, normal } = mesh.geometry.attributes
+    mesh.geometry.morphTargetsRelative = true
+    mesh.geometry.morphAttributes.position = [-1, 1].map(side => {
+      const fold = new THREE.BufferAttribute(new Float32Array(this.rest.length), 3)
+      for (let i = 0; i < p.count; i++) {
+        const x = side * this.rest[i * 3], h = this.rest[i * 3 + 2]
+        if (x <= 0) continue
+        const v = uv.getY(i), zone = zoneOf(uv.getX(i), v)
+        const weight = zone === 'manga' ? 1 - THREE.MathUtils.smoothstep(v, 0.49, 0.565)
+          : zone === 'torso' ? THREE.MathUtils.smoothstep(x, 0, 0.17) * THREE.MathUtils.smoothstep(h, 0.16, 0.42) : 0
+        const ridge = weight * 0.009 * Math.sin(h * 49 - x * 29)
+        fold.setXYZ(i, ridge * normal.getX(i), ridge * normal.getY(i), ridge * normal.getZ(i) + weight * 0.012)
+      }
+      return fold
+    })
+    mesh.updateMorphTargets()
+  }
+
+  sleeves(right: number, left: number) {
+    const folds = this.mesh.morphTargetInfluences!
+    folds[0] = THREE.MathUtils.smoothstep(right, -0.55, 0.22)
+    folds[1] = THREE.MathUtils.smoothstep(left, -0.55, 0.22)
   }
 
   weather(rain: number, sweat: number, dirt: number) {
@@ -140,6 +162,21 @@ export class Outfit {
     const g = this.g
     g.save()
     g.scale(g.canvas.width, g.canvas.height)
+    for (const x of [0, 0.71]) {
+      const cuff = Math.min(k.sleeve, 0.792)
+      rect(g, 'rgba(35,20,12,.24)', x, cuff - 0.017, 0.29, 0.004)
+      rect(g, 'rgba(255,245,225,.26)', x, cuff - 0.013, 0.29, 0.003)
+    }
+    if (!p.torso || p.torso === 'camiseta') {
+      g.beginPath()
+      g.ellipse(0.512, 0.44, 0.058, 0.07, 0, 0, Math.PI)
+      g.strokeStyle = 'rgba(48,27,19,.4)'
+      g.lineWidth = 0.019
+      g.stroke()
+      g.strokeStyle = 'rgba(244,225,198,.55)'
+      g.lineWidth = 0.011
+      g.stroke()
+    }
     DETAIL[p.torso ?? 'rota']?.(g)
     DETAIL[p.piernas ?? 'shorts']?.(g)
     if (p.torso === 'camiseta') {
@@ -259,7 +296,8 @@ export class Outfit {
     for (let i = 0; i < uv.count; i++) {
       const [u, v] = [uv.getX(i), uv.getY(i)]
       const z = zoneOf(u, v)
-      const by = z === 'pierna' ? 0.03 * ease(v, k.hem - 0.005, k.hem + 0.03) : z === 'manga' ? 0.021 * ease(v, k.sleeve - 0.005, k.sleeve + 0.03) : 0
+      const cuff = z === 'manga' ? 0.011 * (1 - ease(Math.abs(v - Math.min(k.sleeve, 0.792) + 0.01), 0.004, 0.021)) : 0
+      const by = z === 'pierna' ? 0.03 * ease(v, k.hem - 0.005, k.hem + 0.03) : z === 'manga' ? 0.021 * ease(v, k.sleeve - 0.005, k.sleeve + 0.03) - cuff : 0
       a[i * 3] = this.rest[i * 3] - normal.getX(i) * by
       a[i * 3 + 1] = this.rest[i * 3 + 1] - normal.getY(i) * by
       a[i * 3 + 2] = this.rest[i * 3 + 2] - normal.getZ(i) * by
@@ -372,35 +410,48 @@ export class Head {
     mesh.geometry.setAttribute('color', this.cheek)
     m.vertexColors = true
     const blink = new THREE.BufferAttribute(new Float32Array(p.count * 3), 3)
-    const talk = blink.clone(), smile = blink.clone()
+    const talk = blink.clone(), smile = blink.clone(), brow = blink.clone(), glance = blink.clone(), focus = blink.clone()
     const ease = THREE.MathUtils.smoothstep
     const uv = mesh.geometry.attributes.uv
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i), y = p.getY(i), z = p.getZ(i)
       const u = uv.getX(i), v = uv.getY(i)
-      if (v > 0.63 && v < 0.8 && u < 0.28 && z > 0) blink.setY(i, 0.052)
-      else if (v > 0.25 && v < 0.32 && Math.abs(u - 0.5) < 0.11) {
+      if (v > 0.63 && v < 0.8 && u < 0.28 && z > 0 && y < -0.28) {
+        blink.setY(i, 0.052)
+        const front = 1 - ease(y, -0.412, -0.34)
+        glance.setX(i, front * 0.043)
+        focus.setZ(i, front * 0.033)
+      } else if (v > 0.25 && v < 0.32 && Math.abs(u - 0.5) < 0.11) {
         const lid = (1 - ease(Math.abs(z - 0.173), 0.036, 0.101)) * (1 - ease(Math.abs(Math.abs(x) - 0.21), 0.09, 0.155))
         blink.setXYZ(i, 0, -0.016 * lid, (0.169 - z) * lid)
+      }
+      if (v > 0.19 && v < 0.27 && Math.abs(u - 0.5) < 0.14 && y < -0.25) {
+        const arch = 1 - ease(Math.abs(v - 0.245), 0.009, 0.04)
+        brow.setZ(i, arch * (0.056 - Math.abs(x) * 0.09))
       }
       const lips = (1 - ease(Math.abs(x), 0.13, 0.303)) * (1 - ease(y, -0.4, -0.18)) * (1 - ease(Math.abs(z + 0.25), 0.046, 0.226))
       talk.setZ(i, -0.055 * lips * (1 - ease(z, -0.259, -0.247)))
       smile.setXYZ(i, x * 0.17 * lips, 0, Math.abs(x) * 0.32 * lips)
     }
     mesh.geometry.morphTargetsRelative = true
-    mesh.geometry.morphAttributes.position = [blink, talk, smile]
+    mesh.geometry.morphAttributes.position = [blink, talk, smile, brow, glance, focus]
     mesh.updateMorphTargets()
   }
 
-  express(t: number, action: Gesture | null, bruise: number, sweat: number) {
+  express(t: number, action: Gesture | null, bruise: number, sweat: number, gaze: THREE.Vector3, dt: number) {
     const face = this.mesh.morphTargetInfluences!
     const cycle = (t + 0.21 * Math.sin(t * 0.83)) % 3.83
     face[0] = Math.max(0, 1 - Math.abs(cycle - 2.6) * 10)
     const talking = action === 'charla' || action === 'cobrar' || action === 'bronca' || action === 'ahi' || action === 'dale' || action === 'baile'
     face[1] = talking ? 0.53 + Math.sin(22 * t) * 0.32 + Math.sin(34 * t) * 0.15 : 0
-    const happy = action?.startsWith('selfie') || action === 'festejo' || action === 'racha' || action === 'contar' || action === 'baile'
-    this.grin += ((happy ? 1 : 0) - this.grin) * 0.17
+    const happy = action === 'saludoMano' || action === 'chocaCinco' || action === 'abrazo' || action?.startsWith('selfie') || action === 'festejo' || action === 'racha' || action === 'contar' || action === 'baile'
+    this.grin = THREE.MathUtils.damp(this.grin, happy ? 1 : 0, 11, dt)
     face[2] = this.grin
+    face[0] = Math.max(face[0], action === 'abrazo' ? this.grin * 0.94 : this.grin * 0.17)
+    const lift = action === 'bronca' || action === 'aprieta' ? -0.86 : talking ? 0.46 + 0.37 * Math.sin(t * 9) : this.grin * 0.52
+    face[3] = THREE.MathUtils.damp(face[3], lift, 14, dt)
+    face[4] = THREE.MathUtils.damp(face[4], THREE.MathUtils.clamp(gaze.x * 2.8 - 0.38, -1, 1), 23, dt)
+    face[5] = THREE.MathUtils.damp(face[5], THREE.MathUtils.clamp(gaze.y * 3, -1, 1), 23, dt)
     const m = this.mesh.material as THREE.MeshStandardMaterial
     m.roughness = (this.last ? this.rough : 0.86) - 0.33 * sweat
     const damage = Math.round(bruise * 16)

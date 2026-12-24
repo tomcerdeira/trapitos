@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { pintura } from '../city/hitos/kit'
 import { type BarrioId, CARS, type Save, barrioById, plata, priceFor, rankOf, seeded } from '../rules'
-import { heladerita, toldo } from './chori'
+import { guirnalda, heladerita, toldo } from './chori'
 import { cajon, mate } from './muebles'
 import { Obra } from './obra'
 import { ACERO, AMARILLO, BLANCO, CELESTE, CRUDO, HIERRO, MADERA, ROJO, VERDE } from './paleta'
@@ -54,15 +54,15 @@ export function rincon({ total, owned }: Pick<Save, 'total' | 'owned'>) {
   const o = new Obra()
   const lujo = total >= 250_000
   for (const s of [-1, 1]) {
-    o.cano([s * 0.23, 0, -0.21], [s * 0.23, 0.43, 0.21], 0.014, ACERO)
-    o.cano([s * 0.245, 0, 0.21], [s * 0.245, 0.89, -0.26], 0.014, ACERO)
-    o.bola(0.022, 'metal', HIERRO, [s * 0.25, 0.185, -0.027])
+    o.cano([s * 0.23, 0, -0.21], [s * 0.23, 0.89, 0.26], 0.014, ACERO)
+    o.cano([s * 0.245, 0, 0.21], [s * 0.245, 0.43, -0.21], 0.014, ACERO)
+    o.bola(0.022, 'metal', HIERRO, [s * 0.25, 0.279, -0.063])
     o.cano([s * 0.77, 0, 0.23], [s * 0.77, 2.08, 0.23], 0.019, MADERA, 'madera')
   }
   for (let i = -3; i <= 3; i++) {
     const color = i % 2 ? BLANCO : lujo ? VERDE : CELESTE
     o.caja(0.07, 0.025, 0.43, 'tela', color, [i * 0.07, 0.428, 0])
-    o.caja(0.07, 0.27, 0.023, 'tela', color, [i * 0.07, 0.745, 0.224, 0, 0.13])
+    if (total < 8_000_000) o.caja(0.07, 0.27, 0.023, 'tela', color, [i * 0.07, 0.745, 0.224, 0, 0.13])
   }
   o.caja(1.66, 0.49, 0.045, 'carton', CRUDO, [0, 1.82, 0.28])
   owned.forEach((id, i) => {
@@ -79,6 +79,23 @@ export function rincon({ total, owned }: Pick<Save, 'total' | 'owned'>) {
   const alto = total >= 50_000 ? 0.25 : 0
   if (alto) o.en(0.54, alto, 0, 0, () => cajon(o, 0, 0, 0, 0, seeded(16), null), Math.PI)
   mate(o, 0.6, alto, 0)
+  if (total >= 2_500_000) guirnalda(o, [-0.77, 2.31, 0.36], [0.77, 2.31, 0.36], 0.08, 9)
+  if (total >= 8_000_000) {
+    o.caja(0.56, 0.62, 0.12, 'tela', ROJO, [0, 0.76, 0.21, 0, 0.13], 0.05)
+    for (const x of [-0.29, 0.29]) {
+      o.cano([x, 0, -0.16], [x, 0.63, -0.16], 0.025, AMARILLO)
+      o.caja(0.1, 0.08, 0.49, 'tela', ROJO, [x, 0.63, 0], 0.035)
+    }
+    for (const x of [-0.16, 0, 0.16]) o.bola(0.025, 'metal', AMARILLO, [x, 0.95, 0.165])
+  }
+  if (total >= 20_000_000) {
+    o.caja(0.72, 0.11, 0.09, 'metal', AMARILLO, [0, 2.39, 0.23], 0.02)
+    for (let i = -2; i <= 2; i++) {
+      const h = 0.32 - Math.abs(i) * 0.05
+      o.cano([i * 0.14, 2.43, 0.23], [i * 0.19, 2.43 + h, 0.23], 0.09, AMARILLO, 'metal', 0.012)
+      o.bola(0.044, 'metal', i % 2 ? ROJO : CELESTE, [i * 0.19, 2.43 + h, 0.23])
+    }
+  }
   return o
 }
 

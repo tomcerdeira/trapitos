@@ -12,6 +12,17 @@ export function barrioAt(x: number, z: number): BarrioId | null {
   return best
 }
 
+export const nights = {
+  boca:      { warm: '#ff9149', cool: '#ffe1a3', until: 22.5 },
+  mataderos: { warm: '#ffac57', cool: '#ffdbad', until: 20.5 },
+  santelmo:  { warm: '#ffbc72', cool: '#ffecc0', until: 23 },
+  palermo:   { warm: '#ff9282', cool: '#ebccff', until: 24 },
+  nunez:     { warm: '#ffcd91', cool: '#d3eaff', until: 21.5 },
+  recoleta:  { warm: '#ffcf99', cool: '#fff1db', until: 22 },
+  madero:    { warm: '#ffdbb4', cool: '#b7dcff', until: 23.5 },
+  obelisco:  { warm: '#ffaa65', cool: '#d9daff', until: 24 },
+} satisfies Record<BarrioId, { warm: string; cool: string; until: number }>
+
 export const isAvenue = (e: Edge): boolean => e.width >= 22
 export function isCobble(city: City, e: Edge): boolean {
   const p = city.nodes[e.a]

@@ -107,7 +107,7 @@ export function toldo(o: Obra, w: number, y0: number, z0: number, y1: number, z1
     o.pieza(g, 'toldo', CRUDO)
   }
 }
-function guirnalda(o: Obra, a: P3, b: P3, cuelga: number, n: number) {
+export function guirnalda(o: Obra, a: P3, b: P3, cuelga: number, n: number) {
   const p = (t: number): P3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - cuelga * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t]
   o.curva(Array.from({ length: 9 }, (_, i) => p(i / 8)), 0.004, NEGRO, 'liso', 24, 5)
   for (let i = 0; i < n; i++) foquito(o, ...p((i + 0.5) / n))

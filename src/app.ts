@@ -73,8 +73,8 @@ const streets = createStreets(city, hitos.skip)
 const buildings = createBuildings(city, hitos.skip, look.quality)
 const rig = createCamera(camera, city)
 const player = createPlayer(city, input, () => rig.yaw)
-const crowd = createCrowd(city)
-const puesto = createPuesto(city, crowd)
+const crowd = createCrowd(city, streets.shelters)
+const puesto = createPuesto(city, crowd, player)
 const stadium = new Stadium(city, crowd)
 const systems = [terrain, hitos, streets, buildings, traffic, crowd, player, puesto, stadium]
 for (const s of systems) scene.add(s.root)
@@ -176,8 +176,7 @@ async function endShift() {
   const helpers = helpersPaid(save, s.home.barrio.id)
   world.update({ day: save.day + 1, money: save.money + helpers, total: save.total + helpers, best: best !== null && (save.best === null || best < save.best) ? best : save.best })
   const b = s.home.barrio
-  const heading = player.heading
-  rig.selfie(player)
+  const restore = rig.selfie(player)
   framing = best !== null ? 'selfiePulgar' : 'selfieFuerza'
   await pause(450)
   const card = await drawCard(await photo(), { headline: best ? `Mi mejor auto en ${b.name}` : `Un día difícil en ${b.name}`, big: best ? `${best} cm` : s.stats.crashes ? '¡Crunch!' : 'Siesta', sub: `${plata(s.stats.earned)} en un día · ${rankOf(save.total)}`, foot: '¿Lo dejás más cerca?' })
@@ -186,7 +185,7 @@ async function endShift() {
   const text = shiftText(s.stats.earned, s.stats.best, b.name)
   hud.dayEnd({ stats: s.stats, day: save.day - 1, money: save.money, helpers, meta: meta(save), known: save.day === 2 && save.conocidos.length > 0, rank: rankOf(save.total), card }, {
     share: () => share(card, text, best), tweet: () => void open(tweetUrl(text, challengeUrl(best)), '_blank', 'noopener'),
-    next() { hud.close(); player.heading = heading; rig.follow(player); s.quit(); startShift(); player.mode = 'libre'; mode = 'juego' },
+    next() { hud.close(); restore(); s.quit(); startShift(); player.mode = 'libre'; mode = 'juego' },
   })
 }
 
@@ -305,16 +304,25 @@ let framing: SelfiePose | null | undefined
 function openPhoto() {
   mode = 'panel'
   framing = null
+  let restore: (() => void) | undefined
   rig.free(true)
   hud.photo(true, {
     selfie: shopping || player.mode === 'manejar' ? undefined : (pose, guest = null) => {
       partner = guest
-      if (pose && !framing) rig.selfie(player)
-      if (!pose) { rig.follow(player); rig.free(true) }
+      if (pose && !framing) restore = rig.selfie(player)
+      if (!pose) { restore?.(); restore = undefined; rig.free(true) }
       framing = pose
     },
     shoot: () => void takeShot(),
-    close() { partner = null; framing = undefined; hud.photo(false, { shoot() {}, close() {} }); rig.free(false); if (shopping) return openMap(); rig.follow(player); mode = 'juego' },
+    close() {
+      partner = null
+      framing = undefined
+      hud.photo(false, { shoot() {}, close() {} })
+      restore?.()
+      rig.free(false)
+      if (shopping) return openMap()
+      mode = 'juego'
+    },
   })
 }
 async function takeShot() {
@@ -412,12 +420,14 @@ function step(real: number) {
   f.quality = look.quality
   U.uTime.value = f.t
   if (mode === 'juego') {
-    if (player.sitting && (input.pressed('mapa') || input.pressed('telefono') || input.pressed('foto'))) shift?.standUp()
-    if (input.pressed('mapa')) openMap()
-    else if (input.pressed('telefono')) openPhone()
-    else if (input.pressed('foto')) openPhoto()
-    else if (before === 'juego' && input.pressed('pausa')) openPause() // the Esc that closes the photo does not open the pause
-    ;(shift ?? daily)?.update(f)
+    if (!shift?.job?.choosingPrice) {
+      if (player.sitting && (input.pressed('mapa') || input.pressed('telefono') || input.pressed('foto'))) shift?.standUp()
+      if (input.pressed('mapa')) openMap()
+      else if (input.pressed('telefono')) openPhone()
+      else if (input.pressed('foto')) openPhoto()
+      else if (before === 'juego' && input.pressed('pausa')) openPause()
+    }
+    if (mode === 'juego') (shift ?? daily)?.update(f)
   }
   if (peeking !== null) {
     peeking -= dt
@@ -438,7 +448,8 @@ function step(real: number) {
   } else f.focus.set(player.pos.x, 0, player.pos.z)
   U.uReveal.value.set(player.pos.x, player.pos.y + 1.2, player.pos.z, mode === 'juego' && player.mode !== 'manejar' && !rig.stage?.at ? 1 : 0)
   traffic.setPedestrians([...crowd.positions(), player.pos])
-  crowd.street(traffic.cars, rig.foe, !!framing, look.env.weather === 'lluvia', partner)
+  crowd.guestPose = rig.guestPose
+  crowd.street(traffic.cars, rig.foe, !!framing, look.env.weather === 'lluvia', partner, save.total)
   for (const s of systems) s.update(f)
   streetLife.update(f, !!shift?.duel, !!shift?.heat.stars)
   look.setGlows([...streets.glows(), ...buildings.glows(), ...hitos.glows(), ...puesto.glows(), ...traffic.glows()])
