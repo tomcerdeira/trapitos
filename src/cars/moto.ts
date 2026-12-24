@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { lettering } from './fileteado'
 import { limbOf, loft, pillow, V } from './formas'
-import { rider } from './jinete'
+import { fullFace, type Pose, rider } from './jinete'
 import { KIND, type Look, Soup } from './soup'
 import { finish, type VehicleModel, type WheelSpot } from './vehicles'
 
@@ -247,6 +247,37 @@ function cockpit(s: Soup) {
   s.add(new THREE.BoxGeometry(0.01, 0.095, 0.004), { color: '#2157c9' }, at(0.009, 1.151, 0.3715, 0.64))
 }
 
+const COURIER: Pose = { hip: V(0, 0.95, -0.28), neck: V(0, 1.42, -0.12), hand: V(0.296, 1.01, 0.389), feet: [V(-0.17, 0.36, 0.02), V(0.17, 0.36, 0.02)], shirt: '#c8321f', trousers: '#222a38' }
+const CYCLIST: Pose = { hip: V(0, 1.0, -0.2), neck: V(0, 1.47, 0), hand: V(0.24, 1.008, 0.279), feet: [V(-0.12, 0.17, 0), V(0.12, 0.49, -0.1)], shirt: '#8d8f92', trousers: '#39465a' }
+export const HELMET = V(0, 1.602, -0.082)
+export const CRANK = V(0, 0.29, -0.05)
+export const PEDAL = { x: 0.125, arm: 0.165 }
+
+/** Cheap rider for the time before the crowd model arrives. */
+export function standIn(key: 'moto' | 'bici'): THREE.BufferGeometry {
+  const s = new Soup()
+  rider(s, key === 'moto' ? COURIER : CYCLIST, key === 'moto')
+  const g = s.build()
+  return g.setAttribute('color', g.attributes.aCol)
+}
+
+/** Chainring, arms and pedals around the axle, left arm up. */
+function crankset(): Soup {
+  const s = new Soup()
+  s.add(new THREE.TorusGeometry(0.095, 0.008, 5, 24).rotateY(Math.PI / 2), METAL, at(-0.05, 0, 0))
+  for (const a of [0, 1, 2, 3, 4]) limbTo(s, V(-0.05, 0, 0), V(-0.05, Math.cos(a * 1.257) * 0.09, Math.sin(a * 1.257) * 0.09), 0.006)
+  s.add(new THREE.CylinderGeometry(0.018, 0.018, 0.13, 10).rotateZ(Math.PI / 2), METAL)
+  for (const x of [-1, 1]) {
+    s.add(tube([V(x * 0.062, 0, 0), V(x * 0.072, x * PEDAL.arm, 0)], 0.009, 1), METAL)
+    s.add(new RoundedBoxGeometry(0.09, 0.034, 0.05, 1, 0.01), DARK, at(x * PEDAL.x, x * PEDAL.arm, 0))
+  }
+  return s
+}
+export function crankGeometry(): THREE.BufferGeometry {
+  const g = crankset().build()
+  return g.setAttribute('color', g.attributes.aCol)
+}
+
 export function buildMoto(): VehicleModel {
   const s = new Soup()
   const r = 0.29
@@ -258,24 +289,22 @@ export function buildMoto(): VehicleModel {
   const label = boxArt()
   rack(s)
   deliveryBox(s)
-  rider(s, { hip: V(0, 0.95, -0.28), neck: V(0, 1.42, -0.12), hand: V(0.296, 1.01, 0.389), feet: [V(-0.17, 0.36, 0.02), V(0.17, 0.36, 0.02)], shirt: '#c8321f', trousers: '#222a38' }, true)
-  return finish('moto', { body: s, glass: new Soup(), atlas: null, map: label.map, sample: label.sample, height: 1.75, len: 1.95, width: 0.72, wheels: pair(0.66, -0.62, r), wheel: { soup: spokes(0.13, 24, '#c7cacd', 0.27), r: 1 }, livery: '', tint: '#000', alpha: 1, seat: null, farCell: 0.11 })
+  fullFace(s, HELMET)
+  return finish('moto', { body: s, glass: new Soup(), atlas: null, map: label.map, sample: label.sample, height: 1.75, len: 1.95, width: 0.72, wheels: pair(0.66, -0.62, r), wheel: { soup: spokes(0.13, 24, '#c7cacd', 0.27), r: 1 }, livery: '', tint: '#000', alpha: 1, seat: null, farCell: 0.11, shell: (all) => rider(all, COURIER, true) })
 }
 
 export function buildBici(): VehicleModel {
   const s = new Soup()
   const r = 0.34
-  const [crank, saddle, front, rear, neck] = [V(0, 0.29, -0.05), V(0, 0.9, -0.2), V(0, r, 0.55), V(0, r, -0.5), V(0, 0.84, 0.36)]
+  const [crank, saddle, front, rear, neck] = [CRANK, V(0, 0.9, -0.2), V(0, r, 0.55), V(0, r, -0.5), V(0, 0.84, 0.36)]
   for (const [a, b, w] of [[crank, saddle, 0.017], [crank, neck, 0.02], [V(0, 0.8, -0.17), neck, 0.017]] as const) s.add(tube([a, b], w, 1), PAINT)
   for (const x of [-0.045, 0.045]) for (const [a, b] of [[crank, rear], [V(0, 0.78, -0.17), rear], [neck, front]]) s.add(tube([a.clone().setX(x * 0.4), b.clone().setX(x)], 0.01, 1), PAINT)
   s.add(tube([neck, V(0, 0.99, 0.33)], 0.014, 1), METAL).add(tube([V(-0.27, 1.0, 0.24), V(-0.18, 1.02, 0.35), V(0, 1.0, 0.35), V(0.18, 1.02, 0.35), V(0.27, 1.0, 0.24)], 0.013), DARK)
   s.add(new THREE.CapsuleGeometry(0.06, 0.16, 4, 10).rotateX(Math.PI / 2), DARK, at(0, 0.93, -0.22, 0, [1.2, 0.5, 1]))
-  s.add(new THREE.TorusGeometry(0.095, 0.008, 5, 24).rotateY(Math.PI / 2), METAL, at(-0.05, 0.29, -0.05))
-  for (const [x, y, z] of [[-0.1, 0.13, 0], [0.1, 0.45, -0.1]]) s.add(tube([V(x * 0.6, 0.29, -0.05), V(x * 0.7, y, z)], 0.009, 1), METAL).add(new THREE.BoxGeometry(0.09, 0.02, 0.07), DARK, at(x * 1.15, y, z))
   s.add(ball(0.035), { color: '#f2f4f2', rough: 0.1, kind: KIND.head }, at(0, 0.685, 0.455)).add(ball(0.028), { color: '#a30f0c', rough: 0.15, kind: KIND.tail }, at(0, 0.76, -0.24))
   limbTo(s, V(0, 0.685, 0.38), V(0, 0.685, 0.45), 0.008)
   s.add(new THREE.CylinderGeometry(0.17, 0.12, 0.2, 18, 1, true), WICKER, at(0, 0.85, 0.52)).add(new THREE.CylinderGeometry(0.115, 0.165, 0.196, 18, 1, true).scale(-1, -1, 1), WICKER, at(0, 0.85, 0.52)).add(new THREE.CylinderGeometry(0.12, 0.12, 0.01, 18), WICKER, at(0, 0.75, 0.52))
   for (const [y, size] of [[0.95, 0.172], [0.9, 0.158], [0.85, 0.146], [0.8, 0.133], [0.755, 0.122]]) s.add(new THREE.TorusGeometry(size, 0.007, 4, 18).rotateX(Math.PI / 2), { color: y > 0.94 ? '#6d5030' : '#a4824f', rough: 0.9 }, at(0, y, 0.52))
-  rider(s, { hip: V(0, 1.0, -0.2), neck: V(0, 1.47, 0), hand: V(0.24, 1.008, 0.279), feet: [V(-0.12, 0.17, 0), V(0.12, 0.49, -0.1)], shirt: '#e2dccb', trousers: '#39465a' }, false)
-  return finish('bici', { body: s, glass: new Soup(), atlas: null, map: null, sample: () => [1, 1, 1], height: 1.75, len: 1.75, width: 0.56, wheels: pair(0.55, -0.5, r), wheel: { soup: spokes(0.055, 28, '#d5d8db'), r: 1 }, livery: '', tint: '#000', alpha: 1, seat: null, farCell: 0.08 })
+  const model = (shell?: (all: Soup) => void) => finish('bici', { body: s, glass: new Soup(), atlas: null, map: null, sample: () => [1, 1, 1], height: 1.75, len: 1.75, width: 0.56, wheels: pair(0.55, -0.5, r), wheel: { soup: spokes(0.055, 28, '#d5d8db'), r: 1 }, livery: '', tint: '#000', alpha: 1, seat: null, farCell: 0.08, shell })
+  return { ...model(), far: model((all) => { all.append(crankset().move((x, y, z) => [x, y + CRANK.y, z + CRANK.z])); rider(all, CYCLIST, false) }).far }
 }

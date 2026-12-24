@@ -148,7 +148,10 @@ const FACE = new THREE.Vector3(0, 0.1, 0.02)
 const RECLINE = 0.24
 const COLUMN = -0.42
 const CLOSED = { L: [0.25, 0.6, 0.62, 0.6, 0.55], R: [0.15, 0, 0, 0, 0] }
+const FIST = { L: [0.5, 0.9, 0.92, 0.9, 0.85], R: [0.3, 0.1, 0.1, 0.1, 0.1] }
 const OPEN = { L: [0, -0.05, -0.05, -0.05, -0.05], R: [-0.3, -0.62, -0.62, -0.65, -0.62] }
+const BALL = new THREE.Vector3(0, 0.035, -0.11)
+const TUCKED = new THREE.Matrix4().makeTranslation(FACE).multiply(new THREE.Matrix4().makeScale(0.72, 0.72, 0.72)).multiply(new THREE.Matrix4().makeTranslation(FACE.clone().negate()))
 const PINCH = [0.95, 0.55, 0.62, 0.75, 0.8]
 const X = new THREE.Vector3(1, 0, 0)
 const Y = new THREE.Vector3(0, 1, 0)
@@ -156,6 +159,9 @@ const UP = new THREE.Quaternion()
 
 /** What the person at the wheel does in this frame. `out` and `steps` go from 0 (seated) to 1 (standing in the street). */
 export interface DriverPose { yaw: number; nod: number; steer: number; panic: number; reach: number; wave: number; sway: number; turn: number; out: number; steps: Record<Side, number>; floor: number; mood: number; rider: boolean }
+
+/** Somebody astride a bike, in the space of the bike. `grip` is the left one, `feet` are the balls of the feet, and a `helmet` fixes the center of the head. */
+export interface RidePose { hip: THREE.Vector3; helmet: THREE.Vector3 | null; lean: number; grip: THREE.Vector3; feet: Record<Side, THREE.Vector3>; yaw: number; nod: number }
 
 function boneMatrix({ data, width }: { data: ArrayLike<number>; width: number }, row: number, bone: number, out = new THREE.Matrix4()) {
   const o = (row * width + bone * 3) * 4
@@ -301,15 +307,25 @@ export class Conductor {
 
   add(seat: THREE.Matrix4, pose: DriverPose, dress: Dress, close: boolean): boolean {
     if (this.used >= ROOM) return false
-    const slot = this.used++
-    const track = this.tracks[slot]
-    track.expression = pose.mood
-    track.speaking = pose.panic > 0.2
     this.standing ||= pose.out > 0
     this.sit(pose)
-    this.write(slot)
-    this.batch[close ? 'near' : 'far'].add(seat, { track, at: 0, prev: null, prevAt: 0, mix: 0 }, dress, 1)
+    this.show(seat, dress, close, pose.mood, pose.panic > 0.2)
     return true
+  }
+  ride(bike: THREE.Matrix4, pose: RidePose, dress: Dress, close: boolean): boolean {
+    if (this.used >= ROOM) return false
+    this.standing = true
+    this.straddle(pose)
+    this.show(bike, dress, close, 0, false, !!pose.helmet)
+    return true
+  }
+  private show(at: THREE.Matrix4, dress: Dress, close: boolean, mood: number, speaking: boolean, tucked = false) {
+    const slot = this.used++
+    const track = this.tracks[slot]
+    track.expression = mood
+    track.speaking = speaking
+    this.write(slot, tucked)
+    this.batch[close ? 'near' : 'far'].add(at, { track, at: 0, prev: null, prevAt: 0, mix: 0 }, dress, 1)
   }
   end() {
     for (const [i, mesh] of this.meshes.entries()) {
@@ -336,6 +352,40 @@ export class Conductor {
       rig.turn(bone, Y, pose.yaw * k)
     }
     for (const s of SIDES) { this.arm(s, pose); this.leg(s, pose) }
+  }
+
+  private straddle(pose: RidePose) {
+    const { rig } = this
+    const [pelvis, neck, head] = ['Pelvis', 'Neck', 'Head'].map((n) => rig.id(n))
+    rig.reset()
+    rig.fk()
+    rig.turn(0, X, pose.lean * 0.7)
+    rig.turn(rig.id('Spine1'), X, pose.lean * 0.5)
+    rig.turn(neck, X, -pose.lean * 0.55)
+    rig.turn(head, X, -pose.lean * 0.65)
+    if (pose.helmet) spot.copy(pose.helmet).sub(FACE).sub(rig.pos[head])
+    else spot.copy(pose.hip).sub(rig.pos[pelvis])
+    rig.bones[0].position.add(spot)
+    rig.fk()
+    for (const [bone, k] of [[neck, 0.35], [head, 0.65]] as const) {
+      rig.turn(bone, X, pose.nod * k)
+      rig.turn(bone, Y, pose.yaw * k)
+    }
+    for (const s of SIDES) {
+      const side = outward(s)
+      spot.copy(pose.grip).setX(side * pose.grip.x)
+      fingers.set(side * 0.4, -0.4, 0.85)
+      palm.set(0, -1, -0.45)
+      pole.set(side * 0.7, -1, -0.35)
+      this.curls.splice(0, 5, ...FIST[s])
+      rig.curl(s, this.curls)
+      rig.fk()
+      this.hold(s)
+      const limb = rig.leg[s]
+      spot.copy(pose.feet[s]).add(BALL).setY(pose.feet[s].y + this.rest[limb.end].y + BALL.y)
+      rig.reach(limb, spot, pole.set(side * 0.12, 0.4, 1))
+      rig.place(limb.end, spin.setFromAxisAngle(X, 0.12))
+    }
   }
 
   private arm(s: Side, pose: DriverPose) {
@@ -421,10 +471,13 @@ export class Conductor {
     this.relax(limb.a, 4, THREE.MathUtils.smoothstep(pose.out, 0.94, 1))
   }
 
-  private write(slot: number) {
+  private write(slot: number, tucked: boolean) {
     const { rig } = this
+    const head = rig.id('Head')
     rig.pos.forEach((at, i) => {
-      const e = world.makeRotationFromQuaternion(rig.rot[i]).setPosition(at).multiply(this.skin[i]).elements
+      world.makeRotationFromQuaternion(rig.rot[i]).setPosition(at)
+      if (tucked && i === head) world.multiply(TUCKED)
+      const e = world.multiply(this.skin[i]).elements
       const o = (slot * NAMES.length + i) * 12
       for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) this.data[o + r * 4 + c] = e[c * 4 + r]
     })

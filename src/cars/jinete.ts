@@ -1,13 +1,12 @@
 import * as THREE from 'three'
 import { grip } from './bust'
-import { type Hoop, limbOf, loft, pillow, V } from './formas'
+import { type Hoop, limbOf, pillow, V } from './formas'
 import type { Look, Soup } from './soup'
 
 const at = (x: number, y: number, z: number, rx = 0, s: [number, number, number] = [1, 1, 1]) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, 0, 0)), V(...s))
 const SKIN: Look = { color: '#b57f5c', rough: 0.6 }
 const BLACK: Look = { color: '#17181a', rough: 0.7 }
 const HAIR: Look = { color: '#2a1a12', rough: 0.95 }
-const NAVY: Look = { color: '#1f3b63', rough: 0.85 }
 const THIGH = 0.43
 
 export interface Pose { hip: THREE.Vector3; neck: THREE.Vector3; hand: THREE.Vector3; feet: [THREE.Vector3, THREE.Vector3]; shirt: string; trousers: string }
@@ -61,21 +60,13 @@ function torso(p: Pose): Sleeve {
   }
 }
 
-function jacket(s: Soup, p: Pose, cloth: Look, trim: Look, bright: boolean) {
+function jacket(s: Soup, p: Pose, cloth: Look) {
   const shape = torso(p)
   s.add(sleeve(shape, 0, 1, 18), cloth)
-  s.add(sleeve(shape, 0, 0.065, 1, 0.007), trim)
-  if (bright) s.add(sleeve(shape, 0.53, 0.585, 1, 0.004), trim)
-  const front = Array.from({ length: 8 }, (_, i) => {
-    const t = 0.06 + i * 0.125
-    return shape.path(t).add(V(0, -Math.sin(lean(p)), Math.cos(lean(p))).multiplyScalar(sized(shape.sizes, t)[1] * (1 + shape.fold(-Math.PI / 2, t)) + 0.001))
-  })
-  s.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(front), 9, 0.0045, 3), { color: '#8d9094', rough: 0.35, metal: 0.6 })
-  s.add(limbOf([0, 0.02, 0.045, 0.05].map((y, k) => ({ at: p.neck.clone().add(V(0, y - 0.012, y * 0.3)), w: [0.074, 0.07, 0.068, 0.058][k], d: [0.074, 0.069, 0.067, 0.057][k] })), 12), trim)
+  s.add(limbOf([0, 0.02, 0.045, 0.05].map((y, k) => ({ at: p.neck.clone().add(V(0, y - 0.012, y * 0.3)), w: [0.074, 0.07, 0.068, 0.058][k], d: [0.074, 0.069, 0.067, 0.057][k] })), 12), cloth)
 }
-const lean = (p: Pose) => Math.atan2(p.neck.z - p.hip.z, p.neck.y - p.hip.y)
 
-function arm(s: Soup, p: Pose, x: number, cloth: Look, trim: Look, helmet: boolean) {
+function arm(s: Soup, p: Pose, x: number, cloth: Look, helmet: boolean) {
   const shoulder = p.hip.clone().lerp(p.neck, 0.8).setX(x * 0.118)
   const hand = V(x * p.hand.x, p.hand.y, p.hand.z)
   const wrist = hand.clone().add(V(x * 0.004, 0.012, -0.05))
@@ -87,13 +78,12 @@ function arm(s: Soup, p: Pose, x: number, cloth: Look, trim: Look, helmet: boole
     sides: 9,
   }
   if (helmet) {
-    s.add(sleeve(shape, 0, 2, 17), cloth).add(sleeve(shape, 0.56, 0.68, 1, 0.004), trim)
-    s.add(sleeve(shape, 1.8, 2, 1, 0.006), { color: '#202533', rough: 0.75 })
+    s.add(sleeve(shape, 0, 2, 17), cloth)
   } else {
     const bare: Sleeve = { ...shape, sizes: [[0, 0.04, 0.04], [0.8, 0.04, 0.04], [1, 0.038, 0.04], [1.3, 0.039, 0.039], [2, 0.026, 0.028]], fold: () => 0 }
-    s.add(sleeve(shape, 0, 0.82, 8), cloth).add(sleeve(shape, 0.76, 0.82, 1, 0.003), trim).add(sleeve(bare, 0.7, 2, 8), SKIN)
+    s.add(sleeve(shape, 0, 0.82, 8), cloth).add(sleeve(bare, 0.7, 2, 8), SKIN)
   }
-  grip(s, hand, helmet ? '#202533' : '#b57f5c', true)
+  grip(s, hand, '#b57f5c', true)
 }
 
 function leg(s: Soup, p: Pose, x: number, foot: THREE.Vector3, cloth: Look, helmet: boolean) {
@@ -121,23 +111,20 @@ function sneaker(s: Soup, foot: THREE.Vector3, x: number, dark: boolean) {
   })
   s.add(upper, dark ? { color: '#24262b', rough: 0.75 } : { color: '#274668', rough: 0.75 }, turn)
   s.add(sole, { color: '#e4e2dc', rough: 0.8 }, turn.clone().multiply(at(0, -0.04, 0)))
-  for (const k of [0, 1, 2]) s.add(new THREE.BoxGeometry(0.044, 0.005, 0.008), { color: '#e4e2dc' }, turn.clone().multiply(at(0, 0.036 - k * 0.0125, 0.02 + k * 0.026, 0.45)))
 }
 
 export function rider(s: Soup, p: Pose, helmet: boolean) {
   const cloth: Look = { color: p.shirt, rough: 0.8 }
-  const trim: Look = { color: helmet ? '#ffe5a5' : '#274668', rough: 0.65 }
   const trousers: Look = { color: p.trousers, rough: 0.88 }
-  jacket(s, p, cloth, trim, helmet)
+  jacket(s, p, cloth)
   s.add(new THREE.SphereGeometry(0.16, 11, 6), trousers, at(p.hip.x, p.hip.y - 0.01, p.hip.z, 0, [1.0, 0.72, 0.88]))
   for (const [i, x] of ([-1, 1] as const).entries()) {
-    arm(s, p, x, cloth, trim, helmet)
+    arm(s, p, x, cloth, helmet)
     leg(s, p, x, p.feet[i], trousers, helmet)
   }
   const c = V(0, p.neck.y + 0.16, p.neck.z + 0.05)
   s.add(new THREE.CylinderGeometry(0.05, 0.056, 0.13, 12), helmet ? BLACK : SKIN, at(c.x, c.y - 0.115, c.z - 0.03))
-  if (helmet) fullFace(s, c.add(V(0, 0.022, -0.012)))
-  else bareHead(s, c)
+  if (!helmet) bareHead(s, c)
 }
 
 /** Point of the helmet shell by azimuth (0 is the front) and height angle. */
@@ -163,7 +150,7 @@ function patch(az: readonly [number, number], el: (u: number) => readonly [numbe
 const VISOR = 1.22
 const eyes = (u: number): [number, number] => { const side = Math.abs(u * 2 - 1) ** 3; return [-0.2 + side * 0.13, 0.46 - side * 0.2] }
 
-function fullFace(s: Soup, c: THREE.Vector3) {
+export function fullFace(s: Soup, c: THREE.Vector3) {
   const place = at(c.x, c.y, c.z)
   s.add(patch([-Math.PI, Math.PI], () => [-1.02, Math.PI / 2], [24, 12], 0), { paint: 1, rough: 0.2, metal: 0.2 }, place)
   s.add(patch([-VISOR, VISOR], eyes, [14, 5], 0.004), { color: '#0b0d10', rough: 0.05, metal: 0.4 }, place)
@@ -186,25 +173,7 @@ function fullFace(s: Soup, c: THREE.Vector3) {
 }
 
 function bareHead(s: Soup, c: THREE.Vector3) {
-  s.add(new THREE.SphereGeometry(0.1, 18, 14), SKIN, at(c.x, c.y, c.z, 0, [0.86, 1.17, 1]))
-  s.add(new THREE.SphereGeometry(0.104, 16, 10), HAIR, at(c.x, c.y + 0.012, c.z - 0.022, 0, [0.88, 1.05, 0.95]))
-  s.add(new THREE.SphereGeometry(0.1, 16, 8, 0, Math.PI, Math.PI * 0.62, Math.PI * 0.34), HAIR, at(c.x, c.y - 0.004, c.z + 0.004, 0, [0.89, 1.19, 1.05]))
-  s.add(new THREE.SphereGeometry(0.016, 10, 8), SKIN, at(c.x, c.y - 0.01, c.z + 0.102, -0.2, [0.85, 1.6, 1]))
-  s.add(new THREE.SphereGeometry(0.02, 8, 5), { color: '#8e4a40', rough: 0.6 }, at(c.x, c.y - 0.053, c.z + 0.09, 0, [1.1, 0.3, 0.6]))
-  for (const x of [-1, 1]) {
-    s.add(new THREE.SphereGeometry(0.031, 12, 8), { color: '#08090a', rough: 0.05 }, at(c.x + x * 0.037, c.y + 0.018, c.z + 0.081, 0, [1, 0.8, 0.45]))
-    s.add(new THREE.BoxGeometry(0.005, 0.007, 0.09), BLACK, at(c.x + x * 0.083, c.y + 0.024, c.z + 0.035))
-    s.add(new THREE.SphereGeometry(0.024, 8, 6), SKIN, at(c.x + x * 0.089, c.y, c.z - 0.008, 0.15, [0.35, 1.2, 0.75]))
-  }
-  s.add(new THREE.BoxGeometry(0.02, 0.006, 0.006), BLACK, at(c.x, c.y + 0.024, c.z + 0.098))
-  s.add(cap(), NAVY, at(c.x, c.y + 0.05, c.z))
-}
-
-function cap(): THREE.BufferGeometry {
-  const rows: Size[] = [[-0.004, 0.092, 0.107], [0.02, 0.099, 0.116], [0.042, 0.1, 0.122], [0.058, 0.084, 0.108], [0.068, 0.045, 0.062]]
-  return loft(rows.map(([y, w, d], k) => Array.from({ length: 22 }, (_, i) => {
-    const a = (i / 22) * Math.PI * 2
-    const [front, peak] = [Math.max(0, Math.sin(a)), k < 2 ? 0.045 - k * 0.012 : 0]
-    return V(Math.cos(a) * w, y - front * peak * 0.4, Math.sin(a) * d + front ** 2 * peak - 0.008)
-  }).reverse()))
+  s.add(new THREE.SphereGeometry(0.1, 14, 10), SKIN, at(c.x, c.y, c.z, 0, [0.86, 1.17, 1]))
+  s.add(new THREE.SphereGeometry(0.104, 12, 8), HAIR, at(c.x, c.y + 0.034, c.z - 0.014, 0, [0.9, 0.98, 1]))
+  s.add(new THREE.SphereGeometry(0.016, 6, 5), SKIN, at(c.x, c.y - 0.01, c.z + 0.102, -0.2, [0.85, 1.6, 1]))
 }

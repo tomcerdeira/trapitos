@@ -4,9 +4,13 @@ import type { Auto } from './auto'
 import type { Catalog } from './catalog'
 import type { Baked } from '../people/bake'
 import type { FolkName } from '../people/clips'
+import type { Dress } from '../people/batch'
+import { dye, outfit } from '../people/wardrobe'
 import { outward, SIDES } from '../people/rig'
 import { bust, driverBust, driverFace, driverPants, driverShirt, stepOut, streetDriver } from './bust'
-import { bills, Conductor, driverMaterial, type DriverPose, LEG, lootGeometry, shin, thigh } from './occupants'
+import { CRANK, crankGeometry, HELMET, PEDAL, standIn } from './moto'
+import { bills, Conductor, driverMaterial, type DriverPose, LEG, lootGeometry, type RidePose, shin, thigh } from './occupants'
+import { seeded } from '../rules'
 import type { BotinId } from '../ventas'
 import type { VehicleModel } from './vehicles'
 import { Esquirlas } from './esquirlas'
@@ -87,6 +91,8 @@ const e = new THREE.Euler(0, 0, 0, 'YXZ')
 const DISTANT = 4
 const CLOSE = 14
 const SHARP = 11
+/** From here traffic draws the far body, which has its own rider. */
+const REMOTE = 85
 const TALL = 1.62
 const CUSHION = 0.56
 const SPOTS = [[1, 0.06], [-1, 0.06], [1, 0.2]] as const
@@ -100,6 +106,13 @@ const foot = new THREE.Vector3()
 const down = new THREE.Vector3(0, -1, 0)
 const pose: DriverPose = { yaw: 0, nod: 0, steer: 0, panic: 0, reach: 0, wave: 0, sway: 0, turn: 0, out: 0, steps: { L: 0, R: 0 }, floor: 0, mood: 0, rider: false }
 const idle: DriverPose = { ...pose, steps: { L: 0, R: 0 }, rider: true }
+
+const GEARING = 0.4
+const RIDERS: readonly FolkName[] = ['m01', 'f01', 'm08', 'm16']
+const COURIER: Dress = { shirt: dye('#c8321f', 1), pants: dye('#222a38', 1), hair: dye('#17110d', 1) }
+const cycling: RidePose = { hip: new THREE.Vector3(0, 1.03, -0.21), helmet: null, lean: 0.38, grip: new THREE.Vector3(0.237, 1.004, 0.282), feet: { L: new THREE.Vector3(), R: new THREE.Vector3() }, yaw: 0, nod: 0 }
+const couriering: RidePose = { ...cycling, helmet: HELMET, lean: 0.34, grip: new THREE.Vector3(0.3, 1.008, 0.386), feet: { L: new THREE.Vector3(0.17, 0.32, 0.06), R: new THREE.Vector3(-0.17, 0.32, 0.06) } }
+interface Pedaller { model: FolkName; dress: Dress; crank: number; spin: number }
 
 class Copies {
   readonly mesh: THREE.InstancedMesh
@@ -130,6 +143,10 @@ export class CarFx {
   private trousers = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88 })
   private thighs = new Copies(thigh(driverPants), this.trousers, 8)
   private shins = new Copies(shin(driverPants), this.trousers, 8)
+  private steel = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.5 })
+  private cranks = new Copies(crankGeometry(), this.steel, 40)
+  private dolls = { bici: new Copies(standIn('bici'), this.trousers, 40), moto: new Copies(standIn('moto'), this.trousers, 40) }
+  private pedallers = new WeakMap<Auto, Pedaller>()
   private cash = bills()
   private loot = new Map<BotinId, Copies>()
   private cloth = driverMaterial()
@@ -149,7 +166,8 @@ export class CarFx {
     this.pool.mesh.setColorAt(0, new THREE.Color())
     this.plate = new Copies(new THREE.PlaneGeometry(0.4, 0.13).setAttribute('aCell', this.cell), this.plateMaterial(), 160)
     this.drivers = [0, 1, 2, 3, DISTANT].map(i => this.crew(i === DISTANT ? bust('#ffffff', 0, 0, 1).build() : driverBust(i)))
-    this.root.add(this.cash, this.thighs.mesh, this.shins.mesh)
+    this.root.add(this.cash, this.thighs.mesh, this.shins.mesh, this.cranks.mesh, this.dolls.bici.mesh, this.dolls.moto.mesh)
+    this.dolls.bici.mesh.castShadow = this.dolls.moto.mesh.castShadow = true
     this.beamMat = this.beamMaterial()
     this.beam = new Copies(this.cone(), this.beamMat, 40, 3)
     this.root.add(this.shadow.mesh, this.pool.mesh, this.plate.mesh, ...this.drivers.map(d => d.mesh), this.beam.mesh, this.flares.points, this.smoke.points, this.debris.root)
@@ -192,7 +210,7 @@ gl_FragColor = vec4(vec3(1.0, 0.86, 0.62) * a * uHaz, 1.0);
   }
 
   begin() {
-    for (const c of [this.shadow, this.plate, ...this.drivers, this.thighs, this.shins, ...this.loot.values(), this.beam, this.pool]) c.mesh.count = 0
+    for (const c of [this.shadow, this.plate, ...this.drivers, this.thighs, this.shins, this.cranks, this.dolls.bici, this.dolls.moto, ...this.loot.values(), this.beam, this.pool]) c.mesh.count = 0
     for (const c of this.people.values()) c.begin()
     this.cash.visible = false
     this.flares.begin()
@@ -208,8 +226,36 @@ gl_FragColor = vec4(vec3(1.0, 0.86, 0.62) * a * uHaz, 1.0);
     e.set(a.pitch, a.heading, a.roll)
     m.compose(p.set(a.x, a.y, a.z), q.setFromEuler(e), s.set(1, 1, 1))
     if (near && dist < 32) this.close(a, v, dist, t, focus)
+    if (a.key === 'bici' && dist <= REMOTE) this.cycle(a, dist, t)
+    if (a.key === 'moto' && near && !this.person('m08')?.ride(m, couriering, COURIER, dist < SHARP)) this.dolls.moto.push(m)
     if (dist < 160) this.lights(a, v, dist, camera, night, t, fx, fz)
     if (night > 0.15 && a.moving && dist < 70) this.beams(a, v, night, fx, fz)
+  }
+
+  private cycle(a: Auto, dist: number, t: number) {
+    const who = this.pedaller(a)
+    this.cranks.push(local.makeRotationX(who.crank).setPosition(CRANK).premultiply(m))
+    for (const s of SIDES) {
+      const side = outward(s)
+      cycling.feet[s].set(side * PEDAL.x, CRANK.y + side * PEDAL.arm * Math.cos(who.crank), CRANK.z + side * PEDAL.arm * Math.sin(who.crank))
+    }
+    cycling.yaw = a.steer * 0.7 + 0.16 * Math.sin(t * 0.6 + a.id)
+    cycling.nod = 0.03 * Math.sin(t * 0.9 + a.id)
+    if (!this.person(who.model)?.ride(m, cycling, who.dress, dist < SHARP)) this.dolls.bici.push(m)
+  }
+  /** `spin` is the turn of the wheels and wraps at each lap, so the crank adds up its steps. */
+  private pedaller(a: Auto): Pedaller {
+    let who = this.pedallers.get(a)
+    if (!who) {
+      const rng = seeded(a.id)
+      const model = RIDERS[Math.floor(rng() * RIDERS.length)]
+      who = { model, dress: outfit(model, rng, null), crank: rng() * Math.PI * 2, spin: a.spin }
+      this.pedallers.set(a, who)
+    }
+    const step = a.spin - who.spin
+    who.crank += Math.atan2(Math.sin(step), Math.cos(step)) * GEARING
+    who.spin = a.spin
+    return who
   }
 
   private close(a: Auto, v: VehicleModel, dist: number, t: number, focus: THREE.Vector3) {
@@ -422,7 +468,7 @@ gl_FragColor = vec4(vec3(1.0, 0.86, 0.62) * a * uHaz, 1.0);
     this.smoke.end()
     this.flares.end()
     this.beamMat.uniforms.uHaz.value = night * 0.1
-    for (const c of [this.shadow, this.plate, ...this.drivers, this.thighs, this.shins, ...this.loot.values(), this.beam, this.pool]) c.end()
+    for (const c of [this.shadow, this.plate, ...this.drivers, this.thighs, this.shins, this.cranks, this.dolls.bici, this.dolls.moto, ...this.loot.values(), this.beam, this.pool]) c.end()
     for (const c of this.people.values()) c.end()
     for (const d of this.drivers) if (d.mesh.count) {
       d.mesh.geometry.attributes.aTint.needsUpdate = true
