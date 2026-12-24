@@ -94,8 +94,10 @@ class Persona {
     this.x = e[12]
     this.z = e[14]
     this.giro = Math.atan2(e[8], e[10])
-    const { torso, piernas, pelo, peinado = 'corto', mayor } = puesta.ropa
-    this.modelo = peinado !== 'corto' ? 'f01' : mayor ? 'm14' : 'm08'
+    const { torso, piernas, pelo, peinado = 'corto', mayor, sombrero, gorro, delantal, panuelo, chaleco, poncho, pollera } = puesta.ropa
+    // The hood of m18 leaves no room for a hat or a garment on top.
+    const liso = !(sombrero || gorro || delantal || panuelo || chaleco || poncho || pollera) && ['compra', 'mira', 'mesa'].includes(puesta.papel)
+    this.modelo = peinado !== 'corto' ? (liso ? ELLAS[Math.floor(n * 4 / 3) % 3] : 'f01') : mayor ? 'm14' : liso ? 'm18' : 'm08'
     this.talle = puesta.papel === 'jinete' ? 1 : 0.97 + ((n * 7) % 5) * 0.012
     const color = (p: Pintura, k: number): Dye => [p.c.r, p.c.g, p.c.b, k]
     this.ropa = { shirt: color(torso, 1), pants: color(piernas, 1), hair: color(pelo, 0.75) }
@@ -133,6 +135,7 @@ class Persona {
   vestir(capa: Batch['near'], m: THREE.Matrix4, p: Playing): void { capa.add(m, p, this.ropa, this.presencia) }
 }
 const escala = new THREE.Vector3()
+const ELLAS: readonly FolkName[] = ['f01', 'f08', 'f12']
 
 class Plantel {
   readonly gente: Persona[]
@@ -324,7 +327,9 @@ export function createElenco(crowd: Pick<Crowd, 'baked'>): System {
     if (ya) return ya
     const baked = crowd.baked(modelo)
     if (!baked) return null
-    const quieto = new THREE.Vector3().setFromMatrixPosition(baked.tracks.get('quieto')!.chest![0])
+    const quieto = new THREE.Vector3()
+    const inicio = baked.tracks.get('quieto')!.chest?.[0]
+    if (inicio) quieto.setFromMatrixPosition(inicio)
     const nueva = { batch: new Batch(baked, CUPO), reposo: new THREE.Matrix4().makeTranslation(quieto.negate()) }
     tandas.set(modelo, nueva)
     root.add(...nueva.batch.meshes)
