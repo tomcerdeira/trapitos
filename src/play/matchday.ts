@@ -3,7 +3,8 @@ import type { Slot } from '../city/slots'
 import { Match } from '../futbol/match'
 import type { Venue } from '../futbol/venues'
 import { CALM } from '../people/crowd'
-import { type Rng, conHincha, planCar } from '../rules'
+import { planAt } from '../cars/flota'
+import { type Rng, conHincha } from '../rules'
 import type { World } from './world'
 
 type Phase = 'espera' | 'previa' | 'juega' | 'salida' | 'fin'
@@ -56,7 +57,7 @@ export class Matchday {
   parkAlone(slots: readonly Slot[]): void {
     if (!slots.length || this.alone.length >= ALONE) return
     const slot = slots[Math.floor(this.rng() * slots.length)]
-    const car = this.w.traffic.spawnSeeker(conHincha(this.rng, planCar(this.rng, 0)), slot)
+    const car = this.w.traffic.spawnSeeker(conHincha(this.rng, planAt(this.rng, slot, 0)), slot)
     this.w.traffic.call(car, slot)
     this.alone.push({ car, slot, t: 0, drift: 0 })
   }

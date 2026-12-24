@@ -5,7 +5,8 @@ import type { Frame, Glow, Vec2 } from '../core/types'
 import { U } from '../core/uniforms'
 import { type CarPlan, planCar, seeded } from '../rules'
 import type { Auto, Hail } from './auto'
-import { buildCatalog, keyFor } from './catalog'
+import { buildCatalog } from './catalog'
+import { keyAt } from './flota'
 import { Caller, FAINT } from './caller'
 import { Movers } from './crowdfill'
 import { driveStep } from './drive'
@@ -111,7 +112,7 @@ class CityTraffic implements Traffic, TrafficSounds {
   setRush(k: number) { this.movers.rush = k }
 
   spawnSeeker(plan: CarPlan, slot: Slot): Car {
-    const a = this.movers.make(plan, keyFor(plan, this.rng))
+    const a = this.movers.make(plan, keyAt(plan, this.rng, slot), slot)
     a.state = 'busca'
     const to = this.targetLane(slot)
     if (!this.caller.send(a, to, this.clock, undefined, FAINT)) this.enterFrom(a, to.lane, to.s, 48)
@@ -283,12 +284,12 @@ class CityTraffic implements Traffic, TrafficSounds {
     a.blinker = a.backing = a.slide = a.spinRate = 0
   }
   headlights(car: Car) { (car as Auto).flash = 0.75 }
-  wash(car: Car) { (car as Auto).dirt = 0 }
+  wash(car: Car) { const a = car as Auto; a.dirt = a.dirt > 1 ? 1 : 0 }
   damage(car: Car, what: 'rayado' | 'vidrio' | 'gomas' | null, from: Vec2, part = 1) {
     const a = car as Auto
     a.side = (from.x - a.x) * Math.cos(a.heading) - (from.z - a.z) * Math.sin(a.heading) < 0 ? -1 : 1
     if (what === 'rayado') a.scratch = part
-    else if (what === 'vidrio') { a.broken = true; a.alarm = 6 }
+    else if (what === 'vidrio') { a.cracks = Math.ceil(part * 3); a.alarm = part < 1 ? a.alarm : 6 }
     a.y = what === 'gomas' ? -FLAT : 0
   }
   honk(car: Car) { (car as Auto).flash = 0.25; this.onHonk?.(car) }
@@ -317,7 +318,7 @@ class CityTraffic implements Traffic, TrafficSounds {
   private special(kind: Hail): Auto {
     const plan = planCar(this.rng, 0, 'sedan')
     const h = HAIL[kind]
-    const a = this.movers.make({ ...plan, spec: { ...plan.spec, name: h.name }, color: '#ffffff' }, h.key)
+    const a = this.movers.make({ ...plan, spec: { ...plan.spec, name: h.name }, color: '#ffffff' }, h.key, this.focus)
     a.hail = kind
     return a
   }

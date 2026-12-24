@@ -1,8 +1,8 @@
 import type { Block, City } from '../city/city'
 import type { Vec2 } from '../core/types'
-import { type CarPlan, planCar, type Rng } from '../rules'
+import { type CarPlan, type Rng } from '../rules'
 import type { Auto } from './auto'
-import { keyFor } from './catalog'
+import { keyAt, planAt } from './flota'
 import type { Movers } from './crowdfill'
 import { type Flow, REWIND } from './flow'
 import { hasLights, type Lane, lightPhase, type Pt, type Roads, type Turn } from './lanes'
@@ -169,8 +169,9 @@ export class Caller {
     if (this.wait > 0 || !spots.length || this.flow.blocked(spots[0].lane)) return
     this.wait = SEEKER_EVERY
     const goal = spots[Math.floor(this.rng() * spots.length)]
-    const plan: CarPlan = planCar(this.rng, 2)
-    const a = this.movers.make(plan, keyFor(plan, this.rng))
+    const at = goal.lane.at(goal.s)
+    const plan: CarPlan = planAt(this.rng, at, 2)
+    const a = this.movers.make(plan, keyAt(plan, this.rng, at), at)
     const e = this.movers.ordinary(a) && this.entry(a.dims.len, goal, t, 20, 120, 45)
     if (!e) return
     a.state = 'busca'

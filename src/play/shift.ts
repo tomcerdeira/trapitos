@@ -3,6 +3,7 @@ import type { Slot } from '../city/slots'
 import type { Frame } from '../core/types'
 import { VENUES } from '../futbol/venues'
 import type { Blip, HudState, LessonId } from '../hud/types'
+import { planAt } from '../cars/flota'
 import { BARRIOS, CARDS, type Card, type CarPlan, type Conocido, GOALS, GOAL_VENTA, NO_SPOT, type Goal, type Rng, type Stats, choriIncome, conHincha, crashCost, emptyStats, goalBonus, helperCost, canHire, isOpen, pick, planCar, planVuelta, plata, priceFor, recordar, seeded, shuffled } from '../rules'
 import { PRENDA_BONUS, falta, meta, puedeIr, prenda } from '../ropa'
 import { SABOR } from '../sabor'
@@ -158,7 +159,7 @@ export class Shift {
     const back = special || first || this.matchday?.rush ? null : this.comeBack()
     const mood = back && BACK[back.bien ? 'bien' : 'mal']
     const seek = special || back ? undefined : w.traffic.cars.filter((c) => c.state === 'busca').sort((a, b) => near(a, slot) - near(b, slot))[0]
-    const car = seek && near(seek, slot) < 90 ? seek : w.traffic.spawnSeeker(back ? planVuelta(this.rng, back) : planCar(this.rng, Math.min(3, this.level), special ?? undefined), slot)
+    const car = seek && near(seek, slot) < 90 ? seek : w.traffic.spawnSeeker(back ? planVuelta(this.rng, back) : special ? planCar(this.rng, 0, special) : planAt(this.rng, slot, Math.min(3, this.level)), slot)
     const fan = !special && !!this.matchday?.rush && car.plan.spec.kind !== 'taxi' && this.rng() < FAN_DRIVERS
     if (fan) car.plan = conHincha(this.rng, car.plan)
     const valet = !first && !back && this.stats.parked > 1 && wantsValet(this.rng, car.plan.spec.kind)

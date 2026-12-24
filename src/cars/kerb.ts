@@ -1,8 +1,9 @@
 import type { City, Edge } from '../city/city'
 import { type Slot, slotsOf } from '../city/slots'
-import { planCar, seeded } from '../rules'
+import { seeded } from '../rules'
 import { Auto } from './auto'
-import { type Catalog, keyFor, tintFor } from './catalog'
+import { type Catalog, tintFor } from './catalog'
+import { dirtAt, keyAt, planAt } from './flota'
 import type { KerbFrame } from './parking'
 import type { Box } from './types'
 
@@ -94,12 +95,12 @@ export class Kerb {
   private fill(slot: Slot, e: Edge, always = false): Auto | null {
     const rng = seeded(hash(slot.id))
     if (this.bySlot.has(slot.id) || (!always && (rng() > FILL || this.freed.has(slot.id)))) return null
-    let plan = planCar(rng, 2)
-    if (plan.spec.kind === 'flete' && rng() < 0.65) plan = planCar(rng, 0)
-    const key = keyFor(plan, rng)
+    let plan = planAt(rng, slot, 3)
+    if (plan.spec.kind === 'flete' && rng() < 0.65) plan = planAt(rng, slot, 0)
+    const key = keyAt(plan, rng, slot)
     const a = new Auto(plan, key, this.catalog.get(key)!.dims)
     a.tint.splice(0, 3, ...tintFor(key, plan.color))
-    a.dirt = 0.15 + rng() ** 2 * 0.85
+    a.dirt = dirtAt(rng, slot)
     a.state = 'estacionado'
     a.slot = slot
     const f = kerbOf(slot, e)

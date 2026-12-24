@@ -2,7 +2,8 @@ import type { City } from '../city/city'
 import { type CarPlan, planCar, type Rng } from '../rules'
 import type { Quality, Vec2 } from '../core/types'
 import { Auto } from './auto'
-import { type Catalog, keyFor, tintFor } from './catalog'
+import { type Catalog, tintFor } from './catalog'
+import { dirtAt, keyAt, planAt } from './flota'
 import type { Flow } from './flow'
 import { type Lane, Roads, type Turn } from './lanes'
 import type { VehicleKey } from './vehicles'
@@ -24,11 +25,11 @@ export class Movers {
 
   constructor(private city: City, private roads: Roads, private catalog: Catalog, private flow: Flow, private rng: Rng) {}
 
-  make(plan: CarPlan, key: VehicleKey): Auto {
+  make(plan: CarPlan, key: VehicleKey, at: Vec2): Auto {
     const a = new Auto(plan, key, this.catalog.get(key)!.dims)
     a.tint.splice(0, 3, ...tintFor(key, plan.color))
     a.temper = 0.86 + this.rng() * 0.28
-    a.dirt = 0.12 + this.rng() ** 2 * 0.8
+    a.dirt = dirtAt(this.rng, at)
     a.skin = Math.floor(this.rng() * 4)
     if (key === 'bici') a.temper = 0.55
     return a
@@ -50,11 +51,11 @@ export class Movers {
     a.speed = lane.way.vmax * 0.5
   }
 
-  private random(): Auto {
+  private random(at: Vec2): Auto {
     let r = this.rng()
-    for (const [key, k] of PLANS) { if (r < k) return this.make(planCar(this.rng, 0, 'sedan'), key); r -= k }
-    const plan = planCar(this.rng, 3)
-    return this.make(plan, keyFor(plan, this.rng))
+    for (const [key, k] of PLANS) { if (r < k) return this.make(planCar(this.rng, 0, 'sedan'), key, at); r -= k }
+    const plan = planAt(this.rng, at, 3)
+    return this.make(plan, keyAt(plan, this.rng, at), at)
   }
 
   stream(focus: Vec2, quality: Quality, seen: Seen, fresh: boolean, dt: number) {
@@ -83,7 +84,7 @@ export class Movers {
     if (!dirs.length) return
     if (this.flow.crowded(e.id, 3)) return
     const w = this.roads.way(e, dirs[Math.floor(this.rng() * dirs.length)])
-    const auto = this.random()
+    const auto = this.random(p)
     const i = auto.key === 'bici' || auto.key === 'colectivo' ? 0 : Math.floor(this.rng() * w.lanes.length)
     if (auto.key === 'colectivo' && w.laneWidth < 2.8) return
     const lane = this.roads.lane(w, i)

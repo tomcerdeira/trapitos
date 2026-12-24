@@ -21,7 +21,7 @@ float carNoise(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0
   return mix(mix(mix(carHash(i), carHash(i + vec3(1,0,0)), f.x), mix(carHash(i + vec3(0,1,0)), carHash(i + vec3(1,1,0)), f.x), f.y),
     mix(mix(carHash(i + vec3(0,0,1)), carHash(i + vec3(1,0,1)), f.x), mix(carHash(i + vec3(0,1,1)), carHash(i + vec3(1,1,1)), f.x), f.y), f.z); }
 float carDirt;`
-/** aMisc.z = side * (grime + 2 * (scratch steps + 8 if there is a broken window)). */
+/** aMisc.z = side * (grime and wear, 0 to 2 + 2 * (scratch steps, 0 to 31 + 32 * window hits, 0 to 3)). */
 const HARM = /* glsl */ `
 float harm = floor(abs(vMisc.z) * 0.5 + 0.001);
 float harmed = step(0.15, vLocal.x * sign(vMisc.z));`
@@ -34,18 +34,34 @@ diffuseColor.rgb *= vCol * mix(vec3(1.0), tint, vMat.x);
 float low = 1.0 - smoothstep(0.1, 0.72, vLocal.y);
 float grime = carNoise(vLocal * vec3(7.0, 9.0, 5.0)) * 0.6 + carNoise(vLocal * 31.0) * 0.4;
 ${HARM}
-carDirt = clamp((abs(vMisc.z) - 2.0 * harm) * (low * (0.35 + grime) + 0.1 * grime), 0.0, 0.85) * (1.0 - step(0.05, vMat.w));
+float used = abs(vMisc.z) - 2.0 * harm, worn = max(0.0, used - 1.0) * vMat.x;
+if (worn > 0.01) {
+  vec3 id = vec3(floor(dot(vTint, vec3(37.0, 71.0, 113.0)) * 9.0));
+  float sun = smoothstep(0.75, 1.35, vLocal.y + 0.35 * carNoise(vLocal * 3.1 + id));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.33))) * 0.8 + 0.09, sun * 0.6 * worn);
+  float door = step(0.0, vLocal.x * (carHash(id + 1.0) - 0.5)) * step(0.3, abs(vLocal.x)) * step(-0.12, vLocal.z) * step(vLocal.z, 0.92) * step(vLocal.y, 0.93) * step(0.45, carHash(id + 2.0));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.19, 0.18) * (0.8 + 0.4 * carNoise(vLocal * 5.0)), door * 0.9);
+  float blot = carNoise(vLocal * 4.3 + id) * 0.6 + carNoise(vLocal * 13.0 + id) * 0.28 + carNoise(vLocal * 41.0) * 0.12;
+  float rust = smoothstep(0.0, 0.05, blot - (0.86 - 0.34 * worn * (1.0 - smoothstep(0.2, 0.75, vLocal.y)) - 0.13 * worn));
+  diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.16, 0.055, 0.02), vec3(0.33, 0.13, 0.04), carNoise(vLocal * 60.0)), rust);
+  used = 1.0;
+  worn = max(rust, max(door, sun * 0.5) * worn);
+}
+carDirt = clamp(min(used, 1.0) * (low * (0.35 + grime) + 0.1 * grime), 0.0, 0.85) * (1.0 - step(0.05, vMat.w));
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.15, 0.125, 0.1), carDirt);
-float steps = mod(harm, 8.0);
+carDirt = max(carDirt, worn * 0.8);
+float steps = mod(harm, 32.0);
 if (steps > 0.5 && vMat.x > 0.5) {
-  float to = 1.35 - steps * 0.54;
-  float z = vLocal.z;
+  float to = 1.35 - steps * 0.0871;
+  float z = vLocal.z * sign(vMisc.z);
   float hand = 0.8 + 0.09 * (carNoise(vec3(z * 1.9, 2.0, 5.0)) - 0.5) + 0.02 * (carNoise(vec3(z * 13.0, 7.0, 1.0)) - 0.5);
   float press = 0.35 + carNoise(vec3(z * 6.0, 4.0, 9.0));
-  float first = 1.0 - smoothstep(0.0016, 0.0058, abs(vLocal.y - hand) / press);
+  float far = abs(vLocal.y - hand) / press;
+  float first = 1.0 - smoothstep(0.003, 0.0085, far);
   float again = 0.8 * step(abs(z - 0.25), 0.55) * (1.0 - smoothstep(0.001, 0.004, abs(vLocal.y - hand + 0.03 + 0.05 * (z - 0.3)) / press));
-  float cut = harmed * smoothstep(to, to + 0.06, z) * (1.0 - smoothstep(1.2, 1.35, z)) * max(first, again);
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.72, 0.71, 0.68), cut);
+  float cut = harmed * smoothstep(to, to + 0.03, z) * (1.0 - smoothstep(1.2, 1.35, z)) * max(first, again);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.02), harmed * step(to, z) * step(z, 1.3) * 0.45 * (1.0 - smoothstep(0.008, 0.016, far)));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.78, 0.77, 0.74), cut);
 }`
 
 const LIGHTS = /* glsl */ `
@@ -119,14 +135,25 @@ export function glassMaterial(tint: string, opacity: number, height: number): TH
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uPane; varying vec4 vMisc; varying vec3 vLocal;')
       .replace('#include <opaque_fragment>', `${HARM}
 vec3 face = normalize(cross(dFdx(vLocal), dFdy(vLocal)));
-if (harm > 7.5 && harmed > 0.5 && abs(face.x) > 0.7) {
+float hits = floor(harm / 32.0);
+if (hits > 0.5 && harmed > 0.5 && abs(face.x) > 0.7) {
   vec2 q = vec2(vLocal.z - 0.2, (vLocal.y - uPane) * 1.25);
   float ang = atan(q.y, q.x) * 3.0, far = length(q);
+  if (hits < 2.5) {
+    float reach = hits * 0.17 * (0.7 + 0.6 * abs(fract(ang * 0.8 + 0.2) - 0.5));
+    float ray = 1.0 - smoothstep(0.0, 0.02 / max(far, 0.03), abs(fract(ang * 1.7 + 0.12 * sin(far * 40.0)) - 0.5));
+    float ring = 1.0 - smoothstep(0.004, 0.011, abs(far - 0.055 - 0.02 * abs(fract(ang) - 0.5)) );
+    ring = max(ring, (1.0 - smoothstep(0.004, 0.01, abs(far - 0.13 - 0.03 * abs(fract(ang * 1.3) - 0.5)))) * step(1.5, hits));
+    float web = max(max(ray, ring) * (1.0 - smoothstep(reach * 0.8, reach, far)), 1.0 - smoothstep(0.02, 0.035, far));
+    diffuseColor.a = mix(diffuseColor.a, 0.9, web);
+    outgoingLight = mix(outgoingLight, vec3(0.75, 0.82, 0.84) * (0.25 + length(outgoingLight)), web * 0.8);
+  } else {
   float jag = 0.27 + 0.1 * abs(fract(ang * 1.7) - 0.5) + 0.12 * abs(fract(ang * 0.6 + 0.3) - 0.5);
   if (far < jag) discard;
   float crack = 1.0 - smoothstep(0.0, 0.035 / far, abs(fract(ang * 1.7) - 0.5));
   diffuseColor.a = mix(diffuseColor.a, 0.85, crack * (1.0 - smoothstep(jag, jag + 0.35, far)));
   outgoingLight += crack * 0.25 * (1.0 - smoothstep(jag, jag + 0.35, far));
+  }
 }
 float edge = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 3.0);
 diffuseColor.a = clamp(mix(diffuseColor.a, 1.0, edge) + dot(reflectedLight.directSpecular, vec3(0.4)), 0.0, 1.0);
