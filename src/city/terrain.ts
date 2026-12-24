@@ -13,7 +13,6 @@ import { crearTapas, hundir } from './terrain/tapa'
 import { crearConurbano, crearSueloCiudad } from './terrain/suelo'
 import { crearPlayas } from './terrain/vias'
 
-/** Rails, trains and parked planes: farther away they don't reach a pixel. From the map they fill the yards. */
 const VER_DETALLE = 2200
 const VER_DESDE_EL_MAPA = 6000
 function esferaDe(o: THREE.Mesh): THREE.Sphere {
@@ -22,7 +21,6 @@ function esferaDe(o: THREE.Mesh): THREE.Sphere {
   return o.geometry.boundingSphere!
 }
 
-/** The world around the city: river, coast, base asphalt and suburbs up to the horizon. */
 export function createTerrain(city: City): System {
   const root = new THREE.Group()
   root.name = 'terrain'

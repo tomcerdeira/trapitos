@@ -2,7 +2,6 @@ import type { Block, City } from '../city'
 import type { Answer, Ask } from './protocol'
 
 const WORKERS = 2
-/** Spreads the requests across separate processes: the frame never waits for geometry. */
 export class Pool {
   private readonly workers: { w: Worker; busy: boolean }[]
   private readonly queue: { ask: Ask; transfer: Transferable[] }[] = []
@@ -19,7 +18,6 @@ export class Pool {
       return slot
     })
   }
-  /** Nearby blocks jump ahead of everything. */
   ask(ask: Ask, transfer: Transferable[] = []) {
     const urgent = ask.type === 'block' ? 2 : ask.type === 'far' ? 0 : 1
     const rank = (a: Ask) => (a.type === 'block' ? 2 : a.type === 'far' ? 0 : 1)

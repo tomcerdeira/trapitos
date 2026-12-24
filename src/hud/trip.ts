@@ -3,7 +3,6 @@ import type { HudState } from './types'
 
 const URGENT = 10
 
-/** Driving errand: clock, distance and state of the car. */
 export function createTrip() {
   const time = h('b.fina')
   const left = h('i')

@@ -5,7 +5,6 @@ import { hash } from './noise'
 const CENTERS = BARRIOS.map((b) => ({ id: b.id, ...toMeters(b.lon, b.lat) }))
 const REACH = 1100
 
-/** Barrio whose center is closest, or null far from all eight. */
 export function barrioAt(x: number, z: number): BarrioId | null {
   let best: BarrioId | null = null
   let d = REACH

@@ -27,7 +27,6 @@ function marca(): HTMLCanvasElement {
   return cv
 }
 
-/** Loading and title are the same screen. It can be created before the city exists. */
 export function createFront(root: HTMLElement): Front {
   const bar = h('i')
   const label = h('p', { role: 'status' })
@@ -44,7 +43,6 @@ export function createFront(root: HTMLElement): Front {
   let shown = true
   let keys: AbortController | null = null
 
-  // The title can arrive before loading ends: the menu appears when both are ready.
   let titled = false
   let progress = 1
   let failed = false

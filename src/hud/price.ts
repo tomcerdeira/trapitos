@@ -11,11 +11,9 @@ const NOTE: Record<Price, { paper: string; ink: string; line: string; name: stri
   picante: { paper: '#f7d9c0', ink: '#7c1d12', line: '#d9743f', name: 'Picante' },
   partido: { paper: '#f6df8f', ink: '#0b2f86', line: '#c08f12', name: 'De partido' },
 }
-/** Height of the bill that gets to burn: the figure stays readable until the end. */
 const BURN = 0.44
 const TAU = Math.PI * 2
 
-/** Banknote guilloche: rosettes of crossing curves. */
 function engrave(cv: HTMLCanvasElement, w: number, hgt: number, p: Price) {
   const g = sized(cv, w, hgt)
   const { paper, line, ink } = NOTE[p]

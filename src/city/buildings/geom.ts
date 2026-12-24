@@ -27,7 +27,6 @@ export function inside(p: ArrayLike<number>, x: number, z: number): boolean {
   return hit
 }
 
-/** Distance from (x, z) toward (dx, dz) to the first side of the polygon. */
 export function rayTo(p: ArrayLike<number>, x: number, z: number, dx: number, dz: number): number {
   let best = Infinity
   for (let i = 0, n = p.length / 2; i < n; i++) {
@@ -43,7 +42,6 @@ export function rayTo(p: ArrayLike<number>, x: number, z: number, dx: number, dz
   return best
 }
 
-/** Shifts each side inward by its own distance. null if the polygon flips. */
 export function inset(p: Poly, by: readonly number[]): Poly | null {
   const n = p.length / 2
   const out: Poly = []
@@ -56,7 +54,6 @@ export function inset(p: Poly, by: readonly number[]): Poly | null {
     const [d1, d2] = [by[(i - 1 + n) % n], by[i]]
     const cross = ax * bz - az * bx
     if (Math.abs(cross) < 0.05) { out.push(x - bz * d2, z + bx * d2); continue }
-    // Point at d1 from the previous side and d2 from the next
     out.push(x + (bx * d1 - ax * d2) / cross, z + (bz * d1 - az * d2) / cross)
   }
   for (let i = 0; i < n; i++) {
@@ -67,7 +64,6 @@ export function inset(p: Poly, by: readonly number[]): Poly | null {
   return out
 }
 
-/** Ear-clipping triangulation. Vertex indices, in polygon order. */
 export function triangulate(p: ArrayLike<number>): number[] {
   const left = Array.from({ length: p.length / 2 }, (_, i) => i)
   const out: number[] = []

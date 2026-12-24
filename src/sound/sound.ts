@@ -16,12 +16,11 @@ export interface Sound {
   /** `amount`: strength (crash, hit, steps), closeness 0-1 (sensor), streak (good, clavado), 3 or more = "dale, dale, daaale", km (thunder with no place). */
   play(name: SfxName, at?: { x: number; z: number }, amount?: number): void
   music(mood: Animo): void
-  /** Barrio where the player is: changes the street music and the ambience at the next bar line. */
   place(id: BarrioId): void
   engine(on: { rpm: number; load: number } | null): void
 }
 
-interface Def { gan: number; bus?: Bus; cerca?: number; eco?: number; vaiven?: number; /** Seconds and dB the music drops. */ agacha?: readonly [number, number]; /** Minimum between two triggers. */ pausa?: number; canta?: boolean; fuerza?: boolean }
+interface Def { gan: number; bus?: Bus; cerca?: number; eco?: number; vaiven?: number; agacha?: readonly [number, number]; pausa?: number; canta?: boolean; fuerza?: boolean }
 const DEFS = {
   pasoVereda: { gan: 0.26, vaiven: 0.12, eco: 0.1, pausa: 0.09, fuerza: true }, pasoCalle: { gan: 0.26, vaiven: 0.12, eco: 0.08, pausa: 0.09, fuerza: true },
   silbido: { gan: 0.2, bus: 'voces', cerca: 9, eco: 0.42, vaiven: 0.04, agacha: [0.7, 6] },
@@ -46,7 +45,6 @@ const DEFS = {
   apagon: { gan: 0.6, eco: 0.3, agacha: [1, 8] },
 } as const satisfies Record<string, Def>
 export type SfxName = keyof typeof DEFS
-export const SFX_NAMES = Object.keys(DEFS) as SfxName[]
 
 class Nucleo {
   readonly mezcla: Mezcla
@@ -100,10 +98,6 @@ class Nucleo {
 /** 15 ms cushion, about 50 in total: with 'interactive' it was 3 and any load cut the sound; with 40 the delay is noticeable. Convolution needs the echo and the context to have the same rate, and some sound cards run at 88 or 96 kHz. */
 const abrirContexto = () => new AudioContext({ latencyHint: 0.015, sampleRate: SR })
 
-/**
- * Call at the start of loading: builds the context (takes over 100 ms) and starts synthesising in other threads.
- * `offline` is for the lab: the same sound on a context that gets recorded.
- */
 export function createSound(offline?: { ctx: BaseAudioContext; banco: Banco }): Sound & { readonly nucleo: Nucleo; readonly listo: Promise<void> } {
   const banco = offline?.banco ?? crearBanco(), vivo = offline ? null : abrirContexto()
   const nucleo = new Nucleo(offline?.ctx ?? vivo!, banco)

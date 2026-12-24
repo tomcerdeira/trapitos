@@ -8,13 +8,12 @@ import { Rig, detach } from './rig'
 // and the GPU blends. 45 people cost the same as one.
 
 export type FolkClip = 'camina' | 'canchero' | 'corre' | 'quieto' | 'celular' | 'celularCamina' | 'habla' | 'escucha' | 'perro' | 'trabaja' | 'golpe' | 'festeja' | 'guardia' | 'trapazo' | 'cae' | 'dobla' | NoviaClip
-/** Poses baked only for the girlfriend. */
 export type NoviaClip = 'jarra' | 'reclama' | 'senala' | 'brazos' | 'dolida' | 'pide' | 'cielo' | 'huele' | 'abraza'
-export interface Track { row: number; frames: number; seconds: number; /** Meters per cycle, 0 if not walking. */ stride: number; once: boolean; /** Hand per frame, in character space. */ hands: THREE.Matrix4[]; /** Chest per frame, only the girlfriend's. */ chest?: THREE.Matrix4[] }
+export interface Track { row: number; frames: number; seconds: number; stride: number; once: boolean; hands: THREE.Matrix4[]; chest?: THREE.Matrix4[] }
 export interface Baked { texture: THREE.DataTexture; tracks: Map<string, Track>; near: THREE.BufferGeometry; far: THREE.BufferGeometry; source: THREE.MeshStandardMaterial }
 
 type PoseName = keyof typeof FOLK_POSES
-interface Recipe { clip: string; frames: number; seconds?: number; pose?: PoseName; /** Freezes the base clip on its first frame. */ still?: boolean; gait?: boolean; once?: boolean; hand?: 'L' | 'R' }
+interface Recipe { clip: string; frames: number; seconds?: number; pose?: PoseName; still?: boolean; gait?: boolean; once?: boolean; hand?: 'L' | 'R' }
 const RECIPES: Record<Exclude<FolkClip, NoviaClip>, Recipe> = {
   camina: { clip: 'walk', frames: 24, gait: true, hand: 'R' }, canchero: { clip: 'canchero', frames: 24, gait: true }, corre: { clip: 'run', frames: 20, gait: true, hand: 'R' },
   quieto: { clip: 'idle', frames: 84, hand: 'R' }, celular: { clip: 'idle', frames: 44, seconds: 5.5, pose: 'celular', still: true, hand: 'R' },
@@ -73,7 +72,6 @@ class Sheet {
     this.data = new Float32Array(this.width * rows * 4)
     this.texture = new THREE.DataTexture(this.data, this.width, rows, THREE.RGBAFormat, THREE.FloatType)
   }
-  /** Where a point ends up on one axis: 0 is sideways, 1 is height. */
   place(axis: 0 | 1, row: number, bone: number, x: number, y: number, z: number) {
     const o = (row * this.width + bone * 3 + axis) * 4
     return this.data[o] * x + this.data[o + 1] * y + this.data[o + 2] * z + this.data[o + 3]
@@ -87,7 +85,6 @@ class Sheet {
   }
 }
 
-/** Bakes a character. It is a generator: the caller decides how many frames it does at a time. */
 export function* bakePerson(scene: THREE.Group, clips: ReadonlyMap<string, THREE.AnimationClip>, novia = false): Generator<void, Baked> {
   const { meshes, bones } = detach(scene)
   const near = meshes.find((m) => m.name.startsWith('cerca') || m.parent?.name === 'cerca') ?? meshes[0]
@@ -145,7 +142,6 @@ export function* bakePerson(scene: THREE.Group, clips: ReadonlyMap<string, THREE
   return { texture: sheet.texture, tracks, near: near.geometry, far: low, source: near.material as THREE.MeshStandardMaterial }
 }
 
-/** Offset so the lowest foot of the cycle rests exactly on the ground. */
 function lowestFoot(rig: Rig, mixer: THREE.AnimationMixer, action: THREE.AnimationAction, clip: THREE.AnimationClip, flat: number): number {
   let low = Infinity
   for (let i = 0; i < 16; i++) {

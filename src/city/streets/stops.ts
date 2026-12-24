@@ -19,7 +19,6 @@ const art = (sheet: Sheet, glow: number = GLOW.none): Finish => ({ color: '#ffff
 type Part = THREE.BufferGeometry
 const [W, D, H] = [2.6, 1.3, 2.28]
 
-/** Poster with a gold frame. `turn` rotates it around y. */
 function framed(sheet: Sheet, x: number, z: number, turn: number, w: number, h: number): Part[] {
   const [s, c] = [Math.sin(turn), Math.cos(turn)]
   const on = (u: number, y: number, out: number): [number, number, number] => [x + u * c + out * s, y, z - u * s + out * c]
@@ -30,7 +29,6 @@ function framed(sheet: Sheet, x: number, z: number, turn: number, w: number, h: 
     ...[-1, 1].map((k) => box([w + 0.09, 0.045, 0.05], on(0, y + (k * (h + 0.045)) / 2, 0.015), GOLD, [0, turn, 0])),
   ]
 }
-/** Vaulted sheet metal roof with cresting and finials. */
 function vault(): Part[] {
   const ribs = 9
   const arch = Array.from({ length: ribs + 1 }, (_, i) => { const a = (i / ribs) * Math.PI; return { z: Math.cos(a) * (D / 2 + 0.2), y: H + 0.24 + Math.sin(a) * 0.36 } })
@@ -40,14 +38,12 @@ function vault(): Part[] {
   const crest = Array.from({ length: 13 }, (_, i) => lathe([[0.02, 0], [0.035, 0.05], [0.012, 0.1], [0, 0.15]], [-1.32 + i * 0.22, H + 0.61, 0], GOLD, 5))
   return [...shell, ...seams, ...ends, ...crest]
 }
-/** The three tilted shelves and the stacks of newspapers, toward the wall. */
 function wares(): Part[] {
   const shelves = [0, 1, 2].flatMap((i) => [plate(W - 0.3, 0.46, [0, 1.24 + i * 0.36, 0.02 + i * 0.13], art(i === 1 ? 'diarios' : 'revistas'), [0.42, Math.PI, 0]), box([W - 0.24, 0.025, 0.05], [0, 1.03 + i * 0.36, -0.1 + i * 0.13], SATIN)])
   const piles = [-0.95, -0.55, -0.12, 0.35, 0.8].flatMap((x, i) => { const h = 0.05 + ((i * 7) % 5) * 0.025; return [box([0.34, h, 0.27], [x, 0.93 + h / 2, -0.42], { color: '#d9d4c5', rough: 0.95 }, [0, (i - 2) * 0.05, 0]), plate(0.33, 0.26, [x, 0.935 + h, -0.42], art('diarios'), [-Math.PI / 2, 0, (i - 2) * 0.05])] })
   const strings = [-0.8, -0.27, 0.27, 0.8].map((x) => plate(0.42, 0.36, [x, 2.02, -D / 2 + 0.05], art('revistas'), [0, Math.PI, 0]))
   return [box([W - 0.1, 0.9, 0.5], [0, 0.47, -0.36], GREEN), box([W - 0.04, 0.04, 0.6], [0, 0.92, -0.38], SATIN), ...shelves, ...piles, ...strings, box([W - 0.4, 0.05, 0.06], [0, 2.22, -0.35], TUBE)]
 }
-/** Open door leaves, full of magazines. */
 const wings = (): Part[] => [-1, 1].flatMap((k) => {
   const [x, z, turn] = [k * (W / 2 + 0.24), -D / 2 - 0.2, k * 0.95]
   const [ox, oz] = [Math.sin(turn) * 0.03, Math.cos(turn) * 0.03]
@@ -69,7 +65,6 @@ export function newsstand(): Part[] {
 }
 
 const BACK = -0.66
-/** Two-sided lit sign, end-on to the sidewalk. */
 function lightbox(x: number): Part[] {
   const face = (a: Sheet, k: 1 | -1) => plate(1.14, 1.72, [x + k * 0.098, 1.3, 0.02], art(a, GLOW.backlit), [0, (k * Math.PI) / 2, 0])
   return [
@@ -82,7 +77,6 @@ function seat(): Part[] {
   const arms = [-1.55, -0.45, 0.65].map((x) => pipe([[x, 0.46, BACK + 0.1], [x, 0.7, BACK + 0.14], [x, 0.7, BACK + 0.44], [x, 0.46, BACK + 0.47]], 0.016, STEEL, 5, 8))
   return [...slats, ...arms, ...[-1.3, 0.4].flatMap((x) => [box([0.05, 0.46, 0.3], [x, 0.23, BACK + 0.3], STEEL), box([0.14, 0.02, 0.4], [x, 0.01, BACK + 0.3], STEEL)])]
 }
-/** Clean glass is invisible: it reads by the frame, the frosted band and the fittings. */
 function glazing(): Part[] {
   const panes = [-1.9, -0.72, 0.46, 1.64]
   const frit = Array.from({ length: 9 }, (_, i) => box([3.5, 0.012 + 0.0045 * (8 - Math.abs(i - 4) * 2), 0.008], [-0.13, 1.02 + i * 0.05, BACK], FRIT))
@@ -92,7 +86,6 @@ function glazing(): Part[] {
     box([0.7, 0.95, 0.04], [1.05, 1.62, BACK + 0.03], DARK), plate(0.62, 0.87, [1.05, 1.62, BACK + 0.055], art('parada', GLOW.backlit)),
   ]
 }
-/** Overhanging roof: thinner toward the street, with a yellow edge. */
 function canopy(): Part[] {
   return [
     box([4.3, 0.07, 1.66], [0, 2.56, 0.02], STEEL, [-0.05, 0, 0]), box([4.36, 0.13, 0.05], [0, 2.6, 0.86], DARK), box([4.36, 0.035, 0.055], [0, 2.68, 0.86], YELLOW), box([4.36, 0.16, 0.06], [0, 2.5, -0.82], DARK),
@@ -101,7 +94,6 @@ function canopy(): Part[] {
     ...[-1.2, 0, 1.2].map((x) => box([0.02, 0.015, 1.6], [x, 2.604, 0.02], DARK, [-0.05, 0, 0])),
   ]
 }
-/** Totem with the bus lines, facing both directions. */
 const totem = (x: number, z: number): Part[] => [
   post(0.045, 0.045, 3.05, [x, 0, z], STEEL, 10), box([0.05, 1.06, 0.52], [x, 2.42, z + 0.3], DARK), box([0.056, 0.06, 0.52], [x, 2.98, z + 0.3], YELLOW),
   ...([1, -1] as const).map((k) => plate(0.47, 0.94, [x + k * 0.029, 2.4, z + 0.3], art('parada', GLOW.backlit), [0, (k * Math.PI) / 2, 0])),

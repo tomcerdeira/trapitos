@@ -5,8 +5,6 @@ import { Pass, target } from './fullscreen'
 import type { SkyState } from './sky'
 import { skyPower } from './sun'
 
-// Volumetric clouds: raymarched onto a map of the dome, one strip per frame, and crossfaded two maps at a time.
-
 const NOISE = 64
 const NOISE_FRAG = /* glsl */ `
 varying vec2 vUv; uniform float uZ;
@@ -113,7 +111,6 @@ const SIZE: Record<Quality, { w: number; h: number; steps: number; strips: numbe
 }
 
 export class Clouds {
-  /** Mix previous → current with blend. */
   readonly out = { previous: { value: null as THREE.Texture | null }, current: { value: null as THREE.Texture | null }, blend: { value: 0 } }
   private maps: THREE.WebGLRenderTarget[] = []
   private strip = 0
@@ -163,7 +160,6 @@ export class Clouds {
     this.out.previous.value = this.maps[0].texture
     this.out.current.value = this.maps[1].texture
   }
-  /** Rebuilds the maps in a single frame. For startup and time jumps. */
   snap(r: THREE.WebGLRenderer, s: SkyState, q: Quality) {
     this.resize(q)
     this.load(s)

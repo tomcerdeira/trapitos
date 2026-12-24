@@ -4,21 +4,15 @@ import type { Hecho } from './catalogo'
 export interface Muestra { buffer: AudioBuffer; lazo?: readonly [number, number] }
 export interface Banco {
   get(id: string): Muestra | undefined
-  /** The `n` ids `nombre0`, `nombre1`... that have already arrived. */
   variantes(nombre: string): readonly string[]
-  /** Calls `f` when the sample arrives from the workshop, or right away if it is there. */
   alLlegar(id: string, f: (m: Muestra) => void): void
   readonly listo: Promise<void>
-  /** Cooks a barrio's own sounds in another thread. Asking twice does nothing. */
   pedir(b: BarrioId): Promise<void>
-  /** Whether everything for the barrio is ready: with half an instrument the notes come out badly out of tune. */
   tiene(b: BarrioId): boolean
-  /** Releases the samples of the barrios not listed, and stops what was being cooked for them. */
   conservar(bs: readonly BarrioId[]): void
 }
 interface Pedido { ids: Set<string>; completo: boolean; listo: Promise<void>; frenar(): void }
 
-/** Everything is synthesised in separate threads: the frame never waits for sound. */
 export function crearBanco(): Banco {
   const mapa = new Map<string, Muestra>(), grupos = new Map<string, string[]>(), esperan = new Map<string, ((m: Muestra) => void)[]>(), pedidos = new Map<BarrioId, Pedido>()
   const familia = (id: string) => id.replace(/\d+$/, '')
@@ -48,7 +42,6 @@ export function crearBanco(): Banco {
     const p: Pedido = { ids, completo: false, listo: promesa, frenar() { w.terminate(); resolver() } }
     const fin = () => { p.completo = true; p.frenar() }
     w.onmessage = (e: MessageEvent<Hecho | null>) => { if (e.data) { ids.add(e.data.id); guardar(e.data) } else fin() }
-    // The barrio plays with whatever has arrived: having no music is worse.
     w.onerror = (e) => { console.error(`Falló la síntesis de ${barrio}: ${e.message}`); fin() }
     w.postMessage({ barrio })
     pedidos.set(barrio, p)

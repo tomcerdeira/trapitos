@@ -1,7 +1,6 @@
 // English for the menus. The key is the exact Spanish text.
 import { BARRIOS } from '../rules'
 
-/** Clothes and things: they also appear in lower case inside a sentence. */
 const THINGS: [string, string][] = [
   ['Boina', 'Beret'], ['Jean', 'Jeans'], ['Chaleco naranja', 'Orange vest'], ['Anteojos de sol', 'Sunglasses'], ['Camisa celeste', 'Light blue shirt'],
   ['Gorra', 'Cap'], ['Camiseta de fútbol', 'Football jersey'], ['Zapatos lustrados', 'Shined shoes'], ['Pantalón de vestir', 'Dress trousers'],
@@ -15,7 +14,6 @@ const THINGS: [string, string][] = [
 export const EN: Record<string, string> = {
   ...Object.fromEntries(THINGS.flatMap(([es, en]) => [[es, en], [es.toLowerCase(), en.toLowerCase()]])),
 
-  // Loading and title
   'Despertando a Buenos Aires': 'Waking up Buenos Aires',
   'Estacionando los autos': 'Parking the cars',
   'Barriendo la vereda': 'Sweeping the sidewalk',
@@ -55,7 +53,6 @@ export const EN: Record<string, string> = {
   'Gracias por el laburo, pichón.': 'Thanks for the job, rookie.', 'Andá a aprender y volvé.': 'Go learn and come back.',
   '¡Bueno, bueno! ¡Quedátelo!': 'OK, OK! Keep it!', '¡Me arruinaste el trapo!': 'You ruined my rag!',
 
-  // Play
   'Te buscan': 'Wanted',
   'Celu': 'Phone', 'Mapa': 'Map', 'Foto': 'Photo', 'Pausa': 'Pause',
   'm': 'm', 'km': 'km', ' La ropa se compra en el celu.': ' Clothes are sold on the phone.', 'W': 'W', 'A': 'A', 'S': 'S', 'D': 'D', 'Q': 'Q', 'E': 'E', 'F': 'F', 'M': 'M', 'P': 'P',
@@ -80,15 +77,12 @@ export const EN: Record<string, string> = {
   'Viene la grúa por el que quedó lejos del cordón': 'The tow truck is coming for the one far from the curb',
   'Seguí el recorrido': 'Follow the route',
 
-  // Hand signs
   'Quebrá a la izquierda': 'Cut left', 'Quebrá a la derecha': 'Cut right', 'Frená, frená': 'Brake, brake',
   'del cordón': 'from the curb', 'Dale, dale': 'Come on back', '¡Lo tocaste!': 'You hit it!',
 
-  // Price and tray
   'A voluntad': 'Any tip', 'La tarifa': 'The rate', 'Picante': 'Steep',
   '¿Cuánto le cobrás?': 'What do you charge?', '¿Qué le ofrecés?': 'What do you offer?',
 
-  // Shouts
   '¡Clavado!': 'Nailed it!', '¡Una pinturita!': 'Pretty as a picture!', '¡Ni con la mano!': "Couldn't do better by hand!",
   '¡Ahí va bien!': "That'll do nicely!", '¡Entró!': "It's in!",
   'Quedó medio lejos': 'Kind of far out', 'Y... entró': "Well... it's in",
@@ -105,7 +99,6 @@ export const EN: Record<string, string> = {
   '¡Te fuiste de paseo!': 'You went for a joyride!', 'La yuta ya sabe': 'The cops know',
   'La cuadra es tuya': 'The block is yours',
 
-  // Surprises
   'Se largó': 'Here comes the rain', 'Bajo la lluvia pagan 30% más': 'They pay 30% more in the rain',
   'Se cortó la luz': 'Power cut', 'Edesur, siempre presente': 'Thanks, power company',
   '¡GOOOOL!': 'GOOOOAL!', 'Propinas x3 mientras dure el festejo': 'Tips x3 while the party lasts',
@@ -159,14 +152,12 @@ export const EN: Record<string, string> = {
   'Convención de cripto': 'Crypto convention', 'Hoy se sienten ricos: +60%': 'They feel rich today: +60%',
   'Festejo en el Obelisco': 'Party at the Obelisco', 'Nadie sabe de qué. Pagan +70%': 'Nobody knows why. They pay +70%',
 
-  // Who is talking
   'Turista': 'Tourist', 'Jubilado': 'Retiree', 'Cheto': 'Posh kid', 'Recién recibida': 'New driver', 'Hincha': 'Football fan',
   'Porteño de ley': 'Die-hard local', 'Influencer': 'Influencer', 'Mamá al volante': 'Mom at the wheel', 'Economista de la tele': 'TV economist',
   'Tachero': 'Cabbie', 'Chofer de la quinceañera': "Birthday girl's driver", 'Marciano': 'Martian', 'Chofer del micro': 'Bus driver',
   'El dueño de la cuadra': 'The owner of the block', 'Radio policial': 'Police radio', 'Tu perro': 'Your dog', 'Un remisero': 'A cab driver',
   'Una vecina': 'A neighbor', 'El de la grúa': 'Tow truck guy', 'Tu celu': 'Your phone',
 
-  // What people say that is not hello, thanks or goodbye
   'Esta cuadra tiene dueño, pichón.': 'This block has an owner, rookie.',
   '¿Quién te mandó? ¿Tu vieja?': 'Who sent you? Your mom?',
   'Acá el trapo lo tengo yo.': 'Around here I hold the rag.',
@@ -186,7 +177,6 @@ export const EN: Record<string, string> = {
   'Un espejo. Tomá, te lo ganaste.': 'Like a mirror. Here, you earned it.', 'Me voy, me voy. Tomá algo.': "I'm going, I'm going. Here's something.",
   'Quedó más sucio que antes, maestro.': "It's dirtier than before, boss.",
 
-  // What each driver asks for (hints)
   'El nene viene a los gritos desde Ezeiza.': 'The kid has been screaming since the airport.',
   'Dejé el pucho hoy. Necesito algo en la boca.': 'I quit smoking today. I need something in my mouth.',
   'Le prometí algo a la nena si se portaba bien.': 'I promised my little girl a treat if she behaved.',
@@ -221,7 +211,6 @@ export const EN: Record<string, string> = {
   'Tengo zapatos de gamuza y el cielo está negro.': "I'm wearing suede shoes and the sky is black.",
   'Me acabo de hacer el pelo. Si llueve, lloro.': 'I just had my hair done. If it rains, I cry.',
 
-  // Errands
   'La Turca': 'La Turca', 'El doctor Paz': 'Doctor Paz', 'Un DJ': 'A DJ', 'Doña Marta': 'Doña Marta',
   'Nene, dejé el auto por ahí y ya estoy en el restaurante. Traémelo entero.': "Sweetie, I left the car somewhere and I'm already at the restaurant. Bring it in one piece.",
   'Sos un ángel. No le cuentes a mi marido.': "You're an angel. Don't tell my husband.",
@@ -256,7 +245,6 @@ export const EN: Record<string, string> = {
   'Mi amor, las plumas quedaron en el auto y salgo a escena en nada.': "Honey, my feathers are in the car and I'm on any second.",
   'Un beso enorme. Con plumas.': 'A big kiss. With feathers.',
 
-  // Lessons
   'Caminá hasta un lugar libre. Con Shift corrés.': 'Walk to a free spot. Hold Shift to run.',
   'Silbale a un auto que busca lugar.': 'Whistle at a car looking for a spot.',
   'Mantené S: dale, dale. Con A y D le quebrás.': 'Hold S to wave it back. A and D to steer it.',
@@ -282,7 +270,6 @@ export const EN: Record<string, string> = {
   'Tocá un billete antes de que se queme. Lo picante no siempre lo pagan.': "Tap a bill before it burns. They don't always pay the steep one.",
   'Ya tenés unos mangos. Tocá Celu y comprá algo para ofrecer.': "You've got some cash. Tap Phone and buy something to sell.",
 
-  // Phone
   'Ropa': 'Clothes', 'Para ofrecer': 'To sell', 'Mañas': 'Tricks', 'Cuadra': 'Block',
   'Billetera': 'Wallet', 'Guardar el celu': 'Put the phone away',
   'Comprar': 'Buy', 'Al máximo': 'Maxed out', 'Sin mejora': 'No upgrade', 'Sacarse': 'Take off', 'Ponerse': 'Put on',
@@ -310,7 +297,6 @@ export const EN: Record<string, string> = {
   'Un ramo. Perdona casi todo.': 'One bunch. Forgives almost anything.',
   'Aguantan una sola tormenta.': 'Good for exactly one storm.',
 
-  // Upgrades
   'Trapo': 'Rag', 'Zapatillas': 'Sneakers', 'Chamuyo': 'Sweet talk', 'Mate': 'Mate', 'Silbato': 'Whistle',
   'Trapo roto': 'Torn rag', 'Alpargatas': 'Espadrilles',
   'Franela limpia': 'Clean flannel', 'Rejilla premium': 'Premium dishcloth', 'Toalla de hotel': 'Hotel towel', 'Trapo de oro': 'Golden rag',
@@ -332,7 +318,6 @@ export const EN: Record<string, string> = {
   'Entra plata sola por cada auto.': 'Extra money comes in with every car.',
   'Espanta solo al primer chorro del día.': "Scares off the day's first thief by himself.",
 
-  // Map
   'Mapa de la ciudad': 'City map', 'Volver a la calle': 'Back to the street', 'Tu cuadra': 'Your block', 'Con ayudante': 'With a helper', 'Ir': 'Go',
   'propinas': 'tips', 'Ropa que piden': 'Dress code', 'La tenés': 'Got it', 'Comprar la ropa': 'Buy the clothes', 'Copar la cuadra': 'Take over', 'Entrada': 'Entry fee',
   'Tu primera cuadra. Chapa pintada y turistas perdidos.': 'Your first block. Painted tin and lost tourists.',
@@ -349,25 +334,21 @@ export const EN: Record<string, string> = {
   'Nuevo acá: puede caer el micro de los campeones.': "New here: the champions' bus may show up.",
   'Te sacaron a trapazos': 'Whipped out of there', 'Revancha': 'Rematch', 'Volver a mi barrio': 'Back to my barrio',
 
-  // Pause
   'Caminar': 'Walk', 'Correr': 'Run', 'Usar': 'Use', 'Para adelante': 'Pull forward', 'Quebrá': 'Steer',
   'Pulgar izquierdo': 'Left thumb', 'Caminar. A fondo, correr': 'Walk. All the way, run',
   'Arrastrar a la derecha': 'Drag on the right', 'Mirar': 'Look', 'Pellizcar': 'Pinch', 'Acercar': 'Zoom', 'Tocar el mapita': 'Tap the minimap',
   'Pulgar abajo': 'Thumb down', 'A los costados': 'Sideways', 'Soltar': 'Let go', 'Frenar': 'Brake',
   'Con un auto entrando': 'While a car backs in', 'Seguir': 'Resume', 'Volver al inicio': 'Back to title',
 
-  // Nature calls
   '¡Me estoy meando!': "I'm gonna pee myself!", 'Buscá un árbol o algo que te tape': 'Find a tree or something to hide behind', 'Buscá dónde esconderte para mear': 'Find a place to hide and pee',
   'Acá no te ve nadie': 'Nobody can see you here', 'Mantené apretado para mear': 'Hold to pee', '¡Viene gente! Cortá': 'People coming! Hold it', 'Mear acá': 'Pee here', 'Mear igual': 'Pee anyway', 'Mear': 'Pee', 'Vejiga': 'Bladder', 'La última gotita': 'The last drop',
   '¡Qué alivio!': 'What a relief!', '¡Te vieron!': 'They saw you!', 'Alguien llamó a la policía': 'Someone called the police', 'Te measte encima': 'You peed yourself', 'Perdiste la racha': 'You lost your streak',
 
-  // Photo
   'Modo foto': 'Photo mode', 'Volver': 'Back', 'Sacar la foto': 'Take the photo',
   'Trapo arriba': 'Rag up', 'Pulgar': 'Thumbs up', 'Dedos en V': 'Peace sign', 'Tu foto': 'Your photo', 'Guardar': 'Save', 'Sacar otra': 'Take another',
   'Selfie de trapito en': 'Trapito selfie in', 'Trapitos en': 'Trapitos in', 'La foto quedó copiada. Pegala en el posteo.': 'The photo is copied. Paste it in the post.', 'La foto quedó guardada. Sumala al posteo.': 'The photo is saved. Add it to the post.',
   'Arrastrá y pellizcá': 'Drag and pinch', 'Arrastrá y usá la rueda': 'Drag and use the wheel',
 
-  // Results and sharing
   'Armando la foto': 'Making the picture', 'No se pudo. Probá de nuevo': "That didn't work. Try again",
   'Compartir foto': 'Share photo', 'Compartido': 'Shared', 'Foto guardada': 'Photo saved', 'Postear en X': 'Post on X',
   'Autos': 'Cars', 'Clavados': 'Nailed', 'Choques': 'Crashes', 'Ventas': 'Sales', 'Mejor racha': 'Best streak',
@@ -381,14 +362,12 @@ export const EN: Record<string, string> = {
   'Trapito raso': 'Rookie trapito', 'Dueño de media cuadra': 'Owner of half a block', 'Encargado de vereda': 'Sidewalk manager',
   'Gerente de cordón': 'Curb director', 'CEO de la manzana': 'CEO of the block', 'Magnate del trapo': 'Rag tycoon', 'Rey de la 9 de Julio': 'King of 9 de Julio',
 
-  // Credits
   'Modelos, texturas y datos hechos por otras personas. Achicamos los modelos y cambiamos algunos colores.': 'Models, textures and data made by other people. We shrank the models and changed some colors.',
   'Licencia MIT de Microsoft Rocketbox': 'Microsoft Rocketbox MIT license',
   'Texturas': 'Textures', 'Manzanas de la Ciudad': 'City blocks',
   'también estirado para hacer la limusina': 'also stretched to make the limo',
   'también en celeste para los campeones': 'also in light blue for the champions',
 
-  // Sidewalk stories
   'Tu primo Fabián': 'Your cousin Fabián',
   'Consiguió veinte conos naranjas. No quiere decir de dónde.': "He got twenty orange cones. Won't say where from.",
   'Comprar dos': 'Buy two', 'No preguntar': "Don't ask",
@@ -482,7 +461,6 @@ export const EN: Record<string, string> = {
   'El oficial te mira el trapo. Después, el bolsillo.': 'The officer looks at your rag. Then at your pocket.',
   'Pagar la coima': 'Pay the bribe', 'Llorar la carta': 'Cry your way out',
 
-  // The girlfriend
   'Tomá. Es lo que hay.': "Here. It's all there is.", 'Son para vos.': 'These are for you.',
   'Yamila': 'Yamila',
   'Vos': 'You',

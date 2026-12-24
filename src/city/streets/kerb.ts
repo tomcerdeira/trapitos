@@ -6,10 +6,8 @@ const RAMP_AT = 2.1
 const RAMP_HALF = 0.75
 const TAPER = 3
 
-/** Sidewalk column: point on the front line, direction toward the street and width. */
 export interface Column { x: number; z: number; nx: number; nz: number; walk: number; s: number; low: number }
 
-/** Cuts along the side: ramp near each corner. */
 function cuts(s: Side): { s: number; low: number }[] {
   const out = [{ s: 0, low: 0 }]
   const ramp = (at: number) => {
@@ -38,7 +36,6 @@ function sideColumns(s: Side, prev: Side, next: Side): Column[] {
   return out
 }
 
-/** Rounded corner: rotates the direction around the vertex. */
 function arc(s: Side, q: Side): Column[] {
   const a0 = Math.atan2(s.nz, s.nx)
   let da = Math.atan2(q.nz, q.nx) - a0
@@ -57,7 +54,6 @@ export const columnsOf = (o: Outline, i: number): Column[] => {
 }
 
 const cache = new WeakMap<Block, Vec2[]>()
-/** Curb line, relative to the block center. */
 function kerbLine(city: City, b: Block): Vec2[] {
   const known = cache.get(b)
   if (known) return known
@@ -77,7 +73,6 @@ export function insideKerb(city: City, b: Block, x: number, z: number): boolean 
   return inside
 }
 
-/** Less than this is not enough to walk: it does not narrow the rest of the block. */
 const PASSABLE = 1.45
 const POCKET = 8
 const narrow = new WeakMap<Block, number>()

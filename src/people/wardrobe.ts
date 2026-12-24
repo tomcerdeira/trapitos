@@ -18,7 +18,6 @@ const WOMEN: readonly FolkName[] = ['f01', 'f08', 'f12']
 export const isWoman = (n: FolkName): boolean => WOMEN.includes(n)
 export const anyone = (r: Rng): FolkName => pick(r, CIVILIANS)
 
-/** Random clothes; one in five stays as it came. */
 export function outfit(name: FolkName, r: Rng): Dress {
   if (r() < 0.2) return { shirt: NO_DYE, pants: NO_DYE, hair: r() < 0.5 ? pick(r, HAIR) : NO_DYE }
   return { shirt: pick(r, isWoman(name) ? HERS : SHIRTS), pants: r() < 0.72 ? pick(r, PANTS) : NO_DYE, hair: r() < 0.7 ? pick(r, HAIR) : NO_DYE }
@@ -29,10 +28,8 @@ export const weighted = (r: Rng, options: readonly (readonly [unknown, number])[
 export const fanDress = (r: Rng, shirts: FanGoal['shirts']): Dress => ({ shirt: shirts[weighted(r, shirts)][0], pants: pick(r, PANTS), hair: pick(r, HAIR) })
 export const kit = (shirt: string, shorts: string, band = false): Dress => ({ shirt: band ? banded(dye(shirt)) : dye(shirt), pants: banded(dye(shorts)), hair: NO_DYE })
 
-/** The only one with her own poses. */
 export const NOVIA: FolkName = 'f08'
 const PLAIN: Dress = { shirt: NO_DYE, pants: NO_DYE, hair: NO_DYE }
-/** Game characters are recognizable from afar and always the same. */
 export function casting(role: NpcRole, r: Rng): { model: FolkName; dress: Dress; tall: number; wide: number } {
   switch (role) {
     case 'chorro': return { model: 'chorro', dress: { ...PLAIN, shirt: dye('#2b2e36'), pants: dye('#1a1c21') }, tall: 0.98, wide: 1 }

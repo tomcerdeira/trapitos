@@ -11,7 +11,6 @@ export function cornersOf(b: Box): Vec2[] {
   return [at(b.halfLen, b.halfWidth), at(b.halfLen, -b.halfWidth), at(-b.halfLen, -b.halfWidth), at(-b.halfLen, b.halfWidth)]
 }
 
-/** Vector that pushes `a` out of `b` by the shortest way, or null if they do not touch. */
 export function overlap(a: Box, b: Box): { nx: number; nz: number; depth: number } | null {
   const [dx, dz] = [a.x - b.x, a.z - b.z]
   const reach = a.halfLen + a.halfWidth + b.halfLen + b.halfWidth
@@ -35,7 +34,6 @@ const pointSegment = (p: Vec2, a: Vec2, b: Vec2) => {
   return Math.hypot(p.x - a.x - ex * u, p.z - a.z - ez * u)
 }
 
-/** Distance between bumper a→b and a box that does not touch it. */
 export function edgeToBox(a: Vec2, b: Vec2, box: Box): number {
   const c = cornersOf(box)
   let d = Infinity
@@ -46,7 +44,6 @@ export function edgeToBox(a: Vec2, b: Vec2, box: Box): number {
   return d
 }
 
-/** Is the point within `r` of the box? */
 export function nearBox(b: Box, x: number, z: number, r: number): boolean {
   const [dx, dz, fx, fz] = [x - b.x, z - b.z, Math.sin(b.heading), Math.cos(b.heading)]
   return Math.abs(dx * fx + dz * fz) < b.halfLen + r && Math.abs(-dx * fz + dz * fx) < b.halfWidth + r

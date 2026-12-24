@@ -5,11 +5,11 @@ import { type Column, columnsOf } from './kerb'
 import { type Outline, type Side, mainAxis, outlineOf } from './outline'
 import { plazaFrame } from './plaza'
 
-export const WALK_Y = 0.15
+const WALK_Y = 0.15
 /** Inside a built block this fill stays under the backyards of src/city/buildings/shell.ts. */
 const UNDER_YARD = 0.08
 const KERB = 0.17
-export const LAYER = { vereda: 1, cordon: 2, interior: 3, plaza: 4, predio: 5 } as const
+const LAYER = { vereda: 1, cordon: 2, interior: 3, plaza: 4, predio: 5 } as const
 
 class Strip {
   pos: number[] = []; nor: number[] = []; suelo: number[] = []; bal: number[] = []; idx: number[] = []
@@ -73,7 +73,6 @@ function fill(g: Strip, b: Block, o: Outline, ax: { x: number; z: number }) {
   }
 }
 
-/** `bare`: no fill, someone else draws the inside. */
 export function walkGeometry(city: City, b: Block, bare = false): THREE.BufferGeometry {
   const o = outlineOf(city, b)
   const ax = mainAxis(o)

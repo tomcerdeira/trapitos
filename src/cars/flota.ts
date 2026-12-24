@@ -8,7 +8,6 @@ interface Flota {
   kinds: Partial<Record<CarKind, number>>
   models: Partial<Record<CarKind, VehicleKey[]>>
   paint: string[]
-  /** Chance of a beaten-up car, and how much grime the rest carries. */
   worn: number
   dirt: number
 }
@@ -55,7 +54,6 @@ export function keyAt(plan: CarPlan, rng: Rng, p: Vec2): VehicleKey {
   return list ? from(rng, list) : keyFor(plan, rng)
 }
 
-/** 0 to 1 is grime. From 1 to 2 the paint is also gone: rust, primer and a door of another color. */
 export function dirtAt(rng: Rng, p: Vec2): number {
   const { worn, dirt } = flotaAt(p)
   const roll = rng()

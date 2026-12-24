@@ -106,7 +106,6 @@ const cinta: Dibujo = (g, w, h, r) => {
   for (let x = 92; x < w; x += 256) texto(g, 'PELIGRO', x + 74, h * 0.76, `900 ${h * 0.74}px "Archivo Variable", sans-serif`, '#c8241c')
   rayas(g, r, w, h, 60, ['#7a7468'], 0.25, 40, 1.4)
 }
-/** Worn curb paint: yellow with concrete showing. */
 const cordon: Dibujo = (g, w, h, r) => {
   fondo(g, w, h, '#dca51c')
   for (let i = 0; i < 4; i++) { g.fillStyle = i % 2 ? '#dca51c' : '#e8e2d3'; g.fillRect((i * w) / 4, 0, w / 4, h) }
@@ -161,7 +160,6 @@ const casetera: Dibujo = (g, w, h, r) => {
   texto(g, 'TRUENO', 102, 22, 'italic 900 16px "Archivo Variable", sans-serif', '#b3170f')
   rayas(g, r, w, h, 70, ['#ffffff', '#55595e'], 0.3, 30, 1, 0, 3); borde(g, w, h, '#26282a', 0.5, 10)
 }
-/** Speaker cone seen from the front. */
 const bocina: Dibujo = (g, w, h, r) => {
   fondo(g, w, h, '#1c1d1f')
   const m = w / 2

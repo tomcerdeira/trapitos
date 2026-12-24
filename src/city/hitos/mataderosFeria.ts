@@ -39,7 +39,7 @@ export function caballo(k: Kit, p: Pintura, crin: Pintura, baja: boolean, paso: 
     loft(k, [[z, y, r * 0.75, r * 1.1], [z + e * 0.4, 0.85, r * 0.6, r * 0.75], [z + e * 0.8 + w, 0.56, 0.058, 0.065], [z + e + w * 0.8, 0.3, 0.036, 0.042], [z + e * 0.9 + w * 0.6, 0.13, 0.05, 0.05], [z + e * 0.9 + w * 0.6 + 0.04, 0.09, 0.06, 0.07], [z + e * 0.9 + w * 0.6 + 0.05, 0.01, 0.07, 0.085]].map(([a, b, c, g]): Corte => [a, b, c, g]), p, 8, x)
   }
 }
-export interface Gaucho { poncho: Pintura; bombacha: Pintura; bota: Pintura; piel: Pintura; sombrero: Pintura; cuero: Pintura }
+interface Gaucho { poncho: Pintura; bombacha: Pintura; bota: Pintura; piel: Pintura; sombrero: Pintura; cuero: Pintura }
 export function jinete(k: Kit, g: Gaucho, baja: boolean): void {
   k.con(new THREE.Matrix4().makeScale(1, 1, 1.5), () => k.torno('liso', [[0.4, 1.16], [0.36, 1.36], [0.24, 1.5], [0.02, 1.54]], 0, 0, -0.02, g.cuero, 14, true))
   for (const s of [-1, 1]) {

@@ -8,8 +8,6 @@ import { BALDOSA, HIERRO, HIERRO_VERDE, MADERA, PASTO } from './paleta'
 import { farolDoble, guirnalda, persona, puestoFeria, sentado } from './santelmoCalle'
 import type { Hito } from './sitios'
 
-export { mercadoSanTelmo } from './mercado'
-
 const ROJA = pintura('#a06555', 1)
 const [LADRILLO, COPETE] = [pintura('#8c5a48', 0.95), pintura('#e6e0d2', 0.85)]
 const LOSA = pintura('#c9c7c0', 0.9)

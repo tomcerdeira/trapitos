@@ -10,7 +10,6 @@ import { hash } from './noise'
 import type { Lamp, Planting } from './placement'
 import type { Item } from './pool'
 
-/** Clear passage between the prop and the front line. */
 const LANE = 1.4
 const EDGE = 0.06
 const PIT_HALF = 0.6
@@ -23,7 +22,6 @@ export function feetOf(pool: FurniturePool): FeetOf {
 
 const roomy = (city: City, b: Block, list: readonly Box[]) => b.kind === 1 || list.every((q) => { const w = city.toBlock(b, q.x, q.z); return w.dist - reachOf(q, w.nx, w.nz) >= LANE - 0.01 })
 
-/** Moves the thing toward the curb until the passage is clear. Null if it doesn't fit. */
 function nudge(city: City, b: Block, it: Item, boxes: (q: Item) => Box[]): Item | null {
   const w = city.toBlock(b, it.x, it.z)
   if (w.dist <= 0) return null
@@ -35,12 +33,10 @@ function nudge(city: City, b: Block, it: Item, boxes: (q: Item) => Box[]): Item 
   const move = b.kind === 1 ? 0 : Math.max(0, LANE - (w.dist + back))
   const shifted = (k: number): Item | null => { const q = { ...it, x: it.x + w.nx * k, z: it.z + w.nz * k }; return roomy(city, b, boxes(q)) ? q : null }
   if (fits(move)) return shifted(move)
-  // Overlaps the curb: moves inward, if passage remains.
   for (let k = 0.1; k < 1.2; k += 0.1) if (fits(-k)) return shifted(-k)
   return null
 }
 
-/** Tidies the sidewalk on one side: nothing overlaps the curb and there is always passage along the wall. `bare`: with nothing inside the block. */
 export function tidySide(city: City, b: Block, p: Planting, furniture: FurniturePool, forest: TreePool, feet: FeetOf, bare = false): Planting {
   const { cazuela, bicis } = furniture.kind
   const pits = p.things.filter((t) => t.kind === cazuela)
@@ -70,9 +66,7 @@ const lampKinds = ({ kind }: FurniturePool) => [kind.led, kind.sodio, kind.farol
 const CLEAR = 4
 const APART = 8
 const HALF = FOOT.contenedor[0].hx
-/** Crosswalk and stop line: the dumpster goes after. */
 const ZEBRA = 5.2
-/** Dumpsters on the roadway: only where the curb is free and more than 4 m from any spot. */
 export function plantDumpsters(city: City, e: Edge, furniture: FurniturePool): Item[] {
   const slots = slotsOf(city, e)
   if (!slots.length) return []

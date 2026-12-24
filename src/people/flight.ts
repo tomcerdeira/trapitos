@@ -2,19 +2,14 @@ import * as THREE from 'three'
 import type { City } from '../city/city'
 import type { View } from './view'
 
-// A flight is a precomputed curve: first it looks for a clean descent through the street gap, then it flies.
-
-/** Taller than any ordinary building: below this it only flies over the street. */
 const ROOFS = 95
 const CLEAR = 1.4
 const SAMPLES = 360
 
-/** Something that takes the camera for a while and leaves it on a shot. */
 export interface Ride { readonly done: boolean; readonly climb: boolean; step(dt: number, out: View): void }
 
 export class Flight implements Ride {
   private points: THREE.Vector3[] = []
-  /** Accumulated perceived distance: one meter at 1000 m altitude weighs a thousand times less than at 1 m. */
   private felt: number[] = []
   private t = 0
   private roll = 0
@@ -39,7 +34,6 @@ export class Flight implements Ride {
     const u = this.climb ? easeUp(this.t) : easeDown(this.t)
     this.at(u, out.pos)
     const ahead = this.at(Math.min(1, u + 0.05), new THREE.Vector3())
-    // The view starts where it was, follows the street and ends on the player's shot.
     const early = smooth(0, 0.42, u)
     const late = smooth(this.climb ? 0.2 : 0.72, 1, u)
     const from = dirOf(this.start)
@@ -66,7 +60,6 @@ const easeUp = (t: number) => smooth(0, 1, t)
 function resample(path: THREE.Vector3[]): THREE.Vector3[] {
   const curve = new THREE.CatmullRomCurve3(path, false, 'centripetal')
   curve.arcLengthDivisions = 600
-  // More samples near the ground, where every meter shows.
   return Array.from({ length: SAMPLES + 1 }, (_, i) => curve.getPointAt(1 - (1 - i / SAMPLES) ** 2.6))
 }
 
@@ -78,7 +71,6 @@ export const airAt = (city: City, x: number, z: number) => {
 
 interface Lane { path: THREE.Vector3[]; worst: number; turn: number }
 
-/** Descent to `end`: along the street axis while there are roofs around. */
 export function descend(city: City, start: THREE.Vector3, end: View): THREE.Vector3[] {
   const e = city.nearestEdge(end.pos.x, end.pos.z)
   const flat = (k: number) => new THREE.Vector3(end.pos.x, end.pos.y + k, end.pos.z)
@@ -89,11 +81,9 @@ export function descend(city: City, start: THREE.Vector3, end: View): THREE.Vect
   return lanes[0].path
 }
 
-/** Comes in from behind the heading (dx, dz), close to the axis, and goes out to the end point in the last meters. */
 function lane(city: City, start: THREE.Vector3, end: View, dx: number, dz: number, side: number, view: THREE.Vector3): Lane {
   const axis = { x: end.pos.x + dz * side, z: end.pos.z - dx * side }
   const at = (back: number, y: number) => new THREE.Vector3(axis.x - dx * back, y, axis.z - dz * back)
-  // An almost straight stretch over the street: 95 m from roof to ground in about 130 m.
   const street = [at(190, 150), at(135, ROOFS), at(92, 54), at(58, 25), at(33, 10), at(17, 4.4), at(8, end.pos.y + 1)]
   let worst = 0
   for (const p of street) if (p.y < ROOFS + 1) { const lack = settle(city, p); worst = Math.max(worst, lack) }
@@ -109,7 +99,6 @@ function lane(city: City, start: THREE.Vector3, end: View, dx: number, dz: numbe
   return { path: list, worst: worst + clash(city, list), turn }
 }
 
-/** Shifts the point to the middle of the gap. Returns how much clearance was missing. */
 export function settle(city: City, p: THREE.Vector3): number {
   for (let k = 0; k < 6; k++) {
     let [px, pz] = [0, 0]
@@ -125,7 +114,6 @@ export function settle(city: City, p: THREE.Vector3): number {
   return Math.max(0, CLEAR - airAt(city, p.x, p.z)) * 4
 }
 
-/** Meters of curve that go through the inside of a building. */
 function clash(city: City, path: THREE.Vector3[]): number {
   const pts = resample(path)
   let bad = 0
@@ -133,7 +121,6 @@ function clash(city: City, path: THREE.Vector3[]): number {
   return bad
 }
 
-/** Climb from where the camera is: first up along the street, then toward the destination. */
 export function ascend(city: City, start: View, apex: THREE.Vector3): THREE.Vector3[] {
   const e = city.nearestEdge(start.pos.x, start.pos.z)
   if (!e || start.pos.y > ROOFS) return [start.pos.clone(), start.pos.clone().lerp(apex, 0.5).setY(THREE.MathUtils.lerp(start.pos.y, apex.y, 0.75)), apex.clone()]

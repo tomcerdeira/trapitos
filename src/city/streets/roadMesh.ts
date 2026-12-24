@@ -36,7 +36,7 @@ const flagsOf = (city: City, e: Edge, l: Lanes): number => {
   return FLAG.lane | (l.cobble ? FLAG.cobble : 0) | (e.oneWay ? 0 : FLAG.twoWay) | (l.crossA ? FLAG.zebraA : 0) | (l.crossB ? FLAG.zebraB : 0) | (rails ? FLAG.rails : 0) | (isAvenue(e) ? FLAG.avenue : 0)
 }
 
-export interface Placed { geometry: THREE.BufferGeometry; x: number; z: number }
+interface Placed { geometry: THREE.BufferGeometry; x: number; z: number }
 
 export function edgeGeometry(city: City, e: Edge): Placed {
   const l = lanesOf(city, e)
@@ -55,7 +55,6 @@ export function edgeGeometry(city: City, e: Edge): Placed {
   return { geometry: s.geometry(), x, z }
 }
 
-/** Cobblestone intersection. On asphalt the general floor is enough. */
 export function nodeGeometry(city: City, n: RoadNode): Placed | null {
   if (!nodeCobble(city, n)) return null
   const e = city.edges[n.edges[0]]
@@ -77,7 +76,6 @@ export function nodeGeometry(city: City, n: RoadNode): Placed | null {
   return { geometry: s.geometry(), x, z }
 }
 
-/** General floor that follows the player. */
 export function floorGeometry(size: number): THREE.BufferGeometry {
   const s = new Sheet([0, 0, 0, 0], [0, 0, 0, 0], [1, 0])
   const n = 6

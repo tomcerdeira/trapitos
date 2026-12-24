@@ -1,4 +1,3 @@
-// Real CABA city blocks in meters + street network deduced from the gaps between blocks.
 import { readFileSync, writeFileSync } from 'node:fs'
 import sharp from 'sharp'
 
@@ -24,7 +23,6 @@ const ringSimple = (ring, eps) => { const h = Math.floor(ring.length / 2); retur
 const area2 = (p) => p.reduce((s, v, i) => { const w = p[(i + 1) % p.length]; return s + v[0] * w[1] - w[0] * v[1] }, 0)
 const inside = ([x, y], p) => { let h = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if (p[i][1] > y !== p[j][1] > y && x < ((p[j][0] - p[i][0]) * (y - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]) h = !h; return h }
 
-// ---------- Blocks ----------
 const blocks = []
 for (const f of JSON.parse(readFileSync('assets-raw/city/manzanas.geojson')).features) {
   const polys = f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : [f.geometry.coordinates]
@@ -37,11 +35,9 @@ for (const f of JSON.parse(readFileSync('assets-raw/city/manzanas.geojson')).fea
   }
 }
 
-// 9 de Julio median plazas: green islands, not buildings.
 const OB = toM([-58.3816, -34.6037])
 for (const b of blocks) if (b.p.every(([x, y]) => Math.abs(y - OB[1]) < 1500 && Math.abs(x - OB[0] - 0.047 * (y - OB[1])) < 63)) b.kind = 1
 
-// ---------- Streets ----------
 const CELL = 60
 const grid = new Map()
 const key = (x, y) => Math.floor(x / CELL) * 100003 + Math.floor(y / CELL)
@@ -103,7 +99,6 @@ for (const pts of pairs.values()) {
   if (t1 - t0 < 16) continue
   segs.push({ e: [[cx + dx * t0, cy + dy * t0], [cx + dx * t1, cy + dy * t1]], w })
 }
-// Intersections: nearby ends are joined.
 const ends = segs.flatMap((s, i) => s.e.map((p, k) => ({ p, w: s.w, i, k })))
 const up = ends.map((_, i) => i)
 const find = (i) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i }
@@ -126,7 +121,6 @@ segs = segs.map((s, i) => ({ ...s, a: nodeId.get(find(i * 2)), b: nodeId.get(fin
   seenEdge.add(k)
   return true
 })
-// Node at the crossing of the axes, not at the average of the corners.
 const at = nodeP.map(() => [])
 segs.forEach((s, i) => { at[s.a].push(i); at[s.b].push(i) })
 nodeP.forEach((p, n) => {
@@ -140,7 +134,6 @@ nodeP.forEach((p, n) => {
   const q = [(X * C - Y * B) / det, (A * Y - B * X) / det]
   if (hyp(q, p) < 18) nodeP[n] = q
 })
-// Drop the segments that go through the inside of a block.
 const cell = new Map()
 blocks.forEach((b) => {
   const xs = b.p.map((p) => p[0]), ys = b.p.map((p) => p[1])
@@ -156,7 +149,6 @@ segs = segs.filter((s) => {
 })
 at.forEach((l) => { l.length = 0 })
 segs.forEach((s, i) => { at[s.a].push(i); at[s.b].push(i) })
-// Street = chain of segments that keep going straight.
 const street = segs.map(() => -1)
 let streets = 0
 const dirFrom = (i, n) => { const s = segs[i]; const o = nodeP[s.a === n ? s.b : s.a]; const l = hyp(o, nodeP[n]); return [(o[0] - nodeP[n][0]) / l, (o[1] - nodeP[n][1]) / l] }

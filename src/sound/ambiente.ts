@@ -6,12 +6,10 @@ import { bajoTecho, type Clima, PAISAJES, type Suceso } from './lugares'
 import { ganancia, type Mezcla, Perilla } from './mezcla'
 
 const PASO = 0.1
-/** Seconds at zero before releasing a bed: the volume has already faded out completely. */
 const REPOSO = 6
 interface Cama { p: Perilla; f: AudioBufferSourceNode; g: GainNode; cero: number }
 interface Agenda { sucesos: readonly Suceso[]; faltan: number[]; ultimo: number[] }
 
-/** Life nobody asks for: when it appears, how far away and how often. */
 const SUCESOS: readonly Suceso[] = [
   { grupo: 'gorrion', cada: 3.2, gan: 0.36, cerca: 6, dist: [6, 28], cuando: (c, n) => bajoTecho(c) * (1 - n) * (1 - c.rain) },
   { grupo: 'benteveo', cada: 19, gan: 0.55, cerca: 9, dist: [18, 60], cuando: (c, n) => bajoTecho(c) * (1 - n) * (1 - c.rain) },
@@ -28,7 +26,6 @@ const SUCESOS: readonly Suceso[] = [
   { grupo: 'truenoLejos', cada: 32, gan: 0.6, cerca: 300, dist: [300, 900], cuando: (c) => (c.rain > 0.45 ? 1 : 0) },
 ]
 
-/** A neighbour's radio: one fixed window nearby, which changes when you walk away. */
 class Radio {
   private x = 0
   private z = 0
@@ -137,7 +134,6 @@ export class Ambiente {
     else if (!x.cero) x.cero = t
     x.p.a(v < 0.002 ? 0 : v, t)
   }
-  /** A silent bed costs as much as an audible one: it is released and rebuilt when needed. */
   private descansar(t: number) {
     for (const [k, x] of this.camas) if (x.cero && t - x.cero > REPOSO) { x.f.stop(t); x.f.disconnect(); x.g.disconnect(); this.camas.delete(k) }
   }

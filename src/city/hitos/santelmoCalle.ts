@@ -5,7 +5,7 @@ import { type Kit, type P2, type Pintura, V, pintura } from './kit'
 import { HIERRO, HIERRO_VERDE, MADERA } from './paleta'
 
 export const VERDE = pintura('#1f4034', 0.55, 0.1)
-export const LETRA = pintura('#f1e3b8', 0.6, 0, '#ffe2a0', 0.9)
+const LETRA = pintura('#f1e3b8', 0.6, 0, '#ffe2a0', 0.9)
 export const LAMPARA = pintura('#fff1d2', 0.5, 0, '#ffcf8a', 7)
 export const TIZA = pintura('#2a2c2b', 0.9)
 const ORO = pintura('#c9983a', 0.32, 0.75)
@@ -49,7 +49,7 @@ export function cartel(k: Kit, texto: string, x: number, y: number, z: number, a
 }
 export const anchoCartel = (texto: string, alto: number) => ((texto.length * 5.5 - 1.5) * alto) / 6
 
-export function bola(k: Kit, x: number, y: number, z: number, r: number, p: Pintura): void { k.torno('liso', [[r * 0.8, -r * 0.6], [r * 0.85, r * 0.5], [0, r]], x, y, z, p, 5, true) }
+function bola(k: Kit, x: number, y: number, z: number, r: number, p: Pintura): void { k.torno('liso', [[r * 0.8, -r * 0.6], [r * 0.85, r * 0.5], [0, r]], x, y, z, p, 5, true) }
 const botella = (k: Kit, x: number, y: number, z: number, p: Pintura) => k.caja('liso', x, y + 0.1, z, 0.075, 0.2, 0.06, p, 'XxZ').quad('liso', [x - 0.03, y + 0.2, z + 0.03], [x + 0.03, y + 0.2, z + 0.03], [x + 0.013, y + 0.32, z + 0.01], [x - 0.013, y + 0.32, z + 0.01], p)
 
 export function cuarto(k: Kit, w: number, h: number, d: number, pared: Pintura, piso: Pintura = PISO, cielo: Pintura = CIELO): void {
@@ -64,7 +64,7 @@ function estantes(k: Kit, x0: number, x1: number, y: readonly number[], z: numbe
   for (const s of [x0, x1]) k.tramo('liso', s - 0.03, s + 0.03, 0, y[y.length - 1] + 0.42, z - 0.16, z + 0.16, p, 'XxZ')
   for (const h of y) { k.tramo('liso', x0, x1, h - 0.03, h, z - 0.16, z + 0.16, p, 'ZYy'); for (let x = x0 + paso * 0.6; x < x1 - paso * 0.3; x += paso) poner(x, h) }
 }
-export function cajones(k: Kit, rng: Rng, w: number, filas: number, y0: number, z0: number): void {
+function cajones(k: Kit, rng: Rng, w: number, filas: number, y0: number, z0: number): void {
   const n = Math.max(1, Math.floor(w / 0.78))
   k.tramo('liso', -w / 2, w / 2, 0, y0 - 0.12, z0 - filas * 0.46, z0, PINO, 'XxZ')
   for (let f = 0; f < filas; f++) for (let i = 0; i < n; i++) {
@@ -75,7 +75,7 @@ export function cajones(k: Kit, rng: Rng, w: number, filas: number, y0: number, 
   }
 }
 export type Rubro = 'verdura' | 'antiguo' | 'cafe' | 'vinos' | 'fiambre' | 'flores' | 'libros'
-export const NOMBRES: Record<Rubro, readonly string[]> = {
+const NOMBRES: Record<Rubro, readonly string[]> = {
   verdura: ['VERDULERIA', 'FRUTAS'], antiguo: ['ANTIGUEDADES', 'ANTICUARIO', 'RELOJES'], cafe: ['CAFE', 'BAR', 'CAFETERIA'], vinos: ['VINOS', 'ALMACEN'], fiambre: ['FIAMBRERIA', 'QUESOS', 'CARNICERIA'], flores: ['FLORES'], libros: ['LIBROS', 'DISCOS'],
 }
 export function mercaderia(k: Kit, rng: Rng, tipo: Rubro, w: number, h: number, gente = false, leve = false): void {
@@ -157,7 +157,7 @@ export function toldo(k: Kit, w: number, y: number, z: number, vuelo: number, p:
   for (const s of [-1, 1]) k.barra('liso', V(s * (a - 0.05), b, f - 0.03), V(s * (a - 0.05), b + 0.1, z), 0.03, HIERRO)
 }
 
-export function silla(k: Kit, x: number, z: number, giro: number): void {
+function silla(k: Kit, x: number, z: number, giro: number): void {
   k.en(x, 0, z, giro, () => {
     k.caja('liso', 0, 0.45, 0, 0.4, 0.04, 0.4, MADERA)
     for (const s of [-0.18, 0.18]) k.caja('liso', s, 0.45, 0.18, 0.035, 0.9, 0.035, MADERA, 'XxZz').caja('liso', s, 0.22, -0.18, 0.035, 0.44, 0.035, MADERA, 'XxZz')
@@ -203,7 +203,7 @@ export function puestoFeria(k: Kit, rng: Rng, x: number, z: number, y: number, g
     for (let i = 0; i < 5; i++) k.caja('liso', -a + 0.3 + i * 0.52, 1.62, -b + 0.03, 0.34, tipo === 'artesania' ? 0.75 : 0.42, 0.02, tipo === 'antiguo' ? (i % 2 ? ORO : LOMOS[i]) : pick(rng, LOMOS), 'Z')
   })
 }
-export const FAROL_LUZ = pintura('#fff1d6', 0.4, 0, '#ffd49a', 6)
+const FAROL_LUZ = pintura('#fff1d6', 0.4, 0, '#ffd49a', 6)
 export function farolDoble(k: Kit, x: number, z: number, y: number, giro = 0): void {
   k.en(x, y, z, giro, () => {
     k.torno('liso', [[0.2, 0], [0.19, 0.3], [0.1, 0.42], [0.085, 0.9], [0.055, 1], [0.045, 3.1], [0.08, 3.16], [0.03, 3.6]], 0, 0, 0, HIERRO_VERDE, 9)

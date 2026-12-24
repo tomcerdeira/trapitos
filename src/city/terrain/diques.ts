@@ -10,7 +10,6 @@ const CORDON = pintura('#bdb7ab', 1)
 const BITA = pintura('#23282a', 0.5, 0.5)
 const VERDIN = pintura('#4a4c36', 0.8)
 
-/** Granite walls of the four docks, with curb and mooring bollards. */
 export function crearDiques(city: City): THREE.Object3D[] {
   const k = new Kit()
   for (const b of diques(city)) {

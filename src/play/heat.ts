@@ -9,7 +9,6 @@ const LOSE_RANGE = 42
 const LOSE_SECONDS = 9
 const RUN = [0, 3.9, 4.6, 5.3]
 
-/** The yuta: goes up when you pull something, goes down if you disappear for a while. */
 export class Heat implements Trouble {
   readonly over = false
   private value = 0

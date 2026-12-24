@@ -5,21 +5,14 @@ import { U } from '../core/uniforms'
 
 /** The package's own values. They travel with U, so they reach all materials. */
 export const L = {
-  /** Intensity of rain falling now, 0 to 1. */
   uRain: { value: 0 },
-  /** Meters in which the haze drops to 1/e. */
   uHazeHeight: { value: 520 },
-  /** Weight of the haze glow on the sun side. */
   uHazeSun: { value: 0.3 },
-  /** Sky color at the horizon: what the far haze tends to. */
   uHorizon: { value: new THREE.Color('#c4ccd0') },
-  /** x = variable penumbra, y = shadow intensity, z = added sky by height. */
-  /** Block bounce onto what is in shade: multiplies the ambient light. */
   uFill: { value: new THREE.Color(0, 0, 0) },
   uShade: { value: new THREE.Vector3(1, 1, 0.3) },
 }
 
-/** Size of a texel of each cascade in texture coordinates. */
 export const shadowTexel = { value: new THREE.Vector3(1 / 2048, 1 / 2048, 1 / 2048) }
 
 // The shared chunks use lk* names: a material can declare its own uWet or uTime without clashing with these.
@@ -46,8 +39,7 @@ vec3 lookHazeAmount(vec3 from, vec3 to) {
   return 1.0 - exp(-lkHazeDensity * len * max(mean, 0.0) * vec3(0.78, 1.0, 1.3) - 2.2 * pow(len / 17000.0, 3.0));
 }`
 
-/** Puddles and drops. The street uses lookPuddle to know where there is a mirror. */
-export const WET_GLSL = /* glsl */ `
+const WET_GLSL = /* glsl */ `
 uniform float lkWet; uniform float lkRain; uniform float lkTime;
 float lookHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float lookNoise(vec2 p) {

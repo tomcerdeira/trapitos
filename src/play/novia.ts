@@ -8,9 +8,8 @@ import { type Rng, pick, plata } from '../rules'
 import { lleva, sinUno } from '../ventas'
 import { type Trouble, type World, near } from './world'
 
-export const YAMILA = 'Yamila'
+const YAMILA = 'Yamila'
 const VOS = 'Vos'
-/** Where she appears, out of sight, and where she stops to talk. */
 const FROM = 26
 const TALK = 1.2
 const HUG = 0.46
@@ -24,13 +23,11 @@ const SOUR = 0.72
 const GONE = 30
 const LEAVE_SECONDS = 16
 
-/** Camera headings from the line between them, on the side picked at the start. `him`: over her shoulder. */
 const SHOTS = { ella: { turn: 0.66, zoom: 0.62 }, juntos: { turn: 1.25, zoom: 0.72 }, him: { turn: 2.3, zoom: 0.72 } } as const
 type Shot = keyof typeof SHOTS
 
-export type Final = 'bien' | 'frio' | 'mal' | 'plantada'
+type Final = 'bien' | 'frio' | 'mal' | 'plantada'
 
-/** The girlfriend shows up, asks where he was, and wants money. */
 export class Novia implements Trouble {
   over = false
   enojo: number
@@ -52,7 +49,6 @@ export class Novia implements Trouble {
     const { city, player: { pos } } = w
     const edge = city.nearestEdge(pos.x, pos.z)!
     const { t, side } = city.onEdge(edge, pos.x, pos.z)
-    // Behind the camera, unless the street ends there.
     const back = edge.dx * Math.sin(w.rig.yaw) + edge.dz * Math.cos(w.rig.yaw) > 0 ? -1 : 1
     const fits = t + back * FROM > 2 && t + back * FROM < edge.length - 2
     const walk = (Math.sign(side) || 1) * Math.max(Math.abs(side), edge.width / 2 + 1.5)
@@ -65,10 +61,8 @@ export class Novia implements Trouble {
   }
 
   get talking() { return this.phase === 'charla' }
-  /** Still something to solve: when she walks away, she is just one more on the street. */
   get active() { return !this.over && this.phase !== 'va' }
 
-  /** `held`: the hands are on a car or there is trouble, so she waits nearby. */
   update(dt: number, _whipped = false, held = false): void {
     if (this.over) return
     if (this.phase === 'llega') this.come(dt, held)
@@ -133,10 +127,7 @@ export class Novia implements Trouble {
     next()
   }
 
-  // ---------- Camera ----------
-
   private get middle(): Vec2 { const { pos } = this.w.player; return { x: (pos.x + this.npc.x) / 2, z: (pos.z + this.npc.z) / 2 } }
-  /** How much is in the way on that side: walls, posts and trees between them and the lens. */
   private blocked(side: 1 | -1): number {
     const { city, player: { pos } } = this.w
     const line = Math.atan2(this.npc.x - pos.x, this.npc.z - pos.z)
@@ -156,8 +147,6 @@ export class Novia implements Trouble {
     const { turn, zoom } = SHOTS[s]
     this.w.rig.stage = { yaw: Math.atan2(this.npc.x - pos.x, this.npc.z - pos.z) + this.side * turn, pitch: 0.03, zoom: tall ? zoom * 1.25 : zoom, low: tall ? 0.5 : 0.28, at: this.middle }
   }
-
-  // ---------- The talk ----------
 
   private says(line: string, pose: NoviaClip, seconds: number) {
     this.npc.mood = pose

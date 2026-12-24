@@ -1,6 +1,5 @@
 import { LAYER, STYLE_GLSL } from '../styles'
 
-/** Fronts: grid of openings, recesses with depth, glass, shutters and dirt. */
 export const FACADE = /* glsl */ `
 ${STYLE_GLSL}
 struct Op { float hw; float y0; float h; float D; float rise; int kind; float cols; };

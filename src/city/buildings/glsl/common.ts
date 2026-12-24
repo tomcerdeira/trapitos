@@ -1,6 +1,5 @@
 import { LAYER, LAYERS } from '../styles'
 
-/** Detail ring: the fine and coarse levels split the pixels of the transition band. */
 export const LOD_CUT = /* glsl */ `
 void lodCut(vec3 wp){
   float d=distance(wp.xz,uLod.xy);
@@ -9,7 +8,6 @@ void lodCut(vec3 wp){
   if(d+n*band<uRing.x || d+n*band>=uRing.y) discard;
 }
 `
-/** What the near and far cities share. */
 export const COMMON = /* glsl */ `
 const float ART0=${LAYERS.length}.;
 struct Surf { vec3 col; float rough; float metal; vec3 n; vec3 emi; float sun; float ao; };

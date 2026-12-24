@@ -8,14 +8,12 @@ import type { Sonido } from './parlante'
 
 const COMPAS = 60 / 96
 const LADO = 26
-/** Bass drum hit: 1 on the beat and fades before the next one. */
 const golpe = (t: number) => Math.exp(-6.5 * ((t / COMPAS) % 1)) * 0.75 + Math.exp(-9 * ((t / COMPAS + 0.5) % 1)) * 0.35
 
 function membranas(s: Sonido): THREE.BufferGeometry | null {
   if (!s.bocinas.length) return null
   const k = new Kit()
   for (const b of s.bocinas) {
-    // Recessed funnel: the rim stays in the mesh plane and the center behind
     const g = enCelda(new THREE.CircleGeometry(b.r, LADO), 'bocina')
     const p = g.getAttribute('position') as THREE.BufferAttribute
     for (let i = 0; i < p.count; i++) p.setZ(i, -b.r * 0.02)
@@ -28,7 +26,6 @@ function membranas(s: Sonido): THREE.BufferGeometry | null {
   return k.geometria('liso')
 }
 
-/** What moves with the music: cones, colored beam lights and mirror ball. */
 export class Pista {
   readonly grupo = new THREE.Group()
   private conos: THREE.Mesh | null = null
@@ -73,7 +70,6 @@ export class Pista {
     for (const f of this.s.faros) k.con(k.giro(f.x, f.y - 0.05, f.z + 0.06, 0, -0.59), () => { const g = new THREE.CylinderGeometry(0.07, 0.62, 2.1, LADO, 6, true).translate(0, -1.05, 0); k.geo('liso', g, CRUDO); g.dispose() })
     const g = k.geometria('liso')
     const [c, uv] = [g.getAttribute('color') as THREE.BufferAttribute, g.getAttribute('uv') as THREE.BufferAttribute]
-    // UV v goes from 1 at the lamp to 0 at the tip
     for (let i = 0; i < c.count; i++) c.setW(i, uv.getY(i) ** 2)
     this.haces = new THREE.Mesh(g, haz)
     this.haces.renderOrder = 6
@@ -99,7 +95,6 @@ export class Pista {
     })
     c.needsUpdate = true
   }
-  /** Color blotches sweeping the sidewalk and the street. */
   glows(t: number, mundo: (x: number, z: number) => Vec2): Glow[] {
     if (U.uPower.value < 0.5) return []
     if (this.s.dial !== null) return [{ ...mundo(this.s.dial, 0.9), radius: 2.6, color: '#ffc36a', power: 0.3 }]

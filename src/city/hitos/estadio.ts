@@ -2,7 +2,6 @@ import { type Kit, type P2, type P3, type Pintura, pintura } from './kit'
 import type { Clave } from './materiales'
 import { PASTO } from './paleta'
 
-/** Curve around the pitch: position and outward normal. */
 export interface Paso { x: number; z: number; nx: number; nz: number }
 export interface Bandeja { d0: number; y0: number; d1: number; y1: number; filas: number }
 
@@ -23,7 +22,6 @@ export function ovalo(hx: number, hz: number, exp: number, n: number): Paso[] {
   })
 }
 
-/** Three-sided horseshoe with round corners: the straight side is at -z. */
 export function herradura(hx: number, hz: number, r: number, tramo = 4): Paso[] {
   const out: Paso[] = []
   const recta = (a: P2, b: P2, nx: number, nz: number) => { const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / tramo)); for (let i = 0; i <= n; i++) out.push({ x: a[0] + ((b[0] - a[0]) * i) / n, z: a[1] + ((b[1] - a[1]) * i) / n, nx, nz }) }
@@ -38,7 +36,6 @@ export function herradura(hx: number, hz: number, r: number, tramo = 4): Paso[] 
 
 const at = (p: Paso, d: number, y: number): [number, number, number] => [p.x + p.nx * d, y, p.z + p.nz * d]
 
-/** Ribbon between two lines parallel to the curve. `afuera` picks the visible face. */
 export function cinta(k: Kit, c: readonly Paso[], a: P2, b: P2, p: Pintura | ((i: number) => Pintura), afuera = true, key: Clave = 'liso'): void {
   for (let i = 0; i < c.length - 1; i++) {
     const w = typeof p === 'function' ? p(i) : p
@@ -48,7 +45,6 @@ export function cinta(k: Kit, c: readonly Paso[], a: P2, b: P2, p: Pintura | ((i
   }
 }
 
-/** Steps of a stand: each row with its seat and riser. Without `cemento` the riser is one piece. */
 export function* grada(k: Kit, c: readonly Paso[], b: Bandeja, asiento: (fila: number, tramo: number) => Pintura, cemento: Pintura | null): Generator<void> {
   const [dd, dy] = [(b.d1 - b.d0) / b.filas, (b.y1 - b.y0) / b.filas]
   for (let f = 0; f < b.filas; f++) {
@@ -60,7 +56,6 @@ export function* grada(k: Kit, c: readonly Paso[], b: Bandeja, asiento: (fila: n
   }
 }
 
-/** Underside of the tier, front and concourse roof. */
 export function losa(k: Kit, c: readonly Paso[], b: Bandeja, p: Pintura, frente: Pintura): void {
   cinta(k, c, [b.d0, b.y0 - 1.1], [b.d0, b.y0 + 0.9], frente, false)
   cinta(k, c, [b.d0, b.y0 - 1.1], [b.d1, b.y1 - 1.6], p, true, 'concrete')
@@ -105,7 +100,6 @@ export function arcoDeGol(k: Kit, x: number, y: number, s: number) {
   k.quad('calado', [x + s * 2, y, -3.66], [x + s * 2, y, 3.66], [x + s * 1, y + 2.44, 3.66], [x + s * 1, y + 2.44, -3.66], RED)
 }
 
-/** `quad` whose color changes from its lower edge to its upper one. */
 export function degrade(k: Kit, key: Clave, a: P3, b: P3, c: P3, d: P3, abajo: Pintura, arriba: Pintura): void {
   const o = k.quad(key, a, b, c, d, abajo).malla(key)
   for (const v of [o.nv - 2, o.nv - 1]) o.c.set([arriba.c.r, arriba.c.g, arriba.c.b].map((x) => Math.min(1, x) * 65535), v * 4)
@@ -117,7 +111,6 @@ const TRAZOS: Record<string, string> = {
   P: '00063645443303', R: '00063645443303|2340', T: '0646|2620', U: '060110304146',
   0: '1030414536160501*', 1: '142620|1030', 2: '051636454400 40', 3: '05163645443342413010 01', 4: '30360242', 5: '460603334241301001', 6: '4536160501103041423303', 7: '064620', 8: '130405163645443342413010 0102*|1333', 9: '0110304145361605041343',
 }
-/** Text facing +z centered on `x`, with the baseline at `y`. */
 export function letrero(k: Kit, texto: string, x: number, y: number, z: number, alto: number, p: Pintura, fondo = 0, grueso = 1.1): void {
   const u = alto / 6
   const x0 = x - ((texto.length * 5.6 - 1.6) * u) / 2

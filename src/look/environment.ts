@@ -2,8 +2,6 @@ import * as THREE from 'three'
 import { Pass } from './fullscreen'
 import { type Sky, SKY_LOOKUP } from './sky'
 
-// Environment for reflections and ambient light. PMREMGenerator does it all at once with a minimum side of 256: here it is split into pieces per frame.
-
 const SIZE = 128
 const LODS = 5 // from 128 to 8 per side, the same ladder three expects
 const STEPS = 6 + 6 * LODS
@@ -106,7 +104,6 @@ export class Environment {
     }
     this.step = (s + 1) % STEPS
   }
-  /** Rebuilds some faces per frame, round robin. */
   update(r: THREE.WebGLRenderer, faces: number) { for (let i = 0; i < faces; i++) this.advance(r) }
   snap(r: THREE.WebGLRenderer) { this.step = 0; this.update(r, STEPS) }
 }

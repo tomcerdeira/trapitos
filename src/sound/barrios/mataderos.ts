@@ -2,7 +2,6 @@ import { abajo, type Acorde, acordes, con, conducir, frase, grave, type Nota, ty
 import { LA_MENOR } from '../cumbia'
 import type { Rng } from '../dsp'
 
-/** The motif in 6/8: A-C-E, E-D-C, D-E. */
 const COPLA = frase(`A4.2 C5.2 E5.2 E5.2 D5.2 C5.2 | D5.4 E5.6 -.2 | A4.2 D5.2 F5.2 F5.2 E5.2 D5.2 | ~E5.10 -.2 |
   G5.2 F5.2 E5.2 F5.2 E5.2 D5.2 | E5.4 C5.6 -.2 | D5.2 C5.2 B4.2 G#4.4 B4.2 | A4.10 -.2`, 3)
 const ACORDES_COPLA = acordes('Am Am Dm Am G C E7 Am')
@@ -24,14 +23,12 @@ const FORMA_NOCHE: readonly Seccion[] = [
   S(4, ACORDES_COPLA, null, null, 0), S(8, ACORDES_PUNTEO, PUNTEO, 'guitarras', 0), S(8, ACORDES_COPLA, COPLA, 'violin', 0.5), S(8, ACORDES_ESTRIBILLO, ESTRIBILLO, 'guitarras', 0.5), S(8, ACORDES_PUNTEO, PUNTEO, 'bandoneon', 0.5), S(8, ACORDES_COPLA, COPLA, 'guitarras', 0.5),
 ]
 
-/** Melody in 6/8 against bass and drum in 3/4: the first beat hangs in the air, and that is the charm. */
 function bombo(k: number, fuerza: number, r: Rng): Nota[] {
   const n: Nota[] = [{ i: 'leguero', t: 1, v: 0.75 * fuerza }, { i: 'leguero', t: 2, v: fuerza }, { i: 'legueroAro', t: 0, v: 0.75 * fuerza }, { i: 'legueroAro', t: 0.5, v: 0.45 * fuerza }, { i: 'legueroAro', t: 1.5, v: 0.7 * fuerza }]
   if (k % 4 === 3) n.push({ i: 'leguero', t: 2.5, v: 0.6 * fuerza }, { i: 'legueroAro', t: 2.75, v: 0.35 * fuerza })
   else if (r() < 0.3) n.push({ i: 'legueroAro', t: 2.5, v: 0.4 * fuerza })
   return n
 }
-/** Strum: the thumb goes down, the fingers come up, and the strings don't all sound at once. */
 function rasguido(voces: readonly number[], v: number, golpes: number): Nota[] {
   return ([[0, 0.7, 1], [1.5, 0.8, 1], [2.5, 0.5, -1], [1, 0.45, -1]] as const).slice(0, golpes).flatMap(([t, a, sentido]) => voces.map((m, j): Nota => ({ i: 'guitarra', t: t + 0.03 * (sentido > 0 ? j : voces.length - 1 - j), m, d: 0.42, v: a * v })))
 }

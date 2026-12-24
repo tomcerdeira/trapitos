@@ -4,14 +4,12 @@ import { U } from '../core/uniforms'
 import { Pass, target } from './fullscreen'
 import { layerOf } from './lens'
 
-/** Layer for objects that don't need to be seen in the water. The main camera sees it; the reflection one does not. */
 export const NO_REFLECT = 1
 
 const SCALE: Record<Quality, number> = { alta: 0.4, media: 0.36, baja: 0.3, minima: 0.3 }
 const REACH: Record<Quality, number> = { alta: 130, media: 100, baja: 70, minima: 70 }
 
 // The mirrored camera is a rotation, not a reflection: the image comes out flipped in x and is corrected here.
-// Asphalt stretches lights vertically, so the blur is tall and narrow.
 const BLUR = /* glsl */ `
 varying vec2 vUv; uniform sampler2D uSrc; uniform vec2 uPx;
 void main() {
@@ -56,7 +54,6 @@ export class Reflection {
     c.updateProjectionMatrix()
     return c
   }
-  /** Draws only the given layers: builds the GPU states for this target. */
   warm(r: THREE.WebGLRenderer, scene: THREE.Scene, main: THREE.PerspectiveCamera) {
     const { layers } = this.camera
     const old = layers.mask

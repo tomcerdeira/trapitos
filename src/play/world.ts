@@ -10,7 +10,6 @@ import type { CameraRig, Crowd, Player } from '../people/types'
 import type { Barrio, Save } from '../rules'
 import type { Sound } from '../sound/sound'
 
-/** Everything the game session can touch. */
 export interface World {
   city: City
   camera: THREE.PerspectiveCamera
@@ -24,12 +23,9 @@ export interface World {
   sound: Sound
   stadium: Stadium
   streetName(e: Edge): string
-  /** Flies back to the block. */
   goHome(): void
   peek(): void
-  /** The whole world runs at `k` for those real seconds. */
   slow(k: number, seconds: number): void
-  /** The block's dog barks. */
   bark(): void
   readonly save: Save
   update(patch: Partial<Save>): void
@@ -39,7 +35,6 @@ export interface Cuadra { barrio: Barrio; edge: Edge; slots: Slot[]; x: number; 
 export type Dano = 'rayado' | 'vidrio' | 'gomas'
 export interface Parked { car: Car; slot: Slot; paid: number; backIn: number; kerb: number; victim: boolean; dano?: Dano }
 
-/** Something that happens while working: a thief, the tow truck, the yuta, the boss. */
 export interface Trouble {
   update(dt: number, whipped: boolean): void
   readonly over: boolean

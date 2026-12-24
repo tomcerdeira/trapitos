@@ -22,7 +22,6 @@ function pintar(c: HTMLCanvasElement) {
   })
 }
 
-/** Normal and roughness come from the lightness of the drawing: dark parts are sunken. */
 function relieves(color: HTMLCanvasElement, normal: THREE.DataTexture, aspero: THREE.DataTexture) {
   const chico = lienzo(FINO)
   const g = chico.getContext('2d', { willReadFrequently: true })!

@@ -4,13 +4,10 @@ import type { CosaId } from './ventas'
 
 export interface Llamado { who: string; ask: string; bye: string }
 export interface Sorpresa { title: string; sub: string; seconds: number; boost: number; car?: CarKind }
-export interface Sabor {
-  /** What drivers say on arrival, besides their own lines. */
+interface Sabor {
   llegan: readonly string[]
   gracias: readonly string[]
-  /** People who pass by and say something: who and what. */
   vereda: readonly (readonly [string, string])[]
-  /** What sells the most here. */
   quieren: readonly CosaId[]
   sorpresa: Sorpresa
   historia: Card

@@ -8,7 +8,6 @@ import type { VehicleKey, VehicleModel } from './vehicles'
 type Attrs = { tint: THREE.InstancedBufferAttribute; lamp: THREE.InstancedBufferAttribute; misc: THREE.InstancedBufferAttribute }
 const instanced = (n: number, size: number) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * size), size); a.setUsage(THREE.DynamicDrawUsage); return a }
 
-/** One batch of copies: matrix plus paint and light state. */
 class Batch {
   readonly mesh: THREE.InstancedMesh
   readonly attrs: Attrs | null
@@ -46,9 +45,9 @@ class Batch {
 }
 
 interface Bank { model: VehicleModel; body: Batch; mid: Batch; far: Batch; glass: Batch | null; wheel: Batch | null }
-const NEAR_CAP = 26
-const MID_CAP = 48
-const FAR_CAP = 130
+const NEAR_COPIES = 26
+const MID_COPIES = 48
+const FAR_COPIES = 130
 
 const euler = new THREE.Euler(0, 0, 0, 'YXZ')
 const quat = new THREE.Quaternion()
@@ -58,7 +57,6 @@ const size = new THREE.Vector3()
 const base = new THREE.Matrix4()
 const part = new THREE.Matrix4()
 
-/** Draws all vehicles: full copies near, light version far. */
 export class Fleet {
   readonly root = new THREE.Group()
   private banks = new Map<VehicleKey, Bank>()
@@ -71,11 +69,11 @@ export class Fleet {
       if (!far.has(model.livery)) far.set(model.livery, farMaterial(model.livery, model.livery === 'dibujo' ? model.map : null))
       const paint = carMaterial(model.map, model.livery)
       const rare = ['limo', 'tow', 'campeones', 'ufo', 'patrulla'].includes(model.key)
-      const cap = rare ? 6 : NEAR_CAP
+      const copies = rare ? 6 : NEAR_COPIES
       const bank: Bank = {
-        model, body: new Batch(model.body, paint, cap, true, true), mid: new Batch(model.mid, far.get(model.livery)!, rare ? 8 : MID_CAP, true, true), far: new Batch(model.far, far.get(model.livery)!, rare ? 8 : FAR_CAP, true, false),
-        glass: model.glass && new Batch(model.glass, glassMaterial(model.glassTint, model.glassAlpha, model.height), cap, true, false),
-        wheel: model.wheel && new Batch(model.wheel, model.livery ? carMaterial(model.map, '') : paint, cap * 4, true, true),
+        model, body: new Batch(model.body, paint, copies, true, true), mid: new Batch(model.mid, far.get(model.livery)!, rare ? 8 : MID_COPIES, true, true), far: new Batch(model.far, far.get(model.livery)!, rare ? 8 : FAR_COPIES, true, false),
+        glass: model.glass && new Batch(model.glass, glassMaterial(model.glassTint, model.glassAlpha, model.height), copies, true, false),
+        wheel: model.wheel && new Batch(model.wheel, model.livery ? carMaterial(model.map, '') : paint, copies * 4, true, true),
       }
       if (bank.glass) bank.glass.mesh.renderOrder = 2
       this.banks.set(model.key, bank)

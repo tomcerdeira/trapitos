@@ -6,13 +6,10 @@ import type { Species } from './zone'
 interface Habit {
   bark: Art
   leaves: [Art, Art]
-  /** Height of the first fork. */
   fork: number
   radius: number
-  /** Half width and half height of the canopy, and height of its center. */
   crown: [number, number, number]
   arms: number
-  /** Spread of the main branches in radians from vertical. */
   open: number
   cards: number
   size: number
@@ -25,7 +22,6 @@ const HABITS: Record<Species, Habit> = {
   tipa: { bark: 'cortezaOscura', leaves: ['tipaA', 'tipaB'], fork: 3.7, radius: 0.32, crown: [6.4, 3.3, 9.8], arms: 5, open: 0.86, cards: 1300, size: 1.3, belly: 0, litter: 'secas' },
   borracho: { bark: 'cortezaVerde', leaves: ['borrachoA', 'borrachoB'], fork: 3.4, radius: 0.27, crown: [3.7, 3.1, 7.6], arms: 6, open: 0.95, cards: 640, size: 1.1, belly: 0.34, litter: 'petalosRosa' },
 }
-/** Room behind the trunk before the wall, for sidewalk trees. */
 const WALL = 1.5
 
 interface Tip { p: THREE.Vector3; r: number }
@@ -149,7 +145,6 @@ function leafCard(b: Builder, q: Card, scale: number, h: Habit, c: THREE.Vector3
 
 function litterPatch(b: Builder, art: Art, rng: Rng, kerb: number) {
   for (const [cx, cz, s] of [[0, 0, 4.4], [1.4 - rng(), -0.3, 3.2], [-2.2, 0.2, 3.4]]) {
-    // The leaf pile splits at the curb: sidewalk above, roadway below.
     for (const [z0, z1, y] of [[cz - s / 2, Math.min(kerb - 0.03, cz + s / 2), 0.012], [kerb + 0.05, cz + s / 2, -0.138]]) {
       if (z1 <= z0) continue
       const id = [[-1, z0], [1, z0], [-1, z1], [1, z1]].map(([i, z]) => b.add(new THREE.Vector3(cx + (i * s) / 2, y + s * 0.001, z), UP, artUv(art, (i + 1) / 2, (z - cz) / s + 0.5), 1, 0, 0))
@@ -164,8 +159,7 @@ function soilPatch(b: Builder) {
   b.idx.push(id[0], id[2], id[1], id[1], id[2], id[3])
 }
 
-export interface TreeModel { near: THREE.BufferGeometry; mid: THREE.BufferGeometry; far: THREE.BufferGeometry }
-/** `kerb`: meters from trunk to curb, or null in plazas. The origin is on the sidewalk floor. */
+interface TreeModel { near: THREE.BufferGeometry; mid: THREE.BufferGeometry; far: THREE.BufferGeometry }
 export function buildTree(species: Species, variant: number, kerb: number | null): TreeModel {
   const h = HABITS[species]
   const k = grow(h, seeded(900 + variant * 31 + species.length * 7))
@@ -194,7 +188,6 @@ export function buildTree(species: Species, variant: number, kerb: number | null
   }
 }
 
-/** Clump of tall grass about 2 m across, for plazas. */
 export function buildTuft(): THREE.BufferGeometry {
   const b = new Builder()
   const rng = seeded(61)
@@ -208,7 +201,6 @@ export function buildTuft(): THREE.BufferGeometry {
 }
 
 const HEDGE = [1, 0.36, 0.3] as const
-/** Dark fill: between the leaves you see shade and not the grass behind. */
 function hedgeCore(b: Builder) {
   const g = new THREE.BoxGeometry(HEDGE[0] * 1.8, HEDGE[1] * 1.86, HEDGE[2] * 1.7).translate(0, HEDGE[1] * 0.93, 0)
   const [p, n] = [g.getAttribute('position'), g.getAttribute('normal')]
@@ -217,7 +209,6 @@ function hedgeCore(b: Builder) {
   b.idx.push(...[...g.getIndex()!.array].map((i) => i + base))
   g.dispose()
 }
-/** Green hedge 2 m long along x. */
 export function buildHedge(cards: number, size: number): THREE.BufferGeometry {
   const b = new Builder()
   const rng = seeded(43)

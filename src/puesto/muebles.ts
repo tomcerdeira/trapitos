@@ -6,7 +6,6 @@ import { ACERO, CRUDO, GOMA, HIERRO, MADERA, NARANJA, NEGRO, REFLECTIVO } from '
 
 const { PI } = Math
 
-/** Traffic cone with its two bands and the base chewed by cars. */
 export function cono(o: Obra, x: number, y: number, z: number, giro = 0, inclina = 0) {
   o.en(x, y, z, giro, () => {
     o.caja(0.32, 0.035, 0.32, 'metal', GOMA, [0, 0.0175, 0], 0.014)
@@ -17,7 +16,6 @@ export function cono(o: Obra, x: number, y: number, z: number, giro = 0, inclina
   }, inclina)
 }
 
-/** Plastic garden chair: the one on every sidewalk. Faces +z. */
 export function silla(o: Obra, x: number, z: number, giro: number, p: Pintura) {
   o.en(x, 0, z, giro, () => {
     const asiento = new THREE.BoxGeometry(0.42, 0.024, 0.42, 8, 1, 8)
@@ -41,8 +39,7 @@ const FRUTAS: Record<'tomate' | 'naranja' | 'lechuga' | 'papa', { colores: Pintu
   lechuga: { colores: ['#5e9132', '#76a83e', '#4c7a2a'].map((c) => pintura(c, 0.7)), r: 0.075, achata: 0.8 },
   papa: { colores: ['#a5814f', '#8f6e42', '#b8925c'].map((c) => pintura(c, 0.95)), r: 0.04, achata: 0.72 },
 }
-export type Fruta = keyof typeof FRUTAS
-/** Lettuce: curly leaves coming out of the heart. */
+type Fruta = keyof typeof FRUTAS
 function lechuga(o: Obra, x: number, y: number, z: number, r: Rng) {
   for (let i = 0; i < 9; i++) {
     const hoja = new THREE.PlaneGeometry(0.1, 0.12, 5, 3)
@@ -53,7 +50,6 @@ function lechuga(o: Obra, x: number, y: number, z: number, r: Rng) {
     o.en(x, y, z, i * 0.7 + r(), () => { o.pieza(hoja, 'pelo', p, [0, 0.03, 0.035 + i * 0.002, 0, 0.35 + (i % 3) * 0.28]).bola(0.036, 'pelo', p, [0, 0.02, 0], 0.9, 6) })
   }
 }
-/** Slatted greengrocer crate, with its label and whatever it holds. */
 export function cajon(o: Obra, x: number, y: number, z: number, giro: number, r: Rng, fruta: Fruta | null, inclina = 0) {
   const [w, h, d] = [0.52, 0.25, 0.34]
   o.en(x, y, z, giro, () => {
@@ -80,7 +76,6 @@ export function cajon(o: Obra, x: number, y: number, z: number, giro: number, r:
   }, inclina)
 }
 
-/** Tire lying flat, half painted white like the ones that reserve a spot. */
 export function cubierta(o: Obra, x: number, y: number, z: number, giro: number, inclina = 0) {
   o.en(x, y, z, giro, () => {
     const [R, a] = [0.29, 0.085]
@@ -92,14 +87,12 @@ export function cubierta(o: Obra, x: number, y: number, z: number, giro: number,
   }, inclina)
 }
 
-/** Glass or plastic bottle with cap. */
 export function botella(o: Obra, x: number, y: number, z: number, p: Pintura, tapa: Pintura, alto = 0.24, etiqueta = true) {
   const r = alto * 0.145
   o.torno([[0, 0.001], [r * 0.9, 0], [r, alto * 0.04], [r, alto * 0.58], [r * 0.75, alto * 0.7], [r * 0.36, alto * 0.82], [r * 0.34, alto * 0.95]], 14, 'liso', p, [x, y, z])
   o.cano([x, y + alto * 0.93, z], [x, y + alto, z], r * 0.42, tapa, 'liso', r * 0.42, 10)
   if (etiqueta) o.pieza(new THREE.CylinderGeometry(r * 1.02, r * 1.02, alto * 0.36, 16, 1, true), 'etiqueta', CRUDO, [x, y + alto * 0.32, z, x * 40])
 }
-/** Thermos and mate, in case the watch is long. */
 export function mate(o: Obra, x: number, y: number, z: number) {
   o.torno([[0, 0], [0.047, 0], [0.05, 0.01], [0.05, 0.24], [0.034, 0.275]], 18, 'metal', pintura('#2d6b52', 0.45, 0.5), [x, y, z]).torno([[0.036, 0.27], [0.036, 0.33], [0.03, 0.337], [0, 0.338]], 16, 'metal', ACERO, [x, y, z])
   o.curva([[x + 0.05, y + 0.22, z], [x + 0.095, y + 0.2, z], [x + 0.095, y + 0.1, z], [x + 0.05, y + 0.07, z]], 0.007, NEGRO)

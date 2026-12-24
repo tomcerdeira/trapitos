@@ -3,9 +3,9 @@ import { shareUniforms } from '../../core/uniforms'
 import { noiseTexture } from './noise'
 
 /** Everything on the ground repeats every 512 m: avoids float32 artifacts far from the origin. */
-export const PERIOD = 512
+const PERIOD = 512
 
-export const GROUND_PARS = /* glsl */ `
+const GROUND_PARS = /* glsl */ `
 uniform sampler2D tRuido;
 uniform sampler2D uReflect;
 uniform float uTime, uWet, uNight, uReflectOn;
@@ -37,7 +37,6 @@ void mojar(inout vec3 color, inout float rough, inout vec3 n, float cordon, floa
   n = normalize(mix(n, vec3(onda.x * 0.012, 1.0, onda.y * 0.012), gAgua));
 }`
 
-/** Raindrop rings from look/patch, if loaded. */
 const DROPS = /* glsl */ `
 #ifdef LOOK_LIT
 if (gHumedo > 0.1 && dot(vViewPosition, vViewPosition) < 900.0) {
@@ -65,9 +64,8 @@ if (uReflectOn > 0.0 && uWet > 0.0) {
 }
 #include <opaque_fragment>`
 
-export interface GroundParts { key: string; vertexPars: string; vertex: string; pars: string; color: string; textures: Record<string, THREE.Texture> }
+interface GroundParts { key: string; vertexPars: string; vertex: string; pars: string; color: string; textures: Record<string, THREE.Texture> }
 
-/** `color` writes diffuseColor, and defines gRough, gMetal and gN (world normal). */
 export function groundMaterial(p: GroundParts, params: THREE.MeshStandardMaterialParameters = {}): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, ...params })
   // The floor computes its own puddles: the global look patch does not repeat them.

@@ -14,9 +14,8 @@ const FAR = 150
 const GONE = 205
 const PLANS: [VehicleKey, number][] = [['colectivo', 0.1], ['moto', 0.13], ['bici', 0.05]]
 
-export type Seen = (x: number, z: number, r: number) => boolean
+type Seen = (x: number, z: number, r: number) => boolean
 
-/** Keeps the street alive around the focus: spawns and despawns cars where unseen. */
 export class Movers {
   readonly list: Auto[] = []
   changed = true
@@ -37,7 +36,6 @@ export class Movers {
   add(a: Auto) { this.list.push(a); this.changed = true }
   drop(a: Auto) { const i = this.list.indexOf(a); if (i >= 0) this.list.splice(i, 1); this.changed = true }
 
-  /** Places it on a lane already moving. */
   put(a: Auto, lane: Lane, s: number, route: Turn[] = []) {
     a.move = a.turn = a.next = a.clearing = a.wish = a.arrive = a.hold = null
     a.past = []
@@ -95,16 +93,13 @@ export class Movers {
     this.put(auto, lane, s)
     this.add(auto)
   }
-  /** Does a car fit here without running over anyone? */
   spot(lane: Lane, s: number): boolean {
     const q = lane.at(s)
     return this.list.every((o) => Math.hypot(o.x - q.x, o.z - q.z) > (o.dims.len > 6 ? 13 : 10))
   }
 
-  /** Ordinary car: may look for a spot. */
   ordinary(a: Auto): boolean { return !['colectivo', 'moto', 'bici'].includes(a.key) && a.dims.len < 5.8 }
 
-  /** Leaves an identical one on the street that drives on: the original will enter from elsewhere. */
   twin(a: Auto) {
     const b = new Auto(a.plan, a.key, a.dims)
     b.tint.splice(0, 3, ...a.tint)

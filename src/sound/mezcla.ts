@@ -5,7 +5,6 @@ const NIVEL: Record<Bus, number> = { musica: 0.95, voces: 1.6, efectos: 1.5, mot
 export type Espacio = 'calle' | 'abierto' | 'sala'
 const ESPACIOS: readonly Espacio[] = ['calle', 'abierto', 'sala']
 
-/** Moves a parameter without jumps. A value equal to the last one adds no events. */
 export class Perilla {
   private ultimo = NaN
   constructor(private readonly p: AudioParam, private readonly tau = 0.06) {}
@@ -14,7 +13,6 @@ export class Perilla {
     this.ultimo = v
     this.p.setTargetAtTime(v, t, tau)
   }
-  /** No glide: only for something that is not sounding yet. */
   ya(v: number, t: number) { this.ultimo = v; this.p.setValueAtTime(v, t) }
 }
 export function ganancia(ctx: BaseAudioContext, v: number, a?: AudioNode): GainNode {
@@ -35,7 +33,6 @@ function compresor(ctx: BaseAudioContext, umbral: number, razon: number, ataque:
   c.connect(ganancia(ctx, 10 ** (-regalo / 20), a))
   return c
 }
-/** Ceiling: linear up to 0.7, then it bends towards 0.96. */
 function techo(ctx: BaseAudioContext, a: AudioNode) {
   const w = ctx.createWaveShaper(), n = 4097, curva = new Float32Array(n)
   for (let i = 0; i < n; i++) { const x = (i / (n - 1)) * 2 - 1, m = Math.abs(x) * 2; curva[i] = Math.sign(x) * (m < 0.7 ? m : 0.7 + 0.26 * Math.tanh((m - 0.7) / 0.26)) }
@@ -47,15 +44,11 @@ function techo(ctx: BaseAudioContext, a: AudioNode) {
 export interface Mezcla {
   readonly ctx: BaseAudioContext
   readonly bus: Record<Bus, GainNode>
-  /** Shared input of the place echo (street, open or indoors). */
   readonly eco: GainNode
-  /** The music's own room echo. */
   readonly sala: GainNode
   silenciar(m: boolean): void
-  /** Lowers the music, and a little of the ambience and engines, while someone shouts. */
   agachar(segundos: number, db: number, cuando: number): void
   lugar(pesos: Record<Espacio, number>): void
-  /** Once per frame: releases the ducks waiting for their time (the thunder arrives after the lightning). */
   pulso(): void
 }
 

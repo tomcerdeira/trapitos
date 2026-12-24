@@ -3,19 +3,16 @@ import { insideKerb, narrowest } from './streets/kerb'
 
 // The real city in meters. x = east, z = south. No three.
 
-export type BlockKind = 0 | 1 | 2 // 0 built-up, 1 plaza, 2 large plot
+export type BlockKind = 0 | 1 | 2
 export interface Block {
   id: number
   kind: BlockKind
   cx: number
   cz: number
-  /** Radius that contains the block from its center. */
   radius: number
   /** Front line: x, z relative to the center. The outside of each side i→i+1 is (dz, -dx). */
   pts: Float32Array
-  /** Sidewalk of the sides without a street. */
   apron: number
-  /** Meters of sidewalk available all the way around: walking is safe up to there. */
   readonly walk: number
 }
 export interface RoadNode { id: number; x: number; z: number; edges: number[] }
@@ -23,16 +20,12 @@ export interface Edge {
   id: number
   a: number
   b: number
-  /** Meters from wall to wall. */
   width: number
-  /** Meters from curb to curb. */
   road: number
   street: number
   length: number
-  /** Unit direction from a to b. */
   dx: number
   dz: number
-  /** One-way street: traffic goes from a to b. */
   oneWay: boolean
   /** Meters the road axis shifts to the right of line a→b, to sit between the two walls. */
   shift: number
@@ -50,7 +43,6 @@ const WALK_LEAST = 1.5
 const ROAD_LEAST = 3
 const cellKey = (i: number, j: number) => i * 4096 + j + 8_388_608
 
-/** Porteño sidewalk: narrow on streets, wide on avenues. */
 export const walkFor = (width: number): number => Math.min(6, Math.max(1.8, width * 0.2))
 
 export class City {
@@ -92,7 +84,6 @@ export class City {
     }
   }
 
-  /** Free meters from the axis to the nearest wall on each side: left, right. */
   private walls(e: Edge): [number, number] {
     const p = this.nodes[e.a]
     const [mx, mz] = [p.x + (e.dx * e.length) / 2, p.z + (e.dz * e.length) / 2]
@@ -117,7 +108,6 @@ export class City {
     }
     return out
   }
-  /** The road must fit between the walls with sidewalk on both sides: first it shifts, and if that is not enough it narrows. */
   private fit(e: Edge) {
     const [left, right] = this.walls(e)
     const need = e.road / 2 + WALK_LEAST
@@ -140,7 +130,6 @@ export class City {
     return ids
   }
 
-  /** Blocks touching the circle, from nearest to farthest. */
   blocksNear(x: number, z: number, r: number): Block[] {
     const d = (b: Block) => Math.hypot(b.cx - x, b.cz - z) - b.radius
     return [...this.gather(x, z, r, this.blockGrid)].map((id) => this.blocks[id]).filter((b) => d(b) < r).sort((p, q) => d(p) - d(q))
@@ -148,7 +137,6 @@ export class City {
   edgesNear(x: number, z: number, r: number): Edge[] {
     return [...this.gather(x, z, r, this.edgeGrid)].map((id) => this.edges[id]).filter((e) => this.onEdge(e, x, z).dist < r)
   }
-  /** Projection onto the axis: `t` in meters from a, `side` positive to the right of a→b. */
   onEdge(e: Edge, x: number, z: number): { t: number; side: number; dist: number } {
     const p = this.nodes[e.a]
     const [px, pz] = [x - p.x + e.dz * e.shift, z - p.z - e.dx * e.shift]
@@ -156,7 +144,6 @@ export class City {
     const [ox, oz] = [px - e.dx * t, pz - e.dz * t]
     return { t, side: -ox * e.dz + oz * e.dx, dist: Math.hypot(ox, oz) }
   }
-  /** Point `t` meters from a and `side` meters to the right of direction a→b. */
   pointOn(e: Edge, t: number, side = 0): Vec2 {
     const p = this.nodes[e.a]
     const off = side + e.shift
@@ -168,7 +155,6 @@ export class City {
     for (const e of this.edgesNear(x, z, r)) { const q = this.onEdge(e, x, z).dist; if (q < d) { d = q; best = e } }
     return best
   }
-  /** Signed distance to the front line (negative inside) and outward normal of the nearest side. */
   toBlock(b: Block, x: number, z: number): { dist: number; nx: number; nz: number } {
     const [px, pz] = [x - b.cx, z - b.cz]
     const p = b.pts
@@ -198,7 +184,6 @@ export class City {
     }
     return res
   }
-  /** Ground height: road 0, sidewalk and plaza 0.15. */
   groundAt(x: number, z: number): number {
     for (const b of this.blocksNear(x, z, KERB_REACH)) if (insideKerb(this, b, x, z)) return 0.15
     return 0

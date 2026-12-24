@@ -27,9 +27,7 @@ const RULES: Record<KitType, Rule> = {
   seat: { radius: 70, max: 120, shadow: true, paint: 'metal' },
   flowers: { radius: 90, max: 420, shadow: false, paint: 'metal' },
 }
-/** Distance at which a block's data is requested. */
 export const KIT_REACH = 420
-/** Meters in which a piece goes from invisible to full, and how far the focus may move without rebuilding the lists. */
 const FADE = 14
 const SLACK = 12
 
@@ -56,7 +54,6 @@ const glow = (code: string): Compile => (s) => { s.fragmentShader = s.fragmentSh
 const railing: Compile = (s) => {
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aExtra;').replace('#include <uv_vertex>', '#include <uv_vertex>\nfloat metros=length(instanceMatrix[abs(normal.z)>.5?0:2].xyz); vMapUv=vec2(uv.x*metros,(uv.y+3.-aExtra)*.25);')
 }
-/** One material per type, since each has its own radius; the program is shared per paint. */
 function materialOf(paint: Rule['paint'], a: Atlas, fade: Fade): THREE.MeshStandardMaterial {
   const make = (p: THREE.MeshStandardMaterialParameters, compile: Compile) => patch(new THREE.MeshStandardMaterial(p), `kit-${paint}`, fade, compile)
   if (paint === 'metal') return make({ vertexColors: true, roughness: 0.62, metalness: 0.05, side: THREE.DoubleSide }, glow('totalEmissiveRadiance+=max(vColor.rgb-1.5,0.)*1.6*uNight*uPower; diffuseColor.rgb=min(diffuseColor.rgb,vec3(.9));'))
@@ -72,14 +69,11 @@ function shadowOf(paint: Rule['paint'], a: Atlas, fade: Fade): THREE.MeshDepthMa
 
 export interface KitBlock { x: number; z: number; radius: number; lists: Map<KitType, Float32Array> }
 
-/** Small instanced pieces near the player. Rebuilt one type per frame. */
 export class Kit {
   readonly root = new THREE.Group()
   private readonly meshes = new Map<KitType, THREE.InstancedMesh>()
   private readonly fades = new Map<KitType, Fade>()
-  /** How far the last list of each type reached. */
   private readonly filled = new Map<KitType, number>()
-  /** The largest scale in each list. */
   private readonly sizes = new Map<KitType, number>()
   private pending: KitType[] = []
 
@@ -98,7 +92,7 @@ export class Kit {
       m.visible = false
       m.castShadow = rule.shadow
       m.receiveShadow = true
-      m.frustumCulled = false // the pieces surround the player
+      m.frustumCulled = false
       m.geometry.computeBoundingSphere()
       const ball = m.geometry.boundingSphere!
       trim(m, () => (ball.center.length() + ball.radius) * (this.sizes.get(type) ?? 1))
@@ -110,11 +104,9 @@ export class Kit {
   refill() { this.pending = [...KIT] }
   hide() { for (const m of this.meshes.values()) m.visible = false }
 
-  /** `x, z`: center. `reach` shrinks the radii on low quality; `ring`, how far the detailed facade is visible. */
   update(blocks: readonly KitBlock[], x: number, z: number, reach: number) {
     for (let i = 0; i < 2; i++) { const type = this.pending.shift(); if (type) this.fill(type, blocks, x, z, reach) }
   }
-  /** Runs every frame: pieces fade in and out gradually as the focus moves. */
   fade(x: number, y: number, z: number, ring: number, dt: number) {
     for (const [type, { value }] of this.fades) {
       const goal = Math.min(ring, (this.filled.get(type) ?? 0) - SLACK)
@@ -123,7 +115,6 @@ export class Kit {
       m.visible = m.count > 0 && value.w > Math.max(0, y - 12)
     }
   }
-  /** Radius within which all pieces fit under the cap: if there are too many, shrink evenly instead of cutting at random. */
   private limit(type: KitType, blocks: readonly KitBlock[], x: number, z: number, radius: number): { far: number; starts: Uint32Array } {
     const rings = new Uint16Array(Math.ceil(radius) + 1)
     for (const b of blocks) {

@@ -21,7 +21,6 @@ const otro = (rng: Rng, no: Pintura): Pintura => { const p = pick(rng, VIVOS); r
 
 interface Casa { w: number; h: number; fondo: number; muro: Pintura; alto: Pintura; marco: Pintura; galeria: boolean; escalera: boolean; techo: Pintura; fondoP: Pintura }
 
-/** Sheet metal conventillo: two floors, gallery, outdoor stairs and leftover ship colors. */
 function conventillo(k: Kit, x: number, c: Casa, rng: Rng) {
   const [a, b, piso] = [x - c.w / 2, x + c.w / 2, 3.1]
   k.tramo('chapa', a, b, 0.1, piso, -c.fondo, 0, c.muro, 'XxZ').tramo('chapa', a, b, piso, c.h, -c.fondo, 0, c.alto, 'XxZ').tramo('chapa', a, b, 0.1, c.h, -c.fondo, 0, c.fondoP, 'z')
@@ -77,7 +76,6 @@ function galeria(k: Kit, a: number, b: number, y: number, c: Casa, rng: Rng) {
   for (let i = 0; i < (b - a) / 0.22; i++) k.caja('liso', a + 0.08 + i * 0.22, y + 0.55, f - 0.05, 0.06, 0.82, 0.03, i % 2 ? c.marco : c.alto, 'XxZ')
   if (rng() < 0.75) personaje(k, a + (b - a) * (0.25 + rng() * 0.5), y, f - 0.42, rng)
 }
-/** Papier-mâché figures waving from the balconies. */
 function personaje(k: Kit, x: number, y: number, z: number, rng: Rng) {
   const mujer = rng() < 0.5
   figura(k, x, y, z, (rng() - 0.5) * 0.8, { torso: pick(rng, TELAS), piernas: TELAS[7], piel: pick(rng, PIEL), pelo: pick(rng, PELOS), pollera: mujer ? pick(rng, VIVOS) : undefined, sombrero: !mujer && rng() < 0.7 ? TELAS[7] : undefined }, { der: rng() < 0.6 ? [0.22, 0.42, 0.18] : [0.02, -0.34, 0.34], izq: [-0.02, -0.36, 0.32] })
@@ -112,7 +110,6 @@ function* borde(k: Kit, pts: readonly P2[], fondo: number, semilla: number, dibu
   }
 }
 
-/** Stage with a dancing couple, bandoneón and string lights. */
 function tablado(k: Kit) {
   k.caja('liso', 0, 0.36, 0, 5, 0.12, 3.6, MADERA)
   for (let i = 0; i < 25; i++) k.caja('liso', -2.45 + i * 0.204, 0.425, 0, 0.19, 0.01, 3.56, i % 2 ? pintura('#5d3c24', 0.6) : MADERA, 'Y')

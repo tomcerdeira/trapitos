@@ -16,7 +16,6 @@ function dato(px: Uint8Array): THREE.DataTexture {
   return t
 }
 
-/** Slope (rg) and height (b) of a seamlessly repeating swell. */
 export function texturaOlas(): THREE.DataTexture {
   if (olas) return olas
   const rng = seeded(1536)
@@ -39,7 +38,6 @@ export function texturaOlas(): THREE.DataTexture {
   return (olas = dato(px))
 }
 
-/** Smooth noise in four channels, to vary color at large scale. */
 export function texturaManchas(): THREE.DataTexture {
   if (manchas) return manchas
   const rng = seeded(1810)

@@ -23,8 +23,7 @@ export function tira(k: Kit, a: readonly THREE.Vector3[], b: readonly THREE.Vect
   })
 }
 
-/** Frame-built hull, bow toward +z. `y` is the waterline. */
-export function casco(k: Kit, L: number, B: number, alto: number, calado: number, p: Pintura, fondo: Pintura = BORDO, n = 16): void {
+function casco(k: Kit, L: number, B: number, alto: number, calado: number, p: Pintura, fondo: Pintura = BORDO, n = 16): void {
   const manga = (t: number) => (B / 2) * Math.min(1, (1 - t) ** 0.62 * 1.9) * Math.min(1, 0.72 + t * 1.5)
   const borda = (t: number) => alto * (0.86 + 0.5 * Math.max(0, t - 0.55) ** 2 * 2.6 + 0.12 * (1 - t) ** 3)
   const at = (t: number, s: number, q: number): P3 => {
@@ -250,7 +249,6 @@ export function velero(k: Kit, x: number, z: number, giro: number, L: number, ni
     for (const q of [V(0, L * 0.1, L * 0.49), V(0, L * 0.1, -L * 0.48), V(L * 0.12, L * 0.1, 0), V(-L * 0.12, L * 0.1, 0)]) k.barra('liso', q, V(0, L * 1.2, L * 0.06), 0.025, ACERO)
   })
 }
-/** Freighter for the access channel, 190 m. */
 export function carguero(k: Kit, color: Pintura): void {
   casco(k, 190, 30, 13, 2, color, BORDO, 14)
   const tonos = ['#8a3b2c', '#2f5d86', '#b98a34', '#5d6a63', '#a7a49b'].map((c) => pintura(c, 0.8))

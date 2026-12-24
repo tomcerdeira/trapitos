@@ -1,21 +1,13 @@
 import type { Driver } from '../rules'
 
-/** How each driver drives when guided. */
 export interface Style {
-  /** Meters it drifts from the curb at the end if nobody corrects it. */
   bias: number
-  /** Amplitude and number of weaves along the path. */
   sway: number
   waves: number
-  /** Steering delay in seconds. */
   lag: number
-  /** How much it overshoots when correcting. */
   over: number
-  /** Pedal jerkiness, 0 to 1. */
   nerves: number
-  /** Seconds it takes to release or press. */
   delay: number
-  /** Reverse speed in m/s. */
   speed: number
 }
 

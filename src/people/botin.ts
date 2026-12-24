@@ -2,8 +2,6 @@ import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import type { BotinId } from '../ventas'
 
-// What comes out of a car, in meters. The hand holds the origin; +z is the front.
-
 type Geo = THREE.BufferGeometry
 type Paint = (color: string, roughness?: number, metalness?: number, glow?: string) => THREE.Material
 const paint: Paint = (color, roughness = 0.5, metalness = 0, glow) => new THREE.MeshStandardMaterial({ color, roughness, metalness, ...(glow && { emissive: glow, emissiveIntensity: 0.7 }) })
@@ -97,7 +95,6 @@ function herramientas(g: Piece) {
   g.put(rod(0.008, 0.2, 10), steel(), -0.155, -0.03, -0.05).rotation.z = 0.35
   g.put(new THREE.TorusGeometry(0.018, 0.007, 8, 16, 4.6), steel(), -0.192, 0.07, -0.05).rotation.z = -0.4
 }
-/** Truncated icosahedron: each corner of the icosahedron is a black pentagon, and seams join them. */
 function pelota(g: Piece) {
   const R = 0.11
   const at = new THREE.IcosahedronGeometry(1, 0).attributes.position

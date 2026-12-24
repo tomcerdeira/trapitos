@@ -2,11 +2,9 @@ import { azar, blanco, cerrarLazo, entre, filtrar, filtrarLazo, golpeEnv, largo,
 import { bajo, congaAbierta, guiraCorta, guiraLarga, lengueta } from './instrumentos'
 
 const ESTEREO = [0, 1] as const
-/** Sway that repeats exactly with the loop: a sum of sines of whole periods. */
 export const vaiven = (t: number, dur: number, fase: number) => 0.5 + 0.25 * Math.sin(2 * Math.PI * t / dur * 2 + fase) + 0.15 * Math.sin(2 * Math.PI * t / dur * 5 + fase * 2.3) + 0.1 * Math.sin(2 * Math.PI * t / dur * 9 + fase * 4.1)
 export const ruidoLazo = (dur: number, r: Rng) => cerrarLazo(rosa(largo(dur + 0.5), r), largo(0.5))
 
-/** Rain on asphalt: steady hiss plus thousands of loose drops and a few puddles. */
 export function lluvia(): Onda[] {
   const dur = 9, r = azar(1310)
   return ESTEREO.map((lado) => {
@@ -18,14 +16,12 @@ export function lluvia(): Onda[] {
     return o
   })
 }
-/** Bubble: the pitch rises because it shrinks. */
 export function charco(r: Rng): Onda {
   const o = vacia(0.05), f = entre(r, 700, 1900)
   let fase = 0
   for (let i = 0; i < o.length; i++) { const t = i / SR; fase += f * (1 + t * 14) / SR; o[i] = Math.sin(2 * Math.PI * fase) * golpeEnv(t, 0.001, 0.011) }
   return o
 }
-/** Rain on the kiosk's metal roof. */
 export function lluviaChapa(): Onda[] {
   const dur = 7, r = azar(1320), modos = Array.from({ length: 16 }, () => 380 * 11 ** r())
   const gotas = Array.from({ length: 22 }, () => { const g = vacia(0.16); for (let k = 0; k < 5; k++) modo(g, 0, modos[Math.floor(r() * 16)] * entre(r, 0.99, 1.01), entre(r, 0.006, 0.026), entre(r, 0.2, 1), 0.0003); sumar(g, rafaga(r, 0.01, 3000, 0.8, 0.0002, 0.0012), 0, 0.8); return g })
@@ -44,7 +40,6 @@ export function viento(): Onda[] {
     return o
   })
 }
-/** City hum: thousands of cars far away, the odd exhaust and transformers. */
 export function ciudad(): Onda[] {
   const dur = 14, r = azar(1340)
   return ESTEREO.map((lado) => {
@@ -58,14 +53,12 @@ function multiplicarSuma(o: Onda, f: number, a: number, dur: number, lado: numbe
   for (let i = 0; i < o.length; i++) { const t = i / SR; o[i] += Math.sin(2 * Math.PI * f * t) * a * vaiven(t, dur, f + lado) }
 }
 
-/** Small speaker: no lows, no brightness, with a box that resonates. */
 export function porParlante(x: Onda): Onda {
   const o = filtrarLazo(filtrarLazo(x, 'hp', 330, 0.8), 'lp', 3300, 0.8)
   sumar(o, filtrarLazo(o, 'banda', 1150, 1.8), 0, 0.8)
   for (let i = 0; i < o.length; i++) o[i] = Math.tanh(o[i] * 1.5)
   return o
 }
-/** Old cumbia coming out of a window. Eight bars at 90, a different song from the game's. */
 export function radioCumbia(): Onda {
   const negra = 60 / 90, o = vacia(negra * 32), r = azar(1350)
   const canto = [67, 71, 74, 71, 72, 0, 69, 0, 66, 69, 72, 69, 71, 0, 67, 0, 64, 67, 71, 74, 72, 71, 69, 0, 66, 69, 72, 74, 71, 0, 0, 0]
@@ -84,7 +77,6 @@ export function radioCumbia(): Onda {
   return porParlante(o)
 }
 
-/** Impulse response: marked early echoes + diffuse tail that darkens. */
 function impulso(semilla: number, dur: number, t60: number, ecos: readonly (readonly [number, number])[], brillo: number, cuerpo: number): Onda[] {
   const r = azar(semilla)
   return ESTEREO.map((lado) => {
@@ -95,7 +87,6 @@ function impulso(semilla: number, dur: number, t60: number, ecos: readonly (read
     return multiplicar(filtrar(o, 'hp', 140), (t) => 1 - suave((t - dur * 0.85) / (dur * 0.15)))
   })
 }
-/** 17 m street between party walls: the sound goes back and forth every 50 ms. */
 export const impulsoCalle = () => impulso(1360, 1.5, 1.15, [[0.021, 0.9], [0.034, 0.7], [0.052, 0.75], [0.071, 0.5], [0.1, 0.5], [0.123, 0.33], [0.151, 0.32], [0.2, 0.2], [0.252, 0.13]], 5200, 0.16)
 export const impulsoAbierto = () => impulso(1370, 2.6, 2.4, [[0.083, 0.4], [0.17, 0.3], [0.31, 0.24], [0.47, 0.15]], 2300, 0.1)
 export const impulsoSala = () => impulso(1380, 1.8, 1.7, [[0.009, 0.5], [0.014, 0.45], [0.023, 0.4], [0.031, 0.35], [0.043, 0.28]], 7500, 0.22)

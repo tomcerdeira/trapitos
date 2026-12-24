@@ -9,10 +9,8 @@ import type { Sitio } from './sitio'
 const CONOS = [0, 1, 3, 4]
 const AL_CORDON = 0.24
 const CINTA_ANCHO = 0.07
-/** Meters of tape that fit in the cell without distorting it. */
 const CINTA_LARGO = 1.1
 
-/** Caution tape between two points: it sags and twists. */
 function cinta(o: Obra, a: P3, b: P3, cuelga: number) {
   const largo = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])
   const vueltas = Math.max(1, Math.round(largo / CINTA_LARGO))
@@ -54,7 +52,6 @@ function pintarCordon(o: Obra, [x0, x1]: readonly [number, number]) {
   }
 }
 
-/** Chair with the sign. Origin at the center of the thing, against the curb. */
 function reservado(o: Obra, x: number) {
   silla(o, x, 0.42, 0, BLANCO)
   o.en(x, 0.452, 0.42, 0, () => { o.caja(0.5, 0.375, 0.014, 'madera', MADERA, [0, 0.185, 0]).pieza(new THREE.PlaneGeometry(0.496, 0.371), 'reservado', CRUDO, [0, 0.185, 0.008]).pieza(new THREE.PlaneGeometry(0.496, 0.371), 'reservado', CRUDO, [0, 0.185, -0.008, Math.PI]) }, -0.24)

@@ -37,7 +37,6 @@ function centerWheels(scene: THREE.Group) {
 async function loadModel(name: ModelName) {
   const g = await fromFiles(`${name}.glb`, (url) => gltf.loadAsync(url))
   g.scene.traverse((o) => { if (o instanceof THREE.Mesh) { o.castShadow = true; o.receiveShadow = true } })
-  // Cars shrink on their own when building their sheet.
   centerWheels(g.scene)
   models.set(name, g.scene)
   for (const c of g.animations) clips.set(c.name, c)
@@ -60,12 +59,10 @@ const streetJobs: Job[] = MODELS.map((m) => () => loadModel(m))
 
 async function run(jobs: Job[], onProgress: (f: number) => void) {
   let done = 0
-  const retry = async (j: Job) => { try { await j() } catch { await j() } } // a network drop does not ruin the load
+  const retry = async (j: Job) => { try { await j() } catch { await j() } }
   await Promise.all(jobs.map(async (j) => { await retry(j); onProgress(++done / jobs.length) }))
 }
-/** What is needed to see the map. */
 export const loadMap = (onProgress: (f: number) => void): Promise<void> => run(mapJobs, onProgress)
-/** Cars and animations. */
 export const loadStreet = (onProgress: (f: number) => void): Promise<void> => run(streetJobs, onProgress)
 
 export function model(name: ModelName): THREE.Group {

@@ -4,12 +4,12 @@ import { type Kit, type P2, type P3, type Pintura, V, pintura } from './kit'
 import { conBrillo } from './materiales'
 import { ACERO, MADERA } from './paleta'
 
-export const R_DOMO = 11.5
+const R_DOMO = 11.5
 const CY = 12.8
 const BASE = 11.7
 const LAT0 = Math.asin((BASE - CY) / R_DOMO)
 const LAT1 = 1.012
-export const R_ARO = 16.6
+const R_ARO = 16.6
 const VANOS = 48
 const LADO = 12.5
 const PIE = 23.4

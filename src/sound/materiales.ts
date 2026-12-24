@@ -10,7 +10,6 @@ const GAVIOTA = varios('gaviota', 3, p.gaviota), CAMPANAS = m(varios('campanario
 
 const ESTADIO = [cama('tribuna', p.tribuna, true), ...m(varios('oleada', 2, p.oleada)), ...varios('silbato', 2, p.silbato)]
 
-/** What each barrio adds to the common catalogue. The same id can be in several barrios. */
 export const DE_BARRIO: Record<BarrioId, readonly Receta[]> = {
   boca: [cama('rio', () => p.agua(2200, 0), true), ...m([uno('barco', p.barco)]), ...GAVIOTA, ...varios('dilata', 2, p.dilata), ...m(varios('bomboLejos', 2, p.bomboLejos)), ...ESTADIO],
   mataderos: [...escala('guitarra', 40, 80, 4, lut.guitarra, MITAD), ...VIOLIN, ...m(varios('leguero', 2, lut.leguero)), ...varios('legueroAro', 2, lut.legueroAro), ...m(varios('cascos', 2, p.cascos)), ...varios('zorzal', 2, p.zorzal)],

@@ -106,7 +106,6 @@ function material(): THREE.MeshStandardMaterial {
   return m
 }
 
-/** Wide avenues, dock crossings and port roads that city.bin leaves as a gap: x, z, x, z, meters from wall to wall. */
 const FALTAN = [
   [4734, -2170, 4753, -2487, 74], [4828, -237, 4891, 33, 74], [4850, 370, 4850, 550, 56], [4849, 766, 4990, 1274, 74],
   [6071, -1084, 6711, -1132, 26], [6172, -313, 6771, -366, 26], [6231, 337, 6991, 272, 26], [6541, 1012, 7003, 1309, 36], [7981, 1042, 8468, 893, 26],
@@ -114,13 +113,11 @@ const FALTAN = [
   [5482, -3772, 5667, -3231, 36], [5738, -2714, 6051, -2844, 36], [5227, -3622, 5346, -3850, 26], [4425, -4181, 4675, -4009, 26], [5889, -688, 5978, -402, 36], [5629, -2927, 5811, -2912, 26], [5940, 110, 5940, 270, 26],
 ]
 
-/** Half the width of the widest street that crosses at that end. */
 function retiro(city: City, e: Edge, nodo: number): number {
   const cruzan = city.nodes[nodo].edges.map((id) => city.edges[id]).filter((o) => o.id !== e.id && Math.abs(o.dx * e.dx + o.dz * e.dz) < 0.85)
   return Math.min(e.length * 0.4, Math.max(0, ...cruzan.map((o) => o.road / 2)))
 }
 
-/** Every street of the city seen from the air: one instance per segment, all in one draw. */
 export function crearCalles(city: City): THREE.Mesh {
   const tramos = [
     ...FALTAN.map(([ax, az, bx, bz, ancho]) => ({ eje: [ax, az, bx, bz], calle: [ancho - walkFor(ancho) * 2, ancho, 0, 0] })),

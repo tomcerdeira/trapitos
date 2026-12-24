@@ -7,7 +7,6 @@
 @keyframes habla { from { opacity: 0; transform: translateY(10px); } }
 .subtitulo header { display: flex; align-items: center; justify-content: center; gap: 9px; color: var(--oro); font-size: 14px; font-weight: 700; }
 .subtitulo p { font-size: 21px; font-weight: 600; line-height: 1.28; text-wrap: balance; }
-/* Audio wave: a nod to voice messages. */
 .onda { display: flex; align-items: center; gap: 2px; height: 14px; }
 .onda i { width: 2px; height: 100%; border-radius: 1px; background: currentColor; transform: scaleY(0.25); animation: onda 0.9s ease-in-out infinite alternate; }
 .onda i:nth-child(2) { animation-delay: -0.5s; } .onda i:nth-child(3) { animation-delay: -0.2s; } .onda i:nth-child(4) { animation-delay: -0.75s; }
@@ -57,7 +56,6 @@
   .precio .cara b.larga { font-size: 25px; }
   .grito { top: 33%; }
   .precio .cara span { font-size: 13px; }
-  /* Four side by side: no overlap, or the next bill hides the price. */
   .precio.cuatro { --paso: calc((100vw - 12px) / 4); }
   .hud .precio.cuatro .papel { width: calc((100vw - 16px) / 4); margin-left: calc((100vw - 16px) / -8); }
   .precio.cuatro .cara { left: 8px; right: 4px; }
@@ -77,7 +75,6 @@
   .precio .cara b { font-size: 36px; }
   .precio .cara b.larga { font-size: 25px; }
 }
-/* On medium screens the subtitle moves up so it does not cover the street plate. */
 @media (min-width: 701px) and (max-width: 1500px) and (min-height: 461px) {
   .apoyo { bottom: calc(var(--aba) + 132px); }
 }

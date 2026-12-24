@@ -18,14 +18,12 @@ import { walkGeometry } from './streets/walkMesh'
 import { walkMaterial } from './streets/walkShader'
 
 const REACH: Record<Quality, number> = { alta: 400, media: 300, baja: 200, minima: 150 }
-/** Scales the detail distances of trees and props. */
 const DETAIL: Record<Quality, number> = { alta: 1, media: 0.72, baja: 0.45, minima: 0.36 }
 const NEAR = 130
 const TUFTS = 34
 const BUDGET_MS = 1.2
 const RESCAN = 24
 const FLOOR = 1100
-/** From this height up detail is not visible: nothing new is planted. */
 const HIGH = 700
 /** From here up src/city/terrain/calles.ts paints the streets that are still to be built. */
 const AIR = 120
@@ -37,7 +35,7 @@ interface Unit { meshes: THREE.Mesh[]; trees: Placed; things: Placed; lamps: Lam
 interface Job { key: string; build(): Unit }
 const unit = (u: Partial<Unit>): Unit => ({ meshes: [], trees: [], things: [], lamps: [], boxes: [], ...u })
 
-export type Streets = System & { glows(): Glow[]; streetName(edge: Edge): string; solids(x: number, z: number, r: number): Box[] }
+type Streets = System & { glows(): Glow[]; streetName(edge: Edge): string; solids(x: number, z: number, r: number): Box[] }
 
 class Streamer {
   readonly root = new THREE.Group()
@@ -176,7 +174,6 @@ const interleave = <T,>(lists: T[][]): T[] => {
   return out
 }
 
-/** `skip`: blocks already filled by a famous place; only sidewalk and curb go there. */
 export function createStreets(city: City, skip: ReadonlySet<number> = new Set()): Streets {
   const streetName = createNames(city)
   const s = new Streamer(city, streetName, skip)

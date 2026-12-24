@@ -1,9 +1,7 @@
-// Half-size textures for phones, in public/a/s. Meshes and clips stay byte for byte the same.
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import sharp from 'sharp'
 
 const DIR = 'public/a', OUT = `${DIR}/s`
-/** Phones keep these at full size. */
 const WHOLE = ['barolo.glb', 'perro.glb', 'clips.glb', 'gente-clips.glb']
 mkdirSync(OUT, { recursive: true })
 
@@ -17,7 +15,6 @@ async function half(bytes, quality) {
   return image.webp({ quality, alphaQuality: 90, exact: true }).toBuffer()
 }
 
-/** Swaps the images inside a glb and moves the rest of its binary along. */
 async function halfGlb(b) {
   const jsonLength = b.readUInt32LE(12)
   const json = JSON.parse(b.subarray(20, 20 + jsonLength))

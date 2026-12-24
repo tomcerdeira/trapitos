@@ -4,7 +4,6 @@ import { ARRIVALS } from '../people/arrivals'
 import type { Barrio, BarrioId } from '../rules'
 import { type Cuadra, near } from './world'
 
-/** Sidewalk point where each day starts: next to the famous place, with a clear view of it. */
 const START: Record<BarrioId, [number, number]> = {
   boca: [6375.31, 2712.66], santelmo: [5586, 461], palermo: [2161, -4992], nunez: [-1542, -7881],
   recoleta: [3586, -3643], madero: [6400, -707], mataderos: [-6308, 4712], obelisco: [4811, -1433],
@@ -18,7 +17,6 @@ export function cuadraOf(city: City, barrio: Barrio): Cuadra {
   return { barrio, edge, slots: slotsOf(city, edge).filter((s) => near(s, at) < REACH), ...at }
 }
 
-/** Where the trapito appears, looking at the famous place. La Boca looks down its painted street instead. */
 export function doorstep(city: City, c: Cuadra): { x: number; z: number; heading: number } {
   const e = c.edge
   const { t, side } = city.onEdge(e, ...START[c.barrio.id])

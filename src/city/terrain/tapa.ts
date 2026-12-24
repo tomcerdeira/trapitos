@@ -11,7 +11,6 @@ const TAPA = -2
 const LADO = 14_000
 const recortar = (v: number) => Math.min(LADO, Math.max(-LADO, v))
 
-/** Full coast from northwest to southeast: far riverbank, city with Riachuelo, south shore and southern riverbank. */
 const COSTA = [4, 2, 3, 5]
 
 function mar(): THREE.BufferGeometry {
@@ -20,7 +19,6 @@ function mar(): THREE.BufferGeometry {
   return new THREE.ShapeGeometry(new THREE.Shape([...p, new THREE.Vector2(LADO, -LADO), new THREE.Vector2(-LADO, -LADO)]))
 }
 
-/** Depth-only lids over the river and the docks. */
 export function crearTapas(city: City): THREE.Object3D {
   const m = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide })
   const g = new THREE.Group()

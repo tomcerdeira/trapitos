@@ -2,7 +2,6 @@ import * as THREE from 'three'
 import { shareUniforms } from '../../core/uniforms'
 import { texturaManchas, texturaOlas } from './ondas'
 
-/** River level below the street. */
 export const NIVEL = -1.8
 
 const CABEZA_V = 'varying vec3 vAgua;\nvoid main() {'
@@ -15,7 +14,6 @@ uniform sampler2D manchas;
 const RELOJ = 'uniform float uTime;\n'
 const declarar = (s: string, linea: string, nombre: string) => (s.includes(`uniform float ${nombre}`) ? '' : linea)
 
-/** Brown river: waves at three scales, sediment streaks and dark Riachuelo. `quieta` is for lakes and pools. */
 function crearAgua(quieta: boolean): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ color: quieta ? '#3d4a3c' : '#857259', roughness: 0.16, metalness: 0, envMapIntensity: 1.15, polygonOffset: !quieta, polygonOffsetFactor: 3, polygonOffsetUnits: 24 })
   m.onBeforeCompile = (s) => {
@@ -57,7 +55,6 @@ function crearAgua(quieta: boolean): THREE.MeshStandardMaterial {
 }
 
 let lago: THREE.MeshStandardMaterial | null = null
-/** Water of lakes, small docks and pools. */
 export const materialAgua = (): THREE.MeshStandardMaterial => (lago ??= crearAgua(true))
 
 export function crearRio(): THREE.Mesh {

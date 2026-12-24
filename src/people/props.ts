@@ -2,7 +2,6 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { Playing } from './batch'
 
-/** Gourd mate with bombilla and rim band. Origin at the center of the gourd. */
 export function makeMate(): THREE.Group {
   const g = new THREE.Group()
   const part = (geo: THREE.BufferGeometry, m: THREE.Material) => { const o = new THREE.Mesh(geo, m); o.castShadow = true; g.add(o); return o }
@@ -18,7 +17,6 @@ export function makeMate(): THREE.Group {
   return g
 }
 
-/** Key held between two fingers. +y goes out along the fingers. */
 export function makeLlave(): THREE.Group {
   const g = new THREE.Group()
   const metal = new THREE.MeshStandardMaterial({ color: '#d2cfc4', roughness: 0.25, metalness: 1 })
@@ -42,7 +40,6 @@ export function makeCascote(): THREE.Group {
   return g
 }
 
-/** Bouquet wrapped in paper, held in the fist: the flowers come out on the thumb side. */
 export function makeRamo(): THREE.Group {
   const g = new THREE.Group()
   const up = new THREE.Group()
@@ -62,7 +59,6 @@ export function makeRamo(): THREE.Group {
   g.scale.setScalar(0.001)
   return g
 }
-/** Three notes fanned out between the fingers. */
 export function makeBilletes(): THREE.Group {
   const g = new THREE.Group()
   ;['#5b7f5a', '#7a5a86', '#a8693f'].forEach((color, i) => {
@@ -80,7 +76,6 @@ export function makeBilletes(): THREE.Group {
 const NECK = 0.4
 const PROPS = 20
 
-/** Phones and leashes: two draw calls for the whole street. */
 export class CrowdProps {
   private phones = new THREE.InstancedMesh(phoneGeometry(), phoneMaterial(), PROPS)
   private leashes = new THREE.InstancedMesh(leashGeometry(), new THREE.MeshStandardMaterial({ color: '#8c2320', roughness: 0.7 }), PROPS)
@@ -107,7 +102,6 @@ export class CrowdProps {
     this.a.setFromMatrixPosition(h).applyMatrix4(person)
     this.b.set(dog.x - origin.x + Math.sin(dog.heading) * 0.17, y + NECK, dog.z - origin.z + Math.cos(dog.heading) * 0.17)
     const d = this.b.sub(this.a)
-    // Column z = full span; column y = how much it hangs.
     this.m.set(1, 0, d.x, this.a.x, 0, 1, d.y, this.a.y, 0, 0, d.z, this.a.z, 0, 0, 0, 1)
     this.leashes.setMatrixAt(this.n.leash++, this.m)
   }
@@ -115,10 +109,8 @@ export class CrowdProps {
     for (const [o, n] of [[this.phones, this.n.phone], [this.leashes, this.n.leash]] as const) { o.count = n; o.visible = n > 0; if (n) o.instanceMatrix.needsUpdate = true }
   }
 }
-/** The screen faces the palm and pokes out above the fist. */
 const PHONE_GRIP = new THREE.Matrix4().makeRotationZ(Math.PI / 2).setPosition(-0.0, 0.035, 0.012)
 
-/** Box with the +z face pointed at the light texel: case and screen in a single material. */
 function phoneGeometry() {
   const g = new THREE.BoxGeometry(0.148, 0.074, 0.009)
   const uv = g.attributes.uv as THREE.BufferAttribute

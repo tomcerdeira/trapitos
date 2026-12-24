@@ -3,16 +3,12 @@ import { type Surface, texture } from '../../assets'
 import { shareUniforms } from '../../core/uniforms'
 import { materialCampo } from '../terrain/campo'
 
-/** `liso` has no texture: color, roughness and metalness are per vertex. */
 export type Clave = Exclude<Surface, 'asphalt'> | 'asphalt' | 'liso' | 'calado' | 'campo'
 
-/** Meters covered by one repeat of each texture. */
 export const PASO: Record<Clave, number> = { asphalt: 5, cobble: 3.2, tiles: 2, plaster: 3.4, worn: 3.4, chapa: 1.7, brick: 2, concrete: 4, panel: 3.6, grass: 7, liso: 1, calado: 1, campo: 1 }
-/** Compensates for very dark or yellow textures. */
 const TINTE: Partial<Record<Clave, THREE.Color>> = { brick: new THREE.Color(3.4, 2.5, 2.2), grass: new THREE.Color(0.62, 1.05, 0.95), tiles: new THREE.Color(2.2, 2.2, 2.2), cobble: new THREE.Color(1.1, 1.1, 1.1) }
 export const BRILLO_MAX = 16
 
-/** Roughness and metalness per vertex, plus own light at night. */
 export function conBrillo<T extends THREE.MeshStandardMaterial>(m: T, clave: string, extra?: (s: Parameters<THREE.Material['onBeforeCompile']>[0]) => void): T {
   m.onBeforeCompile = (s) => {
     shareUniforms(s)
@@ -31,7 +27,6 @@ export function conBrillo<T extends THREE.MeshStandardMaterial>(m: T, clave: str
   return m
 }
 
-/** Railing or wire mesh: looks see-through without spending triangles. */
 function reja(): THREE.Texture {
   const c = document.createElement('canvas')
   c.width = c.height = 64

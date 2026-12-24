@@ -25,7 +25,6 @@ const REACH = 70
 const ROOM = 26
 export const CALM = 34
 const SLICE_MS = 2.2
-/** Meters around a scene without passers-by. */
 const STAGE = 3.4
 const SHARE: Record<Quality, number> = { alta: 1, media: 0.62, baja: 0.36, minima: 0.26 }
 const SHARP: Record<Quality, number> = { alta: 11, media: 7, baja: 4, minima: 3 }
@@ -61,7 +60,6 @@ class Multitud implements Crowd {
     void this.load()
   }
 
-  /** Models arrive one at a time and are baked bit by bit: they never stall a frame. */
   private async load() {
     const all = new Map([...clips, ...(await extraClips())])
     this.jobs.push(this.prepareDogs())
@@ -81,8 +79,6 @@ class Multitud implements Crowd {
     const end = performance.now() + SLICE_MS
     while (this.jobs.length && performance.now() < end) if (this.jobs[0].next().done) this.jobs.shift()
   }
-
-  // ---------- Contract ----------
 
   setDensity(n: number) { this.target = Math.max(0, Math.min(MAX, Math.round(n))) }
   setFans(goal: FanGoal | null) { this.fans = goal }
@@ -105,8 +101,6 @@ class Multitud implements Crowd {
   }
   setObstacles(near: NearBoxes) { this.near = near }
 
-  // ---------- Frame ----------
-
   update(f: Frame) {
     this.dt = Math.min(f.dt, 0.05)
     this.work()
@@ -124,7 +118,6 @@ class Multitud implements Crowd {
 
   private stepWalker(w: Walker, i: number, f: Frame, crowd: readonly Vec2[]) {
     const far = Math.hypot(w.x - f.focus.x, w.z - f.focus.z) > 45
-    // Far away it is enough to think one frame in three.
     if (far && (this.turn + i) % 3) { this.coast(w); return }
     w.walk(this.city, this.dt, this.near, crowd)
     if ((this.turn + i) % 5 === 0) w.floor = this.city.groundAt(w.x, w.z)
@@ -146,7 +139,6 @@ class Multitud implements Crowd {
   }
 
   private watched(w: Vec2) { this.sphere.center.set(w.x, 1, w.z); return this.frustum.intersectsSphere(this.sphere) }
-  /** Appears where nobody sees it: far away or off frame. */
   private arrive(f: Frame, anywhere: boolean) {
     const blocks = this.city.blocksNear(f.focus.x, f.focus.z, REACH - 8)
     if (!blocks.length) return
@@ -158,7 +150,6 @@ class Multitud implements Crowd {
     if (fan) w.dressFan(this.fans!)
     w.place(b, side, Math.random())
     const d = Math.hypot(w.x - f.focus.x, w.z - f.focus.z)
-    // Most go along the player's street: around the corner nobody sees them.
     const street = this.city.nearestEdge(f.focus.x, f.focus.z)
     if (street && Math.random() < 0.8 && this.city.onEdge(street, w.x, w.z).dist > street.width / 2 + 1) return
     if (fan && w.leaving(f.focus)) return
@@ -167,7 +158,6 @@ class Multitud implements Crowd {
     if (!fan && Math.random() < 0.24) this.linger(w, b, side)
   }
 
-  /** One looks at their phone against the wall, or two stay chatting. */
   private linger(w: Walker, b: Parameters<typeof cornerOf>[0], side: number) {
     const [p, q] = [cornerOf(b, side, 0.6), cornerOf(b, side + 1, 0.6)]
     const l = Math.hypot(q.x - p.x, q.z - p.z)

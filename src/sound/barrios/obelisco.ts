@@ -2,10 +2,8 @@ import { abajo, type Acorde, acordes, con, conducir, despejar, frase, grave, typ
 import { ACORDES_ESTRIBILLO, ACORDES_ESTROFA, congas, ESTRIBILLO, ESTROFA, guira, LA_MENOR, linea, repique } from '../cumbia'
 import type { Rng } from '../dsp'
 
-/** You made it: the motif for the whole row, twice, higher each time. */
 const FANFARRIA = frase(`A4.2 C5.2 E5.3 E5.1 D5.2 C5.2 D5.2 E5.2 | F5.8 G5.8 | C5.2 E5.2 A5.3 A5.1 G5.2 E5.2 G5.2 A5.2 | B5.8 G#5.4 -.4`)
 const ACORDES_FANFARRIA = acordes('Am F Am E7 Am F Am E7')
-/** The memory of the tango before the last round. */
 const RECUERDO = frase(`A4.4 C5.4 ~E5.8 | E5.2 D5.2 C5.2 D5.2 E5.8 | ~F5.8 E5.4 D5.4 | ~E5.12 -.4 | F5.6 E5.2 D5.4 C5.4 | D5.6 C5.2 B4.8 | G#4.4 B4.4 E5.4 ~G#5.4 | A5.12 -.4`)
 const ACORDES_RECUERDO = acordes('Am9 Am Dm9 Am F G E7 Am')
 

@@ -15,7 +15,6 @@ const muebles = { kind: Object.fromEntries(NOMBRES.map((n, i) => [n, i])) } as F
 const arboles = { tree: () => 0, tuft: 1, hedge: 2, trunk: (k: number) => (k ? 0 : TRONCO) } as unknown as TreePool
 const pie = (k: number) => FOOT[NOMBRES[k]]
 
-/** What is already planted on the sidewalk near a point: street lamps, posts, trees with their tree pit, bins. */
 export function estorbosCerca(city: City, x: number, z: number, r: number): Box[] {
   const lados = city.blocksNear(x, z, r).flatMap((b) => sidesNear(city, b, x, z, r).map((i) => tidySide(city, b, plantBlockSide(city, b, i, muebles, arboles), muebles, arboles, pie)))
   const cosas = [...lados.flatMap((p) => p.things), ...city.edgesNear(x, z, r).flatMap((e) => plantPoles(city, e, muebles))]

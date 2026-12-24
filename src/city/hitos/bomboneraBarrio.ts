@@ -5,8 +5,6 @@ import { type Kit, type P2, type P3, type Pintura, V, pintura } from './kit'
 import { HIERRO, MADERA } from './paleta'
 import { arboleda, copasLejos } from './parque'
 
-// What surrounds the stadium, in its own axes: training fields, pool club, rail line and square.
-
 const BALASTO = pintura('#7a6a58', 1)
 const RIEL = pintura('#a79a8c', 0.4, 0.7)
 const ASFALTO = pintura('#56555a', 1)
@@ -26,7 +24,6 @@ const TOLDO = pintura('#b5342b', 0.8)
 const LUNA = pintura('#1a2126', 0.15, 0.2)
 
 const VIAS: readonly P2[] = [[295, 77], [190, 75], [106, 77], [0, 71], [-122, 66], [-215, 62], [-290, 54], [-330, 44], [-385, 19], [-470, -28], [-555, -76], [-600, -105], [-645, -138], [-680, -185], [-694, -240]]
-/** x, z, turn, scale. */
 const CANCHAS = [[-186, 99, 0.05, 0.74], [-258, -75, Math.PI / 2, 0.94], [-334, -72, Math.PI / 2 - 0.18, 0.84], [-455, 30, 0.3, 0.72], [-848, -62, 0, 1]] as const
 const PLAZA: readonly P2[] = [[-300, 62], [-380, 40], [-560, -55], [-598, -78], [-620, 30], [-440, 72], [-260, 108]]
 const CLUB: readonly P2[] = [[-201, -55], [-115, -55], [-115, 52], [-203, 50]]

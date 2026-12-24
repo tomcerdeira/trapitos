@@ -59,7 +59,7 @@ hud.mount(input)
 report = () => hud.loading((got.map + got.street) * 0.3, got.street < 1 ? 'Estacionando los autos' : 'Despertando a Buenos Aires')
 report()
 await Promise.all([street, document.fonts.ready]).catch(hud.loadFailed) // the car signs are drawn with the font
-const traffic = createTraffic(city) // about a second of work, while the textures download
+const traffic = createTraffic(city)
 await map.catch(hud.loadFailed)
 
 const look = createLook(canvas, scene, camera)
@@ -99,11 +99,9 @@ const center = toMeters(-58.378, -34.612)
 
 const AHEAD = 13
 const pose = (id: BarrioId) => doorstep(city, cuadras.get(id)!)
-/** What you bought for the block appears on the sidewalk. */
 function furnish() {
   const c = cuadras.get(here)!
   const p = pose(here)
-  // In front of the player: behind, the camera hid it.
   puesto.set(c.edge, { x: p.x + Math.sin(p.heading) * AHEAD, z: p.z + Math.cos(p.heading) * AHEAD }, spotOf(save, here) as Niveles, c.slots)
 }
 function place(id: BarrioId) { sound.place(id); furnish(); const p = pose(id); player.teleport(p.x, p.z, p.heading); dress() }
@@ -131,7 +129,6 @@ function welcome(then: () => void) {
 function skipTutorial(tutorial: ReturnType<typeof skipped> = null) { count('salta-tutorial'); world.update({ tutorial }) }
 function toggleMute() { world.update({ muted: !save.muted }); sound.setMuted(save.muted) }
 
-/** Appears on the barrio's block and comes down from the sky to their shoulder. */
 async function fly(seconds: number, via?: (typeof ARRIVALS)[BarrioId]) {
   mode = 'vuelo'
   place(here)
@@ -175,8 +172,6 @@ async function share(card: HTMLCanvasElement, text: string, cm: number | null): 
   catch (e) { console.error('Falló compartir', e); return 'No se pudo. Probá de nuevo' }
 }
 
-// ---------- Daily challenge ----------
-
 function openDaily() {
   const n = dailyNumber(new Date())
   if (save.daily?.n === n) return void showDaily(n, save.daily.cms)
@@ -196,9 +191,6 @@ async function showDaily(n: number, cms: (number | null)[]) {
   hud.daily({ n, cms, card }, { start() {}, share: () => share(card, text, null), tweet: () => void open(tweetUrl(text, challengeUrl(null)), '_blank', 'noopener'), close() { hud.close(); if (daily) { daily.quit(); daily = null; here = save.owned.at(-1) ?? 'boca'; showTitle() } } })
 }
 
-// ---------- Map and phone ----------
-
-/** Barrio on the map that asked for clothes: closing the phone goes back to it. */
 let shopping: BarrioId | null = null
 function openMap() {
   if (daily || player.mode !== 'libre') return
@@ -222,7 +214,7 @@ async function travel(id: BarrioId) {
   hud.cityMap(save, null)
   shift?.quit()
   here = id
-  world.update({ puesta: vestirPara(save, id) }) // changes along the way
+  world.update({ puesta: vestirPara(save, id) })
   startShift()
   await fly(7.5, ARRIVALS[here])
   if (!save.owned.includes(id)) conquer(id)
@@ -241,7 +233,7 @@ function conquer(id: BarrioId) {
 }
 function openPhone() {
   if (daily || player.mode !== 'libre') return
-  const lesson = mode === 'juego' ? shift!.lesson : null // buying reopens the phone
+  const lesson = mode === 'juego' ? shift!.lesson : null
   const taught = lesson === 'celu' || lesson === 'ropa' ? lesson : null
   if (taught) world.update(learn(save, taught))
   const from = mode
@@ -284,7 +276,6 @@ function openPhone() {
     close() { hud.close(); if (shopping) openMap(); else mode = 'juego' },
   }, from === 'mapa' ? 'ropa' : taught === 'celu' ? 'cosa' : taught ?? undefined)
 }
-/** Null: normal camera. Undefined: not taking pictures. */
 let framing: SelfiePose | null | undefined
 function openPhoto() {
   mode = 'panel'
@@ -369,8 +360,6 @@ function openPause() {
     },
   })
 }
-
-// ---------- Frame ----------
 
 const v = new THREE.Vector3()
 function toScreen(x: number, y: number, z: number) {

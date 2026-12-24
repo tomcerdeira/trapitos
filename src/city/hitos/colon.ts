@@ -230,7 +230,7 @@ function* altos(k: Kit, rng: Rng): Generator<void> {
 
 export function teatroColon(city: City): Hito {
   const { m, o, borde } = manzanaRecta(city, -58.3831, -34.6011, 0.3, -1)
-  const giro = o.giro + Math.PI / 2 // the short front faces Libertad
+  const giro = o.giro + Math.PI / 2
   const lugar = { ...o, giro }
   const largo = (Z1 - Z0) / 2
   const centro = (Z0 + Z1) / 2

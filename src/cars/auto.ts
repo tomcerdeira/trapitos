@@ -8,7 +8,6 @@ import type { VehicleKey } from './vehicles'
 const FLAT = 0.065
 export type Hail = 'patrulla' | 'grua' | 'bondi'
 let ids = 0
-/** A vehicle in the world: what the game sees plus what driving and drawing need. */
 export class Auto implements Car {
   readonly id = ++ids
   x = 0
@@ -19,54 +18,39 @@ export class Auto implements Car {
   slot: Slot | null = null
   hail: Hail | null = null
 
-  // Driving. `s` is meters of the car center along the current segment.
   s = 0
   lane: Lane | null = null
-  /** Curve it is taking, the one it has been granted, the one its tail is still on and the one it wants. */
   turn: Turn | null = null
   next: Turn | null = null
   clearing: Turn | null = null
   wish: Turn | null = null
   route: Turn[] = []
-  /** Maneuver outside the lanes. */
   move: Track | null = null
   past: Track[] = []
-  /** Lane point where the arrival maneuver starts. */
   goal: { lane: Lane; s: number; stop: boolean; go: () => boolean } | null = null
-  /** Where the one that was called is heading; stays set while it maneuvers. */
   dest: { lane: Lane; s: number } | null = null
   arrive: (() => void) | null = null
   parking: Parking | null = null
   stuck = 0
-  /** Seconds without moving from point `mark`, and the seconds it has left to push its way through. */
   still = 0
   mark = { x: 0, z: 0 }
   nudge = 0
-  /** Meters it still needs to move aside and free the spot. */
   scoot = 0
-  /** Waiting for green, first in line. */
   red = false
-  /** Seconds it has been coming since it was called. */
   coming = 0
   retry = 0
-  /** It was called and is already heading straight to the spot. */
   rushing = false
   temper = 1
   slide = 0
   spinRate = 0
   backing = 0
-  /** Waiting for a gap in the lane to pull out. */
   hold: (() => boolean) | null = null
   held = 0
-  /** It was pulling out and changed its mind: goes back to the curb and waits again with condition `again`. */
   regret = false
-  /** Pulls out from the curb, not from the middle of the lane. */
   aside = false
   again: (() => boolean) | null = null
-  /** The lane it is pulling into is clear. */
   clear: (() => boolean) | null = null
 
-  // Drawing
   readonly tint: [number, number, number] = [1, 1, 1]
   y = 0
   /** Tires: 0 full, 1 flat. */
@@ -99,17 +83,14 @@ export class Auto implements Car {
 
   get sinking() { return Math.abs(this.y + FLAT * this.flat) > 1e-3 }
   get moving() { return this.state !== 'estacionado' }
-  /** It is outside the lanes: the rest steer around it like an obstacle. */
   get loose() { return this.moving && !this.lane && !this.turn }
   get track(): Track | null { return this.move ?? this.turn ?? this.lane }
 
   box(pad = 0): Box { return { x: this.x, z: this.z, heading: this.heading, halfLen: this.dims.len / 2 + pad, halfWidth: this.dims.width / 2 + pad } }
   place(x: number, z: number, heading: number) { this.x = x; this.z = z; this.heading = heading; this.lastHeading = heading }
 
-  /** Suspension kick, in m/s. */
   shove(forward: number, side = 0) { this.pitchV += forward * 0.5; this.rollV += side * 0.5 }
 
-  /** Suspension, wheels and lights based on what the car did this frame. */
   settle(dt: number) {
     if (dt <= 0) return
     const a = Math.max(-9, Math.min(9, (this.speed - this.lastSpeed) / dt))

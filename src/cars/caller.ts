@@ -8,16 +8,13 @@ import { type Flow, REWIND } from './flow'
 import { hasLights, type Lane, lightPhase, type Pt, type Roads, type Turn } from './lanes'
 import { overlap } from './obb'
 
-/** Lane point to reach. */
-export interface Spot { lane: Lane; s: number }
+interface Spot { lane: Lane; s: number }
 interface Entry extends Spot { turn: Turn | null; route: Turn[]; path: number; open: boolean; cost: number; clear: Auto[] }
 
 const NEAREST = 28
 const FARTHEST = 95
-/** Long block and everything in view: no choice but to enter through the corner. */
 const LAST_RESORT = 135
 const IDEAL = 36
-/** Far from the camera, if there is not a single hidden point. */
 export const FAINT = 55
 const SEEKER_EVERY = 1.2
 const crosses = (b: Block, p: Vec2, q: Vec2) => {
@@ -35,15 +32,12 @@ const crosses = (b: Block, p: Vec2, q: Vec2) => {
   return false
 }
 
-/** Makes the called car arrive within seconds: if it cannot from where it is, it enters where it cannot be seen. */
 export class Caller {
-  /** Camera for this frame. */
   eye = { x: 0, y: 0, z: 0 }
   private wait = 0
 
   constructor(private city: City, private roads: Roads, private flow: Flow, private movers: Movers, private rng: Rng, private seen: (x: number, z: number, r: number) => boolean) {}
 
-  /** Out of frame, very far or behind a building. */
   hidden(p: Pt, len: number, walls?: Block[]): boolean {
     const d = Math.hypot(p.x - this.eye.x, p.z - this.eye.z)
     if (d > 145 || !this.seen(p.x, p.z, len / 2 + 1)) return true
@@ -54,14 +48,12 @@ export class Caller {
   }
   private walls() { return this.city.blocksNear(this.eye.x, this.eye.z, 150).filter((b) => b.kind === 0) }
 
-  /** Meters of route remaining; negative if it overshot, infinity if it is not heading there. */
   path(a: Auto, { lane, s }: Spot): number {
     if (a.lane === lane) return s - a.s
     if (a.turn?.to === lane) return a.turn.len - a.s + s
     const turn = a.next ?? a.wish
     return a.lane && turn?.to === lane ? a.lane.len - a.s + turn.len + s : Infinity
   }
-  /** Can it get there properly from where it is? */
   ready(a: Auto, to: Spot): boolean {
     const d = this.path(a, to)
     if (this.flow.on(to.lane).some((o) => o !== a && o.speed < 7 && o.s > (a.lane === to.lane ? a.s : 0) && o.s < to.s + 9)) return false
@@ -72,10 +64,8 @@ export class Caller {
     return d < LAST_RESORT + 15 && d > -REWIND && a.stuck < (d > 25 ? 1.5 : Math.abs(d) < 2 ? 6 : 3)
   }
 
-  /** It comes from far away and nobody has seen it yet: better to bring it closer. */
   farAndUnseen(a: Auto, to: Spot): boolean { return this.path(a, to) > 62 && this.hidden(a, a.dims.len) }
 
-  /** Sets it on its way without the change being seen. false: there is no way right now. */
   send(a: Auto, to: Spot, t: number, min = NEAREST, faint = Infinity): boolean {
     const e = this.entry(a.dims.len, to, t, min, LAST_RESORT, IDEAL, a, faint)
     const now = this.path(a, to)
@@ -85,7 +75,6 @@ export class Caller {
     a.speed = e.path > 95 ? 20 : e.path > 70 ? 15 : e.path < 16 ? 3 : e.turn ? 7.5 : 9
     return true
   }
-  /** Last resort: enters a few meters from the spot, where it shows the least. */
   close(a: Auto, to: Spot, t: number) {
     const e = this.entry(a.dims.len, to, t, 6, 32, 24, a) ?? this.entry(a.dims.len, to, t, 6, 32, 24, a, 0)
     if (!e) return
@@ -103,7 +92,6 @@ export class Caller {
   private entry(len: number, to: Spot, t: number, min: number, max: number, ideal: number, self?: Auto, faint = Infinity): Entry | null {
     const walls = this.walls()
     const jam = this.flow.blocked(to.lane) ? 30 : 0
-    // Unseen passing cars that are in the way disappear; visible ones have a cost.
     const gone = new Map<Auto, boolean>()
     const drops = (o: Auto) => { if (!gone.has(o)) gone.set(o, (o.state === 'transito' || o.state === 'busca') && !o.hail && this.hidden(o, o.dims.len, walls)); return gone.get(o)! }
     const measure = (e: Entry): Entry | null => {
@@ -130,7 +118,6 @@ export class Caller {
     for (let d = min; d <= max && s - d > len / 2 + 2; d += 4) out.push({ lane, s: s - d, turn: null, route: [], path: d, open: true, cost: 0, clear: [] })
     return out
   }
-  /** Around the corner, or two corners if the first block is very short. */
   private around({ lane, s }: Spot, len: number, t: number, min: number, max: number, route: Turn[] = []): Entry[] {
     const node = lane.way.from
     const lit = hasLights(this.city, node)
@@ -156,7 +143,6 @@ export class Caller {
     return !this.movers.list.some((o) => o !== self && !e.clear.includes(o) && Math.hypot(o.x - p.x, o.z - p.z) < 18 && overlap(box, o.box()))
   }
 
-  /** Keeps `n` cars with the blinker on, slow, heading to the free spots on the block. */
   demand(n: number, spots: Spot[], t: number, dt: number) {
     this.wait -= dt
     const last = (a: Auto) => Math.max(-Infinity, ...spots.map((p) => { const d = this.path(a, p); return Number.isFinite(d) ? d : -Infinity }))

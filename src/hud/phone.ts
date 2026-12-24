@@ -18,7 +18,6 @@ const SHOPS: Record<Shop, { name: string; pic: string; intro?: string }> = {
   self: { name: 'Mañas', pic: 'mate-2' },
   spot: { name: 'Cuadra', pic: 'conos-1' },
 }
-/** What you have before buying the first upgrade. */
 const FIRST: Partial<Record<SelfUp, string>> = { trapo: 'Trapo roto', llantas: 'Alpargatas' }
 
 const price = (cost: number, money: number, what: string, buy: () => void): Button => ({ text: plata(cost), what, onclick: money < cost ? undefined : buy })
@@ -87,7 +86,6 @@ export function createPhone(sheets: Sheets): Hud['phone'] {
     if (open) [shop, seen] = [open, null]
     const leave = (then: () => void) => () => { [shop, seen, scrolls] = [null, null, {}]; then() }
     const a = { ...given, close: leave(given.close), map: leave(given.map), photo: leave(given.photo) }
-    /** `focus`: what was pressed to get here, when going back. */
     const go = (to: Shop | null, item: string | null, focus = '') => {
       const list = document.querySelector('.celu [data-scroll]')
       scrolls = { ...scrolls, [`${shop}/${seen}`]: list?.scrollTop ?? 0 }
@@ -133,7 +131,6 @@ export function createPhone(sheets: Sheets): Hud['phone'] {
     const phone = h('section.hoja.celu', {}, h('div.estado', { 'aria-hidden': 'true' }, h('span', {}, `Día ${save.day}`), h('span', {}, barrio.name)), shop ? inside(shop) : home())
     if (!shop) phone.style.backgroundImage = `url("${placeUrl(barrio.id)}")`
     sheets.show({ kind: 'celu', label: shop ? SHOPS[shop].name : 'Celu', side: true, onEsc: a.close, toggle: 'Tab', onKey: sideways }, phone)
-    // What was bought cannot be bought again: the focus stays on its picture.
     if (had && document.activeElement === phone) (phone.querySelector<HTMLElement>(`[data-id="ver-${had}"]`) ?? phone.querySelector<HTMLElement>('[data-id="volver"]'))?.focus({ preventScroll: true })
   }
   return render

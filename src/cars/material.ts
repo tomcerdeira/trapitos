@@ -1,7 +1,6 @@
 import * as THREE from 'three'
 import { shareUniforms } from '../core/uniforms'
 
-// A single material per sheet: paint, plastics, chrome and headlights come from the attributes.
 // aMat = paint, roughness, metal, type. aLamp = high beams, brake, reverse, position. aMisc = left blinker, right blinker, grime, artwork.
 
 export type Livery = '' | 'taxi' | 'patrulla' | 'dibujo'
@@ -122,11 +121,9 @@ material.clearcoat *= vMat.x * (1.0 - carDirt);
 
 export const carMaterial = (map: THREE.Texture | null, livery: Livery): THREE.MeshPhysicalMaterial =>
   wire(new THREE.MeshPhysicalMaterial({ map, clearcoat: 1, clearcoatRoughness: 0.045, side: THREE.DoubleSide, envMapIntensity: 1 }), livery, !!map) as THREE.MeshPhysicalMaterial
-/** Far cars: vertex colors, no clearcoat. */
 export const farMaterial = (livery: Livery, map: THREE.Texture | null): THREE.MeshStandardMaterial =>
   wire(new THREE.MeshStandardMaterial({ map, side: THREE.DoubleSide }), livery, !!map)
 
-/** Tinted glass: transparent head-on, mirror at a side angle. */
 export function glassMaterial(tint: string, opacity: number, height: number): THREE.MeshPhysicalMaterial {
   const m = new THREE.MeshPhysicalMaterial({ color: tint, roughness: 0.03, metalness: 0, transparent: true, opacity, depthWrite: false, envMapIntensity: 1.25, side: THREE.DoubleSide })
   m.onBeforeCompile = (s) => {

@@ -5,7 +5,6 @@ const KEYS: Record<string, Action> = {
   Escape: 'pausa', KeyP: 'foto', Digit1: 'precio1', Digit2: 'precio2', Digit3: 'precio3', Digit4: 'precio4', Numpad1: 'precio1', Numpad2: 'precio2', Numpad3: 'precio3', Numpad4: 'precio4', KeyV: 'mirar',
 }
 const MOVES: Record<string, [number, number]> = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] }
-/** Indices of the standard gamepad mapping. */
 const PAD: Record<number, Action> = { 0: 'ahi', 1: 'latigazo', 2: 'usar', 3: 'silbar', 4: 'precio1', 5: 'precio3', 6: 'precio2', 7: 'correr', 8: 'telefono', 9: 'pausa', 10: 'correr', 12: 'mapa', 13: 'foto', 14: 'mirar', 15: 'precio4' }
 
 const MOUSE = 0.0024
@@ -13,7 +12,6 @@ const DRAG = 0.0052
 const TOUCH = 0.0062
 const PAD_LOOK = 2.6
 const RING = 58
-/** Past this edge, the touch stick makes you run. */
 const SPRINT_AT = 1.45
 
 const typing = (e: Event) => e.target instanceof HTMLElement && (e.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))
@@ -67,7 +65,6 @@ class Controls implements Input {
     if (document.pointerLockElement === this.canvas) document.exitPointerLock()
   }
 
-  /** Pictures and the stand: the camera can be turned, nothing else. */
   get viewing() { return this._viewing }
   set viewing(on: boolean) { if (this._viewing !== on) { this._viewing = on; this.release() } }
 
@@ -156,7 +153,6 @@ class Controls implements Input {
     if (this._enabled && e.clientX < innerWidth / 2 && !this.stick) { this.stick = { ...this.inside(f), nx: 0, ny: 0, over: false }; this.showStick() }
     else if (this.eyes.length < 2) this.eyes.push(f)
   }
-  /** The ring is never covered by the edge or the phone's bar. */
   private inside(f: Finger): Finger { return { id: f.id, x: Math.max(RING + 14, f.x), y: Math.min(innerHeight - RING - 26, f.y) } }
 
   private onMove = (e: PointerEvent) => {

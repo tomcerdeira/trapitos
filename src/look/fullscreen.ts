@@ -6,10 +6,8 @@ triangle.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1
 triangle.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([0, 0, 2, 0, 0, 2]), 2))
 const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)
 
-/** All passes created, to compile them before playing. */
 export const passes: Pass<Record<string, THREE.IUniform>>[] = []
 
-/** A fullscreen shader. */
 export class Pass<T extends Record<string, THREE.IUniform>> {
   readonly material: THREE.ShaderMaterial
   readonly u: T
@@ -30,7 +28,7 @@ export class Pass<T extends Record<string, THREE.IUniform>> {
   compile(r: THREE.WebGLRenderer, target: THREE.WebGLRenderTarget | null) { r.setRenderTarget(target); r.compile(this.mesh, camera) }
 }
 
-export interface TargetOptions { type?: THREE.TextureDataType; format?: THREE.PixelFormat; filter?: THREE.MagnificationTextureFilter; mips?: boolean }
+interface TargetOptions { type?: THREE.TextureDataType; format?: THREE.PixelFormat; filter?: THREE.MagnificationTextureFilter; mips?: boolean }
 export function target(w: number, h: number, o: TargetOptions = {}): THREE.WebGLRenderTarget {
   const filter = o.filter ?? THREE.LinearFilter
   return new THREE.WebGLRenderTarget(Math.max(1, Math.round(w)), Math.max(1, Math.round(h)), {

@@ -5,7 +5,6 @@ const RE_MENOR = [2, 4, 5, 7, 9, 10, 0, 1]
 const A = frase(`A4.6 D5.2 F5.6 E5.2 | E5.4 D5.2 C5.2 D5.8 | D5.6 C5.2 Bb4.4 A4.2 Bb4.2 | ~C#5.6 Bb4.2 A4.8 |
   Bb4.6 D5.2 ~G5.6 F5.2 | F5.4 E5.2 D5.2 A4.8 | G4.2 Bb4.2 ~E5.4 D5.2 C#5.2 Bb4.2 G4.2 | A4.12 -.4`)
 const ACORDES_A = acordes('Dm9 Dm/C Bbmaj7 A7b9 Gm6 Dm/F Em7b5 A7b9')
-/** The Trapitos motif, in D minor and with air. */
 const B = frase(`D4.2 F4.2 A4.3 A4.1 G4.2 F4.2 G4.2 A4.2 | G4.3 E4.5 -.2 C5.2 Bb4.2 G4.2 | A4.2 C5.2 F5.3 F5.1 E5.2 C5.2 D5.2 E5.2 | ~D5.10 -.2 D5.2 F5.2 |
   ~G5.4 F5.2 E5.2 D5.4 Bb4.4 | A4.4 C#5.4 E5.4 ~G5.4 | F5.6 E5.2 D5.8 | -.4 D5.2 C5.2 Bb4.2 A4.2 F#4.4`)
 const ACORDES_B = acordes('Dm9 C7 Fmaj7 Bbmaj7 Em7b5 A7b9 Dm9 D7')
@@ -20,14 +19,12 @@ const FORMA: readonly Seccion[] = [
   S(8, ACORDES_B, B, 'duo', 'marcato', 1), S(4, ACORDES_A, null, null, 'vacio', 0.4), S(8, ACORDES_A, A, 'bandoneon', 'tres', 1, true), S(8, ACORDES_A, A, 'duo', 'marcato', 1),
 ]
 
-/** 3-3-2: the pulse of all new tango. */
 const TRES = [0, 1.5, 3]
 function bajos(s: Seccion, a: Acorde, sigue: Acorde, r: Rng): Nota[] {
   const f = grave(a.bajo, 28), q = f + 7, meta = grave(sigue.bajo, 28), i = 'contrabajo'
   if (s.base === 'vacio') return [{ i, t: 0, m: f, d: 3.5, v: 0.7 }]
   if (s.base === 'camina') return [{ i, t: 0, m: f, d: 0.95, v: 0.9 }, { i, t: 1, m: grave(a.notas[1], f), d: 0.95, v: 0.72 }, { i, t: 2, m: q, d: 0.95, v: 0.82 }, { i, t: 3, m: meta + (r() < 0.6 ? -1 : 1), d: 0.95, v: 0.75 }]
   if (s.base === 'marcato') return [0, 1, 2, 3].map((t): Nota => ({ i, t, m: t % 2 ? q : f, d: 0.6, v: t % 2 ? 0.7 : 0.95 }))
-  // Drag: the last note slides into the next bar.
   return [{ i, t: 0, m: f, d: 1.3, v: 0.95 }, { i, t: 1.5, m: q, d: 1.2, v: 0.8 }, { i, t: 3, m: f, d: 0.55, v: 0.75 }, ...(r() < 0.7 ? [{ i, t: 3.55, m: meta, d: 0.42, v: 0.6, desde: meta - 4 } as Nota] : [])]
 }
 function acompanar(s: Seccion, voces: readonly number[], k: number, r: Rng): Nota[] {
@@ -45,7 +42,6 @@ function bateria(k: number, nivel: number, r: Rng): Nota[] {
   for (let j = 0; j < 16; j++) if (j % 2 === 0 || r() < 0.28 * nivel) n.push({ i: 'escobilla0', t: j / 4, v: (j % 4 === 2 ? 0.42 : 0.22) * nivel })
   return n
 }
-/** Variation: running sixteenths that wrap the melody, as at the end of a tango. */
 function variar(canto: readonly Nota[], a: Acorde): Nota[] {
   const notas: Nota[] = []
   for (let j = 0; j < 16; j++) {

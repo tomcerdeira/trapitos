@@ -2,14 +2,12 @@ import { GESTURES, type GestureDef, HURT } from './gestures'
 import { CH, type Pose, PoseSprings, writePose } from './pose'
 import type { Gesture } from './types'
 
-/** Working pose between signals. */
 const READY: Pose = {
   spine: [7, 0, 0], head: [-4, 0, 0], hip: [0, -0.05, 0], footL: [0.08, 0, 0.07], footR: [-0.08, 0, -0.05],
   R: { at: [0.34, -0.12, 0.62], elbow: 34, fingers: [0.05, 0.75, 0.7], palm: [-0.8, 0, 0.3] },
   L: { at: [0.3, -0.22, 0.6], elbow: 30, fingers: [0, 0.35, 1], palm: [-0.4, -0.8, 0.3] },
 }
 
-/** Decides which signal is in charge and passes it through the springs. */
 export class Acting {
   readonly springs = new PoseSprings()
   private goal = new Float32Array(CH.size)

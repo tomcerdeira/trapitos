@@ -13,10 +13,9 @@ const REACH = 13
 const STOP = { back: 0, turn: 0 }
 const GIVE_UP = 14
 const FAR_ENOUGH = 0.72
-/** Distance to the curb, in meters, that counts as dead on. */
 export const perfectKerb = (trapo: number): number => 0.22 + trapo * 0.04
 
-export function gradeGuide(g: GuideState, { trapo, mate }: Save['self']): Grade {
+function gradeGuide(g: GuideState, { trapo, mate }: Save['self']): Grade {
   if (g.bumps >= 3) return 'choque'
   if (g.kerb <= perfectKerb(trapo) && g.angle < 4 + mate && !g.bumps) return 'clavado'
   return g.kerb <= 0.75 && g.angle < 10 + mate * 2 ? 'bien' : 'lejos'
@@ -26,10 +25,8 @@ const SHOUT: Record<Grade, string[]> = {
   clavado: ['¡Clavado!', '¡Una pinturita!', '¡Ni con la mano!'], bien: ['¡Ahí va bien!', '¡Entró!'], lejos: ['Quedó medio lejos', 'Y... entró'], choque: ['¡Crunch!', '¡Lo hiciste acordeón!'],
 }
 
-/** One car from start to finish: whistle, signals, payment. */
 export class Job {
   phase: Phase = 'llega'
-  /** `side`: which side of the car the curb is on. `view`: -1 if the camera sees it from the front. */
   state: (GuideState & { side: 1 | -1; view: 1 | -1 }) | null = null
   private t = 0
   private lastCall = 0

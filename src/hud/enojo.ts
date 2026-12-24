@@ -1,6 +1,5 @@
 import { h, show } from './dom'
 
-/** How angry the girlfriend is while they talk. */
 export function createEnojo() {
   const level = h('i')
   const el = h('div.enojo', { hidden: true, role: 'meter', 'aria-label': 'Enojo de Yamila', 'aria-valuemin': '0', 'aria-valuemax': '100' }, h('b.fina', {}, 'Enojo'), h('div', {}, level))

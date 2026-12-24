@@ -1,4 +1,3 @@
-// Crowd people: a single mesh and a single atlas per character, two levels of detail, and the extra clips.
 // Usage: node scripts/build-people.mjs [nombre ...]
 import { Document, NodeIO } from '@gltf-transform/core'
 import { ALL_EXTENSIONS, EXTTextureWebP } from '@gltf-transform/extensions'
@@ -25,7 +24,6 @@ const PEOPLE = {
 const CLIPS = { festejo: 'm_cheer_01', canchero: 'm_walk_cool_01' }
 
 const kindOf = (material) => (/opacity/.test(material) ? 'opacity' : /head/.test(material) ? 'head' : 'body')
-/** Face bones and finger tips are not animated in the crowd: their vertices move to the parent bone. */
 const keepJoint = (n) => /^Bip01( (Pelvis|Spine\d?|Neck|Head|[LR] (Clavicle|UpperArm|Forearm|Hand|Finger\d1?|Thigh|Calf|Foot|Toe0)))?$/.test(n)
 
 /** `to`: from mesh space to character space, in meters and with height in y. */
@@ -47,7 +45,6 @@ function addPrimitive(out, prim, joints, slots, cell, to) {
   for (let i = 0; i < idx.getCount(); i++) out.i.push(base + idx.getScalar(i))
 }
 
-/** Security guard cap: crown, band and visor, attached to the head bone. */
 function addCap(out, headSlot) {
   let [top, minX, maxX, minZ, maxZ] = [0, 9, -9, 9, -9]
   for (let i = 0; i < out.p.length; i += 3) top = Math.max(top, out.p[i + 1])
@@ -74,7 +71,6 @@ function addCap(out, headSlot) {
 }
 
 const label = (w, h, size, text, bg, fg) => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" rx="4" fill="${bg}"/><text x="50%" y="${h / 2 + size * 0.36}" font-family="Helvetica" font-weight="900" font-size="${size}" letter-spacing="1" text-anchor="middle" fill="${fg}">${text}</text></svg>`)
-/** Uniform: midnight blue shirt, dark vest and reflective tape. */
 async function uniform(body) {
   const vest = (y) => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="190" height="196"><rect width="190" height="196" fill="#0d1322"/><rect y="${y}" width="190" height="15" fill="#d9f23a"/><rect y="${y + 5}" width="190" height="4" fill="#e9eef2"/></svg>`)
   const back = await sharp(label(150, 38, 30, 'POLICÍA', '#0d1322', '#f2f5f8')).rotate(180).png().toBuffer()
@@ -89,7 +85,6 @@ async function uniform(body) {
 }
 const capPaint = () => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><rect width="512" height="512" fill="#10182b"/><rect y="330" width="512" height="160" fill="#0a0f1c"/><rect y="372" width="512" height="10" fill="#c9d3dd"/><rect y="490" width="512" height="22" fill="#05070c"/><text x="506" y="450" font-family="Helvetica" font-weight="900" font-size="46" text-anchor="end" fill="#e9eef4">POLI</text><text x="6" y="450" font-family="Helvetica" font-weight="900" font-size="46" fill="#e9eef4">CÍA</text></svg>`)
 
-/** Knit balaclava and gloves: the comic-book thief. */
 async function balaclava(head) {
   const wool = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><defs><pattern id="p" width="5" height="6" patternUnits="userSpaceOnUse"><rect width="5" height="6" fill="#17181c"/><path d="M0 0L2.5 4L5 0" stroke="#2c2e35" stroke-width="1.3" fill="none"/></pattern><mask id="m"><rect width="512" height="512" fill="#fff"/><rect x="186" y="116" width="140" height="42" rx="20" fill="#000"/><rect x="0" y="300" width="190" height="212" fill="#000"/></mask></defs><rect width="512" height="512" fill="url(#p)" mask="url(#m)"/><rect x="184" y="114" width="144" height="46" rx="22" fill="none" stroke="#08090b" stroke-width="5"/></svg>`)
   return sharp(head).composite([{ input: wool }]).png().toBuffer()
@@ -100,15 +95,12 @@ async function gloves(body) {
   return sharp(data, { raw: { width: HALF, height: HALF, channels: 3 } }).png().toBuffer()
 }
 
-/** Skin: dominant red and even warm tone. Everything else is clothing. */
 function clothing(r, g, b) { return !(r > 70 && r > g * 1.12 && g > b * 1.02 && r - b > 32 && r - b < 125) }
 
-/** R = T-shirt, G = trousers, B = hair. */
 async function mask(body, head, { woman, legs = woman ? [0.48, 1] : [0, 0.45] }) {
   const blur = async (f, make) => { const d = await sharp(f).blur(1.4).removeAlpha().raw().toBuffer(); const out = Buffer.alloc(HALF * HALF * 3); for (let i = 0; i < HALF * HALF; i++) make(out, i * 3, d[i * 3], d[i * 3 + 1], d[i * 3 + 2], (i % HALF) / HALF, Math.floor(i / HALF) / HALF); return sharp(out, { raw: { width: HALF, height: HALF, channels: 3 } }).blur(0.8).png().toBuffer() }
   const b = await blur(body, (o, i, r, g, bl, u, v) => {
     const x = Math.min(u, 1 - u)
-    // Khaki has a skin tone: on the legs the zone decides, not the color.
     if (x < 0.302 && v >= legs[0] && v <= legs[1]) { o[i + 1] = 255; return }
     if (!clothing(r, g, bl)) return
     const feet = woman ? v < 0.3 && x < 0.36 : (v > 0.7 && x > 0.225 && x < 0.315) || (v > 0.84 && x < 0.3) || (v > 0.87 && x < 0.43)

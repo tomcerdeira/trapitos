@@ -5,11 +5,8 @@ import { cajon, mate, mesa, silla } from './muebles'
 import type { Obra } from './obra'
 import { ACERO, CELESTE, CROMO, CRUDO, HIERRO, MADERA_OSCURA, NEGRO } from './paleta'
 
-/** Pulsing cone: local center and radius. */
 export interface Bocina { x: number; y: number; z: number; r: number }
-/** Colored beam light, with the direction it sweeps. */
 export interface Faro { x: number; y: number; z: number; color: string }
-/** `dial`: local x of the dial light, which barely lights the surroundings. */
 export interface Sonido { bocinas: Bocina[]; faros: Faro[]; bola: { x: number; y: number; z: number } | null; dial: number | null }
 const SIN: Sonido = { bocinas: [], faros: [], bola: null, dial: 0 }
 const DIAL = pintura('#ffffff', 0.5, 0, '#ffd27a', 2.2)
@@ -27,7 +24,6 @@ function radio(o: Obra) {
   mate(o, 0.42, 0, 0.42)
 }
 
-/** Speaker cabinet with grille, corner guards and handles. Returns its cones. */
 function bafle(o: Obra, x: number, y: number, z: number, w: number, h: number, d: number, conos: readonly (readonly [number, number])[], lista: Bocina[]) {
   o.caja(w, h, d, 'pelo', pintura('#232326', 0.95), [x, y + h / 2, z], 0.012)
   o.pieza(new THREE.PlaneGeometry(w - 0.05, h - 0.05), 'rejilla', pintura('#8a8b8e', 0.8), [x, y + h / 2, z + d / 2 + 0.002])
@@ -67,7 +63,6 @@ function boliche(o: Obra): Sonido {
   o.en(0, 0.86, 0.4, 0, () => { o.caja(0.52, 0.06, 0.3, 'metal', NEGRO, [0, 0.03, 0], 0.012).pieza(new THREE.PlaneGeometry(0.5, 0.27).rotateX(-Math.PI / 2), 'consola', CRUDO, [0, 0.062, 0]) }, 0.12)
   for (let i = 0; i < 6; i++) o.caja(0.014, 0.008, 0.003, 'liso', i > 4 ? LED_ROJO : LED_VERDE, [0.09 + i * 0.022, 0.9, 0.552])
   o.pieza(new THREE.PlaneGeometry(0.58, 0.5), 'panel', CRUDO, [0, 0.58, 0.612]).caja(0.6, 0.52, 0.012, 'madera', MADERA_OSCURA, [0, 0.58, 0.603])
-  // Light bridge
   const alto = 2.42
   for (const s of [-1, 1]) { o.cano([s * 0.62, 1.42, 0.3], [s * 0.62, alto, 0.3], 0.02, ACERO, 'metal', 0.02, 10); o.caja(0.16, 0.012, 0.16, 'metal', HIERRO, [s * 0.62, 1.432, 0.3]) }
   for (const [y, z] of [[alto, 0.3], [alto - 0.16, 0.3], [alto - 0.08, 0.42]]) o.cano([-0.86, y, z], [0.86, y, z], 0.014, ACERO, 'metal', 0.014, 8)

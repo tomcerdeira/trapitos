@@ -7,7 +7,6 @@ const TOP = 33
 const REVERSE = 7
 const STEER = 0.6
 
-/** Weighty game handling: engine, grip and handbrake. Returns the impact force in m/s. */
 export function driveStep(a: Auto, input: DriveInput, dt: number, city: City, near: Auto[], onHit: (o: Auto, force: number) => void): number {
   let hit = 0
   for (let left = Math.min(dt, 0.1); left > 1e-5; left -= 1 / 90) {
@@ -36,7 +35,6 @@ function motion(a: Auto, input: DriveInput, h: number) {
   const kick = input.brake ? 1.55 : 1
   a.spinRate += (Math.max(-limit, Math.min(limit, want)) * kick - a.spinRate) * Math.min(1, h * (input.brake ? 4.5 : 9))
   a.heading += a.spinRate * h
-  // When the body turns, the velocity it carried ends up sideways: that is the drift.
   a.slide -= a.speed * a.spinRate * h
   const grip = input.brake ? 2.1 : 8.5
   const kept = a.slide * Math.exp(-grip * h)
@@ -47,7 +45,6 @@ function motion(a: Auto, input: DriveInput, h: number) {
   a.z += (fz * a.speed - fx * a.slide) * h
 }
 
-/** Bounce against a normal pointing out of the obstacle. */
 function bounce(a: Auto, nx: number, nz: number, arm: number): number {
   const [fx, fz] = [Math.sin(a.heading), Math.cos(a.heading)]
   let [vx, vz] = [fx * a.speed + fz * a.slide, fz * a.speed - fx * a.slide]

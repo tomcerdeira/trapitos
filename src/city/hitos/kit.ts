@@ -2,14 +2,12 @@ import * as THREE from 'three'
 import type { Species } from '../streets/zone'
 import { BRILLO_MAX, type Clave, PASO, material } from './materiales'
 
-/** Color, roughness, metal and own light (night only). */
 export interface Pintura { c: THREE.Color; r: number; m: number; g: THREE.Color | null }
 export const pintura = (color: THREE.ColorRepresentation, r = 0.75, m = 0, luz?: THREE.ColorRepresentation, fuerza = 1): Pintura =>
   ({ c: new THREE.Color(color), r, m, g: luz === undefined ? null : new THREE.Color(luz).multiplyScalar(fuerza) })
 export type P3 = readonly [number, number, number]
 export type P2 = readonly [number, number]
 export const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
-export const BLANCO = pintura('#fff', 1)
 
 export interface Arbol { x: number; y: number; z: number; h: number; tipo: Species; giro: number }
 
@@ -63,7 +61,6 @@ class Malla {
 
 /** Triangles per chunk: with fewer, the extra draw calls cost what is saved. */
 const TROZO = 7000
-/** Splits a mesh into neighboring chunks, so each camera draws only those it sees. */
 function* trozos(g: THREE.BufferGeometry): Generator<THREE.BufferGeometry | null> {
   const indice = g.index!.array
   const p = g.getAttribute('position').array
@@ -111,7 +108,6 @@ const [e1, e2, e3, tv, tn] = Array.from({ length: 5 }, () => new THREE.Vector3()
 const REF_X = V(1, 0, 0)
 const REF_Y = V(0, 1, 0)
 
-/** Runs in one go a job meant to span several frames. */
 export const deUna = (g: Iterable<void>): void => { for (const _ of g) void _ }
 
 const TANDA = 6000
@@ -122,7 +118,15 @@ function banar(o: Malla, i0: number, i1: number, c: THREE.Color, f: (x: number, 
   }
 }
 
-/** Builds thousands of pieces into one mesh per material. All in meters, with a current matrix. */
+function ejes(a: THREE.Vector3, b: THREE.Vector3): { dir: THREE.Vector3; L: number; u: THREE.Vector3; v: THREE.Vector3 } {
+  const dir = V(b.x - a.x, b.y - a.y, b.z - a.z)
+  const L = dir.length()
+  dir.divideScalar(L || 1)
+  const u = V(0, 0, 0).crossVectors(Math.abs(dir.y) > 0.95 ? REF_X : REF_Y, dir).normalize()
+  const v = V(0, 0, 0).crossVectors(dir, u)
+  return { dir, L, u, v }
+}
+
 export class Kit {
   private mallas = new Map<Clave, Malla>()
   private m = new THREE.Matrix4()
@@ -136,9 +140,7 @@ export class Kit {
   get claves(): Clave[] { return [...this.mallas.keys()] }
   get vertices(): number { return [...this.mallas.values()].reduce((s, x) => s + x.nv, 0) }
 
-  /** Draws `f` shifted and rotated relative to the current matrix. */
   en(x: number, y: number, z: number, giro: number, f: () => void): this { return this.con(new THREE.Matrix4().makeRotationY(giro).setPosition(x, y, z), f) }
-  /** Like `en`, but for long jobs spread across several frames. */
   *enPartes(x: number, y: number, z: number, giro: number, partes: Iterator<void>): Generator<void> {
     for (;;) {
       let fin = false
@@ -156,7 +158,6 @@ export class Kit {
     this.nm.getNormalMatrix(this.m)
     return this
   }
-  /** Matrix of a loose part tilted on two axes. */
   giro(x: number, y: number, z: number, ry: number, rx: number): THREE.Matrix4 { return new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, 0, 'YXZ')).setPosition(x, y, z) }
   punto(x: number, y: number, z: number): THREE.Vector3 { return V(x, y, z).applyMatrix4(this.m) }
 
@@ -166,7 +167,6 @@ export class Kit {
     return o.vert(tv.x, tv.y, tv.z, tn.x, tn.y, tn.z, u, v, w)
   }
 
-  /** Counterclockwise quad seen from the front. UV in meters. */
   quad(k: Clave, a: P3, b: P3, c: P3, d: P3, w: Pintura): this {
     const o = this.malla(k)
     e1.set(b[0] - a[0], b[1] - a[1], b[2] - a[2])
@@ -186,7 +186,6 @@ export class Kit {
     return this
   }
 
-  /** Box by center and size. `caras` limits what is drawn: xXzZyY (uppercase = positive side). */
   caja(k: Clave, x: number, y: number, z: number, w: number, h: number, d: number, p: Pintura, caras = 'XxZzYy'): this {
     const o = this.malla(k)
     const s = 1 / PASO[k]
@@ -203,19 +202,13 @@ export class Kit {
     })
     return this
   }
-  /** Box by its ends. */
   tramo(k: Clave, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, p: Pintura, caras?: string): this {
     return this.caja(k, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, p, caras)
   }
 
-  /** Rectangular section between two points, no caps. */
   barra(k: Clave, a: THREE.Vector3, b: THREE.Vector3, w: number, p: Pintura, h = w): this {
     const o = this.malla(k)
-    const dir = V(b.x - a.x, b.y - a.y, b.z - a.z)
-    const L = dir.length()
-    dir.divideScalar(L || 1)
-    const u = V(0, 0, 0).crossVectors(Math.abs(dir.y) > 0.95 ? REF_X : REF_Y, dir).normalize()
-    const v = V(0, 0, 0).crossVectors(dir, u)
+    const { L, u, v } = ejes(a, b)
     const s = 1 / PASO[k]
     for (const [n, t, rn, rt] of [[u, v, w, h], [v, u.clone().negate(), h, w], [u.clone().negate(), v.clone().negate(), w, h], [v.clone().negate(), u, h, w]] as const) {
       const base = o.nv
@@ -227,14 +220,9 @@ export class Kit {
     return this
   }
 
-  /** Round pipe or cone between two points. */
   tubo(k: Clave, a: THREE.Vector3, b: THREE.Vector3, r: number, p: Pintura, seg = 8, r1 = r, tapa = false): this {
     const o = this.malla(k)
-    const dir = V(b.x - a.x, b.y - a.y, b.z - a.z)
-    const L = dir.length()
-    dir.divideScalar(L || 1)
-    const u = V(0, 0, 0).crossVectors(Math.abs(dir.y) > 0.95 ? REF_X : REF_Y, dir).normalize()
-    const v = V(0, 0, 0).crossVectors(dir, u)
+    const { dir, L, u, v } = ejes(a, b)
     const s = 1 / PASO[k]
     const base = o.nv
     for (let i = 0; i <= seg; i++) {
@@ -257,7 +245,6 @@ export class Kit {
     return this
   }
 
-  /** Lathe from bottom to top: profile [radius, height]. `suave` also rounds the profile. */
   torno(k: Clave, perfil: readonly P2[], x: number, y: number, z: number, p: Pintura, seg = 32, suave = false, a0 = 0, a1 = Math.PI * 2): this {
     const o = this.malla(k)
     const s = 1 / PASO[k]
@@ -282,7 +269,6 @@ export class Kit {
     return this
   }
 
-  /** Horizontal polygon facing up. */
   piso(k: Clave, pts: readonly P2[], y: number, p: Pintura, huecos: readonly (readonly P2[])[] = []): this {
     const o = this.malla(k)
     const s = 1 / PASO[k]
@@ -306,14 +292,12 @@ export class Kit {
     })
     return tapa ? this.piso(tapa, pts, y1, pt) : this
   }
-  /** Outline in the xy plane extruded toward +z, with holes (arches, doors). */
   recorte(k: Clave, s: THREE.Shape, fondo: number, x: number, y: number, z: number, p: Pintura, curva = 10): this {
     const g = new THREE.ExtrudeGeometry(s, { depth: fondo, bevelEnabled: false, curveSegments: curva }).translate(x, y, z)
     this.geo(k, g, p)
     g.dispose()
     return this
   }
-  /** Any three geometry; `uv` converts its UVs to meters. */
   geo(k: Clave, g: THREE.BufferGeometry, p: Pintura, uv = 1): this {
     const o = this.malla(k)
     const [a, n, t] = ['position', 'normal', 'uv'].map((q) => g.getAttribute(q) as THREE.BufferAttribute)
@@ -331,16 +315,13 @@ export class Kit {
     return this
   }
 
-  /** Mark to floodlight only what comes after. */
   marca(): Map<Clave, number> { return new Map([...this.mallas].map(([k, o]) => [k, o.nv])) }
-  /** Floodlights: adds night light proportional to the color. Coordinates are the site's. */
   bano(desde: Map<Clave, number>, luz: THREE.ColorRepresentation, f: (x: number, y: number, z: number, ny: number) => number): this {
     const c = new THREE.Color(luz)
     for (const [k, o] of this.mallas) banar(o, desde.get(k) ?? 0, o.nv, c, f)
     return this
   }
 
-  /** `bano` in batches. */
   *banoPartes(desde: Map<Clave, number>, luz: THREE.ColorRepresentation, f: (x: number, y: number, z: number, ny: number) => number): Generator<void> {
     const c = new THREE.Color(luz)
     for (const [k, o] of this.mallas) for (let i = desde.get(k) ?? 0; i < o.nv; i += TANDA) { banar(o, i, Math.min(o.nv, i + TANDA), c, f); yield }

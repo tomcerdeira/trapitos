@@ -7,8 +7,6 @@ import { BALDOSA, GRANITO, HIERRO, VIDRIO } from './paleta'
 import { GIRO } from './puenteMujer'
 import { type Hito, alMundo } from './sitios'
 
-export { puenteDeLaMujer } from './puenteMujer'
-
 const GRUA = pintura('#cf9a26', 0.55, 0.15)
 const OSCURA = pintura('#a87616', 0.6, 0.15)
 const POSTE = pintura('#59615f', 0.45, 0.5)

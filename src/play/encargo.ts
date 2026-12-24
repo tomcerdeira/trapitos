@@ -24,7 +24,6 @@ const CALLS: readonly Llamado[] = [
 
 const CHOP: Llamado = { who: 'El desarmadero', ask: '', bye: 'Lindo fierro. Vos no viste nada.' }
 
-/** A customer calls: find their car, cross the city against the clock and deliver it unharmed. */
 export class Encargo implements Trouble {
   over = false
   damage = 0
@@ -59,7 +58,6 @@ export class Encargo implements Trouble {
     return null
   }
 
-  /** Picks a nearby parked car and a destination worth the trip. */
   static find(w: World, rng: Rng, barrio: Barrio, done: (paid: number, ok: boolean) => void): Encargo | null {
     const p = w.player.pos
     const cars = w.traffic.cars.filter((c) => c.state === 'estacionado' && !['taxi', 'bus', 'limo', 'ufo', 'flete'].includes(c.plan.spec.kind) && near(c, p) > FIND[0] && near(c, p) < FIND[1])
@@ -98,7 +96,6 @@ export class Encargo implements Trouble {
   private drive(dt: number) {
     const { w, car } = this
     this.damage += driveCar(w, car, dt)
-    // The route is consumed as you advance; if you stray, it is recalculated.
     if (this.path.length > 2 && near(car, this.path[1]) < 16) this.path.splice(0, 1)
     this.path[0] = { x: car.x, z: car.z }
     if (this.path[1] && near(car, this.path[1]) > 230) this.path = route(w.city, car, this.to)
@@ -140,7 +137,6 @@ export class Encargo implements Trouble {
   }
 }
 
-/** One frame of the player's driving. Returns this frame's damage. */
 export function driveCar(w: World, car: Car, dt: number): number {
   const { input, traffic, sound, player, rig } = w
   const { hit } = traffic.drive(car, { throttle: input.move.y, steer: input.move.x, brake: input.held('ahi') }, dt)

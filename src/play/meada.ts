@@ -6,7 +6,6 @@ import { Chorro } from './chorro'
 import { type Trouble, type World, near } from './world'
 
 const START = 0.55
-/** Seconds from the first warning to an accident. */
 const HOLD_SECONDS = 45
 const RUNNING = 1.5
 const EMPTY_SECONDS = 6.5
@@ -14,9 +13,7 @@ const LOOK = 34
 const REACH = 1.5
 const ASIDE = 0.95
 const ROOM = 0.62
-/** Half the width of a lamp post: it covers nobody. */
 const THIN = 0.23
-/** Who gets this close sees it: next to something that covers, or in the open. */
 const EYES = { covered: 3.2, open: 11 }
 const CAUGHT_SECONDS = 2
 const DRY = 0.02
@@ -46,7 +43,6 @@ export class Meada implements Trouble {
 
   get peeing() { return !this.over && this.phase !== 'aguanta' }
 
-  /** `held`: the hands are on a car, so it waits. */
   update(dt: number, held = false): void {
     if (this.over) return
     const { w } = this
@@ -94,7 +90,6 @@ export class Meada implements Trouble {
     if (this.seen > CAUGHT_SECONDS) this.finish('visto')
   }
 
-  /** Trees, posts and kiosks with free sidewalk on one side of them, nearest first. */
   private find(): Hideout[] {
     const { city, player: { pos } } = this.w
     const edge = city.nearestEdge(pos.x, pos.z)
@@ -119,7 +114,6 @@ export class Meada implements Trouble {
     w.player.mode = 'quieto'
     const { at, face } = this.goal
     const yaw = Math.atan2(face.x - at.x, face.z - at.z)
-    // From the left the trapo does not cover the stream, unless there is a wall there.
     const blocked = insideBuilding(w.city, at.x - Math.sin(yaw - ASIDE) * 2.6, at.z - Math.cos(yaw - ASIDE) * 2.6, 0.2)
     w.rig.stage = { yaw: yaw + (blocked ? ASIDE : -ASIDE), pitch: 0.14, zoom: 0.6, low: 0.42 }
   }
@@ -143,7 +137,6 @@ export class Meada implements Trouble {
     this.done(how)
   }
 
-  /** The puddle stays on the sidewalk until `clean`. */
   close(): void {
     if (this.over) return
     if (this.phase !== 'aguanta') this.leave()

@@ -3,27 +3,22 @@ import { slotsOf } from '../slots'
 import { outlineOf } from './outline'
 import { isCobble } from './zone'
 
-/** What is needed to know about a segment to paint and furnish it. The `t` values are in meters from node a. */
 export interface Lanes {
-  /** Where the street stops being an intersection. */
   t0: number
   t1: number
   crossA: boolean
   crossB: boolean
-  /** Distances from the axis to each curb: left, right. */
   kerbs: { t: number; left: number; right: number; openL: boolean; openR: boolean }[]
   driveMin: number
   driveMax: number
   lanes: number
   cobble: boolean
-  /** Sidewalk on each side (left, right). */
   blocks: [Block | null, Block | null]
 }
 const STEP = 14
 const CORNER_REACH = 42
 
 interface Face { b: Block; right: boolean; t0: number; t1: number }
-/** Sidewalks resting on this street, with the piece they cover. */
 function facesOf(city: City, e: Edge): Face[] {
   const m = city.pointOn(e, e.length / 2)
   const n = city.nodes[e.a]
@@ -41,7 +36,6 @@ function straight(city: City, e: Edge, n: RoadNode): boolean {
   return Math.abs(o.dx * e.dx + o.dz * e.dz) > 0.85
 }
 
-/** Meters from the node to the last corner of the segment's two blocks. */
 function cornerFrom(city: City, e: Edge, n: RoadNode, blocks: readonly (Block | null)[]): number {
   const s = n.id === e.a ? 1 : -1
   let far = 0

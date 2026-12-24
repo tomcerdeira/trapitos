@@ -32,7 +32,6 @@ export class Esquirlas {
     this.root.add(this.glass, this.sparks.points, this.air.points)
   }
 
-  /** `out` points away from the car. */
   shatter(at: At, out: Vec2, floor: number) {
     for (let i = 0; i < BURST; i++) {
       const k = Math.random() < 0.72 ? 0.4 + Math.random() * 1.7 : -0.5 - Math.random()

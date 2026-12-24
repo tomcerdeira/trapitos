@@ -32,7 +32,6 @@ export class Chorro {
   }
   private point(ahead: number): Vec2 { return { x: this.at.x + Math.sin(this.heading) * ahead, z: this.at.z + Math.cos(this.heading) * ahead } }
 
-  /** `force` 0 to 1: with little left it falls short. `done` 0 to 1 grows the puddle. */
   update(dt: number, force: number, done: number): void {
     this.t += dt
     this.links.visible = this.drops.visible = force > 0
@@ -64,7 +63,6 @@ export class Chorro {
     this.links.instanceMatrix.needsUpdate = this.drops.instanceMatrix.needsUpdate = true
   }
 
-  /** Free of the player: the puddle stays until this is called. */
   dispose(): void {
     this.root.removeFromParent()
     for (const o of [this.links, this.drops, this.puddle]) { o.geometry.dispose(); (o.material as THREE.Material).dispose() }

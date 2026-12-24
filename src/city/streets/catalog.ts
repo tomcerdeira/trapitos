@@ -9,12 +9,11 @@ import type { Species } from './zone'
 const SPECIES: Species[] = ['platano', 'jacaranda', 'tipa', 'borracho']
 const VARIANTS = 3
 const TRUNK: Record<Species, number> = { platano: 0.32, jacaranda: 0.25, tipa: 0.38, borracho: 0.46 }
-/** Meters from trunk to curb in the sidewalk variants. */
 export const TREE_TO_KERB = 0.85
 const TREE_RANGE = [42, 125, 420]
 const TUFT_RANGE = 34
 
-export interface TreePool { pool: Pool; tree(species: Species, park: boolean, roll: number): number; tuft: number; hedge: number; /** Trunk radius at chest height; 0 if not a tree. */ trunk(kind: number): number }
+export interface TreePool { pool: Pool; tree(species: Species, park: boolean, roll: number): number; tuft: number; hedge: number; trunk(kind: number): number }
 export function createTreePool(capacity: number): TreePool {
   const geometries: THREE.BufferGeometry[] = []
   const spots: { key: string; first: number }[] = []

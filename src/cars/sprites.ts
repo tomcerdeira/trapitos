@@ -1,6 +1,5 @@
 import * as THREE from 'three'
 
-/** Light or smoke puffs: a single texture for all. */
 export class Sprites {
   readonly points: THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial>
   private n = 0

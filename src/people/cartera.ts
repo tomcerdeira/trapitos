@@ -3,7 +3,6 @@ import type { Playing } from './batch'
 import { makeRamo } from './props'
 import type { Track } from './bake'
 
-/** Strap over the right shoulder and bag on the left hip. Origin at the chest. */
 const STRAP: readonly [number, number, number][] = [[-0.1, 0.27, -0.01], [-0.045, 0.17, 0.115], [0.06, 0, 0.135], [0.15, -0.16, 0.1], [0.195, -0.23, 0], [0.14, -0.13, -0.1], [0.03, 0.03, -0.13], [-0.07, 0.19, -0.095]]
 
 function makeCartera(): THREE.Group {
@@ -23,7 +22,6 @@ function makeCartera(): THREE.Group {
   return g
 }
 
-/** What the girlfriend carries: it follows her baked poses. */
 export class Cartera {
   readonly root = new THREE.Group()
   private bag = makeCartera()
@@ -45,7 +43,6 @@ export class Cartera {
     this.ramo.visible = flowers && p.mix < 0.5
     if (this.ramo.visible) this.ramo.matrix.multiplyMatrices(person, this.at(p, (t) => t.hands))
   }
-  /** Blends the same way as the skin on the GPU. */
   private at(p: Playing, of: (t: Track) => THREE.Matrix4[]): THREE.Matrix4 {
     const now = this.frame(this.a, of(p.track), p.at)
     return p.prev && of(p.prev).length ? this.blend(now, this.frame(this.b, of(p.prev), p.prevAt), p.mix) : now
