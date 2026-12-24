@@ -26,7 +26,8 @@ On a phone, the left thumb walks, the right thumb looks around, and the actions 
 
 ## Links
 
-- [Landing page](https://www.trapitos.xyz/): what the game is, in English and Spanish
+- [Landing page](https://www.trapitos.xyz/): what the game is, in English
+- [Landing page in Spanish](https://www.trapitos.xyz/es/): the same page in Argentine Spanish
 - [Play](https://www.trapitos.xyz/play/): the game itself
 - [Source code](https://github.com/tomcerdeira/trapitos): TypeScript and three.js
 - [3D model credits](https://github.com/tomcerdeira/trapitos/blob/main/src/credits.ts): authors and licenses

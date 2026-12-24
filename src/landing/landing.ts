@@ -57,8 +57,7 @@ phone.addEventListener('change', () => {
   void hero.play().catch(() => {}) // the still picture stays
 })
 
-document.querySelector('#lang')!.addEventListener('click', () => {
-  const lang = document.documentElement.lang === 'es' ? 'en' : 'es'
-  document.documentElement.lang = lang
-  try { localStorage.setItem('trapitos-idioma', lang) } catch (e) { console.warn('Language not saved', e) }
-})
+/** The game reads this choice. */
+document.querySelectorAll<HTMLAnchorElement>('.play, [data-lang]').forEach((a) => a.addEventListener('click', () => {
+  try { localStorage.setItem('trapitos-idioma', a.dataset.lang ?? document.documentElement.lang) } catch (e) { console.warn('Language not saved', e) }
+}))
