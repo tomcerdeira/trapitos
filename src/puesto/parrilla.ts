@@ -12,7 +12,7 @@ const BRASA = ['#ff5a10', '#ff7a1c', '#e83a08', '#ffa132', '#b02404'].map((c) =>
 export function brasas(o: Obra, x: number, y: number, z: number, w: number, d: number, n: number, r: Rng) {
   o.arde(new THREE.PlaneGeometry(w * 0.94, d * 0.9).rotateX(-Math.PI / 2), pintura('#5e1503'), [x, y, z])
   for (let i = 0; i < n; i++) {
-    const g = new THREE.IcosahedronGeometry(0.013 + r() * 0.017, 0).scale(1, 0.7 + r() * 0.5, 1.3)
+    const g = new THREE.OctahedronGeometry(0.016 + r() * 0.019, 0).scale(1, 0.7 + r() * 0.5, 1.3)
     const at = [x + (r() - 0.5) * w * 0.94, y + 0.006 + r() * 0.016, z + (r() - 0.5) * d * 0.9, r() * 6, r() * 6] as const
     if (r() < 0.6) o.arde(g, BRASA[Math.floor(r() * BRASA.length)], at)
     else o.pieza(g, 'liso', CENIZA[Math.floor(r() * CENIZA.length)], at)
@@ -20,14 +20,14 @@ export function brasas(o: Obra, x: number, y: number, z: number, w: number, d: n
 }
 export function rejas(o: Obra, x: number, y: number, z: number, w: number, d: number) {
   const n = Math.round(w / 0.028)
-  for (let i = 0; i <= n; i++) o.cano([x - w / 2 + (i * w) / n, y, z - d / 2], [x - w / 2 + (i * w) / n, y, z + d / 2], 0.0032, HIERRO, 'metal', 0.0032, 5, false)
+  for (let i = 0; i <= n; i++) o.cano([x - w / 2 + (i * w) / n, y, z - d / 2], [x - w / 2 + (i * w) / n, y, z + d / 2], 0.0032, HIERRO, 'metal', 0.0032, 4, false)
   for (const s of [-1, 1]) o.cano([x - w / 2, y, z + (s * d) / 2], [x + w / 2, y, z + (s * d) / 2], 0.007, HIERRO, 'metal', 0.007, 6)
   for (const s of [-1, 1]) o.cano([x + (s * w) / 2, y, z - d / 2], [x + (s * w) / 2, y, z + d / 2], 0.007, HIERRO, 'metal', 0.007, 6)
 }
 
 const CARNE = ['#ffffff', '#e8c4b0', '#d9a78e', '#f6d8c2'].map((c) => pintura(c, 0.95))
 export function chorizo(o: Obra, x: number, y: number, z: number, giro: number, r: Rng, largo = 0.15) {
-  const g = new THREE.CapsuleGeometry(0.0175, largo - 0.035, 3, 9, 5).rotateX(Math.PI / 2)
+  const g = new THREE.CapsuleGeometry(0.0175, largo - 0.035, 2, 7, 3).rotateX(Math.PI / 2)
   const q = g.getAttribute('position') as THREE.BufferAttribute
   const comba = 0.8 + r() * 1.4
   for (let i = 0; i < q.count; i++) q.setX(i, q.getX(i) + comba * q.getZ(i) ** 2 * 1.6)
@@ -36,24 +36,50 @@ export function chorizo(o: Obra, x: number, y: number, z: number, giro: number, 
   o.en(x, y, z, giro, () => { o.pieza(g, 'chorizo', p, [0, 0, 0, 0, 0, r() < 0.5 ? 0.15 : Math.PI - 0.15]) })
 }
 export function morcilla(o: Obra, x: number, y: number, z: number, giro: number) {
-  o.pieza(new THREE.CapsuleGeometry(0.021, 0.1, 3, 10).rotateX(Math.PI / 2), 'chorizo', pintura('#4a2a26', 0.8), [x, y, z, giro])
+  o.pieza(new THREE.CapsuleGeometry(0.021, 0.1, 3, 9).rotateX(Math.PI / 2), 'chorizo', pintura('#4a2a26', 0.8), [x, y, z, giro])
 }
 export function bondiola(o: Obra, x: number, y: number, z: number, giro: number, r: Rng, s = 1) {
-  const g = new THREE.SphereGeometry(0.075 * s, 16, 10).scale(1.7, 0.62, 1)
+  const g = new THREE.SphereGeometry(0.075 * s, 14, 9).scale(1.7, 0.62, 1)
   const q = g.getAttribute('position') as THREE.BufferAttribute
   for (let i = 0; i < q.count; i++) { const k = 1 + 0.07 * Math.sin(q.getX(i) * 70 + r() * 0.4) * Math.cos(q.getZ(i) * 60); q.setXYZ(i, q.getX(i) * k, q.getY(i) * k, q.getZ(i) * k) }
   g.computeVertexNormals()
   o.pieza(g, 'chorizo', pintura('#f0c9a2', 0.9), [x, y, z, giro])
 }
+const [CORTEZA, HUESO, GRASA] = [pintura('#b98a6a', 0.8), pintura('#e6d6b4', 0.7), pintura('#e9c894', 0.45)]
+export function tira(o: Obra, x: number, y: number, z: number, giro: number) {
+  o.en(x, y, z, giro, () => {
+    o.caja(0.25, 0.034, 0.058, 'chorizo', CORTEZA, [0, 0, 0], 0.012).caja(0.244, 0.008, 0.05, 'liso', GRASA, [0, -0.012, 0.004])
+    for (let i = 0; i < 6; i++) o.pieza(new THREE.SphereGeometry(0.0125, 6, 4).scale(1.1, 0.75, 2.45), 'liso', HUESO, [-0.1 + i * 0.04, 0.002, 0])
+  })
+}
+export function vacio(o: Obra, x: number, y: number, z: number, giro: number) {
+  const g = new THREE.SphereGeometry(0.085, 13, 7).scale(1.55, 0.24, 1)
+  const q = g.getAttribute('position') as THREE.BufferAttribute
+  for (let i = 0; i < q.count; i++) { const [a, b] = [q.getX(i), q.getZ(i)]; q.setXYZ(i, a * (1 + 0.1 * Math.sin(b * 40)), q.getY(i) + 0.004 * Math.sin(a * 55) * Math.cos(b * 60), b * (1 + 0.16 * Math.sin(a * 22 + 1))) }
+  g.computeVertexNormals()
+  o.pieza(g, 'chorizo', CORTEZA, [x, y, z, giro])
+}
+export function provoleta(o: Obra, x: number, y: number, z: number) {
+  o.torno([[0, 0], [0.058, 0], [0.068, 0.022], [0.064, 0.022], [0.058, 0.01]], 18, 'hollin', HIERRO, [x, y, z]).torno([[0.06, 0.012], [0.052, 0.018], [0.02, 0.0165], [0, 0.018]], 16, 'pan', pintura('#fff0c0', 0.35), [x, y, z])
+  o.curva([[x + 0.066, y + 0.018, z], [x + 0.12, y + 0.026, z + 0.01], [x + 0.17, y + 0.03, z + 0.02]], 0.007, HIERRO, 'metal', 5, 6)
+}
+/** Iron cage where the wood burns down to embers. */
+export function brasero(o: Obra, x: number, y: number, z: number, w: number, d: number, r: Rng) {
+  for (const h of [0.02, 0.2]) for (const s of [-1, 1]) { o.cano([x - w / 2, y + h, z + (s * d) / 2], [x + w / 2, y + h, z + (s * d) / 2], 0.006, HIERRO, 'hollin', 0.006, 6); o.cano([x + (s * w) / 2, y + h, z - d / 2], [x + (s * w) / 2, y + h, z + d / 2], 0.006, HIERRO, 'hollin', 0.006, 6) }
+  for (const s of [-1, 1]) for (let i = 0; i < 8; i++) { const q = z - d / 2 + (i * d) / 7; o.cano([x + (s * w) / 2, y, q], [x + (s * w) / 2, y + 0.21, q], 0.0045, HIERRO, 'hollin', 0.0045, 5, false) }
+  for (const [i, a] of [0.12, -0.1, 0.05].entries()) o.cano([x - 0.03 + i * 0.03, y + 0.06 + i * 0.05, z - d * 0.4], [x + 0.03 - i * 0.02 + a * 0.2, y + 0.075 + i * 0.05, z + d * 0.4], 0.026, PALO, 'hollin', 0.022, 8)
+  brasas(o, x, y + 0.025, z, w, d, 26, r)
+  for (let i = 0; i < 9; i++) o.arde(new THREE.OctahedronGeometry(0.02 + r() * 0.012, 0), BRASA[i % 5], [x + (r() - 0.5) * w * 0.6, y + 0.05 + r() * 0.1, z + (r() - 0.5) * d * 0.8, r() * 6, r() * 6])
+}
 export function pan(o: Obra, x: number, y: number, z: number, giro: number, inclina = 0, s = 1) {
-  const g = new THREE.SphereGeometry(0.04 * s, 12, 7).rotateZ(Math.PI / 2).scale(2.45, 0.86, 1.08)
+  const g = new THREE.SphereGeometry(0.04 * s, 8, 5).rotateZ(Math.PI / 2).scale(2.45, 0.86, 1.08)
   o.pieza(g, 'pan', CRUDO, [x, y, z, giro, 0, inclina])
 }
 export function choripan(o: Obra, x: number, y: number, z: number, giro: number, r: Rng) {
   o.en(x, y, z, giro, () => {
-    for (const s of [-1, 1]) o.pieza(new THREE.SphereGeometry(0.036, 12, 8).rotateZ(Math.PI / 2).scale(2.3, 0.8, 0.62), 'pan', CRUDO, [0, 0.03, s * 0.021, 0, s * 0.35])
+    for (const s of [-1, 1]) o.pieza(new THREE.SphereGeometry(0.036, 9, 6).rotateZ(Math.PI / 2).scale(2.3, 0.8, 0.62), 'pan', CRUDO, [0, 0.03, s * 0.021, 0, s * 0.35])
     chorizo(o, 0, 0.052, 0, Math.PI / 2, r, 0.17)
-    for (let i = 0; i < 7; i++) o.bola(0.005, 'liso', pintura('#4f7a26', 0.4), [(i - 3) * 0.02, 0.069, (r() - 0.5) * 0.012], 0.6, 5)
+    for (let i = 0; i < 7; i++) o.bola(0.005, 'liso', pintura('#4f7a26', 0.4), [(i - 3) * 0.02, 0.069, (r() - 0.5) * 0.012], 0.6, 4)
   })
 }
 export function pinza(o: Obra, x: number, y: number, z: number, giro: number) {
@@ -90,7 +116,7 @@ export function bolsaCarbon(o: Obra, x: number, z: number, giro: number, r: Rng)
     for (let i = 0; i < q.count; i++) { const a = Math.atan2(q.getZ(i), q.getX(i)); const k = 1 + 0.05 * Math.sin(a * 5 + q.getY(i) * 14) + 0.03 * Math.sin(a * 9); q.setXYZ(i, q.getX(i) * k, q.getY(i) + Math.sin(a * 3) * 0.012, q.getZ(i) * k * 0.7) }
     g.computeVertexNormals()
     o.pieza(g, 'carton', pintura('#f3ead8', 1), [0, 0.21, 0], [0, 0.1, 1, 0.95])
-    for (let i = 0; i < 26; i++) o.pieza(new THREE.IcosahedronGeometry(0.026 + r() * 0.018, 0), 'liso', pintura('#17161a', 0.85), [(r() - 0.5) * 0.22, 0.385 + r() * 0.03, (r() - 0.5) * 0.14, r() * 6, r() * 6])
+    for (let i = 0; i < 26; i++) o.pieza(new THREE.OctahedronGeometry(0.03 + r() * 0.02, 0), 'liso', pintura('#17161a', 0.85), [(r() - 0.5) * 0.22, 0.385 + r() * 0.03, (r() - 0.5) * 0.14, r() * 6, r() * 6])
   })
 }
 export function tabla(o: Obra, x: number, y: number, z: number, giro: number, r: Rng) {

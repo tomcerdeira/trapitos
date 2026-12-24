@@ -1,9 +1,9 @@
 import * as THREE from 'three'
-import { pintura } from '../city/hitos/kit'
+import { type P3, type Pintura, pintura } from '../city/hitos/kit'
 import { type BarrioId, CARS, type Save, barrioById, plata, priceFor, rankOf, seeded } from '../rules'
 import { guirnalda, heladerita, toldo } from './chori'
 import { cajon, mate } from './muebles'
-import { Obra } from './obra'
+import { Obra, lamina } from './obra'
 import { ACERO, AMARILLO, BLANCO, CELESTE, CRUDO, HIERRO, MADERA, ROJO, VERDE } from './paleta'
 import { letrero, marco, motas } from './pincel'
 
@@ -50,20 +50,29 @@ export function cartel(total: number, here: BarrioId) {
   return { cara, dorso, dispose() { map.dispose(); material.dispose(); cara.geometry.dispose() } }
 }
 
+function lonas(o: Obra, raya: Pintura, respaldo: boolean) {
+  const tira = (i: number, eje: readonly (readonly [number, number])[]) => {
+    const filas = eje.map(([y, z], k) => [-0.5, 0, 0.5].map((q): P3 => { const x = (i + q) * 0.07; return [x, y - (k % (eje.length - 1) ? 0.016 * (1 - (x / 0.245) ** 2) : 0), z] }))
+    const p = i % 2 ? BLANCO : raya
+    o.pieza(lamina(filas), 'tela', p).pieza(lamina(filas.map((f) => f.map(([x, y, z]): P3 => [x, y - 0.003, z - 0.004])), true), 'tela', p)
+  }
+  for (const [y, z] of [[0.43, 0.21], [0.43, -0.21], ...(respaldo ? [[0.885, 0.258], [0.61, 0.112]] : [])]) o.cano([-0.245, y, z], [0.245, y, z], 0.011, ACERO, 'liso', 0.011, 7)
+  for (let i = -3; i <= 3; i++) {
+    tira(i, [[0.443, 0.214], [0.425, 0.1], [0.416, 0], [0.425, -0.1], [0.443, -0.214]])
+    if (respaldo) tira(i, [[0.61, 0.098], [0.7, 0.152], [0.79, 0.202], [0.888, 0.245]])
+  }
+}
+
 export function rincon({ total, owned }: Pick<Save, 'total' | 'owned'>) {
   const o = new Obra()
   const lujo = total >= 250_000
   for (const s of [-1, 1]) {
     o.cano([s * 0.23, 0, -0.21], [s * 0.23, 0.89, 0.26], 0.014, ACERO)
     o.cano([s * 0.245, 0, 0.21], [s * 0.245, 0.43, -0.21], 0.014, ACERO)
-    o.bola(0.022, 'metal', HIERRO, [s * 0.25, 0.279, -0.063])
+    o.cano([s * 0.225, 0.279, -0.063], [s * 0.262, 0.279, -0.063], 0.014, HIERRO, 'metal', 0.014, 8)
     o.cano([s * 0.77, 0, 0.23], [s * 0.77, 2.08, 0.23], 0.019, MADERA, 'madera')
   }
-  for (let i = -3; i <= 3; i++) {
-    const color = i % 2 ? BLANCO : lujo ? VERDE : CELESTE
-    o.caja(0.07, 0.025, 0.43, 'tela', color, [i * 0.07, 0.428, 0])
-    if (total < 8_000_000) o.caja(0.07, 0.27, 0.023, 'tela', color, [i * 0.07, 0.745, 0.224, 0, 0.13])
-  }
+  lonas(o, lujo ? VERDE : CELESTE, total < 8_000_000)
   o.caja(1.66, 0.49, 0.045, 'carton', CRUDO, [0, 1.82, 0.28])
   owned.forEach((id, i) => {
     const x = (i - (owned.length - 1) / 2) * 0.19

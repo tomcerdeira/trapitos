@@ -64,7 +64,7 @@ export function hacerConos(o: Obra, nivel: number, s: Sitio) {
     cono(o, x, 0, AL_CORDON, i * 1.3 + 0.2)
     o.cano([x, 0.51, AL_CORDON], [x, 0.77, AL_CORDON], 0.007, MADERA)
     for (const k of [-1, 0, 1]) o.caja(0.18, 0.04, 0.006, 'tela', k ? CELESTE : BLANCO, [x + 0.09, 0.7 + k * 0.04, AL_CORDON])
-    o.bola(0.016, 'liso', AMARILLO, [x + 0.09, 0.7, AL_CORDON])
+    o.bola(0.016, 'liso', AMARILLO, [x + 0.09, 0.7, AL_CORDON], 1, 6)
   })
   if (c === null || nivel < 2) return
   reservado(o, c + 0.6)

@@ -10,7 +10,7 @@ export function hasta(c: Carne, x: number, y: number, z: number): number {
   const t = Math.min(1, Math.max(0, (px * ex + py * ey + pz * ez) / (ex * ex + ey * ey + ez * ez)))
   return (Math.hypot(px - ex * t, py - ey * t, pz - ez * t) - c.ra - (c.rb - c.ra) * t) * Math.min(1, k)
 }
-function campo(l: readonly Carne[], x: number, y: number, z: number, blando: number): number {
+export function campo(l: readonly Carne[], x: number, y: number, z: number, blando: number): number {
   let d = 1
   for (const c of l) {
     const q = hasta(c, x, y, z)

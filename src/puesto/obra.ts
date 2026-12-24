@@ -17,6 +17,44 @@ export function enCelda(g: THREE.BufferGeometry, celda: NombreCelda, parte: read
   return g
 }
 
+/** Smooth sheet over rows of points: columns go right and rows go up when seen from its front. */
+export function lamina(filas: readonly (readonly P3[])[], dorso = false): THREE.BufferGeometry {
+  const [n, m] = [filas.length, filas[0].length]
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(filas.flat(2), 3))
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(filas.flatMap((q, i) => q.flatMap((_, j) => [j / (m - 1), i / (n - 1)])), 2))
+  const ix: number[] = []
+  for (let i = 1; i < n; i++) for (let j = 1; j < m; j++) { const v = i * m + j; const w = v - m; ix.push(...(dorso ? [w - 1, v, w, w - 1, v - 1, v] : [w - 1, w, v, w - 1, v, v - 1])) }
+  g.setIndex(ix)
+  g.computeVertexNormals()
+  const nor = g.getAttribute('normal')
+  for (let i = 0; i < n; i++) {
+    const [a, b] = [i * m, i * m + m - 1]
+    if (Math.hypot(...[0, 1, 2].map((e) => filas[i][0][e] - filas[i][m - 1][e])) > 1e-5) continue
+    const q = V(nor.getX(a) + nor.getX(b), nor.getY(a) + nor.getY(b), nor.getZ(a) + nor.getZ(b)).normalize()
+    for (const k of [a, b]) nor.setXYZ(k, q.x, q.y, q.z)
+  }
+  return g
+}
+/** Soft flat bar along a curve. `medidas` gives the width along x and the thickness across it at each point. */
+export function fleje(eje: readonly P3[], medidas: readonly P2[], pasos: number, lados = 8): THREE.BufferGeometry {
+  const curva = new THREE.CatmullRomCurve3(eje.map((q) => V(...q)))
+  const filas = Array.from({ length: pasos + 1 }, (_, i): P3[] => {
+    const t = i / pasos
+    const [q, d] = [curva.getPoint(t), curva.getTangent(t)]
+    const u = V(1, 0, 0).addScaledVector(d, -d.x).normalize()
+    const v = d.clone().cross(u)
+    const e = Math.min(medidas.length - 1.001, t * (medidas.length - 1))
+    const [a, b] = [0, 1].map((k) => THREE.MathUtils.lerp(medidas[Math.floor(e)][k], medidas[Math.floor(e) + 1][k], e % 1) / 2)
+    return Array.from({ length: lados + 1 }, (__, j): P3 => {
+      const w = ((j % lados) / lados) * Math.PI * 2 + Math.PI / lados
+      const [c, s] = [Math.cos(w), Math.sin(w)]
+      return q.clone().addScaledVector(u, Math.sign(c) * Math.abs(c) ** 0.6 * a).addScaledVector(v, Math.sign(s) * Math.abs(s) ** 0.6 * b).toArray()
+    })
+  })
+  return lamina(filas)
+}
+
 export class Obra {
   readonly solido = new Kit()
   readonly fuego = new Kit()

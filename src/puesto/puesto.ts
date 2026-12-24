@@ -4,17 +4,17 @@ import type { City, Edge } from '../city/city'
 import type { Slot } from '../city/slots'
 import type { Frame, Glow, System, Vec2 } from '../core/types'
 import { U } from '../core/uniforms'
-import { pintura } from '../city/hitos/kit'
+import { type P3, pintura } from '../city/hitos/kit'
 import type { Crowd, Player } from '../people/types'
-import { rankOf } from '../rules'
+import { rankOf, seeded } from '../rules'
 import { hacerChori } from './chori'
 import { hacerConos } from './conos'
 import { Gente, type Progreso } from './gente'
 import { cartel, refugio, rincon } from './rincon'
 import { Humo } from './humo'
 import { crearLamina } from './lamina'
-import { Obra } from './obra'
-import { ACERO, CRUDO } from './paleta'
+import { Obra, lamina } from './obra'
+import { ACERO, CRUDO, GOMA } from './paleta'
 import { hacerParlante } from './parlante'
 import type { Fogon } from './parrilla'
 import { Perro } from './perro/perro'
@@ -38,6 +38,25 @@ const CENTRO = 0.42 - ARRIMO
 const SALTO = 0.85
 const ARDOR = 5.5
 const AGUA = pintura('#2c4a55', 0.04)
+const LANAS = ['#6d3f3a', '#3f4d57', '#b6a88c'].map((c) => pintura(c, 1))
+const BALANCEADO = ['#7a5230', '#8f6338', '#6a4326'].map((c) => pintura(c, 0.9))
+
+/** Old blanket: flat where the dog lies, rumpled at the edges. */
+function frazada(o: Obra) {
+  const [N, M] = [10, 22]
+  const punto = (i: number, j: number): P3 => {
+    const [u, v] = [(j / M) * 2 - 1, 1 - (i / N) * 2]
+    const orilla = Math.max(Math.abs(u), Math.abs(v)) ** 6
+    const caida = Math.max(Math.abs(u), Math.abs(v)) > 0.99 ? 0 : 1
+    return [u * 0.43 + 0.02 * Math.sin(v * 5) * orilla, 0.0155 + caida * orilla * (0.02 + 0.018 * Math.sin(u * 9 + v * 4) + 0.012 * Math.sin(v * 13)), 0.42 + v * 0.245 + 0.018 * Math.sin(u * 6 + 1) * orilla]
+  }
+  const franja = (a: number, b: number) => lamina(Array.from({ length: N + 1 }, (_, i) => Array.from({ length: b - a + 1 }, (__, j) => punto(i, a + j))))
+  for (const [a, b, p] of [[0, 2, 1], [2, 3, 2], [3, 5, 1], [5, 17, 0], [17, 19, 1], [19, 20, 2], [20, 22, 1]] as const) o.pieza(franja(a, b), 'tela', LANAS[p])
+}
+function plato(o: Obra, x: number, z: number) {
+  o.torno([[0.07, 0.001], [0.098, 0], [0.099, 0.008], [0.093, 0.011]], 16, 'liso', GOMA, [x, 0, z])
+  o.torno([[0.094, 0.009], [0.084, 0.046], [0.086, 0.053], [0.081, 0.055], [0.076, 0.05], [0.066, 0.018], [0, 0.015]], 16, 'liso', ACERO, [x, 0, z])
+}
 
 const BULTOS: Record<Armado, readonly (readonly (readonly [number, number])[])[]> = {
   chori: [[], [[-0.22, 0.28], [0.3, 0.28], [0.85, 0.24]], [[-0.75, 0.4], [0, 0.4], [0.65, 0.4], [1.12, 0.28]], [[-0.85, 0.45], [0, 0.45], [0.85, 0.45], [1.6, 0.25]]],
@@ -99,7 +118,11 @@ class PuestoImpl implements Puesto {
   private armarCucha(): THREE.Group {
     const o = new Obra()
     o.caja(1.02, 0.008, 0.6, 'carton', CRUDO, [0, 0.004, 0.42, 0.04]).caja(0.5, 0.006, 0.5, 'carton', CRUDO, [-0.2, 0.011, 0.42, -0.2])
-    o.torno([[0, 0.012], [0.075, 0.01], [0.095, 0.0], [0.082, 0.05], [0.077, 0.05], [0.07, 0.022], [0, 0.02]], 24, 'metal', ACERO, [0.6, 0, 0.62]).torno([[0.074, 0.038], [0, 0.0381]], 20, 'liso', AGUA, [0.6, 0, 0.62])
+    frazada(o)
+    plato(o, 0.6, 0.6); plato(o, 0.62, 0.36)
+    o.torno([[0.074, 0.04], [0, 0.0401]], 16, 'liso', AGUA, [0.6, 0, 0.6])
+    const r = seeded(21)
+    for (let i = 0; i < 34; i++) { const [a, q] = [r() * 6.28, Math.sqrt(r()) * 0.056]; o.bola(0.0085, 'liso', BALANCEADO[i % 3], [0.62 + Math.cos(a) * q, 0.024 + r() * 0.012, 0.36 + Math.sin(a) * q], 0.7, 4) }
     const g = this.mallas(o)
     g.visible = false
     return g

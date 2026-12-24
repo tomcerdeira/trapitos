@@ -1,3 +1,5 @@
+import * as THREE from 'three'
+import type { P2 } from '../city/hitos/kit'
 import { type Rng } from '../rules'
 
 export type G = CanvasRenderingContext2D
@@ -97,4 +99,67 @@ export function marco(g: G, w: number, h: number, m: number, color: string, fino
     for (const [ax, ay, bx, by, ex, ey] of [[w - q - r, q, w - q - r, q + r, w - q, q + r], [w - q, h - q - r, w - q - r, h - q - r, w - q - r, h - q], [q + r, h - q, q + r, h - q - r, q, h - q - r], [q, q + r, q + r, q + r, q + r, q]]) { g.lineTo(ax, ay); g.quadraticCurveTo(bx, by, ex, ey) }
     g.closePath(); g.stroke()
   }
+}
+
+const TRAZO = 64
+const letras = new Map<string, { ancho: number; puntos: P2[]; caras: number[][] }>()
+function recta(q: readonly P2[], i: number, j: number, tolera: number): P2[] {
+  const [a, b] = [q[i], q[j]]
+  const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
+  let [peor, lejos] = [0, tolera]
+  for (let n = i + 1; n < j; n++) { const d = Math.abs((q[n][0] - a[0]) * (b[1] - a[1]) - (q[n][1] - a[1]) * (b[0] - a[0])) / l; if (d > lejos) [peor, lejos] = [n, d] }
+  return peor ? [...recta(q, i, peor, tolera), ...recta(q, peor, j, tolera)] : [a]
+}
+function bordes(alfa: (x: number, y: number) => number, w: number, h: number): P2[][] {
+  const sigue = new Map<string, { punto: P2; hasta: string }>()
+  for (let y = 0; y < h - 1; y++) for (let x = 0; x < w - 1; x++) {
+    const v = [alfa(x, y), alfa(x + 1, y), alfa(x + 1, y + 1), alfa(x, y + 1)]
+    const cruce = (i: number): { punto: P2; clave: string } => {
+      const j = (i + 1) % 4
+      const t = (0.5 - v[i]) / (v[j] - v[i])
+      return [{ punto: [x + t, y] as const, clave: `h${x},${y}` }, { punto: [x + 1, y + t] as const, clave: `v${x + 1},${y}` }, { punto: [x + 1 - t, y + 1] as const, clave: `h${x},${y + 1}` }, { punto: [x, y + 1 - t] as const, clave: `v${x},${y}` }][i]
+    }
+    for (let i = 0; i < 4; i++) {
+      if (v[i] <= 0.5 || v[(i + 1) % 4] > 0.5) continue
+      let j = (i + 1) % 4
+      while (!(v[j] <= 0.5 && v[(j + 1) % 4] > 0.5)) j = (j + 1) % 4
+      const de = cruce(i)
+      sigue.set(de.clave, { punto: de.punto, hasta: cruce(j).clave })
+    }
+  }
+  const lazos: P2[][] = []
+  while (sigue.size) {
+    let clave = sigue.keys().next().value!
+    const lazo: P2[] = []
+    for (let paso = sigue.get(clave); paso; paso = sigue.get(clave)) { lazo.push(paso.punto); sigue.delete(clave); clave = paso.hasta }
+    if (lazo.length > 8) lazos.push(lazo)
+  }
+  return lazos
+}
+/** Outline of a letter of the game font, traced once from a canvas. Height 1 is one capital letter. */
+export function letra(l: string) {
+  const hecha = letras.get(l)
+  if (hecha) return hecha
+  const c = document.createElement('canvas')
+  c.width = c.height = TRAZO * 2
+  const g = c.getContext('2d', { willReadFrequently: true })!
+  g.font = `800 ${TRAZO}px "Archivo Variable", sans-serif`
+  const mayuscula = g.measureText('H').actualBoundingBoxAscent
+  g.fillText(l, 20, TRAZO * 1.4)
+  const px = g.getImageData(0, 0, c.width, c.height).data
+  const lazos = bordes((x, y) => px[(y * c.width + x) * 4 + 3] / 255, c.width, c.height).map((q) => [...recta(q, 0, q.length >> 1, 0.42), ...recta([...q.slice(q.length >> 1), q[0]], 0, q.length - (q.length >> 1), 0.42)].map(([x, y]) => new THREE.Vector2((x - 20) / mayuscula, (TRAZO * 1.4 - y) / mayuscula)))
+  const area = lazos.map((q) => THREE.ShapeUtils.area(q))
+  const mayor = area.reduce((m, q) => (Math.abs(q) > Math.abs(m) ? q : m), 0)
+  const puntos: P2[] = []
+  const caras: number[][] = []
+  for (const [i, q] of lazos.entries()) {
+    if (area[i] * mayor < 0) continue
+    const huecos = lazos.filter((_, j) => area[j] * mayor < 0)
+    const base = puntos.length
+    caras.push(...THREE.ShapeUtils.triangulateShape(q, huecos).map((t) => t.map((n) => n + base)))
+    puntos.push(...[q, ...huecos].flat().map((v): P2 => [v.x, v.y]))
+  }
+  const nueva = { ancho: g.measureText(l).width / mayuscula, puntos, caras }
+  letras.set(l, nueva)
+  return nueva
 }
