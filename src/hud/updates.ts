@@ -3,8 +3,10 @@ import type { Sheets } from './sheet'
 
 const PICS = import.meta.glob<string>('./updates/*.webp', { eager: true, query: '?url', import: 'default' })
 
+interface Update { pic: string; name: string; what: readonly string[] }
+
 /** Newest first. Each update adds one entry here and its picture in src/hud/updates (640x300). */
-const UPDATES: readonly { pic: string; name: string; what: readonly string[] }[] = [
+const UPDATES: readonly Update[] = [
   { pic: 'banda', name: 'Tu propia banda', what: ['Contratá gente desde el celu y poné a alguien en cada esquina.', 'Vos elegís cuánto te toca. Si apretás mucho, te traicionan.', 'Otras bandas atacan tus esquinas y el comisario pide plata.', 'Tu gente junta plata aunque cierres el juego. Cada día seguido te guarda más.'] },
   { pic: 'novia', name: 'Yamila te busca', what: ['A veces tu novia aparece y te pide explicaciones.', 'Contestá bien. Sabe cuánto ganaste y qué ropa llevás.', 'Si la calmás, cobrás más. Si la dejás plantada, se acuerda.', 'Las flores ayudan.'] },
   { pic: 'botin', name: 'Lo que había en el auto', what: ['Si no te pagan y rompés el vidrio, elegís qué llevarte.', 'Hay nueve cosas, desde un estéreo hasta una empanada de ayer.', 'Lo robado aparece en el celu. Ofrecelo a otros que manejan.', 'Cuanto más caro el barrio, más te pagan.'] },
@@ -17,8 +19,11 @@ const UPDATES: readonly { pic: string; name: string; what: readonly string[] }[]
   { pic: 'inicio', name: 'Salió Trapitos', what: ['Ocho barrios de Buenos Aires para copar.', 'Ropa para cada barrio y cosas para venderles a los que manejan.', 'Música propia en cada barrio.'] },
 ]
 
+export const LATEST = UPDATES[0]
+export const updatePic = (u: Update): string => PICS[`./updates/${u.pic}.webp`]
+
 export const updateList = (): HTMLElement => h('ul.cambios', {}, ...UPDATES.map((u) => h('li', {},
-  h('img', { src: PICS[`./updates/${u.pic}.webp`], alt: '', width: 640, height: 300 }),
+  h('img', { src: updatePic(u), alt: '', width: 640, height: 300 }),
   h('h3.fina', {}, u.name),
   ...u.what.map((w) => h('p', {}, w)))))
 
