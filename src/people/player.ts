@@ -136,6 +136,7 @@ class Trapito implements Player {
     this.hats.boina.visible = puesta.cabeza === 'boina'
     this.hats.gorra.visible = puesta.cabeza === 'gorra'
     this.hats.pelo.visible = !puesta.cabeza
+    this.hats.navidad.visible = puesta.cabeza === 'navidad'
     this.hats.anteojos.visible = puesta.cara === 'anteojos'
     this.speedBonus = 1 + k * 0.03
   }

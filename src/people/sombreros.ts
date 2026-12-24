@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { seeded } from '../rules'
+import { makeGorro } from './gorro'
 import { mesh, sheet, tinted } from './malla'
 import { makePelo, scalp } from './pelo'
 
@@ -194,7 +195,7 @@ const rim = (turn: number) => { const x = Math.min(3.999, Math.abs(turn) / 45), 
 export function makeHats() {
   const { pelo, crest } = makePelo()
   const gorra = makeCap({ cloth: '#84201f', thread: '#eadfce', under: '#3f4038', word: 'BS AS' }, { skin: scalp, rim, long: 0.068 })
-  const hats = { boina: makeBoina(), gorra, ...makeAnteojos(), pelo, crest }
+  const hats = { boina: makeBoina(), gorra, navidad: new THREE.Group().add(...makeGorro()), ...makeAnteojos(), pelo, crest }
   for (const o of Object.values(hats)) o.visible = false
   return hats
 }

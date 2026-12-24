@@ -88,6 +88,7 @@ function studio() {
     hats.frames.visible = p.cara === 'anteojos' && shoes >= 2
     hats.boina.visible = p.cabeza === 'boina'
     hats.gorra.visible = p.cabeza === 'gorra'
+    hats.navidad.visible = p.cabeza === 'navidad'
     hats.pelo.visible = !p.cabeza
     hats.anteojos.visible = p.cara === 'anteojos'
     cloth.setLevel(rag)

@@ -34,7 +34,7 @@ import { count, countProgress, countVisit } from './stats'
 import type { World } from './play/world'
 import { type Niveles, createPuesto } from './puesto/puesto'
 import { type Lugar, type Novedad, type Orden, caja, mias, noche, ordenar, porNoche, trapito } from './imperio'
-import { type RopaId, meta, prenda, puedeIr, traba, vestirPara } from './ropa'
+import { type RopaId, meta, prenda, puedeIr, regaloDeNavidad, traba, vestirPara } from './ropa'
 import {
   BARRIOS, type BarrioId, NO_SPOT, SELF_UPS, SPOT_UPS, type SelfUp, type SpotUp,
   barrioById, dailyAverage, dailyGrid, dailyNumber, plata, rankOf, spotOf, upCost, NOVEDAD,
@@ -172,10 +172,15 @@ async function fly(seconds: number, via?: (typeof ARRIVALS)[BarrioId]) {
 async function enter(begin: () => void) {
   if (mode === 'vuelo') return
   mode = 'vuelo'
+  const gift = regaloDeNavidad(save, new Date())
+  if (gift) world.update(gift)
   hud.title(false, save, reto, { play() {}, daily() {}, credits() {}, updates() {}, mute() {} })
   begin()
   sound.play('vuelo')
   await fly(7.5, ARRIVALS[here])
+  if (!gift) return
+  sound.play('ropa')
+  hud.shout('¡Feliz Navidad!', 'bien', 'Te regalamos un gorro. Es tuyo para siempre.')
 }
 
 function startShift() { daily = null; shift = new Shift(world, cuadras.get(here)!, BARRIOS.findIndex((b) => b.id === here), () => void endShift()) }

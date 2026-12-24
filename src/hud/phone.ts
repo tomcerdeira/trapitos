@@ -42,7 +42,7 @@ function garment(r: Prenda, save: Save, a: Actions): Item {
   const on = save.puesta[r.zona] === r.id
   const where = Object.entries(VESTIR).filter(([, list]) => list.includes(r.id)).map(([id]) => barrioById(id as Barrio['id']).name)
   return {
-    id: r.id, name: r.name, note: r.note, pic: r.id, tag: on ? 'Puesta' : own ? 'En el bolso' : '', where: `La piden en ${juntar(where)}.`,
+    id: r.id, name: r.name, note: r.note, pic: r.id, tag: on ? 'Puesta' : own ? 'En el bolso' : '', where: r.regalo ?? `La piden en ${juntar(where)}.`,
     button: own ? { text: on ? 'Sacarse' : 'Ponerse', soft: true, onclick: () => a.wear(r.id) } : price(r.cost, save.money, 'Comprar', () => a.buy('ropa', r.id)),
   }
 }
@@ -61,7 +61,7 @@ function stolen(b: Botin, save: Save): Item {
 function stock(shop: Shop, save: Save, barrio: Barrio, a: Actions): Item[] {
   const spot = spotOf(save, barrio.id)
   const self = (ids: SelfUp[]) => SELF_UPS.filter((u) => ids.includes(u.id)).map((u) => upgrade(u, save.self[u.id], upCost(u, save.self[u.id]), save.money, SELF_EFFECT[u.id], () => a.buy('self', u.id)))
-  if (shop === 'ropa') return [...self(['trapo', 'llantas']), ...ROPA.map((r) => garment(r, save, a))]
+  if (shop === 'ropa') return [...self(['trapo', 'llantas']), ...ROPA.filter((r) => !r.regalo || save.ropa.includes(r.id)).map((r) => garment(r, save, a))]
   if (shop === 'cosa') return [...BOTIN.filter((b) => save.botin.includes(b.id)).map((b) => stolen(b, save)), ...COSAS.map((c) => goods(c, save, a))]
   if (shop === 'self') return self(['labia', 'mate', 'silbato'])
   if (!save.owned.includes(barrio.id)) return []
