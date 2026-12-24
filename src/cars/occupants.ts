@@ -126,7 +126,7 @@ const LYING: Partial<Record<BotinId, Lie>> = {
 /** Rests on y = 0, centered over the seat, in the pose that the thing takes when somebody drops it there. */
 export function lootGeometry(id: BotinId) {
   const [rx, ry, rz, size] = LYING[id] ?? FLAT
-  const g = prop(makeBotin(id)).coarse(0.009, false).build()
+  const g = prop(makeBotin(id)).build()
   g.setAttribute('color', g.attributes.aCol)
   g.scale(size, size, size).rotateZ(rz).rotateX(rx).rotateY(ry)
   g.computeBoundingBox()
