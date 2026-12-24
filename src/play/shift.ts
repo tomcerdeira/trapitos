@@ -200,7 +200,7 @@ export class Shift {
     const s = this.free().sort((a, b) => near(a, p) - near(b, p))[0]
     return s && near(s, p) < CALL_RANGE ? s : null
   }
-  private get busy() { return !!this.job || !!this.valet || !!this.duel || !!this.encargo?.driving || !!this.desquite || !!this.meada?.peeing || !!this.novia?.talking || this.asking || this.ventas.busy }
+  private get busy() { return !!this.job || !!this.valet || !!this.duel || !!this.encargo?.driving || !!this.desquite || !!this.meada?.peeing || !!this.novia?.talking || !!this.comisario?.talking || this.asking || this.ventas.busy }
 
   private whistle(slot: Slot) {
     const { w } = this

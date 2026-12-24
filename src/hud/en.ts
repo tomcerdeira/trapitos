@@ -682,6 +682,7 @@ export const EN: Record<string, string> = {
   'Tu parte': 'Your cut',
   'Si pedís más, pierde confianza cada noche. Sin confianza, te traiciona.': 'Ask for more and trust drops every night. With no trust, you get betrayed.',
   'Sacar de la esquina': 'Take off the corner',
+  'Tocá de nuevo para sacar': 'Tap again to remove',
   'Primero aprendé el oficio. Mañana ya podés contratar.': 'Learn the job first. Tomorrow you can hire.',
   'Tu propia banda': 'Your own crew',
   'Contratá gente desde el celu y poné a alguien en cada esquina.': 'Hire people from your phone and put someone on each corner.',

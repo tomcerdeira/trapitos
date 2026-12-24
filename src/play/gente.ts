@@ -117,6 +117,7 @@ export class Comisario implements Trouble {
     w.hud.say(COMISARIO, '¡Eh, vos! Me dijeron que ahora tenés empleados.', 4)
   }
   get active(): boolean { return !this.over && this.phase !== 'va' }
+  get talking(): boolean { return !this.over && this.phase === 'charla' }
 
   update(dt: number, held = false): void {
     const { w, npc } = this

@@ -1,7 +1,7 @@
 import './gente.css'
 import { ESQUINAS, type Esquina, type Lugar, type Orden, type Trapito, type TrapitoId, type Trato, abreGente, animo, candidatos, costo, costoAsado, costoBanda, esquinaDe, lugares, mias, porNoche, trapito, tuParte } from '../imperio'
 import { type BarrioId, type Save, barrioById, plata } from '../rules'
-import { h } from './dom'
+import { h, text } from './dom'
 import { pic } from './pics'
 
 interface Actions { order(o: Orden): void; fight(l: Lugar): void }
@@ -75,6 +75,12 @@ function enemy(e: Esquina, a: Actions): Page {
 
 function person(e: Esquina & { quien: TrapitoId }, a: Actions): Page {
   const t = trapito(e.quien)
+  let sure = false
+  const fire = button('echar', 'Sacar de la esquina', null, () => {
+    if (sure) return a.order({ que: 'echar', barrio: e.barrio, n: e.n })
+    sure = true
+    text(fire.querySelector('b')!, 'Tocá de nuevo para sacar')
+  }, true)
   return {
     body: h('div.lista.persona', { 'data-scroll': true }, title(t.id, t.name, e.barrio), h('p', {}, t.note),
       e.preso ? h('p.ley.mal', {}, `Está en la comisaría. Vuelve en ${e.preso} ${e.preso === 1 ? 'noche' : 'noches'}.`) : null,
@@ -82,7 +88,7 @@ function person(e: Esquina & { quien: TrapitoId }, a: Actions): Page {
       h('h3', {}, 'Tu parte'),
       h('div.trato', { role: 'group', 'aria-label': 'Tu parte' }, ...TRATOS.map(([id, name]) => h('button', { type: 'button', 'data-id': `trato-${id}`, 'aria-pressed': String(e.trato === id), onclick: () => a.order({ que: 'trato', trato: id, barrio: e.barrio, n: e.n }) }, h('b', {}, name), h('span', {}, plata(tuParte({ ...e, preso: 0 }, id)))))),
       h('p', {}, 'Si pedís más, pierde confianza cada noche. Sin confianza, te traiciona.')),
-    foot: h('div.pie', {}, button('echar', 'Sacar de la esquina', null, () => a.order({ que: 'echar', barrio: e.barrio, n: e.n }), true)),
+    foot: h('div.pie', {}, fire),
   }
 }
 
