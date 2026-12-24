@@ -1,6 +1,6 @@
 // Game rules and data. No three or DOM.
 import type { Puesta, RopaId } from './ropa'
-import type { CosaId } from './ventas'
+import type { BotinId, CosaId } from './ventas'
 
 export type Rng = () => number
 
@@ -313,6 +313,8 @@ export interface Save {
   puesta: Puesta
   /** What they carry to offer. */
   cosas: CosaId[]
+  /** Taken out of cars and not sold yet. */
+  botin: readonly BotinId[]
   novedad: number
   conocidos: readonly Conocido[]
   ayudantes: readonly BarrioId[]
@@ -325,7 +327,7 @@ export const NOVEDAD = 2
 export const newSave = (): Save => ({
   money: 0, total: 0, day: 1, best: null,
   self: { trapo: 0, llantas: 0, labia: 0, mate: 0, silbato: 0 },
-  owned: ['boca'], spots: {}, daily: null, muted: false, ropa: [], puesta: {}, cosas: [], novedad: NOVEDAD, conocidos: [], ayudantes: [], tutorial: { autos: 0, vistas: [] },
+  owned: ['boca'], spots: {}, daily: null, muted: false, ropa: [], puesta: {}, cosas: [], botin: [], novedad: NOVEDAD, conocidos: [], ayudantes: [], tutorial: { autos: 0, vistas: [] },
 })
 
 export const NO_SPOT: Record<SpotUp, number> = { conos: 0, parlante: 0, chori: 0, perro: 0 }

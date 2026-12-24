@@ -7,7 +7,7 @@ import { planAt } from '../cars/flota'
 import { BARRIOS, CARDS, type Card, type CarPlan, type Conocido, GOALS, GOAL_VENTA, NO_SPOT, type Goal, type Rng, type Stats, choriIncome, conHincha, crashCost, emptyStats, goalBonus, helperCost, canHire, isOpen, pick, planCar, planVuelta, plata, priceFor, recordar, seeded, shuffled } from '../rules'
 import { PRENDA_BONUS, falta, meta, puedeIr, prenda } from '../ropa'
 import { SABOR } from '../sabor'
-import { COSAS, abierta } from '../ventas'
+import { COSAS, abierta, lleva, precio } from '../ventas'
 import { Desquite } from './desquite'
 import { Duel, jefe } from './duel'
 import { Encargo } from './encargo'
@@ -122,7 +122,7 @@ export class Shift {
     const venue = VENUES[home.barrio.id]
     this.matchday = venue && w.save.day > 1 ? new Matchday(w, this.rng, venue, home, () => this.encounters.gol()) : null
     this.passers = shuffled(this.rng, SABOR[home.barrio.id].vereda)
-    const all = shuffled(this.rng, w.save.cosas.length ? [...GOALS, GOAL_VENTA] : GOALS)
+    const all = shuffled(this.rng, lleva(w.save).length ? [...GOALS, GOAL_VENTA] : GOALS)
     this.goals = firstDay ? [GOALS[0], ...all] : all
     this.goal = this.goals[0]
     w.look.env.hours = DAY_START
@@ -228,11 +228,10 @@ export class Shift {
     if (r.price === 'picante' || r.price === 'partido') this.heat.add(r.paid > 0 ? 0.3 : 0.55)
     if (r.grade === 'choque') this.heat.add(0.4)
     this.record(r)
-    if (r.refused) this.desquite = new Desquite(this.w, this.rng, r.car, priceFor(this.home.barrio, r.plan.spec, 'tarifa'), (what, money, heat) => this.avenge(r.car, what, money, heat))
+    if (r.refused) this.desquite = new Desquite(this.w, this.rng, r.car, (b) => precio(this.home.barrio, b, this.boost(false)), (what, heat) => this.avenge(r.car, what, heat))
     else if (r.grade !== 'choque') this.ventas.arrive(r.car)
   }
-  private avenge(car: Car, what: Dano | 'auto', money: number, heat: number) {
-    this.earn(money)
+  private avenge(car: Car, what: Dano | 'auto', heat: number) {
     if (what !== 'auto') { this.heat.add(heat); this.remember(car.plan, false) }
     else {
       const trip = Encargo.steal(this.w, this.rng, this.home.barrio, car, (paid) => this.earn(paid))

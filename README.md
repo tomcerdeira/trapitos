@@ -11,7 +11,7 @@ Whistle at a car, wave it back towards the kerb, shout "¡ahí!" at the right mo
 You start with a shirt, a pair of worn alpargatas and a torn rag. From there:
 
 - **Clothes.** You buy them on the phone and see them on your character. Each neighbourhood has a dress rule, so money alone does not open it.
-- **Things to sell.** Clean a windscreen, or offer lollipops, gummies, coffee or flowers. Each driver gives a hint about what they want.
+- **Things to sell.** Clean a windscreen, or offer lollipops, gummies, coffee or flowers. Each driver gives a hint about what they want. If a driver does not pay, you can also break the window, take something and sell it to someone else.
 - **Neighbourhoods.** Each one has its own music, street noise, events and talk.
 
 | Sell to drivers | Buy clothes | Pick a neighbourhood |
