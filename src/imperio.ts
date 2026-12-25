@@ -1,6 +1,6 @@
 // Your people, their corners, and what each night brings. No three or DOM.
 import type { Look } from './people/wardrobe'
-import { type Barrio, type BarrioId, type Rng, type Save, barrioById, seeded, shuffled } from './rules'
+import { type Barrio, type BarrioId, type Rng, type Save, barrioById, plata, seeded, shuffled } from './rules'
 
 export type TrapitoId = 'rulo' | 'pocha' | 'laucha' | 'profe' | 'tito' | 'colo' | 'moni' | 'nahuel' | 'cacho' | 'gringa' | 'pipa' | 'beto' | 'chiqui' | 'mirta' | 'tano' | 'lucho' | 'susi' | 'fierro'
 export type Trato = 'justo' | 'mitad' | 'apretado'
@@ -50,6 +50,7 @@ const RAID = 0.16
 const CAJA = 0.3
 const JAIL = 2
 const CALM_DAYS = 4
+const REGALO = 5000
 const STREAK_BONUS = 0.25
 const STREAK_DAYS = 5
 export const DEFENDED = 12
@@ -155,14 +156,21 @@ export const defendida = (s: Save, l: Lugar): Partial<Save> => ({ esquinas: chan
 export const perdida = (s: Save, l: Lugar): Partial<Save> => ({ esquinas: change(s, l, { quien: null, contra: true }) })
 export const libre = (s: Save, l: Lugar): Partial<Save> => ({ esquinas: change(s, l, null) })
 
-/** What your people keep for you while the game is closed. Each real day in a row adds to it, up to double. */
-export const guardan = (s: Save, racha: number): number => round(porNoche(s) * (1 + STREAK_BONUS * (Math.min(racha, STREAK_DAYS) - 1)))
+/** What your people and the neighbors keep for you while the game is closed. Each real day in a row adds to it, up to double. */
+export const guardan = (s: Save, racha: number): number => round((REGALO + porNoche(s)) * (1 + STREAK_BONUS * (Math.min(racha, STREAK_DAYS) - 1)))
 /** Once per real day. */
 export const caja = (s: Save, today: number): Partial<Save> => {
   if (s.visto === today) return {}
   const racha = s.visto === today - 1 ? s.racha + 1 : 1
   const paid = s.visto && s.visto < today ? guardan(s, racha) : 0
   return { visto: today, racha, money: s.money + paid, total: s.total + paid }
+}
+
+/** Why to come back: what waits now, or what waits tomorrow. */
+export function volver(s: Save, today: number): string | null {
+  if (!s.visto || s.visto > today) return null
+  if (s.visto < today) return `Te guardaron ${plata(caja(s, today).money! - s.money)}. Entrá a buscarlos.`
+  return `Racha: ${s.racha} ${s.racha === 1 ? 'día' : 'días'}. Si mañana volvés al juego, te guardan ${plata(guardan(s, s.racha + 1))}.`
 }
 
 /** Saves from before the corners: each helper becomes two people, so the income stays the same. */

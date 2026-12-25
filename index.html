@@ -45,6 +45,8 @@
       }
     </script>
     <script>
+      // The site that sent the player, only its host (src/origen.ts). Before any redirect.
+      try { if (sessionStorage.getItem('trapitos-origen') === null) sessionStorage.setItem('trapitos-origen', document.referrer.split('/')[2] || '') } catch (e) {}
       // Same choice as the game (src/hud/idioma.ts), made before the first paint.
       try { if (location.pathname === '/' && localStorage.getItem('trapitos-idioma') === 'es') location.replace('/es/' + location.search) } catch (e) {}
       if (/[?&]reto=/.test(location.search)) location.replace('/play/' + location.search) // old challenge links

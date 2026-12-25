@@ -34,12 +34,12 @@ import { isNew, learn, practicing, skipped } from './play/tutorial'
 import { count, countProgress, countVisit } from './stats'
 import type { World } from './play/world'
 import { type Niveles, createPuesto } from './puesto/puesto'
-import { type Lugar, type Novedad, type Orden, caja, mias, noche, ordenar, porNoche, trapito } from './imperio'
+import { type Lugar, type Novedad, type Orden, caja, mias, noche, ordenar, porNoche, trapito, volver } from './imperio'
 import { precioKiosco, producto } from './kiosco'
 import { type RopaId, meta, prenda, puedeIr, regaloDeNavidad, traba, vestirPara } from './ropa'
 import {
   BARRIOS, type BarrioId, NO_SPOT, SELF_UPS, SPOT_UPS, type SelfUp, type SpotUp,
-  barrioById, dailyAverage, dailyGrid, dailyNumber, plata, rankOf, spotOf, upCost, NOVEDAD,
+  aMedias, barrioById, dailyAverage, dailyGrid, dailyNumber, plata, rankOf, spotOf, upCost, NOVEDAD,
 } from './rules'
 import { type CosaId, abierta, cosa } from './ventas'
 import type { Animo } from './sound/musica'
@@ -118,7 +118,8 @@ const detalles = createDetalles(world, puesto)
 
 type Mode = 'titulo' | 'vuelo' | 'juego' | 'mapa' | 'panel' | 'cancha'
 let mode: Mode = 'titulo'
-let here: BarrioId = save.owned.at(-1) ?? 'boca'
+const base = (): BarrioId => aMedias(save)?.barrio ?? save.owned.at(-1) ?? 'boca'
+let here = base()
 let shift: Shift | null = null
 let daily: Daily | null = null
 let resting = false
@@ -147,7 +148,7 @@ function begin() {
   if (isNew(save)) welcome(go)
   else go()
 }
-/** What your people made since the last real day you played. */
+/** What they kept for you since the last real day you played. */
 function collect() {
   const before = save.money
   world.update(caja(save, dailyNumber(new Date())))
@@ -155,7 +156,8 @@ function collect() {
   if (!made) return
   count('caja')
   sound.play('billete')
-  hud.say(trapito(mias(save)[0].quien).name, `Jefe, mientras no estabas juntamos ${plata(made)}. ${save.racha > 1 ? `Racha de ${save.racha} días.` : 'Es tu parte.'}`, 6)
+  const [first] = mias(save)
+  hud.say(first ? trapito(first.quien).name : 'Los vecinos', `${first ? 'Jefe, mientras no estabas juntamos' : 'Volviste. Te guardamos'} ${plata(made)}. ${save.racha > 1 ? `Racha de ${save.racha} días.` : 'Es tu parte.'}`, 6)
 }
 function welcome(then: () => void) {
   hud.welcome({
@@ -189,7 +191,7 @@ async function enter(begin: () => void) {
   hud.shout('¡Feliz Navidad!', 'bien', 'Te regalamos un gorro. Es tuyo para siempre.')
 }
 
-function startShift() { daily = null; shift = new Shift(world, cuadras.get(here)!, BARRIOS.findIndex((b) => b.id === here), () => void endShift()) }
+function startShift() { if (save.day === 2) count('arranca-2'); daily = null; shift = new Shift(world, cuadras.get(here)!, BARRIOS.findIndex((b) => b.id === here), () => void endShift()) }
 
 async function photo() { try { return await look.capture() } catch (e) { console.warn('Sin foto', e); return null } }
 
@@ -214,9 +216,13 @@ async function endShift() {
   framing = undefined
   keepPhoto(card)
   const text = shiftText(earned, s.stats.best, b.name)
-  hud.dayEnd({ stats: s.stats, day: save.day - 1, money: save.money, night: { total: night.total, lines: [...night.pasó.map(headline), ...(save.rulo === 'llega' ? [`Mañana arranca Rulo. Te da ${plata(porNoche(save))} por noche.`] : [])] }, meta: meta(save), known: save.day === 2 && save.conocidos.length > 0, rank: rankOf(save.total), card }, {
+  const today = dailyNumber(new Date())
+  const back = volver(save, today)
+  const leave = () => { resting = false; hud.close(); restore(); s.quit() }
+  hud.dayEnd({ stats: s.stats, day: save.day - 1, money: save.money, night: { total: night.total, lines: [...night.pasó.map(headline), ...(save.rulo === 'llega' ? [`Mañana arranca Rulo. Te da ${plata(porNoche(save))} por noche.`] : []), ...(back ? [back] : [])] }, meta: meta(save), known: save.day === 2 && save.conocidos.length > 0, rank: rankOf(save.total), card }, {
     share: () => share(card, text, best), tweet: () => void open(tweetUrl(text, challengeUrl(best)), '_blank', 'noopener'),
-    next() { resting = false; hud.close(); restore(); s.quit(); startShift(); player.mode = 'libre'; mode = 'juego'; collect() },
+    daily: save.daily?.n === today ? undefined : () => { leave(); shift = null; here = base(); showTitle(); openDaily() },
+    next() { leave(); startShift(); player.mode = 'libre'; mode = 'juego'; collect() },
   })
 }
 
@@ -242,7 +248,7 @@ async function showDaily(n: number, cms: (number | null)[]) {
   const grid = dailyGrid(cms)
   const card = await drawCard(await photo(), { headline: `Desafío del día ${n} · ${BARRIOS[n % BARRIOS.length].name}`, big: `${avg} cm`, sub: '', cms, foot: 'Promedio de 8 autos. ¿Me ganás?' })
   const text = `Trapitos, desafío ${n}\n${grid}\nPromedio: ${avg} cm`
-  hud.daily({ n, cms, card }, { start() {}, share: () => share(card, text, null), tweet: () => void open(tweetUrl(text, challengeUrl(null)), '_blank', 'noopener'), close() { resting = false; hud.close(); if (daily) { daily.quit(); daily = null; here = save.owned.at(-1) ?? 'boca'; showTitle() } } })
+  hud.daily({ n, cms, card }, { start() {}, share: () => share(card, text, null), tweet: () => void open(tweetUrl(text, challengeUrl(null)), '_blank', 'noopener'), close() { resting = false; hud.close(); if (daily) { daily.quit(); daily = null; here = base(); showTitle() } } })
 }
 
 let shopping: BarrioId | null = null
@@ -266,7 +272,7 @@ async function goTo(id: BarrioId) {
   hud.cityMap(save, null)
   shift?.quit()
   here = id
-  world.update({ puesta: vestirPara(save, id) })
+  world.update({ puesta: vestirPara(save, id), media: null })
   startShift()
   await fly(7.5, ARRIVALS[here])
 }
@@ -462,7 +468,7 @@ function openPause() {
       shift?.quit()
       daily?.quit()
       shift = daily = null
-      here = save.owned.at(-1) ?? 'boca'
+      here = base()
       showTitle()
     },
   })

@@ -265,6 +265,7 @@ export const dailyAverage = (cms: (number | null)[]) =>
 export const dailyGrid = (cms: (number | null)[]) =>
   cms.map((c) => (c === null ? '💥' : c <= 28 ? '🟩' : c <= 80 ? '🟨' : '🟥')).join('')
 
+export interface Media { day: number; barrio: BarrioId; t: number; stats: Stats }
 export type Leccion = 'guardado' | 'celu' | 'ofrecer' | 'ropa' | 'mapa'
 export interface Tutorial { autos: number; vistas: readonly Leccion[] }
 export interface Save {
@@ -293,15 +294,19 @@ export interface Save {
   racha: number // real days in a row
   rulo: 'mañana' | 'llega' | null // Rulo asked for work on day 1 and starts on day 2
   tutorial: Tutorial | null
+  media: Media | null // the day left half played
 }
 
-export const NOVEDAD = 7
+export const NOVEDAD = 8
 
 export const newSave = (): Save => ({
   money: 0, total: 0, day: 1, best: null,
   self: { trapo: 0, llantas: 0, labia: 0, mate: 0, silbato: 0 },
-  owned: ['boca'], spots: {}, daily: null, muted: false, ropa: [], puesta: {}, cosas: [], botin: [], novedad: NOVEDAD, conocidos: [], novia: null, esquinas: [], calma: 0, bronca: false, asado: 0, suceso: 0, visto: 0, racha: 0, rulo: null, tutorial: { autos: 0, vistas: [] },
+  owned: ['boca'], spots: {}, daily: null, muted: false, ropa: [], puesta: {}, cosas: [], botin: [], novedad: NOVEDAD, conocidos: [], novia: null, esquinas: [], calma: 0, bronca: false, asado: 0, suceso: 0, visto: 0, racha: 0, rulo: null, tutorial: { autos: 0, vistas: [] }, media: null,
 })
+
+/** The first day is short and always starts again. */
+export const aMedias = (s: Save): Media | null => s.day > 1 && s.media?.day === s.day && s.owned.includes(s.media.barrio) ? s.media : null
 
 export const NO_SPOT: Record<SpotUp, number> = { conos: 0, parlante: 0, chori: 0, perro: 0 }
 export const spotOf = (s: Save, id: BarrioId) => s.spots[id] ?? NO_SPOT

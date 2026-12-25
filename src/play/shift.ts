@@ -4,7 +4,7 @@ import type { Frame } from '../core/types'
 import { VENUES } from '../futbol/venues'
 import type { Blip, HudState, LessonId } from '../hud/types'
 import { planAt } from '../cars/flota'
-import { BARRIOS, CARDS, type Card, type CarPlan, type Conocido, GOALS, GOAL_VENTA, NO_SPOT, type Goal, type Rng, type Stats, choriIncome, conHincha, crashCost, emptyStats, goalBonus, isOpen, pick, planCar, planVuelta, plata, priceFor, recordar, seeded, shuffled } from '../rules'
+import { BARRIOS, CARDS, type Card, type CarPlan, type Conocido, GOALS, GOAL_VENTA, NO_SPOT, type Goal, type Rng, type Stats, aMedias, choriIncome, conHincha, crashCost, emptyStats, goalBonus, isOpen, pick, planCar, planVuelta, plata, priceFor, recordar, seeded, shuffled } from '../rules'
 import { type Lugar, aguanta, costoBanda, defendida, esquinaDe, hayLugar, libre, mias, perdida, puedePedir, sucesoDe, trapito } from '../imperio'
 import { PRENDA_BONUS, falta, meta, puedeIr, prenda } from '../ropa'
 import { SABOR } from '../sabor'
@@ -33,8 +33,8 @@ import { type Cuadra, type Dano, type Parked, type Trouble, type World, near } f
 const CALL_RANGE = 26
 const DAY_START = 16.5
 const DAY_HOURS = 7.5
+const FIRST_DAYS_SECONDS = [180, 300, 360]
 const DAY_SECONDS = 420
-const FIRST_DAY_SECONDS = 180
 const MIDNIGHT = 0.999
 const RULO_CARS = 2
 const TREAT_CARS = 3
@@ -74,7 +74,7 @@ const BEATEN = 0.2
 const FED = { seconds: 90, pay: 1.2 }
 
 export class Shift {
-  readonly stats: Stats = emptyStats()
+  readonly stats: Stats
   combo = 0
   job: Job | null = null
   valet: Valet | null = null
@@ -129,7 +129,10 @@ export class Shift {
 
   constructor(private w: World, readonly home: Cuadra, private level: number, private over: () => void) {
     const firstDay = w.save.day === 1
-    this.seconds = firstDay ? FIRST_DAY_SECONDS : DAY_SECONDS
+    const half = aMedias(w.save)
+    this.stats = half ? { ...half.stats, best: half.stats.best || Infinity } : emptyStats() // JSON turns Infinity into null
+    this.t = half?.t ?? 0
+    this.seconds = FIRST_DAYS_SECONDS[w.save.day - 1] ?? DAY_SECONDS
     this.treat = firstDay ? 'espera' : null
     this.known = shuffled(Math.random, w.save.conocidos)
     this.greeted = !this.known.length
@@ -145,7 +148,7 @@ export class Shift {
     this.passers = shuffled(this.rng, SABOR[home.barrio.id].vereda)
     const all = shuffled(this.rng, lleva(w.save).length ? [...GOALS, GOAL_VENTA] : GOALS)
     this.goals = firstDay ? [GOALS[0], ...all] : all
-    this.goal = this.goals[0]
+    this.goal = this.goals.find((g) => isOpen(g, this.stats)) ?? null
     w.look.env.hours = DAY_START
     this.stories = [...shuffled(this.rng, CARDS), SABOR[home.barrio.id].historia]
     if (!firstDay && (!w.save.novia || this.rng() < VISIT_DAYS)) { const [a, b] = w.save.novia ? VISIT_AGAIN : VISIT_FIRST; this.visit = a + this.rng() * (b - a) }
@@ -354,6 +357,7 @@ export class Shift {
     this.earn(r.paid + choriIncome(this.home.barrio, this.spot.chori))
     if (stays) this.parked.push({ car: r.car, slot: r.slot, paid: Math.max(0, r.paid), backIn: 60 + this.rng() * 60, kerb: r.kerb, victim: false })
     this.reached()
+    this.w.update({ media: { day: this.w.save.day, barrio: this.home.barrio.id, t: this.t, stats: { ...s } } })
   }
   private reached() {
     const { goal, stats } = this
@@ -451,6 +455,7 @@ export class Shift {
     if (this.novia?.talking) { this.novia.update(f.dt); return }
     this.t += f.dt
     this.fed -= f.dt
+    if (w.save.day === 2 && this.t > this.seconds / 2) count('mitad-2')
     w.look.env.hours = (DAY_START + Math.min(MIDNIGHT, this.t / this.seconds) * DAY_HOURS) % 24
     w.traffic.setDemand(this.home.x, this.home.z, this.free().length ? (this.matchday?.rush ? 4 : 2) : 0)
     this.matchday?.update(f.dt)

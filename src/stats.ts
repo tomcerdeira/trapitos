@@ -1,6 +1,7 @@
 import { type EventName, EVENTS } from './events'
 import { device } from './hud/dom'
 import { mias } from './imperio'
+import { origin } from './origen'
 import { finished } from './play/tutorial'
 import type { Save } from './rules'
 
@@ -46,7 +47,7 @@ export function countVisit(s: Save): void {
   if (!sent || sent.day === today()) return
   const first = !sent.day
   const fresh = first && s.total === 0 && s.day === 1
-  send(fresh ? ['nuevo', device.touch ? 'celular' : 'compu'] : ['vuelve'], { day: today(), events: first ? [...reached(s), ...(fresh ? [] : ['juega' as const])] : sent.events })
+  send(fresh ? ['nuevo', device.touch ? 'celular' : 'compu', origin()] : ['vuelve'], { day: today(), events: first ? [...reached(s), ...(fresh ? [] : ['juega' as const])] : sent.events })
 }
 
 export function countProgress(s: Save): void { count(...reached(s)) }
