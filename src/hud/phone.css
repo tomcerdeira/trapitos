@@ -60,13 +60,13 @@
 .celu .nivel { display: flex; gap: 4px; margin: 8px 4px 0; }
 .celu .nivel i { flex: 1; height: 4px; border-radius: 2px; background: #d5cfc3; }
 .celu .nivel i.on { background: #1c7a50; }
-.hud .celu .compra { min-height: 46px; margin-top: 9px; padding: 5px 12px; border-radius: 23px; background: var(--oro); color: var(--tinta); font-size: 12.5px; font-weight: 600; line-height: 1.2; }
-.celu .compra b, .celu .compra span:not(.lector) { display: block; }
-.celu .compra b { font-size: 16px; font-weight: 800; }
-.hud .celu .compra:hover:not(:disabled) { filter: brightness(1.06); }
-.hud .celu .compra:active:not(:disabled) { transform: scale(0.97); }
-.hud .celu .compra.suave { background: var(--tinta); color: #fff; }
-.hud .celu .compra:disabled { background: #e3ddd1; color: #625e56; cursor: default; }
+.hud :is(.celu, .kiosco) .compra { min-height: 46px; margin-top: 9px; padding: 5px 12px; border-radius: 23px; background: var(--oro); color: var(--tinta); font-size: 12.5px; font-weight: 600; line-height: 1.2; }
+:is(.celu, .kiosco) .compra b, :is(.celu, .kiosco) .compra span:not(.lector) { display: block; }
+:is(.celu, .kiosco) .compra b { font-size: 16px; font-weight: 800; }
+.hud :is(.celu, .kiosco) .compra:hover:not(:disabled) { filter: brightness(1.06); }
+.hud :is(.celu, .kiosco) .compra:active:not(:disabled) { transform: scale(0.97); }
+.hud :is(.celu, .kiosco) .compra.suave { background: var(--tinta); color: #fff; }
+.hud :is(.celu, .kiosco) .compra:disabled { background: #e3ddd1; color: #625e56; cursor: default; }
 .celu .vacio { display: grid; justify-items: center; padding-top: 40px; text-align: center; }
 .celu .vacio img { width: 190px; height: 190px; opacity: 0.55; }
 

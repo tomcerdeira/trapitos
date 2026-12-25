@@ -35,6 +35,7 @@ import { count, countProgress, countVisit } from './stats'
 import type { World } from './play/world'
 import { type Niveles, createPuesto } from './puesto/puesto'
 import { type Lugar, type Novedad, type Orden, caja, mias, noche, ordenar, porNoche, trapito } from './imperio'
+import { precioKiosco, producto } from './kiosco'
 import { type RopaId, meta, prenda, puedeIr, regaloDeNavidad, traba, vestirPara } from './ropa'
 import {
   BARRIOS, type BarrioId, NO_SPOT, SELF_UPS, SPOT_UPS, type SelfUp, type SpotUp,
@@ -92,9 +93,11 @@ traffic.onBump = (c, force) => {
 
 const world: World = {
   city, camera, look, traffic, player, crowd, rig, input, hud, sound, stadium,
+  kiosks: streets.kiosks,
   streetName: (e) => streets.streetName(e),
   goHome: () => void fly(3.4),
   peek: () => void peek(),
+  openKiosk,
   fightFor: (l, defending) => void fightFor(l, defending),
   slow(k, seconds) { slowly = { k, left: seconds } },
   chairAt: () => puesto.chairAt(),
@@ -347,6 +350,23 @@ function openPhone(app?: 'ropa' | 'gente') {
     photo() { hud.close(); openPhoto() },
     close() { sound.play('uiCerrar'); hud.close(); if (shopping) openMap(); else mode = 'juego' },
   }, app ?? (taught === 'celu' ? 'cosa' : taught ?? undefined))
+}
+function openKiosk() {
+  if (mode !== 'panel') sound.play('uiAbrir')
+  mode = 'panel'
+  const barrio = barrioById(here)
+  hud.kiosco({ money: save.money, energy: shift!.energia.level, barrio }, {
+    buy(id) {
+      const p = producto(id)
+      const cost = precioKiosco(p, barrio)
+      if (save.money < cost) return sound.play('mal')
+      world.update({ money: save.money - cost })
+      shift!.consume(p)
+      sound.play('compra')
+      openKiosk()
+    },
+    close() { sound.play('uiCerrar'); hud.close(); mode = 'juego' },
+  })
 }
 let partner: PhotoPartner | null = null
 let framing: SelfiePose | null | undefined
