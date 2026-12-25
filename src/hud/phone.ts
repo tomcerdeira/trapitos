@@ -24,7 +24,7 @@ const SHOPS: Record<Shop, { name: string; pic: string; intro?: string }> = {
 }
 const FIRST: Partial<Record<SelfUp, string>> = { trapo: 'Trapo roto', llantas: 'Alpargatas' }
 
-const price = (cost: number, money: number, what: string, buy: () => void): Button => ({ text: plata(cost), what, onclick: money < cost ? undefined : buy })
+export const price = (cost: number, money: number, what: string, buy: () => void): Button => ({ text: plata(cost), what, onclick: money < cost ? undefined : buy })
 
 function upgrade(u: Upgrade<string>, at: number, cost: number, money: number, note: string, buy: () => void): Item {
   const names = u.levels
@@ -68,7 +68,7 @@ function stock(shop: Shop, save: Save, barrio: Barrio, a: Actions): Item[] {
   return SPOT_UPS.map((u) => upgrade(u, spot[u.id], upCost(u, spot[u.id], barrio.mult), save.money, SPOT_EFFECT[u.id], () => a.buy('spot', u.id)))
 }
 
-const buyButton = ({ id, name, button: b }: Item) => h(b.soft ? 'button.compra.suave' : 'button.compra', { type: 'button', disabled: !b.onclick, 'data-id': id, ...(b.onclick && { onclick: b.onclick }) },
+export const buyButton = ({ id, name, button: b }: Pick<Item, 'id' | 'name' | 'button'>) => h(b.soft ? 'button.compra.suave' : 'button.compra', { type: 'button', disabled: !b.onclick, 'data-id': id, ...(b.onclick && { onclick: b.onclick }) },
   h('b', {}, b.text), b.what ? h('span', {}, b.what) : null, h('span.lector', {}, name))
 const levelBar = ({ levels: l }: Item) => l ? h('div.nivel', { role: 'img', 'aria-label': `Nivel ${l.at} de ${l.names.length}` }, ...l.names.map((_, i) => h('i', { class: i < l.at ? 'on' : '' }))) : null
 

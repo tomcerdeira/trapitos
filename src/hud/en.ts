@@ -14,6 +14,16 @@ const THINGS: [string, string][] = [
 export const EN: Record<string, string> = {
   ...Object.fromEntries(THINGS.flatMap(([es, en]) => [[es, en], [es.toLowerCase(), en.toLowerCase()]])),
 
+  'Instagram': 'Instagram', 'Kiosco': 'Kiosk', 'Estás lleno': 'You are full',
+  'Te quedaste sin nafta': 'Running on empty', 'Comprá algo en el kiosco para volver a correr': 'Buy something at the kiosk to run again',
+  'Sin energía no corrés. Lo que se toma da ganas de mear.': 'No energy, no running. Drinks make you need to pee.',
+  'Abrió el kiosco': 'The kiosk is open', 'Correr y estacionar autos cansa. Sin energía no corrés.': 'Running and parking cars is tiring. No energy, no running.',
+  'Buscá el kiosco de tu cuadra y comprá algo: Speed, fernandito, un sánguche de mortadela.': 'Find the kiosk on your block and buy something: Speed, a fernandito, a mortadella sandwich.',
+  'Lo pidieron ustedes en los comentarios. Sus nombres están en el kiosco.': 'You asked for it in the comments. Your names are on the kiosk.',
+  'Speed': 'Speed', 'Fernandito': 'Fernandito', 'Vino en cartón': 'Boxed wine', 'Cerveza': 'Beer', 'Sánguche de mortadela': 'Mortadella sandwich', 'Ibuprofeno 600': 'Ibuprofen 600',
+  'Te late hasta el trapo.': 'Even your rag gets a heartbeat.', 'Setenta treinta, como Dios manda.': 'Seventy thirty, as God intended.', 'Cosecha de la semana pasada.': "Last week's vintage.",
+  'La última fría de la heladera.': 'The last cold one in the fridge.', 'Con queso. Te deja como nuevo.': 'With cheese. Good as new.', 'Cura todo, dicen.': 'Cures everything, they say.',
+
   'Despertando a Buenos Aires': 'Waking up Buenos Aires',
   'Estacionando los autos': 'Parking the cars',
   'Barriendo la vereda': 'Sweeping the sidewalk',
@@ -768,6 +778,8 @@ export const PATTERNS: [RegExp, (...groups: string[]) => string][] = [
   [/^(.+) sigue teniendo dueño\. Por ahora\.$/, (b) => `${b} still has an owner. For now.`],
 
   [/^a (\d+) cm del cordón$/, (n) => `${n} cm from the curb`],
+  [/^Idea de (\d+) jugadores$/, (n) => `Idea by ${n} players`],
+  [/^Energía (\d+%)$/, (n) => `Energy ${n}`],
   [/^Aguantás (\d+) más$/, (n) => `You can take ${n} more`],
   [/^Tenés (\d+) segundos$/, (n) => `You have ${n} seconds`],
   [/^¿(.+)\? ¿Desde cuándo tenés eso\?$/, (thing) => `${thing}? Since when do you have that?`],

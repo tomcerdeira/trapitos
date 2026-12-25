@@ -78,7 +78,7 @@ function plates(g: G) {
   g.fillStyle = '#111'; g.font = '800 54px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('E', 960, 628)
   g.strokeStyle = '#c01820'; g.lineWidth = 9; g.beginPath(); g.moveTo(930, 594); g.lineTo(990, 654); g.stroke()
   g.fillStyle = '#17553a'; g.fillRect(768, 820, 256, 64)
-  g.fillStyle = '#f1e9d2'; g.font = '700 34px Arial'; g.fillText('DIARIOS Y REVISTAS', 896, 854, 240)
+  g.fillStyle = '#f1e9d2'; g.font = '700 34px Arial'; g.fillText('KIOSCO 24 HS', 896, 854, 240)
   g.fillStyle = '#1f6b46'; g.fillRect(896, 690, 128, 128)
   g.fillStyle = '#e9efe9'; g.font = '700 22px Arial'; g.fillText('RECICLÁ', 960, 740); g.fillText('BA', 960, 772)
 }

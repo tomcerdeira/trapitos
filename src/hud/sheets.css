@@ -59,7 +59,7 @@
 .creditos details p { margin-top: 0; font-size: 14px; }
 
 .novedades { width: min(620px, 100%); }
-.novedades img { display: block; width: calc(100% + 72px); max-width: none; aspect-ratio: 5 / 2; object-fit: cover; margin: -32px -36px 22px; background: var(--esmalte); }
+.novedades img { display: block; width: calc(100% + 72px); max-width: none; aspect-ratio: 32 / 15; object-fit: cover; margin: -32px -36px 22px; background: var(--esmalte); }
 .novedades li { padding: 10px 0; border-top: 1px solid rgba(14, 16, 25, 0.2); font-size: 16px; line-height: 1.4; }
 .novedades ul { margin-top: 16px; }
 .hud .saltar { flex: 0 0 auto; min-height: 44px; padding: 0 12px; font-size: 14px; color: rgba(14, 16, 25, 0.72); }
@@ -117,6 +117,7 @@
   .fondo { padding: 10px 24px; }
   .hoja { place-self: center; max-height: calc(100dvh - 20px); padding: 18px 24px 0; border-radius: 6px; }
   .hoja h2 { font-size: 32px; }
+  .novedades img { width: calc(100% + 48px); margin: -18px -24px 14px; aspect-ratio: 4; }
   .hoja .cola { margin: 10px -24px 0; padding: 8px 24px 14px; }
   .pausa .controles { grid-template-columns: 1fr 1fr; margin-top: 8px; gap: 0 28px; }
   .pausa dl div, .pausa .titulito { min-height: 28px; font-size: 13px; padding-top: 0; }

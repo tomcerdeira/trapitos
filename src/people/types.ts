@@ -23,6 +23,7 @@ export interface Player extends System {
   /** 0 to 1 in every two steps. */
   readonly stride: number
   readonly sitting: boolean
+  tired: boolean
   readonly currentGesture: Gesture | null
   mode: PlayerMode
   gesture(g: Gesture): void

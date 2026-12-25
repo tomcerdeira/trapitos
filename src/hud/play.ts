@@ -60,6 +60,8 @@ function createPlaque() {
 export function createPlay(city: City): Play {
   const total = h('b.total.fina')
   const aim = metaLine()
+  const energy = metaLine()
+  energy.el.classList.add('energia')
   const today = h('span.hoy')
   const streak = h('b.racha.fina', { hidden: true })
   const lamps = [h('i'), h('i'), h('i')]
@@ -76,7 +78,7 @@ export function createPlay(city: City): Play {
   const anger = createEnojo()
   const count = counter(total)
   const el = h('div.juego.fuera', {},
-    markers.el, h('div.plata', {}, total, aim.el, today, streak, heat), goal, trip.el, bladder.el, anger.el,
+    markers.el, h('div.plata', {}, total, aim.el, energy.el, today, streak, heat), goal, trip.el, bladder.el, anger.el,
     map.el, h('div.lugar', {}, clock, plaque.el), prompts.extras, prompts.pc, prompts.thumbs, guide.el)
   let last: Partial<HudState> = {}
 
@@ -112,6 +114,7 @@ export function createPlay(city: City): Play {
         replay(goal, 'nuevo')
       }
       aim.set(s.meta ?? null)
+      energy.set(s.energy == null ? null : { text: `Energía ${Math.round(s.energy * 100)}%`, k: s.energy })
       text(clock, clockText(s.hours))
       map.hours(s.hours)
       plaque.set(s.street, s.barrio)

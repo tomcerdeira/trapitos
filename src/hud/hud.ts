@@ -6,6 +6,7 @@ import { type Front, createFront } from './front'
 import { createLesson } from './lesson'
 import { askOffer } from './offer'
 import { createPause, creditsFrom } from './pause'
+import { createKiosk } from './kiosco'
 import { createPhone } from './phone'
 import { createPhoto, showShot } from './photo'
 import { createPlay } from './play'
@@ -112,6 +113,7 @@ export function createHud(root: HTMLElement, city: City, front: Front = createFr
       })
     },
     phone: createPhone(sheets),
+    kiosco: createKiosk(sheets),
     dayEnd: showDayEnd(sheets),
     daily: showDaily(sheets),
     credits: creditsFrom(sheets, pause),

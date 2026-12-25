@@ -84,3 +84,5 @@ The site is static. The live game loads the big files in `public/a` from [jsDeli
 The code is under the [MIT license](LICENSE).
 
 The 3D models, textures, map data and font belong to their authors and keep their own licenses. They are listed in [src/credits.ts](src/credits.ts) and on the credits page in the game. Most models are CC BY 4.0, so keep the credits if you reuse them.
+
+The profile pictures in `src/hud/caras` belong to the players who proposed ideas. They are not under the MIT license. If one is yours and you want it out, open an issue.

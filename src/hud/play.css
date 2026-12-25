@@ -17,6 +17,8 @@
 .meta div { height: 5px; margin-top: 5px; border-radius: 3px; overflow: hidden; background: rgba(255, 250, 238, 0.28); }
 .meta i { display: block; height: 100%; border-radius: 3px; background: var(--oro); transition: width 0.7s; }
 .plata .meta { max-width: 300px; margin: 6px 0 8px auto; }
+.plata .energia { width: 130px; }
+.plata .energia i { background: var(--verde); }
 .plata .hoy { display: block; margin-top: 4px; font-size: 15px; font-weight: 650; }
 .plata .hoy.sube { animation: sube 0.5s; }
 @keyframes sube { 30% { color: var(--oro); transform: translateY(-2px); } }

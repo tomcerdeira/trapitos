@@ -2,6 +2,7 @@ import type * as THREE from 'three'
 import type { City, Edge } from '../city/city'
 import type { Slot } from '../city/slots'
 import type { Car, Traffic } from '../cars/types'
+import type { Vec2 } from '../core/types'
 import type { Input } from '../core/inputTypes'
 import type { Blip, Hud, HudState } from '../hud/types'
 import type { Lugar } from '../imperio'
@@ -23,9 +24,11 @@ export interface World {
   hud: Hud
   sound: Sound
   stadium: Stadium
+  readonly kiosks: ReadonlySet<Vec2>
   streetName(e: Edge): string
   goHome(): void
   peek(): void
+  openKiosk(): void
   slow(k: number, seconds: number): void
   chairAt(): { x: number; z: number; heading: number; y: number } | null
   /** Go to that corner and fight for it. */

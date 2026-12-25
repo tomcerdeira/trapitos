@@ -41,6 +41,7 @@ class Trapito implements Player {
   readonly root = new THREE.Group()
   readonly pos = new THREE.Vector3()
   heading = 0
+  tired = false
   private _mode: PlayerMode = 'libre'
   private body = new THREE.Group()
   private rig: Rig
@@ -221,7 +222,7 @@ class Trapito implements Player {
     const { x, y } = this.input.move
     const m = Math.min(1, Math.hypot(x, y))
     if (m < 0.08) return { x: 0, z: 0 }
-    const v = (this.input.held('correr') ? SPRINT : m < 0.5 ? (WALK * m) / 0.5 : THREE.MathUtils.lerp(WALK, JOG, (m - 0.5) / 0.5)) * this.speedBonus
+    const v = (this.input.held('correr') && !this.tired ? SPRINT : m < 0.5 ? (WALK * m) / 0.5 : THREE.MathUtils.lerp(WALK, JOG, (m - 0.5) / 0.5)) * this.speedBonus
     const a = this.yaw()
     const [s, c] = [Math.sin(a), Math.cos(a)]
     return { x: ((s * y - c * x) / m) * v, z: ((c * y + s * x) / m) * v }
