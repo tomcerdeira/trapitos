@@ -17,6 +17,6 @@ export const producto = (id: ProductoId): Producto => PRODUCTOS.find((p) => p.id
 export const precioKiosco = (p: Producto, b: Barrio): number => Math.round((p.cost * b.mult) / 100) * 100
 
 export interface Autor { red: 'instagram' | 'x'; user: string }
-export const PERFIL: Record<Autor['red'], string> = { instagram: 'https://www.instagram.com/', x: 'https://x.com/' }
+export const PERFIL: Record<Autor['red'], { red: string; url: string }> = { instagram: { red: 'Instagram', url: 'https://www.instagram.com/' }, x: { red: 'X', url: 'https://x.com/' } }
 /** Each one asked for the kiosk in the comments. Picture in src/hud/caras. */
 export const AUTORES: readonly Autor[] = ['kev_bentancur', 'alan_flores88', 'jereemias.nahuell', 'gabriel10barbieri', 'altomare.mauro', 'lea.torrez.g', 'fantaguzzi.oficial'].map((user) => ({ red: 'instagram', user }))

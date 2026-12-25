@@ -1,12 +1,19 @@
 .hoja.kiosco { width: min(980px, 100%); }
 .kiosco header { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
 .kiosco header b { font-size: 30px; }
-.kiosco .autores { display: flex; gap: 14px; margin-top: 8px; font-size: 15px; font-weight: 650; }
-.kiosco .autores > span { flex: none; line-height: 44px; }
-.kiosco .autores ul { display: flex; flex-wrap: wrap; gap: 0 18px; min-width: 0; }
-.kiosco .autores a { display: flex; align-items: center; gap: 8px; min-height: 44px; color: var(--esmalte); text-decoration: none; }
-.kiosco .autores a:hover span { text-decoration: underline; }
-.kiosco .autores img { border-radius: 50%; }
+.kiosco .autores { position: relative; margin-top: 6px; width: fit-content; font-size: 15px; }
+.kiosco summary { display: flex; align-items: center; min-height: 44px; font-weight: 650; cursor: pointer; list-style: none; }
+.kiosco summary::-webkit-details-marker { display: none; }
+.kiosco summary span { margin-left: 8px; text-decoration: underline; text-decoration-color: rgba(14, 16, 25, 0.35); text-underline-offset: 4px; }
+.kiosco .autores img { flex: none; border-radius: 50%; }
+.kiosco summary img { border: 2px solid var(--papel); box-sizing: content-box; }
+.kiosco summary img + img { margin-left: -10px; }
+.kiosco .autores ul { position: absolute; z-index: 2; top: 100%; left: 0; display: grid; grid-template-columns: repeat(2, auto); gap: 2px 18px; width: max-content; max-width: calc(100vw - 40px); padding: 10px 16px; border-radius: 6px; background: var(--papel); box-shadow: 0 8px 30px rgba(14, 16, 25, 0.3); }
+.kiosco .autores:not([open]) ul { display: none; }
+.kiosco .autores a { display: flex; align-items: center; gap: 10px; min-height: 52px; color: var(--tinta); text-decoration: none; }
+.kiosco .autores a:hover b { text-decoration: underline; }
+.kiosco .autores b { display: block; font-weight: 700; }
+.hud .kiosco .autores small { display: block; margin: 0; color: #625e56; font-size: 13px; }
 .kiosco .meta { margin-top: 10px; }
 .kiosco .meta div { height: 8px; border-radius: 4px; background: rgba(14, 16, 25, 0.16); }
 .kiosco .meta i { background: #1c7a50; }
@@ -20,8 +27,7 @@
 .hud .kiosco li .compra { margin-top: auto; }
 .hoja.kiosco > p { font-size: 15px; }
 @media (max-width: 760px) and (orientation: portrait), (max-height: 460px) {
-  .kiosco .autores { margin-top: 2px; }
-  .kiosco .autores ul { flex-wrap: nowrap; margin-right: -20px; padding-right: 40px; overflow-x: auto; scrollbar-width: none; -webkit-mask: linear-gradient(90deg, #000 calc(100% - 48px), transparent); mask: linear-gradient(90deg, #000 calc(100% - 48px), transparent); }
+  .kiosco .autores { margin-top: 0; }
   .kiosco .meta { margin-top: 2px; }
   .kiosco small { display: none; }
   .kiosco .cuadro { padding: 20px 0 4px; }
@@ -31,6 +37,7 @@
 }
 @media (max-width: 760px) and (orientation: portrait) {
   .kiosco .estante { grid-template-columns: repeat(3, 1fr); gap: 14px 10px; }
+  .kiosco .autores ul { grid-template-columns: auto; }
 }
 @media (max-height: 460px) {
   .hoja.kiosco > p { margin-top: 26px; }
