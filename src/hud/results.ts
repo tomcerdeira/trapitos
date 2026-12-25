@@ -27,7 +27,7 @@ export const showDayEnd = (sheets: Sheets): Hud['dayEnd'] => (r, a) => {
   sheets.show({ kind: 'cierre', label: `Fin del día ${r.day}` }, h('section.hoja.cierre', {},
     h('div.tarjeta', {}, r.card),
     h('div', {}, h('h2.fina', {}, stats.earned > 0 ? `Día ${r.day}. Te llevaste` : `Día ${r.day}. Ni para el bondi`), won, aim.el, r.known && h('p.vuelve', {}, 'Mañana vuelve alguien que te conoce.'), ...r.night.lines.map((line) => h('p.vuelve', {}, line)), h('dl', {}, ...rows), stamp),
-    h('div.cola', {}, h('button.btn.lleno', { type: 'button', onclick: a.next }, 'Mañana será otro día'), ...shareButtons(a))))
+    h('div.cola', {}, h('button.btn.lleno', { type: 'button', onclick: a.next }, 'Mañana será otro día'), !!a.daily && h('button.btn', { type: 'button', onclick: a.daily }, 'Jugar el desafío de hoy'), ...shareButtons(a))))
   const steps = rows.length + 1
   animate(calm.matches ? 1 : 2100, (f) => {
     const sum = Math.min(1, f / 0.42)

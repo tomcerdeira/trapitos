@@ -2,6 +2,7 @@ import '@fontsource-variable/archivo/standard.css'
 import '@fontsource-variable/archivo/standard-italic.css'
 import './base.css'
 import './front.css'
+import { volver } from '../imperio'
 import { type Save, dailyNumber, rankOf } from '../rules'
 import { h, show, sized, text } from './dom'
 import { LANG, switchLang } from './idioma'
@@ -102,7 +103,9 @@ function titleMenu(save: Save, reto: number | null, a: Parameters<Hud['title']>[
   let muted = save.muted
   const sound = () => `Sonido: ${muted ? 'no' : 'sí'}`
   const mute = h('button', { type: 'button', onclick: () => { a.mute(); muted = !muted; text(mute, sound()) } }, sound())
+  const wait = volver(save, dailyNumber(new Date()))
   const out = [
+    ...(wait ? [h('p.reto', {}, wait)] : []),
     h('div.acciones', {},
       h('button.btn.lleno.jugar', { type: 'button', onclick: a.play }, 'Jugar'),
       h('button.btn.diario', { type: 'button', onclick: a.daily }, `Desafío del día ${dailyNumber(new Date())}`)),
