@@ -314,7 +314,7 @@ export function createStreetLife({ city, crowd, player, look, traffic, sound }: 
   function fronts(f: Frame, fighting: boolean, police: boolean) {
     const { x, z } = player.pos
     watch = THREE.MathUtils.clamp(watch + f.dt * (fighting ? 1.7 : -.48), 0, 1)
-    shutter = THREE.MathUtils.clamp(shutter + f.dt * (police || hours.value < 6 || hours.value >= 22 ? 1.9 : -1), 0, 1)
+    shutter = THREE.MathUtils.clamp(shutter + f.dt * (police ? 1.9 : -1), 0, 1)
     let keepers = 0, chatting = false
     for (const shop of buildings.shops) {
       const { nx, nz, open, close } = shop
@@ -346,8 +346,8 @@ export function createStreetLife({ city, crowd, player, look, traffic, sound }: 
     for (const k of streets.kiosks) {
       if (k.level !== 0 || hypot(k.x - x, k.z - z) > 32) continue
       if (shutter < 1 && vendors++ < 2) {
-        place(k.x - sin(k.turn) * .29, k.y, k.z - cos(k.turn) * .29, k.turn + PI)
-        person('trabaja', home, f.t + k.id, 1 - shutter)
+        place(k.x - sin(k.turn) * .06, k.y, k.z - cos(k.turn) * .06, k.turn + PI)
+        person('escucha', home, f.t + k.id, 1 - shutter)
       }
       if (!shutter) continue
       place(k.x, k.y, k.z, k.turn)

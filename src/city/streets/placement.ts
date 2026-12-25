@@ -216,12 +216,25 @@ function plantHedge(p: Planter, city: City, b: Block, s: Side) {
     if (pathDistance(f, c.x, c.z) > 1.7) p.hedge(q.x, q.z, Math.atan2(s.nx, s.nz))
   }
 }
+/** These barrios have no avenue kiosk close to where the player works. */
+const HOME_KIOSKS = [
+  { x: 6402, z: 2717.9, wide: 1 }, { x: 5589, z: 498.1, wide: 0.75 }, { x: 2142.8, z: -4968.1, wide: 1 }, { x: 3557, z: -3660.8, wide: 1 }, { x: 6431.3, z: -706.2, wide: 1 },
+] as const
+function plantHomeKiosk(p: Planter, b: Block, s: Side, { kiosco }: FurniturePool['kind']) {
+  for (const { x, z, wide } of HOME_KIOSKS) {
+    const [px, pz] = [x - b.cx - s.ax, z - b.cz - s.az]
+    const [along, away] = [px * s.dx + pz * s.dz, px * s.nx + pz * s.nz]
+    if (along > 0 && along < s.len && away > 0 && away < s.walk) p.out.things.push({ kind: kiosco, x, y: WALK_Y, z, turn: Math.atan2(s.nx, s.nz), sx: wide, sy: 1, tint: 1 })
+  }
+}
+
 export function plantBlockSide(city: City, b: Block, i: number, furniture: FurniturePool, forest: TreePool): Planting {
   const p = new Planter(b, furniture.kind, forest, seeded(b.id * 6151 + i * 53 + 29))
   const { sides } = outlineOf(city, b)
   const [s, q] = [sides[i], sides[(i + 1) % sides.length]]
   const info = infoOf(city, b, s)
   plantSide(p, city, b, s, info)
+  plantHomeKiosk(p, b, s, furniture.kind)
   if (b.kind === 1) plantHedge(p, city, b, s)
   if (s.cornerB && s.len > 9 && q.len > 9) plantCorner(p, s, q, info)
   return p.out
