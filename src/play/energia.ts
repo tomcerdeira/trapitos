@@ -5,7 +5,7 @@ import { type World, near } from './world'
 const HALF = 0.5
 const TIRED = 0.25
 const RUNNING = 5
-const RUN_SECONDS = 150
+const RUN_SECONDS = 300
 const WALK_SECONDS = 900
 const COUNTER = 2.7
 const IN_SIGHT = 160

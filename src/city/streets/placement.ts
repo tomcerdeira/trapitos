@@ -218,7 +218,7 @@ function plantHedge(p: Planter, city: City, b: Block, s: Side) {
 }
 /** These barrios have no avenue kiosk close to where the player works. */
 const HOME_KIOSKS = [
-  { x: 6402, z: 2717.9, wide: 1 }, { x: 5589, z: 498.1, wide: 0.75 }, { x: 2142.8, z: -4968.1, wide: 1 }, { x: 3557, z: -3660.8, wide: 1 }, { x: 6431.3, z: -706.2, wide: 1 },
+  { x: 6402, z: 2717.9, wide: 1 }, { x: 5589, z: 498.1, wide: 0.75 }, { x: 2142.8, z: -4968.1, wide: 1 }, { x: 3557, z: -3660.8, wide: 1 }, { x: 6407.3, z: -742.8, wide: 0.65 },
 ] as const
 function plantHomeKiosk(p: Planter, b: Block, s: Side, { kiosco }: FurniturePool['kind']) {
   for (const { x, z, wide } of HOME_KIOSKS) {
