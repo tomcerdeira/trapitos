@@ -19,7 +19,6 @@ function author(a: Autor): HTMLElement {
   return h('li', {}, h('a', { href: `${url}${a.user}`, target: '_blank', rel: 'noopener' }, face(a, 40), h('span', {}, name, h('small', {}, red))))
 }
 
-/** The mouse opens it by hovering. A finger or a key opens it with a click. */
 function authors(): HTMLDetailsElement {
   const byMouse = (e: Event) => (e as PointerEvent).pointerType === 'mouse'
   const el = h('details.autores', {

@@ -21,7 +21,6 @@ export class Energia {
     if (this.level > TIRED) this.warned = false
   }
 
-  /** In trouble the player always runs. */
   update(dt: number, trouble: boolean, quiet: boolean): void {
     const { player, hud } = this.w
     if (player.mode === 'libre' && player.speed > 0.3) this.spend(dt / (player.speed > RUNNING ? RUN_SECONDS : WALK_SECONDS))
