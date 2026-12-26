@@ -33,7 +33,7 @@ const put = (g: THREE.BufferGeometry, at: At, turn: Turn = [0, 0, 0]) => g.apply
 export const box = (size: At, at: At, f: Finish, turn?: Turn) => finish(put(new THREE.BoxGeometry(...size), at, turn), f)
 export const post = (r0: number, r1: number, h: number, at: At, f: Finish, sides = 8, turn?: Turn) => finish(put(new THREE.CylinderGeometry(r1, r0, h, sides, 1).translate(0, h / 2, 0), at, turn), f)
 export const ball = (r: number, at: At, f: Finish, sides = 8) => finish(put(new THREE.SphereGeometry(r, sides, Math.ceil(sides * 0.7)), at), f)
-export const lathe = (profile: readonly (readonly [number, number])[], at: At, f: Finish, sides = 12) => finish(put(new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), sides), at), f)
+export const lathe = (profile: readonly (readonly [number, number])[], at: At, f: Finish, sides = 12, turn?: Turn) => finish(put(new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), sides), at, turn), f)
 export const plate = (w: number, h: number, at: At, f: Finish, turn?: Turn) => finish(put(new THREE.PlaneGeometry(w, h), at, turn), f)
 export const pipe = (points: readonly At[], r: number, f: Finish, sides = 6, steps = 8) =>
   finish(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p))), steps, r, sides), f)

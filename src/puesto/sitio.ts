@@ -3,6 +3,7 @@ import type { City, Edge } from '../city/city'
 import { SLOT_LEN, type Slot } from '../city/slots'
 import { reachOf } from '../city/streets/footprint'
 import type { Vec2 } from '../core/types'
+import { ROOM, startNear } from '../city/streets/starts'
 import { estorbosCerca } from './estorbos'
 
 const FRANJA = 0.7
@@ -48,6 +49,10 @@ export function resolver(city: City, e: Edge, at: Vec2, slots: readonly Slot[]):
   const fondo = (q: Vec2) => -(q.x - base.origen.x) * uz + (q.z - base.origen.z) * ux
   const pisa = (b: Box) => { const [z, r] = [fondo(b), reachOf(b, -uz, ux)]; return z + r > -0.1 && z - r < FRANJA }
   const ocupado: Tramo[] = estorbosCerca(city, at.x, at.z, ALCANCE + 4).filter(pisa).map((b) => { const [x, r] = [local(b), reachOf(b, ux, uz) + AIRE]; return [x - r, x + r] })
+  for (const q of startNear(city, base.origen)) {
+    const b = { ...q, heading: base.giro, halfWidth: ROOM, halfLen: ROOM }
+    if (pisa(b)) ocupado.push([local(b) - ROOM, local(b) + ROOM])
+  }
   ocupado.push([-JUGADOR, JUGADOR])
   const extremos = [ESQUINA - p.t, e.length - ESQUINA - p.t].map((t) => t * lado).sort((a, b) => a - b)
   const limites: Tramo = [Math.max(-ALCANCE, extremos[0]), Math.min(ALCANCE, extremos[1])]

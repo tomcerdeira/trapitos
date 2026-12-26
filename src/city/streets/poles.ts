@@ -1,10 +1,12 @@
 import type { City, Edge } from '../city'
 import { lanesOf } from './lanes'
 import { hash } from './noise'
+import { atStart } from './starts'
 import { barrioAt, isAvenue } from './zone'
 
 const POLE_STEP = 28
 const END = 6
+const SHIFTS = Array.from({ length: 33 }, (_, i) => Math.ceil(i / 2) * (i % 2 ? 0.25 : -0.25))
 interface Pole { t: number; x: number; z: number }
 
 const hasPoles = (city: City, e: Edge): boolean => {
@@ -20,8 +22,11 @@ export function polesOf(city: City, e: Edge): Pole[] {
   if (room < 20) return []
   const n = Math.round(room / POLE_STEP)
   return Array.from({ length: n + 1 }, (_, i) => {
-    const t = l.t0 + END + (room * i) / n
-    const k = l.kerbs.reduce((a, b) => (Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a))
-    return { t, ...city.pointOn(e, t, -k.left - 0.24) }
+    const at = (t: number) => {
+      const k = l.kerbs.reduce((a, b) => (Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a))
+      return { t, ...city.pointOn(e, t, -k.left - 0.24) }
+    }
+    const spots = SHIFTS.map((d) => at(l.t0 + END + (room * i) / n + d))
+    return spots.find((p) => !atStart(city, p)) ?? spots[0]
   })
 }

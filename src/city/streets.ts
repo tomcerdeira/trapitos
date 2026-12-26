@@ -3,16 +3,18 @@ import { U } from '../core/uniforms'
 import { release } from '../core/device'
 import type { Frame, Glow, Quality, System, Vec2 } from '../core/types'
 import type { Box } from '../cars/types'
+import { overlaps } from '../people/solid'
 import type { Block, City, Edge } from './city'
 import { furnitureMaterial } from './streets/furnitureMaterial'
 import { type FurniturePool, type TreePool, createFurniturePool, createTreePool } from './streets/catalog'
-import { Solids, boxesOf, trunkBox } from './streets/footprint'
+import { LOOSE, Solids, boxesOf, trunkBox } from './streets/footprint'
 import { createNames } from './streets/names'
 import { type Lamp, type Planting, lampGlow, parkTiles, plantBlockSide, plantPoles, plantTile, sidesNear } from './streets/placement'
-import type { Placed } from './streets/pool'
+import type { Item, Placed, Pool } from './streets/pool'
 import { edgeGeometry, floorGeometry, nodeGeometry } from './streets/roadMesh'
 import { roadMaterial } from './streets/roadShader'
 import { cornerSigns, edgeCables } from './streets/signs'
+import { atStart } from './streets/starts'
 import { type FeetOf, feetOf, plantDumpsters, tidySide } from './streets/tidy'
 import { walkGeometry } from './streets/walkMesh'
 import { walkMaterial } from './streets/walkShader'
@@ -30,6 +32,10 @@ const AIR = 120
 const GLOW_REACH = 190
 const TREES_MAX = 9000
 const THINGS_MAX = 7000
+/** Half an umbrella: what sticks out past the origin of a loose thing. */
+const SPREAD = 0.9
+const PERSON = 2
+const AWAY = 60
 
 interface Unit { meshes: THREE.Mesh[]; trees: Placed; things: Placed; lamps: Lamp[]; boxes: Box[] }
 interface Job { key: string; build(): Unit }
@@ -41,6 +47,8 @@ export interface Streets extends System {
   readonly bins: ReadonlySet<Placed[number]>
   glows(): Glow[]
   streetName(edge: Edge): string
+  /** Takes the loose things off a stretch of sidewalk. With null they come back once nobody is looking. */
+  makeRoom(stage: Box | null): void
   solids(x: number, z: number, r: number): Box[]
 }
 
@@ -64,6 +72,12 @@ class Streamer {
   readonly shelters = new Set<Placed[number]>()
   readonly bins = new Set<Placed[number]>()
   readonly solids = new Solids()
+  private loose = new Set(LOOSE.map((n) => this.furniture.kind[n]))
+  private stage: Box | null = null
+  /** What each thing out of sight blocks when it is back. */
+  private hidden = new Map<Placed[number], { pool: Pool; boxes: Box[] }>()
+  private frustum = new THREE.Frustum()
+  private sphere = new THREE.Sphere(new THREE.Vector3(), 1.6)
 
   constructor(private city: City, private nameOf: (e: Edge) => string, private skip: ReadonlySet<number>) {
     this.floor.receiveShadow = true
@@ -73,6 +87,7 @@ class Streamer {
 
   update(f: Frame) {
     const { x, z } = f.focus
+    if (this.hidden.size) this.putBack(f)
     this.floor.position.set(Math.round(x / 8) * 8, -0.03, Math.round(z / 8) * 8)
     this.floor.visible = f.altitude < AIR
     if (f.altitude > HIGH) return
@@ -86,6 +101,33 @@ class Streamer {
     else this.work()
     this.forest.pool.update(x, z, far > RESCAN * 4)
     this.furniture.pool.update(x, z, far > RESCAN * 4)
+  }
+  makeRoom(stage: Box | null) {
+    this.stage = stage
+    if (stage) for (const u of this.units.values()) this.clearStage(u)
+  }
+  private onStage(t: Vec2) { return !!this.stage && overlaps(this.stage, t.x, t.z, SPREAD) }
+  private clearStage(u: Unit) {
+    const hide = (pool: Pool, t: Placed[number]) => {
+      if (t.hidden || !this.onStage(t)) return
+      const boxes = u.boxes.filter((b) => b.loose && Math.hypot(b.x - t.x, b.z - t.z) < 0.3)
+      pool.hide(t, true)
+      this.solids.remove(boxes)
+      this.hidden.set(t, { pool, boxes })
+    }
+    for (const t of u.things) if (this.loose.has(t.kind)) hide(this.furniture.pool, t)
+    for (const t of u.trees) if (t.kind === this.forest.potted) hide(this.forest.pool, t)
+  }
+  private putBack({ camera, focus }: Frame) {
+    this.frustum.setFromProjectionMatrix(VIEW.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
+    for (const [t, { pool, boxes }] of this.hidden) {
+      const near = Math.hypot(t.x - focus.x, t.z - focus.z)
+      this.sphere.center.set(t.x, 1.2, t.z)
+      if (this.onStage(t) || near < PERSON || (near < AWAY && this.frustum.intersectsSphere(this.sphere))) continue
+      pool.hide(t, false)
+      this.solids.add(boxes)
+      this.hidden.delete(t)
+    }
   }
   glows(): Glow[] { return U.uPower.value > 0.5 ? this.lit : [] }
 
@@ -101,8 +143,9 @@ class Streamer {
   }
   private seed(key: string, plant: () => Planting): Job {
     return { key, build: () => {
-      const p = plant()
-      const boxes = [...p.things.flatMap((t) => boxesOf(t, this.feet(t.kind))), ...p.trees.flatMap((t) => { const r = this.forest.trunk(t.kind); return r ? [trunkBox(t, r)] : [] })]
+      const p = clearStart(this.city, plant(), (t) => boxesOf(t, this.feet(t.kind)), (t) => { const r = this.forest.trunk(t.kind); return r ? [trunkBox(t, r)] : [] })
+      const boxes = [...p.things.flatMap((t) => boxesOf(t, this.feet(t.kind)).map((b) => ({ ...b, loose: this.loose.has(t.kind) }))), ...p.trees.flatMap((t) => { const r = this.forest.trunk(t.kind); return r ? [trunkBox(t, r)] : [] })]
+      const potted = p.things.filter((t) => t.kind === this.furniture.kind.maceton).map((t) => ({ ...t, kind: this.forest.potted }))
       this.solids.add(boxes)
       const things = this.furniture.pool.add(p.things)
       for (const item of things) {
@@ -110,7 +153,7 @@ class Streamer {
         if (item.kind === this.furniture.kind.refugio) this.shelters.add(item)
         if (item.kind === this.furniture.kind.contenedor) this.bins.add(item)
       }
-      return unit({ trees: this.forest.pool.add([...p.trees, ...p.tufts]), things, lamps: p.lamps, boxes })
+      return unit({ trees: this.forest.pool.add([...p.trees, ...p.tufts, ...potted]), things, lamps: p.lamps, boxes })
     } }
   }
   private blockJobs(b: Block, x: number, z: number): Job[] {
@@ -165,6 +208,7 @@ class Streamer {
     this.forest.pool.remove(u.trees)
     for (const t of u.things) { this.kiosks.delete(t); this.shelters.delete(t); this.bins.delete(t) }
     this.furniture.pool.remove(u.things)
+    for (const t of [...u.things, ...u.trees]) this.hidden.delete(t)
     this.solids.remove(u.boxes)
     this.units.delete(key)
   }
@@ -174,7 +218,9 @@ class Streamer {
     let n = 0
     while (n < this.queue.length && performance.now() - t0 < BUDGET_MS) {
       const j = this.queue[n++]
-      this.units.set(j.key, j.build())
+      const u = j.build()
+      this.units.set(j.key, u)
+      if (this.stage) this.clearStage(u)
     }
     this.queue = this.queue.slice(n)
     if (!this.queue.length) this.relight()
@@ -184,6 +230,12 @@ class Streamer {
   }
 }
 
+const VIEW = new THREE.Matrix4()
+function clearStart(city: City, p: Planting, thing: (t: Item) => Box[], tree: (t: Item) => Box[]): Planting {
+  const gone = p.trees.filter((t) => atStart(city, t, tree(t)))
+  const at = (t: Vec2, q: Vec2) => Math.hypot(t.x - q.x, t.z - q.z) < 0.5
+  return { ...p, things: p.things.filter((t) => !atStart(city, t, thing(t))), trees: p.trees.filter((t) => !gone.includes(t)), tufts: p.tufts.filter((t) => !gone.some((q) => at(t, q))) }
+}
 const interleave = <T,>(lists: T[][]): T[] => {
   const out: T[] = []
   const n = Math.max(...lists.map((l) => l.length))
@@ -194,5 +246,5 @@ const interleave = <T,>(lists: T[][]): T[] => {
 export function createStreets(city: City, skip: ReadonlySet<number> = new Set()): Streets {
   const streetName = createNames(city)
   const s = new Streamer(city, streetName, skip)
-  return { root: s.root, kiosks: s.kiosks, shelters: s.shelters, bins: s.bins, update: (f) => s.update(f), glows: () => s.glows(), streetName, solids: (x, z, r) => s.solids.near(x, z, r) }
+  return { root: s.root, kiosks: s.kiosks, shelters: s.shelters, bins: s.bins, update: (f) => s.update(f), glows: () => s.glows(), streetName, makeRoom: (stage) => s.makeRoom(stage), solids: (x, z, r) => s.solids.near(x, z, r) }
 }

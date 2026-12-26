@@ -31,7 +31,7 @@ export interface GuideState {
   drift: number
 }
 export interface DriveInput { throttle: number; steer: number; brake: boolean }
-export interface Box { x: number; z: number; heading: number; halfLen: number; halfWidth: number; low?: boolean }
+export interface Box { x: number; z: number; heading: number; halfLen: number; halfWidth: number; low?: boolean; loose?: boolean }
 
 export interface Traffic extends System {
   readonly roads: Roads
