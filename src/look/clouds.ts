@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { SMALL } from '../core/device'
 import type { Quality } from '../core/types'
 import { ATMOSPHERE, SKY_MAP } from './atmosphere'
 import { Pass, target } from './fullscreen'
@@ -106,7 +107,7 @@ void main() {
 }`
 
 const SIZE: Record<Quality, { w: number; h: number; steps: number; strips: number }> = {
-  alta: { w: 2048, h: 640, steps: 34, strips: 32 }, media: { w: 1536, h: 448, steps: 26, strips: 32 }, baja: { w: 1024, h: 288, steps: 26, strips: 48 },
+  alta: { w: 2048, h: 640, steps: 34, strips: 32 }, media: SMALL ? { w: 1024, h: 288, steps: 26, strips: 32 } : { w: 1536, h: 448, steps: 26, strips: 32 }, baja: { w: 1024, h: 288, steps: 26, strips: 48 },
   minima: { w: 768, h: 224, steps: 18, strips: 48 },
 }
 

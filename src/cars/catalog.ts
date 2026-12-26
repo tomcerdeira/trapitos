@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { forget } from '../assets'
 import type { CarKind, CarPlan, Rng } from '../rules'
 import { buildColectivo } from './colectivo'
 import { balloons, champions, lightBar, taxiSign } from './extras'
@@ -29,6 +30,7 @@ export function buildCatalog(): Catalog {
   const out: Catalog = new Map()
   for (const [key, r] of Object.entries(RECIPES)) out.set(key as VehicleKey, buildVehicle(key as VehicleKey, r))
   for (const m of [buildColectivo(), buildMoto(), buildBici()]) out.set(m.key, m)
+  forget(Object.values(RECIPES).map((r) => r.file))
   return out
 }
 

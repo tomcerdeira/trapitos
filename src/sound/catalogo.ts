@@ -17,7 +17,8 @@ export interface Receta {
   lazo?: readonly [number, number]
   mitad?: boolean
 }
-export interface Hecho { id: string; canales: Onda[]; sr: number; lazo?: readonly [number, number] }
+/** 16 bits per sample and the peak apart: half the memory until someone plays it. */
+export interface Hecho { id: string; canales: Int16Array<ArrayBuffer>[]; pico: number; sr: number; lazo?: readonly [number, number] }
 
 export const varios = (id: string, n: number, f: (i: number) => Onda[]): Receta[] => Array.from({ length: n }, (_, i) => ({ id: `${id}${i}`, hacer: () => f(i) }))
 export const uno = (id: string, hacer: () => Onda[]): Receta => ({ id, hacer })
@@ -75,6 +76,6 @@ export const RECETAS: readonly Receta[] = [
 
 export function cocinar(r: Receta): Hecho {
   const canales = r.hacer()
-  const seg = canales[0].length / SR
-  return { id: r.id, canales: r.mitad ? canales.map((c) => decimar(c, r.lazo?.[0] === 0)) : canales, sr: r.mitad ? SR / 2 : SR, lazo: r.lazo && [r.lazo[0], Math.min(seg, r.lazo[1])] }
+  const seg = canales[0].length / SR, listos = r.mitad ? canales.map((c) => decimar(c, r.lazo?.[0] === 0)) : canales, alto = pico(listos) || 1
+  return { id: r.id, canales: listos.map((c) => Int16Array.from(c, (x) => Math.round(x / alto * 32767))), pico: alto, sr: r.mitad ? SR / 2 : SR, lazo: r.lazo && [r.lazo[0], Math.min(seg, r.lazo[1])] }
 }

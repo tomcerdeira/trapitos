@@ -70,6 +70,13 @@ export function model(name: ModelName): THREE.Group {
   if (!m) throw new Error(`Falta el modelo ${name}`)
   return m
 }
+/** For models that something else was built from: their shapes and pictures leave the memory. */
+export function forget(names: Iterable<ModelName>) {
+  for (const n of names) {
+    models.get(n)?.traverse((o) => { if (o instanceof THREE.Mesh) for (const t of Object.values(o.material as THREE.Material)) if (t instanceof THREE.Texture && t.image instanceof ImageBitmap) t.image.close() })
+    models.delete(n)
+  }
+}
 export function texture(key: string): THREE.Texture {
   const t = textures.get(key)
   if (!t) throw new Error(`Falta la textura ${key}`)
