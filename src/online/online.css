@@ -1,0 +1,61 @@
+@import '@fontsource-variable/archivo/standard.css';
+
+:root { --banner: calc(76px + env(safe-area-inset-top)); }
+.no-online { --banner: 0px; }
+.no-online .online { display: none; }
+html[lang^='en'] :is(.online, #waitlist) [lang='es'], html[lang^='es'] :is(.online, #waitlist) [lang='en'] { display: none; }
+.online, #waitlist, .online *, #waitlist * { box-sizing: border-box; margin: 0; }
+
+.mark { display: grid; justify-items: center; width: 4.9em; }
+.mark img { display: block; width: 100%; height: auto; aspect-ratio: 1100 / 238; object-fit: cover; object-position: top; clip-path: polygon(0 0, 100% 0, 100% 100%, 87.5% 100%, 87.5% 95%, 81% 95%, 81% 100%, 19% 100%, 19% 95%, 12% 95%, 12% 100%, 0 100%); }
+.mark i { position: relative; margin-top: -0.16em; color: #c41d16; font-stretch: 62%; font-style: normal; font-weight: 900; line-height: 0.9; letter-spacing: 0.04em; }
+
+.online { position: sticky; z-index: 3; top: 0; display: flex; flex: none; align-items: center; justify-content: center; gap: clamp(18px, 3vw, 40px); width: 100%; height: var(--banner); padding: env(safe-area-inset-top) 20px 0; border: 0; background: linear-gradient(#44335f, #1f1833); box-shadow: inset 0 -2px 0 #eaa521; color: #f6eedd; font: 650 17px/1.5 'Archivo Variable', system-ui, sans-serif; cursor: pointer; }
+.online:hover > span { filter: brightness(1.25); }
+.online::before, .online::after { content: ''; flex: 1 1 0; align-self: stretch; background: url(./filete.webp) left center / auto 84% no-repeat; }
+.online::before { transform: scaleX(-1); }
+.online:focus-visible { outline: 3px solid #ffc944; outline-offset: -4px; }
+.online .mark { font-size: 30px; }
+/* Only the opacity moves, so the pulse costs the game nothing to paint. */
+.mark i::after { content: 'ONLINE' / ''; position: absolute; inset: 0; color: #ff3226; text-shadow: 0 0 0.25em #ff1a10, 0 0 0.7em #ff1a10; opacity: 0; animation: online-pulse 1.8s ease-in-out infinite; will-change: opacity; }
+@keyframes online-pulse { 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .mark i::after { animation: none; opacity: 1; } }
+.online > span { padding: 7px 11px 8px; border-radius: 3px; background: #123a78; color: #fff; box-shadow: inset 0 0 0 2px #123a78, inset 0 0 0 3.5px rgba(255, 255, 255, 0.85); font-size: 1.2em; font-stretch: 62%; font-weight: 900; line-height: 1; white-space: nowrap; }
+
+#waitlist { width: min(440px, 100vw - 32px); margin: auto; padding: 36px 32px 20px; border: 0; border-radius: 5px; background: #14121f; color: #f6eedd; font: 500 17px/1.5 'Archivo Variable', system-ui, sans-serif; text-align: center; }
+#waitlist::backdrop { background: rgba(8, 6, 14, 0.78); }
+#waitlist :focus-visible { outline: 3px solid #ffc944; outline-offset: 4px; }
+#waitlist .mark { margin: 0 auto 24px; font-size: 52px; line-height: 1; }
+#waitlist form { display: grid; gap: 14px; text-wrap: balance; }
+#waitlist [hidden] { display: none; }
+#waitlist :is([type='email'], textarea) { display: block; width: 100%; padding: 13px 14px; border: 0; border-radius: 5px; background: #f6eedd; color: #14121f; font: inherit; }
+#waitlist .join { padding: 16px 20px 17px; border: 0; border-radius: 5px; background: #b8201a; color: #fffaf0; box-shadow: inset 0 0 0 4px #b8201a, inset 0 0 0 6px rgba(255, 244, 220, 0.78); font-family: inherit; font-size: 28px; font-stretch: 62%; font-weight: 900; line-height: 1; cursor: pointer; }
+#waitlist .join:hover { filter: brightness(1.16); }
+#waitlist textarea { resize: none; }
+#waitlist fieldset { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; min-width: 0; padding: 0; border: 0; }
+#waitlist legend { width: 100%; padding: 0 0 12px; font-size: 30px; font-stretch: 62%; font-weight: 900; line-height: 1; }
+#waitlist fieldset label { position: relative; display: grid; place-items: center; min-height: 44px; padding: 6px 8px; border-radius: 5px; background: #2f2748; font-size: 16px; line-height: 1.2; cursor: pointer; }
+#waitlist fieldset label:hover { background: #44335f; }
+#waitlist fieldset label:has(:checked) { background: #ffc944; color: #14121f; }
+#waitlist fieldset label:has(:focus-visible) { outline: 3px solid #ffc944; outline-offset: 3px; }
+#waitlist [type='checkbox'] { position: absolute; opacity: 0; }
+#waitlist .join:disabled { opacity: 0.6; cursor: default; }
+#waitlist .said:focus { outline: 0; }
+#waitlist .close b { font-weight: inherit; }
+#waitlist .close { min-height: 44px; margin-top: 10px; padding: 0 16px; border: 0; background: none; color: inherit; font: inherit; font-size: 16px; cursor: pointer; }
+#waitlist .close:hover { text-decoration: underline; text-underline-offset: 5px; }
+@media (max-width: 600px) {
+  .online::before, .online::after { content: none; }
+}
+@media (max-height: 480px) {
+  .online { position: relative; }
+  #waitlist { padding: 20px 32px 10px; }
+  #waitlist .mark { margin-bottom: 14px; font-size: 37px; }
+  #waitlist:has(form[data-step='wants']:not([hidden])) { width: min(600px, 100vw - 32px); }
+  #waitlist:has(form[data-step='wants']:not([hidden])) .mark { display: none; }
+  #waitlist form[data-step='wants'] { gap: 8px; }
+  #waitlist fieldset { grid-template-columns: repeat(3, 1fr); }
+  #waitlist textarea { height: 50px; }
+  #waitlist form[data-step='wants'] .join { padding: 9px 20px 10px; }
+  #waitlist form[data-step='wants']:not([hidden]) ~ .close { position: absolute; top: 8px; right: 16px; margin: 0; }
+}
