@@ -176,7 +176,7 @@ void main() {
     ao = mix(1.0, ao, smoothstep(0.9, 0.99, whole));
     c *= mix(vec3(1.0), pow(vec3(ao), vec3(1.0, 1.06, 1.12) * 1.25), step(d, 0.999999));
   }
-  if (uMareo.x > 0.0) c = mix(c, src(uv + 0.022 * uMareo.x * vec2(sin(uTime * 0.7), 0.5 * cos(uTime * 0.6))), 0.38 * uMareo.x);
+  if (uMareo.x > 0.0) c = mix(c, src(uv + 0.022 * uMareo.y * vec2(sin(uTime * 0.7), 0.5 * cos(uTime * 0.6))), 0.38 * uMareo.x);
   if (uAirOn > 0.5) c += textureLod(uAir, uv, 0.0).rgb;
   c = c * e + textureLod(uBloom, uv, 0.0).rgb * uBloomGain;
   c *= 1.0 - edge * 0.5;

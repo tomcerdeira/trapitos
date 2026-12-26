@@ -22,7 +22,7 @@ export const EN: Record<string, string> = {
   'Bueno. Una sola.': 'Fine. Just one.', 'Tranquilo. Eso se pasa. Creo.': 'Relax. It wears off. I think.',
   'Volviste. Yo sabía. Te da toda la energía. Después te la saca.': 'You came back. I knew it. It gives you all the energy. Then it takes it away.',
   'No, gracias': 'No, thanks', 'Bueno. Ya vas a volver.': 'Fine. You will be back.', 'Sin plata no hay fafafa, maestro.': 'No money, no fafafa, maestro.', 'Estás ocupado. Paso otro día.': 'You are busy. Some other day.',
-  '¿Qué tenía eso?': 'What was in that?', 'Estás mareado. Los autos no te entienden': 'You are dizzy. The cars do not understand you', 'Estás mareado. Esperá a que se te pase': 'You are dizzy. Wait until it wears off', 'Uf. Ya pasó. Qué bajón.': 'Ugh. It is over. What a crash.',
+  '¿Qué tenía eso?': 'What was in that?', 'Estás mareado. Los autos no te entienden': 'You are dizzy. The cars do not understand you', 'Uf. Ya pasó. Qué bajón.': 'Ugh. It is over. What a crash.',
   'El Fafa anda por la cuadra': 'El Fafa is around', 'A veces pasa caminando. A veces para con el auto. La primera va de regalo.': 'Sometimes he walks by. Sometimes he stops his car. The first one is free.',
   'Se te mueve todo y los autos no te entienden. No es buen negocio.': 'Everything moves and the cars do not understand you. It is a bad deal.',
   'Idea de @fenixmultiverse y @fer.tora23, en los comentarios.': 'An idea from @fenixmultiverse and @fer.tora23, in the comments.',
