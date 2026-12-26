@@ -372,6 +372,11 @@ export class Shift {
     this.earn(r.paid + choriIncome(this.home.barrio, this.spot.chori))
     if (stays) this.parked.push({ car: r.car, slot: r.slot, paid: Math.max(0, r.paid), backIn: 60 + this.rng() * 60, kerb: r.kerb, victim: false })
     this.reached()
+    this.keep()
+  }
+  /** After the end the save already holds the next day. A place that is not yours yet can not keep the day. */
+  keep() {
+    if (this.ended || this.gone || !this.w.save.owned.includes(this.home.barrio.id)) return
     this.w.update({ media: this.media })
   }
   private reached() {
@@ -401,7 +406,7 @@ export class Shift {
   private errand(dt: number) {
     if (this.desquite || this.novia?.active || this.treat === 'llega' || (this.matchday?.rush && !this.encargo)) return
     if (this.encargo) { this.encargo.update(dt); if (this.encargo?.over) this.encargo = null; return }
-    if (this.busy || this.heat.stars || this.threats.current || this.stats.parked < 2 || this.meada?.over === false || (this.ring -= dt) > 0) return
+    if (this.busy || this.heat.stars || this.threats.current || this.stats.parked < 2 || this.caller?.active || this.meada?.over === false || (this.ring -= dt) > 0) return
     this.ring = CALL_EVERY
     this.telling = !this.telling
     if (this.telling) { void this.story(this.stories.pop()); return }
