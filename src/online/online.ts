@@ -1,0 +1,50 @@
+import './online.css'
+
+const page = document.documentElement
+export const banner = document.querySelector<HTMLButtonElement>('#online')!
+export const waitlist = document.querySelector<HTMLDialogElement>('#waitlist')!
+export const hasBanner = (): boolean => !page.classList.contains('no-online')
+
+const [join, tell] = waitlist.querySelectorAll('form')
+let step: 'email' | 'wants' | 'thanks' = 'email'
+
+function show(next: typeof step): void {
+  step = next
+  waitlist.querySelectorAll<HTMLElement>('[data-step]').forEach((el) => { el.hidden = !el.dataset.step!.split(' ').includes(next) })
+  waitlist.querySelector<HTMLElement>(next === 'wants' ? 'form .said' : '.said[data-step]')!.focus()
+}
+
+async function send(form: HTMLFormElement, body: object): Promise<boolean> {
+  const button = form.querySelector<HTMLButtonElement>('.join')!, failed = form.querySelector<HTMLElement>('.failed')!
+  button.disabled = true
+  failed.hidden = true
+  try {
+    const answer = await fetch('/api/waitlist', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+    if (!answer.ok) throw new Error(`HTTP ${answer.status}`)
+    return true
+  } catch (e) {
+    console.error('Waitlist not saved', e)
+    failed.hidden = false
+    return false
+  } finally { button.disabled = false }
+}
+
+banner.addEventListener('click', () => { waitlist.showModal(); if (step === 'email') join.querySelector('input')!.focus() })
+waitlist.querySelector('.close')!.addEventListener('click', () => waitlist.close())
+waitlist.addEventListener('close', () => { if (step !== 'email') page.classList.add('no-online') })
+
+const email = () => new FormData(join).get('email')
+join.addEventListener('submit', async (event) => {
+  event.preventDefault()
+  if (!await send(join, { email: email(), lang: page.lang.slice(0, 2) })) return
+  try { localStorage.setItem('trapitos-online', '1') } catch (e) { console.warn('The banner comes back on the next visit', e) }
+  show('wants')
+  if (!waitlist.open) page.classList.add('no-online')
+})
+
+const answers = () => { const data = new FormData(tell); return { wants: data.getAll('wants'), idea: String(data.get('idea')).trim() } }
+tell.addEventListener('input', () => { const { wants, idea } = answers(); tell.querySelector<HTMLButtonElement>('.join')!.disabled = !wants.length && !idea })
+tell.addEventListener('submit', async (event) => {
+  event.preventDefault()
+  if (await send(tell, { email: email(), ...answers() })) show('thanks')
+})
