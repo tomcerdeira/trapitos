@@ -1,6 +1,6 @@
 import './online.css'
 
-const COUNT_EVERY = 30_000
+const COUNT_EVERY = 5 * 60_000
 const page = document.documentElement
 export const banner = document.querySelector<HTMLButtonElement>('#online')!
 export const waitlist = document.querySelector<HTMLDialogElement>('#waitlist')!
