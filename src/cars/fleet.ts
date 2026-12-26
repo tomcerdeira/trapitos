@@ -3,6 +3,7 @@ import type { Auto } from './auto'
 import { cabinGeometry } from './cabina'
 import type { Catalog } from './catalog'
 import { hingeOf, outlines } from './contornos'
+import { release } from '../core/device'
 import { trim } from '../look/trim'
 import { carMaterial, farMaterial, glassMaterial, type Livery } from './material'
 import { doorGeometry } from './puerta'
@@ -15,6 +16,7 @@ class Batch {
   readonly mesh: THREE.InstancedMesh
   readonly attrs: Attrs | null
   constructor(geometry: THREE.BufferGeometry, material: THREE.Material, readonly cap: number, state: boolean, shadow: boolean, cabin = false) {
+    release(geometry) // before the parts that change each frame
     this.attrs = state ? { tint: instanced(cap, 3), lamp: instanced(cap, 4), misc: instanced(cap, 4) } : null
     if (this.attrs) { geometry.setAttribute('aTint', this.attrs.tint); geometry.setAttribute('aLamp', this.attrs.lamp); geometry.setAttribute('aMisc', this.attrs.misc) }
     if (cabin && this.attrs) geometry.setAttribute('aCabin', this.attrs.cabin = instanced(cap, 4))
