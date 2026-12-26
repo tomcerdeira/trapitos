@@ -216,7 +216,7 @@ export class Shift {
   private get atKiosk() { return !this.busy && !this.trouble && !this.w.player.sitting && this.w.player.mode === 'libre' && !practicing(this.w.save) && !this.ventas.prompts.length && !this.gente.prompts.length && this.energia.atKiosk && !this.chair() }
   consume(p: Producto): void {
     this.energia.add(p.energy)
-    this.urge -= p.pee
+    this.urge -= p.peeSooner
     this.w.player.gesture('mate')
   }
 
