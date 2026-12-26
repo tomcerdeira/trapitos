@@ -549,7 +549,7 @@ function mood(): Animo | null {
 function play() {
   const run = shift ?? daily
   if (!run) return
-  hud.set(run.hud())
+  hud.set({ ...run.hud(), phoneless: !!daily || player.mode === 'manejar' })
   hud.lesson(shift?.lesson ?? null)
   hud.minimap(player.pos, rig.yaw, run.blips, shift?.route)
   hud.markers(run.blips.map((b, i) => ({ ...toScreen(b.x, 2.6, b.z), kind: b.kind, id: `${b.kind}${i}`, dist: Math.hypot(b.x - player.pos.x, b.z - player.pos.z) })))
