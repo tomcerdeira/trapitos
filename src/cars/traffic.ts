@@ -34,7 +34,7 @@ const RETRY = 0.35
 const SETTLE = 1.6
 const SHORT = 8.5
 const LIMIT = 12
-const still: GuideState = { progress: 0, kerb: 0, rear: 0, front: 0, angle: 0, bumps: 0, bumped: false, drift: 0 }
+const still: GuideState = { progress: 0, kerb: 0, rear: 0, front: 0, angle: 0, bumps: 0, bumped: false, blind: false, sliding: false, drift: 0 }
 
 interface TrafficSounds { onHonk: ((c: Car) => void) | null; onBump: ((c: Car, force: number) => void) | null; dressWith(folk: (name: FolkName) => Baked | null): void }
 
@@ -189,10 +189,11 @@ class CityTraffic implements Traffic, TrafficSounds {
   private seen(x: number, z: number, r: number): boolean { this.ball.center.set(x, 1, z); this.ball.radius = r; return this.frustum.intersectsSphere(this.ball) }
 
   private plan(a: Auto, slot: Slot, keep = true): Parking | null {
-    const { seed, driver, bravo: hard } = a.plan
+    const { seed, driver, place, bravo: hard } = a.plan
     const waiting = seed !== undefined ? [] : this.movers.list.filter((o) => o.hold && Math.hypot(o.x - slot.x, o.z - slot.z) < 15)
     const boxes = [...this.kerb.near(slot.x, slot.z, 15), ...waiting].map((o) => { const b = o.box(); this.boxOwner.set(b, o); return b })
-    const p = new Parking(kerbOf(slot, this.city.edges[slot.edge]), a.dims, boxes, hard ? bravo(styleOf(driver)) : styleOf(driver), seeded((seed ?? a.id) * 97 + 5))
+    const style = styleOf(driver, place)
+    const p = new Parking(kerbOf(slot, this.city.edges[slot.edge]), a.dims, boxes, hard ? bravo(style) : style, seeded((seed ?? a.id) * 97 + 5))
     return keep || p.room > 0.12 ? p : null
   }
   private approach(a: Auto, slot: Slot): boolean {

@@ -28,6 +28,10 @@ export interface GuideState {
   angle: number
   bumps: number
   bumped: boolean
+  /** The driver does not see the rag now. */
+  blind: boolean
+  /** The street is wet and the car still moves. */
+  sliding: boolean
   /** How far the driver is drifting from the ideal line, -1 to 1: the requested correction is the opposite. */
   drift: number
 }

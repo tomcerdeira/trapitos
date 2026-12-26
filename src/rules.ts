@@ -83,7 +83,7 @@ export const CARS: Record<CarKind, CarSpec> = {
 
 const PAINT = ['#8e1b16', '#1d3f7a', '#e9e7e0', '#b9bcc0', '#5d6268', '#17181b', '#2f5a45', '#c9b48a', '#6f8fa8']
 
-export interface CarPlan { returning?: 'happy' | 'upset'; spec: CarSpec; color: string; driver: Driver; line: string; slack: number; /** Same number, same car and same driving. */ seed?: number; /** Drives worse than usual. */ bravo?: boolean }
+export interface CarPlan { /** Makes the driver as hard as that place. Without it, the driver is as easy as in La Boca. */ place?: BarrioId; returning?: 'happy' | 'upset'; spec: CarSpec; color: string; driver: Driver; line: string; slack: number; /** Same number, same car and same driving. */ seed?: number; /** Drives worse than usual. */ bravo?: boolean }
 
 export function planCar(rng: Rng, tier: number, forced?: CarKind): CarPlan {
   const pool = Object.values(CARS).filter((c) => c.tier <= tier)
@@ -156,7 +156,7 @@ interface TipInput { barrio: Barrio; plan: CarPlan; price: Price; grade: Grade; 
 export function resolveTip(rng: Rng, t: TipInput): { ok: boolean; amount: number } {
   const chance =
     t.price === 'voluntad' ? 1
-    : (t.price === 'tarifa' ? t.plan.driver.tarifa : t.price === 'picante' ? t.plan.driver.picante : 0.26 + t.plan.driver.picante * 0.55) + GRADE_LUCK[t.grade] + t.labia * 0.06
+    : (t.price === 'tarifa' ? t.plan.driver.tarifa : t.price === 'picante' ? t.plan.driver.picante : 0.08 + t.plan.driver.picante * 0.55) + (GRADE_LUCK[t.grade] + t.labia * 0.06) * (t.price === 'partido' ? 0.5 : 1)
   const ok = t.grade !== 'choque' && rng() < chance
   const amount = ok ? priceFor(t.barrio, t.plan.spec, t.price) * GRADE_MULT[t.grade] * comboMult(t.combo) * t.boost : 0
   return { ok, amount: Math.round(amount / 100) * 100 }
@@ -194,7 +194,7 @@ export const SPOT_EFFECT: Record<SpotUp, string> = {
   conos: 'Guardás más lugares libres en la cuadra.',
   parlante: 'Todas las propinas de la cuadra suben 15%.',
   chori: 'Entra plata sola por cada auto.',
-  perro: 'Espanta solo al primer chorro del día.',
+  perro: 'Espanta al primer chorro del día. A los demás los agarra del pantalón.',
 }
 
 export const upCost = (u: Upgrade<string>, lvl: number, mult = 1) => Math.round((u.base * u.growth ** lvl * mult) / 500) * 500

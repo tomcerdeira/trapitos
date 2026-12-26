@@ -10,7 +10,7 @@ import type { Npc, NpcRole } from './types'
 import { type Look, casting } from './wardrobe'
 
 const HITS: readonly Npc['mood'][] = ['golpe', 'trapazo', 'cae', 'dobla']
-const BUSY: readonly Npc['mood'][] = [...HITS, 'apreton', 'chocaCinco', 'tango', 'correa', 'bandeja']
+const BUSY: readonly Npc['mood'][] = [...HITS, 'cubre', 'apreton', 'chocaCinco', 'tango', 'correa', 'bandeja']
 export const RADIUS = 0.32
 const ARRIVED = 0.6
 const REACH = [9, 17, 30]
