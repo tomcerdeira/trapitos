@@ -752,7 +752,7 @@ export const EN: Record<string, string> = {
   'Ganá veinte millones en total': 'Earn twenty million in total', 'Jugá 7 días seguidos': 'Play 7 days in a row', 'Llegá al día 30': 'Reach day 30',
   'Terminá un desafío con 25 cm o menos': 'Finish a challenge at 25 cm or less', 'Terminá 7 desafíos': 'Finish 7 challenges', 'Estacioná 8 en un día en la zona caliente': 'Park 8 in one day in the hot zone',
   'Hecha': 'Done', 'Zona caliente': 'Hot zone', 'pagan doble': 'double tips',
-  'Zona caliente hasta el domingo. Pagan el doble, pero manejan peor.': 'Hot zone until Sunday. They pay double, but they drive worse.',
+  'Zona caliente hasta el domingo. Pagan el doble que en El Obelisco, pero manejan peor.': 'Hot zone until Sunday. They pay twice as much as in El Obelisco, but they drive worse.',
   'Tus promedios anteriores, en cm': 'Your past averages, in cm',
 }
 
@@ -770,7 +770,7 @@ export const PATTERNS: [RegExp, (...groups: string[]) => string][] = [
   [/^Hazañas: (\d+) de (\d+)$/, (n, all) => `Feats: ${n} of ${all}`],
   [/^Hazaña nueva: (.+)$/, (what) => `New feat: ${what}`],
   [/^(\d+) hazañas nuevas\. Están en el Álbum del celu\.$/, (n) => `${n} new feats. See them in the Album on your phone.`],
-  [/^Zona caliente hasta el domingo: (.+)\. Pagan el doble\.$/, (b) => `Hot zone until Sunday: ${b}. They pay double.`],
+  [/^Zona caliente hasta el domingo: (.+)\. Pagan el doble que en El Obelisco\.$/, (b) => `Hot zone until Sunday: ${b}. They pay twice as much as in El Obelisco.`],
   [/^Si lo terminás, te llevás (\$[\d.]+)\. Cada día seguido paga más\.$/, (money) => `Finish it and you get ${money}. Each day in a row pays more.`],
   [/^Premio de hoy: (\$[\d.]+)\. Mañana hay ocho autos nuevos\.$/, (money) => `Today's prize: ${money}. Eight new cars tomorrow.`],
   [/^Desafío (\d+)$/, (n) => `Challenge ${n}`],

@@ -258,7 +258,9 @@ export function dailyNumber(now: Date): number {
   return Math.max(1, Math.round((day - Date.UTC(2026, 11, 22)) / 86_400_000) + 1)
 }
 
-/** After the last barrio, one pays double each week, from Monday to Sunday. The same one for everybody. */
+/** Double the best barrio, so the hot place is worth the trip even when it is a cheap one. */
+export const HOT_MULT = 2 * Math.max(...BARRIOS.map((b) => b.mult))
+/** After the last barrio, one is hot each week, from Monday to Sunday. The same one for everybody. */
 export function zonaCaliente(s: Save, now: Date): BarrioId | null {
   if (s.owned.length < BARRIOS.length) return null
   return BARRIOS[(Math.floor(dailyNumber(now) / 7) * 3) % BARRIOS.length].id

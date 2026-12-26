@@ -1,6 +1,6 @@
 import './barrios.css'
 import { abreGente } from '../imperio'
-import { BARRIOS, type BarrioId, type Save, barrioById, plata, zonaCaliente } from '../rules'
+import { BARRIOS, type BarrioId, HOT_MULT, type Save, barrioById, plata, zonaCaliente } from '../rules'
 import { type RopaId, VESTIR, falta, prenda, puedeIr } from '../ropa'
 import { NEW_HERE } from './news'
 import { clamp, h, text } from './dom'
@@ -62,9 +62,9 @@ export function createBarrioMap(): BarrioMap {
     foot.replaceChildren(
       h('img.postal', { src: placeUrl(b.id), alt: '', draggable: 'false' }),
       h('div.datos', {},
-        h('div', { 'aria-live': 'polite' }, h('h2.fina', {}, b.name), h('p', {}, hot ? 'Zona caliente hasta el domingo. Pagan el doble, pero manejan peor.' : NEW_HERE[b.id] ?? b.blurb)),
+        h('div', { 'aria-live': 'polite' }, h('h2.fina', {}, b.name), h('p', {}, hot ? 'Zona caliente hasta el domingo. Pagan el doble que en El Obelisco, pero manejan peor.' : NEW_HERE[b.id] ?? b.blurb)),
         h('div.fichas', {},
-          h('div.multi', {}, h('b.fina', {}, `x${(hot ? b.mult * 2 : b.mult).toLocaleString('es-AR')}`), h('span', {}, 'propinas')),
+          h('div.multi', {}, h('b.fina', {}, `x${(hot ? HOT_MULT : b.mult).toLocaleString('es-AR')}`), h('span', {}, 'propinas')),
           !own && VESTIR[b.id].length > 0 && h('ul', { 'aria-label': 'Ropa que piden' }, ...VESTIR[b.id].map((r) => garment(save, r))))),
       h('div.pagar', {},
         !own && h('div.entrada', {}, h('span', {}, 'Entrada'), h('b', {}, plata(b.cost)), h('div.tira', { 'aria-hidden': 'true' }, fill)),
