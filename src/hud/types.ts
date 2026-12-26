@@ -28,6 +28,8 @@ export interface HudState {
   pee?: { full: number; peeing: boolean; watched: boolean } | null
   enojo?: number | null
   energy?: number | null
+  /** Who makes the phone ring right now. */
+  call?: string | null
 }
 export interface Marker {
   id: string
