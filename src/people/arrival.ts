@@ -193,7 +193,7 @@ function clash(city: City, path: THREE.Vector3[], open: ReadonlySet<number>, mos
     if (hits.length >= most) break
     const p = at(i / 170)
     if (p.y > 130) continue
-    if (p.y < 14 ? airAt(city, p.x, p.z) < 1.3 : roofAt(city, p.x, p.z, 5, open) + 4 > p.y) hits.push(i)
+    if (p.y < 14 ? airAt(city, p.x, p.z) < 1.3 : roofAt(city, p.x, p.z, 5, open, p.y - 4) > p.y - 4) hits.push(i)
   }
   const hit = new Set(hits)
   order.splice(0, order.length, ...hits, ...order.filter((i) => !hit.has(i)))

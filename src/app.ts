@@ -677,7 +677,8 @@ const MENU_GAP = 1000 / 30 - 4 // ms, a bit less than a frame at 30 so that 60 a
 let last = performance.now()
 if (!lost) look.renderer.setAnimationLoop((now) => {
   if (elsewhere) return
-  const slow = covered() || ((mode === 'titulo' || mode === 'mapa' || mode === 'vuelo' || hud.open) && rig.still)
+  if (mode === 'vuelo' && rig.still) return // the search for the path gets all the time, and the last picture stays
+  const slow = covered() || ((mode === 'titulo' || mode === 'mapa' || hud.open) && rig.still)
   if (slow && now - last < MENU_GAP) return
   if (slow) look.adaptive.hold(now) // these gaps do not mean a slow device
   const dt = Math.min(0.05, (now - last) / 1000)
