@@ -1,8 +1,9 @@
 import type { Car } from '../cars/types'
 import { pathLength, route } from '../city/route'
 import type { Vec2 } from '../core/types'
+import { URGENT } from '../hud/trip'
 import type { Blip, HudState } from '../hud/types'
-import { type Barrio, type Pendiente, type Rng, type Volante, pick, plata } from '../rules'
+import { type Barrio, type Clientes, type Pendiente, type Rng, type Volante, pick, plata } from '../rules'
 import { SABOR, type Llamado } from '../sabor'
 import { Ring, missed } from './llamada'
 import { drift } from './mareo'
@@ -16,6 +17,8 @@ const SPARE = 16
 const ARRIVE = 9
 const PAY = 11_000
 const STOLEN_PAY = 7000
+const FAVOR = 3 // a happy caller has three tickets in the draw
+const MOOD_SECONDS = 3.4
 
 const CALLS: readonly Llamado[] = [
   { who: 'La Turca', ask: 'Nene, dejé el auto por ahí y ya estoy en el restaurante. Traémelo entero.', bye: 'Sos un ángel. No le cuentes a mi marido.' },
@@ -26,6 +29,11 @@ const CALLS: readonly Llamado[] = [
 
 const CHOP: Llamado = { who: 'El desarmadero', ask: '', bye: 'Lindo fierro. Vos no viste nada.' }
 
+const MOOD: Record<Clientes[string], { pay: number; note: string; lines: readonly string[] }> = {
+  bien: { pay: 1.3, note: '¡Te conoce!', lines: ['La otra vez, ni un rayón. Hoy pago más.', 'Mi sobrino tiene registro, pero llamo acá. Hoy pago más.', 'Todo el edificio ya sabe quién maneja bien. Hoy pago más.'] },
+  mal: { pay: 0.8, note: '¡Tiene bronca!', lines: ['El último auto volvió en una bolsa. Hoy pago menos.', 'El chapista ya me invita a los cumpleaños. Hoy pago menos.', 'Llamo acá porque no atendió nadie más. Hoy pago menos.'] },
+}
+
 export class Encargo implements Trouble {
   over = false
   damage = 0
@@ -35,11 +43,14 @@ export class Encargo implements Trouble {
   private path: Vec2[] = []
   private readonly ring: Ring
   private slot: string
+  private greeting = 0
+  private readonly mood: (typeof MOOD)[Clientes[string]] | undefined
   /** Nobody answered this one. */
   lost: Llamado | null = null
 
   private constructor(private w: World, private readonly barrio: Barrio, readonly car: Car, private readonly to: Vec2, private readonly call: Llamado, private done: (paid: number, ok: boolean) => void, private leave = () => {}) {
     this.ring = new Ring(w)
+    this.mood = MOOD[w.save.clientes[call.who]]
     this.slot = car.slot?.id ?? '' // taking the wheel clears the slot of the car
   }
 
@@ -62,7 +73,7 @@ export class Encargo implements Trouble {
   }
 
   /** taken: cars that already have an owner on the way. leave: drops what you were doing before you get in. */
-  static find(w: World, rng: Rng, barrio: Barrio, taken: readonly Car[], leave: () => void, done: (paid: number, ok: boolean) => void, call = pick(rng, [SABOR[barrio.id].llamado, ...CALLS])): Encargo | null {
+  static find(w: World, rng: Rng, barrio: Barrio, taken: readonly Car[], leave: () => void, done: (paid: number, ok: boolean) => void, call = pick(rng, [SABOR[barrio.id].llamado, ...CALLS].flatMap((c) => Array<Llamado>(w.save.clientes[c.who] === 'bien' ? FAVOR : 1).fill(c)))): Encargo | null {
     const p = w.player.pos
     const cars = w.traffic.cars.filter((c) => c.state === 'estacionado' && !taken.includes(c) && !['taxi', 'bus', 'limo', 'ufo', 'flete'].includes(c.plan.spec.kind) && near(c, p) > FIND[0] && near(c, p) < FIND[1])
     if (!cars.length) return null
@@ -97,18 +108,25 @@ export class Encargo implements Trouble {
       if (now === 'pierde') { this.lost = this.call; missed(this.w, this.call.who); this.close() }
       return
     }
-    this.left -= dt
+    this.countDown(dt)
     if (this.phase === 'buscar') {
+      if (this.greeting > 0 && (this.greeting -= dt) <= 0) this.ask()
       if (player.mode === 'libre' && near(player.pos, this.car) < 3.4 && input.pressed('usar')) { this.leave(); this.ride() }
       else if (this.left < 0) this.finish(false)
     } else this.drive(dt)
   }
 
   private start(phase: Encargo['phase'], seconds: number) { this.phase = phase; this.left = this.total = seconds }
+  private countDown(dt: number) {
+    const before = Math.ceil(this.left)
+    const now = Math.ceil(this.left -= dt)
+    if (now < before && now > 0 && now <= URGENT) this.w.sound.play('sensor', undefined, now <= 3 ? 1 : 0.2)
+  }
+  private ask() { this.w.hud.say(this.call.who, this.call.ask, 5) }
   private search(left = FIND_SECONDS) {
     this.start('buscar', FIND_SECONDS)
     this.left = left
-    this.w.hud.say(this.call.who, this.call.ask, 5)
+    if (this.mood) { this.greeting = MOOD_SECONDS; this.w.hud.say(this.call.who, pick(Math.random, this.mood.lines), MOOD_SECONDS) } else this.ask()
     this.w.traffic.headlights(this.car)
   }
   private ride(kept?: Volante & { left?: number }) {
@@ -135,8 +153,9 @@ export class Encargo implements Trouble {
   private finish(ok: boolean) {
     const { w } = this
     const drove = this.driving
-    const paid = ok ? Math.round(((this.stolen ? STOLEN_PAY : PAY) * this.barrio.mult * Math.max(0.25, 1 - this.damage * 0.3) * (1 + Math.min(0.5, this.left / this.total))) / 100) * 100 : 0
+    const paid = ok ? Math.round(((this.stolen ? STOLEN_PAY : PAY) * this.barrio.mult * (this.mood?.pay ?? 1) * Math.max(0.25, 1 - this.damage * 0.3) * (1 + Math.min(0.5, this.left / this.total))) / 100) * 100 : 0
     const broken = this.damage > 3
+    this.remember(ok)
     this.close()
     if (drove) w.traffic.leave(this.car)
     w.hud.shout(ok ? `+${plata(paid)}` : broken ? '¿Eso era un auto?' : 'Llegaste tarde', ok ? 'plata' : 'mal', ok ? (this.damage < 0.1 ? 'Ni un rayón' : 'Te descontó los rayones') : undefined)
@@ -144,6 +163,12 @@ export class Encargo implements Trouble {
     w.sound.play(ok ? 'clavado' : 'mal')
     this.done(paid, ok)
     if (drove) w.goHome()
+  }
+  private remember(ok: boolean) {
+    if (this.stolen) return
+    const { [this.call.who]: last, ...rest } = this.w.save.clientes
+    const now = this.damage > 3 ? 'mal' : !ok ? last : this.damage < 0.1 || last === 'bien' ? 'bien' : undefined
+    if (now !== last) this.w.update({ clientes: now ? { ...rest, [this.call.who]: now } : rest })
   }
   close(): void {
     if (this.over) return
@@ -170,6 +195,7 @@ export class Encargo implements Trouble {
     return e ? `Llevalo a ${this.w.streetName(e)}` : 'Seguí el recorrido'
   }
   get ringing(): string | null { return this.phase === 'suena' ? this.call.who : null }
+  get note(): string | undefined { return this.phase === 'suena' ? this.mood?.note : undefined }
   get prompts(): HudState['prompts'] {
     if (this.phase === 'buscar') return near(this.w.player.pos, this.car) < 3.4 ? [{ action: 'usar', label: 'Subir' }] : []
     if (!this.driving) return []

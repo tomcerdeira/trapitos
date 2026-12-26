@@ -246,6 +246,12 @@ export const EN: Record<string, string> = {
   'Tengo zapatos de gamuza y el cielo está negro.': "I'm wearing suede shoes and the sky is black.",
   'Me acabo de hacer el pelo. Si llueve, lloro.': 'I just had my hair done. If it rains, I cry.',
 
+  'La otra vez, ni un rayón. Hoy pago más.': 'Last time, not a scratch. Today I pay more.',
+  'Mi sobrino tiene registro, pero llamo acá. Hoy pago más.': 'My nephew has a license, but I call here. Today I pay more.',
+  'Todo el edificio ya sabe quién maneja bien. Hoy pago más.': 'The whole building knows who drives well. Today I pay more.',
+  'El último auto volvió en una bolsa. Hoy pago menos.': 'My last car came back in a bag. Today I pay less.',
+  'El chapista ya me invita a los cumpleaños. Hoy pago menos.': 'My body shop now invites me to birthdays. Today I pay less.',
+  'Llamo acá porque no atendió nadie más. Hoy pago menos.': "I'm calling because nobody else picked up. Today I pay less.",
   'La Turca': 'La Turca', 'El doctor Paz': 'Doctor Paz', 'Un DJ': 'A DJ', 'Doña Marta': 'Doña Marta',
   'Nene, dejé el auto por ahí y ya estoy en el restaurante. Traémelo entero.': "Sweetie, I left the car somewhere and I'm already at the restaurant. Bring it in one piece.",
   'Sos un ángel. No le cuentes a mi marido.': "You're an angel. Don't tell my husband.",
