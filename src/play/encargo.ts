@@ -98,7 +98,7 @@ export class Encargo implements Trouble {
   }
 
   private start(phase: Encargo['phase'], seconds: number) { this.phase = phase; this.left = this.total = seconds }
-  private search() {
+  search() {
     this.start('buscar', FIND_SECONDS)
     this.w.hud.say(this.call.who, this.call.ask, 5)
     this.w.traffic.headlights(this.car)

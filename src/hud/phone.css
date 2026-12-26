@@ -37,7 +37,9 @@
 .celu .i-spot { background: linear-gradient(#8ccbff, #2566d0); }
 .celu .i-mapa { background: linear-gradient(#ffffff, #cfe6d3); }
 .celu .i-foto { background: linear-gradient(#e4e7ec, #a3a9b6); }
-.inicio .muelle { grid-template-columns: repeat(3, minmax(0, 96px)); justify-content: center; margin-top: auto; padding: 14px 0 12px; }
+.inicio .muelle { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 0; margin-top: auto; padding: 14px 6px 12px; }
+.inicio .muelle .app { width: 20%; }
+.inicio .muelle .icono { width: min(58px, 100% - 8px); height: auto; aspect-ratio: 1; border-radius: 17px; }
 .hud .hoja.celu .btn.cierra { align-self: center; min-height: 44px; border-radius: 22px; background: rgba(10, 12, 22, 0.5); box-shadow: none; color: #fff; font-size: 15px; }
 .hud .hoja.celu .btn.cierra:hover { background: rgba(10, 12, 22, 0.72); }
 
@@ -127,8 +129,9 @@
   .inicio .reloj { align-content: start; } .inicio .reloj b { font-size: 54px; }
   .inicio .billetera { grid-area: 1 / 2; padding: 10px 20px; align-self: start; }
   .inicio .apps:not(.muelle) { grid-area: 2 / 2; align-self: center; }
-  .inicio .muelle { grid-area: 2 / 1; grid-template-columns: repeat(3, 1fr); align-self: center; margin: 0; padding: 10px 0; }
-  .inicio .muelle .icono { width: 56px; height: 56px; }
+  .inicio .muelle { grid-area: 2 / 1; align-self: center; margin: 0; padding: 10px 6px; }
+  .inicio .muelle .app { width: 33%; }
+  .inicio .muelle .icono { width: 52px; }
   .inicio .cierra { grid-area: 3 / 1 / 4 / 3; justify-self: center; }
   .adentro .barra { padding: 10px 18px 6px; }
   .adentro ul { grid-template-columns: repeat(4, 1fr); }
@@ -148,9 +151,9 @@
   .hoja.celu { height: calc(100dvh - 20px); }
   .inicio { gap: 6px 20px; padding: 10px 20px; }
   .inicio .reloj span { display: none; } .inicio .reloj b { font-size: 40px; }
-  .hud .celu .apps.muelle { grid-template-columns: repeat(4, 1fr); } .hud .celu .apps.muelle .icono { width: 44px; height: 44px; }
+  .inicio .muelle .icono { width: 44px; }
 }
 @media (max-width: 599px) and (min-width: 480px) and (max-height: 460px) {
-  .hud .celu .apps.muelle { grid-template-columns: repeat(4, 1fr); } .hud .celu .apps.muelle .icono { width: 40px; height: 40px; }
+  .inicio .muelle .icono { width: 40px; }
   .inicio .apps:not(.muelle) .icono { width: 58px; height: 58px; }
 }

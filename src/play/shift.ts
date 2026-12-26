@@ -5,7 +5,7 @@ import { VENUES } from '../futbol/venues'
 import type { Blip, HudState, LessonId } from '../hud/types'
 import { planAt } from '../cars/flota'
 import { tipOf } from '../cars/personality'
-import { BARRIOS, CARDS, type Card, type CarPlan, type Conocido, HOT_MULT, NO_SPOT, type Goal, type Media, type Pendiente, type Rng, type Stats, aMedias, choriIncome, conHincha, crashCost, emptyStats, goalBonus, goalsFor, matchDay, metasDe, pick, planCar, planVuelta, plata, priceFor, recordar, seeded, shuffled, zonaCaliente } from '../rules'
+import { BARRIOS, CARDS, type Card, type CarPlan, type Conocido, HOT_MULT, NO_SPOT, type Goal, type Media, type Pendiente, type Rng, type Stats, aMedias, choriIncome, conHincha, crashCost, emptyStats, goalBonus, goalsFor, matchDay, metasDe, perdidasHoy, pick, planCar, planVuelta, plata, priceFor, recordar, seeded, shuffled, zonaCaliente } from '../rules'
 import { type Esquina, type Lugar, type TrapitoId, aguanta, costoBanda, defendida, esquinaDe, hayLugar, libre, mias, perdida, puedePedir, sucesoDe, trapito } from '../imperio'
 import { PRENDA_BONUS, falta, meta, puedeIr, prenda } from '../ropa'
 import { type Llamado, SABOR } from '../sabor'
@@ -112,6 +112,7 @@ export class Shift {
   private ring = 35
   private again: Llamado | null = null
   private pending: Pendiente | undefined
+  private back: Llamado | null = null
   private stories: Card[]
   private telling = true
   readonly heat: Heat
@@ -420,12 +421,43 @@ export class Shift {
     w.hud.shout(paid ? `${paid > 0 ? '+' : '-'}${plata(Math.abs(paid))}` : 'Nada', paid > 0 ? 'plata' : paid < 0 ? 'mal' : 'neutro', text)
     if (paid) w.sound.play(paid > 0 ? 'billete' : 'mal')
   }
+  private log(call: Llamado, lost: boolean) {
+    const { save } = this.w
+    const others = perdidasHoy(save).filter((p) => p.call.who !== call.who)
+    this.w.update({ perdidas: lost ? [{ day: save.day, call }, ...others] : others })
+  }
+  private get occupied(): string | null {
+    if (this.call && !this.call.says) return 'Primero atendé la llamada que está sonando.'
+    if (this.encargo || this.pending) return 'Primero terminá la misión que tenés.'
+    if (this.heat.stars) return 'Primero perdé a la yuta.'
+    if (this.novia?.active) return 'Primero hablá con Yamila.'
+    if (this.job || this.valet) return 'Primero terminá con este auto.'
+    if (this.matchday?.rush) return 'Ahora no. Está llegando la gente al partido.'
+    if (this.closing) return 'Ya no hay tiempo. Se termina el día.'
+    return this.busy || this.trouble || this.treat === 'llega' ? 'Ahora no. Primero resolvé lo que está pasando.' : null
+  }
+  callBack(call: Llamado): void {
+    const why = this.occupied
+    if (why) this.w.hud.say('Tu celu', why, 4)
+    else this.back = call
+  }
   private errand(dt: number) {
     const leave = () => this.job?.cancel()
     const paid = (money: number) => this.earn(money)
     if (this.pending) {
       this.encargo = Encargo.resume(this.w, this.rng, this.home.barrio, this.pending, leave, paid)
       this.pending = undefined
+      this.keep()
+    }
+    if (this.back) {
+      const call = this.back
+      this.back = null
+      this.encargo = Encargo.find(this.w, this.rng, this.home.barrio, this.parked.map((p) => p.car), leave, paid, call)
+      if (!this.encargo) { this.w.hud.say('Tu celu', 'No hay ningún auto para llevar cerca. Probá en otro lado.', 4); return }
+      this.encargo.search()
+      this.again = null
+      this.ring = CALL_EVERY
+      this.log(call, false)
       this.keep()
     }
     if (this.desquite || this.novia?.active || this.treat === 'llega' || (this.matchday?.rush && !this.encargo)) return
@@ -435,9 +467,13 @@ export class Shift {
       if (encargo.over) {
         this.encargo = null
         this.again = this.again ? null : encargo.lost
+        if (encargo.lost) this.log(encargo.lost, true)
         if (this.again) this.ring = CALL_AGAIN
       }
-      if (onMission !== this.onMission) this.keep()
+      if (onMission !== this.onMission) {
+        if (encargo.saved) this.log(encargo.saved.call, false)
+        this.keep()
+      }
       return
     }
     if (this.busy || this.heat.stars || this.threats.current || this.stats.parked < 2 || this.caller?.active || this.meada?.over === false || this.closing || (this.ring -= dt) > 0) return
@@ -734,7 +770,7 @@ export class Shift {
     const { save } = this.w
     const b = BARRIOS.find((x) => !save.owned.includes(x.id))
     return {
-      telefono: hayLugar(save) || COSAS.some((c) => !save.cosas.includes(c.id) && abierta(save, c) && save.money >= c.cost) || (!!b && falta(save, b.id).some((r) => save.money >= prenda(r).cost)),
+      telefono: perdidasHoy(save).length > 0 || hayLugar(save) || COSAS.some((c) => !save.cosas.includes(c.id) && abierta(save, c) && save.money >= c.cost) || (!!b && falta(save, b.id).some((r) => save.money >= prenda(r).cost)),
       mapa: !!b && puedeIr(save, b.id),
     }
   }

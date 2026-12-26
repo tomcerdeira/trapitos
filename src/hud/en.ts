@@ -89,7 +89,9 @@ export const EN: Record<string, string> = {
   'm': 'm', 'km': 'km', 'W': 'W', 'A': 'A', 'S': 'S', 'D': 'D', 'Q': 'Q', 'E': 'E', 'F': 'F', 'M': 'M', 'P': 'P',
   'Espacio': 'Space', 'Tab': 'Tab', 'Shift': 'Shift', 'Esc': 'Esc', 'cm': 'cm',
   'Abrir el mapa': 'Open the map',
-  'Silbar': 'Whistle', 'Trapazo': 'Rag whip', 'Atender': 'Answer', 'Llamada entrante': 'Incoming call', 'Mensaje': 'Message', 'Hasta el auto': 'To the car', 'Último laburo del día': 'Last job of the day',
+  'Silbar': 'Whistle', 'Trapazo': 'Rag whip', 'Atender': 'Answer', 'Llamada entrante': 'Incoming call', 'Llamadas': 'Calls', 'Llamada perdida': 'Missed call', 'Llamar': 'Call', 'No tenés llamadas perdidas.': 'You have no missed calls.',
+  'Primero atendé la llamada que está sonando.': 'Answer the call that is ringing first.', 'Primero terminá la misión que tenés.': 'Finish the mission you have first.', 'Primero perdé a la yuta.': 'Lose the cops first.', 'Primero hablá con Yamila.': 'Talk to Yamila first.', 'Primero terminá con este auto.': 'Finish with this car first.', 'Ahora no. Está llegando la gente al partido.': 'Not now. The crowd is coming for the match.', 'Ya no hay tiempo. Se termina el día.': 'No time left. The day is ending.', 'Ahora no. Primero resolvé lo que está pasando.': 'Not now. Deal with what is going on first.', 'No hay ningún auto para llevar cerca. Probá en otro lado.': 'There is no car to take near you. Try somewhere else.',
+  'Mensaje': 'Message', 'Hasta el auto': 'To the car', 'Último laburo del día': 'Last job of the day',
   '¿Dejás la misión?': 'Leave the mission?', 'Si te vas a otro barrio, la perdés.': 'If you go to another barrio, you lose it.', 'Dejarla': 'Leave it', 'Quedarme': 'Stay', 'Subir': 'Get in', 'Freno de mano': 'Handbrake',
   'Dejarlo acá': 'Leave it here', '¡Ya sale, jefe!': "It's leaving, boss!", 'Ofrecer': 'Offer',
   'Ahí viene. Parate cerca del lugar': "Here it comes. Stand near the spot",
@@ -843,6 +845,7 @@ export const PATTERNS: [RegExp, (...groups: string[]) => string][] = [
   [/^Auto (\d+) de (\d+)\. Andá al lugar marcado$/, (a, b) => `Car ${a} of ${b}. Go to the marked spot`],
   [/^Llama (.+)$/, (who) => `${who} is calling`],
   [/^Llamada perdida de (.+)\.$/, (who) => `Missed call from ${who}.`],
+  [/^Llamadas: (\d+) perdidas?$/, (n) => `Calls: ${n} missed`],
   [/^Buscá el auto de (.+)$/, (who) => `Find the car for ${who}`],
   [/^Llevalo a (.+)$/, (street) => `Take it to ${street}`],
 
