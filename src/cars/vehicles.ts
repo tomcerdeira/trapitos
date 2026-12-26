@@ -7,7 +7,7 @@ import type { Livery } from './material'
 import type { Dims } from './parking'
 import { KIND, type Look, Soup } from './soup'
 
-export type VehicleKey = Exclude<ModelName, 'bus'> | 'taxi' | 'patrulla' | 'colectivo' | 'moto' | 'bici'
+export type VehicleKey = ModelName | 'taxi' | 'patrulla' | 'colectivo' | 'moto' | 'bici'
 type P3 = [number, number, number]
 export interface WheelSpot { x: number; y: number; z: number; r: number; steer: boolean }
 /** Everything needed to draw and move a vehicle type. Front toward +z, resting on y = 0. */

@@ -5,7 +5,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 
 const MODELS = [
-  'fiat147', 'p405', 'sedan', 'hatch', 'coupe', 'minivan', 'offroad', 'pickup', 'sport', 'truck', 'limo', 'campeones', 'ufo', 'bus', 'tow',
+  'fiat147', 'p405', 'sedan', 'hatch', 'coupe', 'minivan', 'offroad', 'pickup', 'sport', 'truck', 'limo', 'campeones', 'ufo', 'tow',
   'trapito', 'perro', 'clips',
 ] as const
 export type ModelName = (typeof MODELS)[number] | 'barolo'
@@ -35,7 +35,7 @@ function centerWheels(scene: THREE.Group) {
 }
 
 async function loadModel(name: ModelName) {
-  const g = await fromFiles(`${name}.glb`, (url) => gltf.loadAsync(url))
+  const g = await fromFiles(`${name}.glb`, (url) => gltf.loadAsync(url, () => line.heard(false)))
   g.scene.traverse((o) => { if (o instanceof THREE.Mesh) { o.castShadow = true; o.receiveShadow = true } })
   centerWheels(g.scene)
   models.set(name, g.scene)
@@ -57,10 +57,35 @@ const mapJobs: Job[] = [
 ]
 const streetJobs: Job[] = MODELS.map((m) => () => loadModel(m))
 
+/** heard(false): bytes arrive. heard(true): a file failed and will be tried again. */
+export const line = { heard: (_cut: boolean) => {} }
+/** Few at a time: each file ends sooner, so the bar moves and a cut loses little. */
+const AT_ONCE = 6
+const GIVE_UP = 30_000
+let busy = 0
+let cutAt = 0
+const waiting: (() => void)[] = []
+async function inTurn<T>(job: () => Promise<T>): Promise<T> {
+  if (busy >= AT_ONCE) await new Promise<void>((go) => waiting.push(go))
+  else busy++
+  try { return await job() } finally { const next = waiting.shift(); if (next) next(); else busy-- }
+}
+const pause = (ms: number) => new Promise<void>((go) => { setTimeout(go, ms); addEventListener('online', () => go(), { once: true }) })
+/** Tries again until no file has arrived for GIVE_UP ms since the first failure. */
+async function insist<T>(job: () => Promise<T>): Promise<T> {
+  for (let wait = 500; ; wait *= 2) {
+    try { const out = await inTurn(job); cutAt = 0; return out } catch (e) {
+      cutAt ||= performance.now()
+      const left = cutAt + GIVE_UP - performance.now()
+      if (left <= 0) throw e
+      line.heard(true)
+      await pause(Math.min(wait, left))
+    }
+  }
+}
 async function run(jobs: Job[], onProgress: (f: number) => void) {
   let done = 0
-  const retry = async (j: Job) => { try { await j() } catch { await j() } }
-  await Promise.all(jobs.map(async (j) => { await retry(j); onProgress(++done / jobs.length) }))
+  await Promise.all(jobs.map(async (j) => { await insist(j); onProgress(++done / jobs.length) }))
 }
 export const loadMap = (onProgress: (f: number) => void): Promise<void> => run(mapJobs, onProgress)
 export const loadStreet = (onProgress: (f: number) => void): Promise<void> => run(streetJobs, onProgress)
@@ -89,5 +114,5 @@ async function bytes(url: string): Promise<ArrayBuffer> {
   return r.arrayBuffer()
 }
 export async function loadCity(): Promise<City> {
-  return new City(new Int16Array(await fromFiles('city.bin', bytes)))
+  return new City(new Int16Array(await insist(() => fromFiles('city.bin', bytes))))
 }

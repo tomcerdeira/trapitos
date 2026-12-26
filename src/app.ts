@@ -1,6 +1,6 @@
 import './look/patch'
 import * as THREE from 'three'
-import { loadCity, loadMap, loadStreet } from './assets'
+import { line, loadCity, loadMap, loadStreet } from './assets'
 import { createTraffic } from './cars/traffic'
 import { createBuildings } from './city/buildings'
 import { toMeters } from './city/city'
@@ -68,16 +68,22 @@ const ui = document.querySelector<HTMLElement>('#ui')!
 const front = createFront(ui)
 const sound = createSound()
 const got = { map: 0, street: 0 }
-let report = () => {}
+let silence = 0
+const say = (text: string) => front.loading((got.map + got.street) * 0.3, text)
+const report = (cut = false) => {
+  clearTimeout(silence)
+  if (got.map + got.street < 2) silence = window.setTimeout(say, 20_000, 'La conexión está muy lenta. Seguimos esperando')
+  say(cut ? 'Sin conexión. Probamos de nuevo' : got.street < 1 ? 'Estacionando los autos' : 'Despertando a Buenos Aires')
+}
+line.heard = report
+report()
 const cityFile = loadCity()
 const street = loadStreet((f) => { got.street = f; report() })
-const map = street.then(() => loadMap((f) => { got.map = f; report() }))
+const map = loadMap((f) => { got.map = f; report() })
 map.catch(() => {})
 const city = await cityFile.catch((e: unknown) => { front.loadFailed(e); throw e })
 const hud = createHud(ui, city, front)
 hud.mount(input)
-report = () => hud.loading((got.map + got.street) * 0.3, got.street < 1 ? 'Estacionando los autos' : 'Despertando a Buenos Aires')
-report()
 await Promise.all([street, document.fonts.ready]).catch(hud.loadFailed) // the car signs are drawn with the font
 const traffic = createTraffic(city)
 await map.catch(hud.loadFailed)
