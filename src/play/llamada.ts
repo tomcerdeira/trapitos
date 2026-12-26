@@ -2,6 +2,7 @@ import type { Trouble, World } from './world'
 
 const RING_SECONDS = 14
 const RING_EVERY = 3
+const BUZZ = [600, 350, 600] // ms, in time with the two rounds of the ringtone
 
 export class Ring {
   private left = RING_SECONDS
@@ -9,9 +10,9 @@ export class Ring {
   constructor(private w: World) {}
 
   update(dt: number): 'suena' | 'atiende' | 'pierde' {
-    if (this.w.input.pressed('usar')) return 'atiende'
+    if (this.w.input.pressed('usar')) { navigator.vibrate?.(0); return 'atiende' }
     if ((this.left -= dt) < 0) return 'pierde'
-    if ((this.bell -= dt) <= 0) { this.bell = RING_EVERY; this.w.sound.play('telefono') }
+    if ((this.bell -= dt) <= 0) { this.bell = RING_EVERY; this.w.sound.play('telefono'); navigator.vibrate?.(BUZZ) }
     return 'suena'
   }
 }

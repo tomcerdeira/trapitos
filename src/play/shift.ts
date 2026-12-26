@@ -717,7 +717,7 @@ export class Shift {
   }
   private get call(): HudState['call'] {
     const who = this.desquite ? null : this.encargo?.ringing ?? (this.caller instanceof Pedido ? this.caller.ringing : null)
-    return who ? { who } : this.novia?.message ?? null
+    return who ? { who, note: this.encargo?.note } : this.novia?.message ?? null
   }
   private goal(slot: Slot | null) {
     if (this.trouble?.objective) return this.trouble.objective

@@ -84,6 +84,7 @@
 .llamada .pantalla::before { content: ''; position: absolute; top: 8px; width: 42px; height: 12px; border-radius: 6px; background: #000; }
 .llamada small { font-size: 13px; font-weight: 650; line-height: 1.2; }
 .llamada b { margin-top: 8px; font-size: 21px; font-weight: 800; line-height: 1.1; text-wrap: balance; }
+.llamada em { margin-top: 6px; font-size: 14px; font-style: normal; font-weight: 700; line-height: 1.2; color: var(--oro); }
 .llamada .atender { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; margin-top: auto; border-radius: 22px; background: #1f9d57; font-size: 16px; font-weight: 750; }
 .llamada p { margin-top: 12px; padding: 9px 11px; border-radius: 14px; background: rgba(255, 255, 255, 0.16); font-size: 14px; font-weight: 600; line-height: 1.25; text-align: left; }
 .hud .llamada.mensaje { pointer-events: none; animation-iteration-count: 1; }
@@ -203,6 +204,9 @@
   .hud .llamada { width: 122px; height: 190px; border-radius: 24px; }
   .llamada .pantalla { padding: 26px 7px 8px; border-radius: 18px; }
   .llamada b { margin-top: 5px; font-size: 18px; }
+  .llamada small:has(~ em:not([hidden])) { display: none; }
+  .llamada b:has(+ em:not([hidden])) { margin-top: 0; }
+  .llamada em { margin-top: 3px; font-size: 12px; white-space: nowrap; }
   .llamada p { margin-top: 7px; padding: 7px 9px; font-size: 13px; }
 }
 @media (max-height: 460px) {
