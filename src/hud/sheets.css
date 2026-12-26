@@ -94,7 +94,7 @@
 .foto .flash.on { animation: flash 0.45s; }
 @keyframes flash { from { opacity: 0.95; } }
 
-@media (max-width: 760px) {
+@media (max-width: 760px) and (min-height: 461px) {
   .fondo, .fondo.lado { padding: 0; }
   .hoja { place-self: end center; width: 100%; max-height: 92dvh; border-radius: 12px 12px 0 0; padding: 26px 20px 0; }
   .hoja h2 { font-size: 38px; }
@@ -113,7 +113,7 @@
   .pausa .cola .btn { flex: 1 1 40%; padding: 0 10px; }
   .foto .mandos > * { flex-basis: 100px; } .foto .mandos { gap: 18px; }
 }
-@media (max-height: 460px) and (min-width: 600px) {
+@media (max-height: 460px) and (min-width: 480px) {
   .fondo { padding: 10px 24px; }
   .hoja { place-self: center; max-height: calc(100dvh - 20px); padding: 18px 24px 0; border-radius: 6px; }
   .hoja h2 { font-size: 32px; }

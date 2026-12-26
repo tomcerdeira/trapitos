@@ -51,7 +51,7 @@ Then open http://localhost:5188 for the landing page, or http://localhost:5188/p
 | P | Photo mode |
 | Esc | Pause |
 
-On a phone, the left thumb walks and the right thumb looks around. The actions are buttons on the screen. Gamepads work too.
+On a phone, turn it sideways. The left thumb walks and the right thumb looks around. The actions are buttons on the screen. Gamepads work too.
 
 ## How it is built
 

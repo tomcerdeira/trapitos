@@ -41,7 +41,7 @@
 .hud .celu .trato button[aria-pressed='true'] { background: #fff; box-shadow: 0 1px 5px rgba(40, 30, 10, 0.2); }
 
 .celu .muelle { grid-template-columns: repeat(3, 96px); }
-@media (max-height: 580px) and (min-width: 600px) {
+@media (max-height: 580px) and (min-width: 480px) {
   .celu .inicio .muelle { grid-template-columns: repeat(3, 66px); }
   .celu .muelle .icono { width: 56px; height: 56px; }
   .celu .adentro .barrio ul, .celu .adentro ul.busca { grid-template-columns: 1fr 1fr; }

@@ -26,6 +26,8 @@ export const EN: Record<string, string> = {
   'El Fafa anda por la cuadra': 'El Fafa is around', 'A veces pasa caminando. A veces para con el auto. La primera va de regalo.': 'Sometimes he walks by. Sometimes he stops his car. The first one is free.',
   'Se te mueve todo y los autos no te entienden. No es buen negocio.': 'Everything moves and the cars do not understand you. It is a bad deal.',
   'Idea de @fenixmultiverse y @fer.tora23, en los comentarios.': 'An idea from @fenixmultiverse and @fer.tora23, in the comments.',
+  'Acostá el celular': 'Turn your phone sideways', 'En el celular, Trapitos ahora se juega de costado. Ves más calle.': 'On a phone, you now play Trapitos sideways. You see more of the street.',
+  'Un botón nuevo revolea el trapo cuando quieras, como en la compu.': 'A new button swings your rag any time, like on a computer.', 'También ves la hora y la barra de energía.': 'You also see the time and the energy bar.',
   'Abrió el kiosco': 'The kiosk is open', 'Correr y estacionar autos cansa. Sin energía no corrés.': 'Running and parking cars is tiring. No energy, no running.',
   'Buscá el kiosco de tu cuadra y comprá algo: Speed, fernandito, un sánguche de mortadela.': 'Find the kiosk on your block and buy something: Speed, a fernandito, a mortadella sandwich.',
   'Lo pidieron ustedes en los comentarios. Sus nombres están en el kiosco.': 'You asked for it in the comments. Your names are on the kiosk.',
