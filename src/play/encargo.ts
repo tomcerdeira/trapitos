@@ -30,8 +30,8 @@ const CALLS: readonly Llamado[] = [
 const CHOP: Llamado = { who: 'El desarmadero', ask: '', bye: 'Lindo fierro. Vos no viste nada.' }
 
 const MOOD: Record<Clientes[string], { pay: number; note: string; lines: readonly string[] }> = {
-  bien: { pay: 1.3, note: '¡Te conoce!', lines: ['La otra vez, ni un rayón. Hoy pago más.', 'Mi sobrino tiene registro y te llamo a vos. Hoy pago más.', 'Le hablé de vos a todo el edificio. Hoy pago más.'] },
-  mal: { pay: 0.8, note: '¡Tiene bronca!', lines: ['El último auto me lo devolviste en una bolsa. Hoy pago menos.', 'El chapista ya me invita a los cumpleaños. Hoy pago menos.', 'Te llamo porque no atendió nadie más. Hoy pago menos.'] },
+  bien: { pay: 1.3, note: '¡Te conoce!', lines: ['La otra vez, ni un rayón. Hoy pago más.', 'Mi sobrino tiene registro, pero llamo acá. Hoy pago más.', 'Todo el edificio ya sabe quién maneja bien. Hoy pago más.'] },
+  mal: { pay: 0.8, note: '¡Tiene bronca!', lines: ['El último auto volvió en una bolsa. Hoy pago menos.', 'El chapista ya me invita a los cumpleaños. Hoy pago menos.', 'Llamo acá porque no atendió nadie más. Hoy pago menos.'] },
 }
 
 export class Encargo implements Trouble {
