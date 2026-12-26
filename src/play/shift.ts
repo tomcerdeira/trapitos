@@ -371,12 +371,14 @@ export class Shift {
     this.reached()
     this.w.update({ media: { day: this.w.save.day, barrio: this.home.barrio.id, t: this.t, stats: { ...s } } })
   }
+  private get starting() { return this.w.save.day === 1 && this.stats.parked < 2 }
   private get goals(): Goal[] {
     const { day, metas } = this.w.save
     return goalsFor(day).filter((g) => metas?.hoy.includes(g.id) && !metas.pagas.includes(g.id) && !g.lost?.(this.stats))
   }
   private reached() {
     const { w: { save }, stats } = this
+    if (this.starting) return
     const done = this.goals.filter((g) => g.count(stats) >= g.of)
     if (!done.length || !save.metas) return
     this.w.update({ metas: { ...save.metas, pagas: [...save.metas.pagas, ...done.map((g) => g.id)] } })
@@ -656,7 +658,7 @@ export class Shift {
     if (this.job || this.ventas.busy || this.novia?.talking || this.caller?.talking) return null
     if (this.matchday?.objective) return this.matchday.objective
     if (this.treat === 'llega') return slot ? 'Silbale a la limusina' : 'Andá hasta un lugar libre'
-    if (this.w.save.day === 1 && this.stats.parked < 2) return slot ? 'Silbale a un auto' : 'Andá hasta un lugar libre'
+    if (this.starting) return slot ? 'Silbale a un auto' : 'Andá hasta un lugar libre'
     return this.goals.map((g) => `${g.text}${g.of > 1 ? ` (${g.count(this.stats)}/${g.of})` : ''}: ${plata(goalBonus(this.home.barrio, this.w.save.day))}`).join('\n') || null
   }
   private get news() {

@@ -170,7 +170,7 @@
   .hud.chico .plata { grid-template-columns: auto auto; column-gap: 12px; }
   .hud.chico .plata .hoy { grid-area: 1 / 1; align-self: end; margin: 0 0 3px; }
   .hud.chico .plata .total { grid-column: 2; }
-  .hud.chico .plata .meta { grid-column: 1 / 3; }
+  .hud.chico .plata .meta { grid-column: 1 / 3; max-width: max(210px, 100vw - 540px); }
   .hud.chico .plata .energia { display: flex; align-items: center; justify-content: flex-end; gap: 8px; width: auto; }
   .hud.chico .plata .energia div { display: block; width: 90px; margin: 0; }
   .hud.chico .balizas { top: 126px; right: 0; }
