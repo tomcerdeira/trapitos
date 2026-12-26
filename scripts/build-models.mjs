@@ -10,7 +10,7 @@ const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies(
 const only = process.argv.slice(2)
 const RAW = 'assets-raw'
 
-// len in meters. still: wheels do not spin (they share material with weatherstrips). flip: the front ended up toward +x. paint/glass/drop: expressions on the material name. plain: the game gives it one color. whole: not drawn on a car sheet, so it keeps every picture at full size.
+// len in meters. still: wheels do not spin (they share material with weatherstrips). flip: the front ended up toward +x. paint/glass/drop: expressions on the material name. plain: the game gives it one color. large: its stripes blur in a smaller picture. whole: not drawn on a car sheet, so it keeps every picture at full size.
 const CARS = {
   fiat147: { flip: true, len: 3.64, paint: /^body$/, glass: /glass/, tris: 34000 },
   p405: { flip: true, len: 4.4, paint: /_Body/, glass: /^$/, plain: /Plastic/, drop: /Collision|Shadow/ },
@@ -24,7 +24,7 @@ const CARS = {
   sedan: { file: 'pack', node: /^Sedan Body/, wheels: true, len: 4.5, paint: /^Body/, glass: /^Glass/ },
   sport: { flip: true, file: 'pack', node: /^Sport body/, wheels: true, len: 4.3, paint: /^Body/, glass: /^Glass/ },
   truck: { flip: true, len: 5.9, paint: /bodycolor/, glass: /GLASS/ },
-  tow: { file: 'civil', node: /^towtruck/, len: 6.4, paint: /^$/, glass: /glass/ },
+  tow: { file: 'civil', node: /^towtruck/, len: 6.4, large: true, paint: /^$/, glass: /glass/ },
   bus: { flip: true, still: true, len: 10.4, paint: /^$/, glass: /^glass$/, tris: 40000 },
   campeones: { flip: true, still: true, file: 'bus', hue: 195, len: 9, paint: /^$/, glass: /^glass$/, tris: 40000 },
   ufo: { len: 5, paint: /^$/, glass: /Glass/, spin: true },
@@ -173,17 +173,17 @@ async function buildCar(name, c) {
   const total = parts.reduce((a, p) => a + p.g.p.length / 9, 0)
   const steps = [weld()]
   if (c.tris && total > c.tris) steps.push(simplify({ simplifier: MeshoptSimplifier, ratio: c.tris / total, error: 0.004 }))
-  await finish(doc, `public/a/${name}.glb`, c.whole ? 1024 : fitCells, [...steps, join({ keepNamed: true })])
+  await finish(doc, `public/a/${name}.glb`, c.whole ? 1024 : (d) => fitCells(d, c.large), [...steps, join({ keepNamed: true })])
   return `${Math.round(total)} tri, ancho ${((b.max[2] - b.min[2]) * 1).toFixed(2)}, alto ${b.max[1].toFixed(2)}, ruedas ${nodes.size - 1}`
 }
 
 /** The game copies the pictures of a car to one sheet: same cells and same order as src/cars/atlas.ts and buildVehicle. */
 const CELLS = [1024, 512, 512, 512, 256, 256, 256]
-async function fitCells(doc) {
+async function fitCells(doc, large) {
   const rank = (p) => { const n = p.getMaterial().getName(); return n === 'paint' ? 9 : /light|optics/i.test(n) ? 8 : p.getIndices().getCount() / 1e6 }
   const prims = (part) => doc.getRoot().listNodes().find((n) => n.getName() === part)?.getMesh().listPrimitives() ?? []
   const pictures = new Set([...prims('body').sort((a, b) => rank(b) - rank(a)), ...prims('wheel1')].map((p) => p.getMaterial().getBaseColorTexture()).filter(Boolean))
-  await Promise.all([...pictures].map((t, i) => compressTexture(t, { encoder: sharp, targetFormat: 'webp', resize: [CELLS[i], CELLS[i]], quality: 82 })))
+  await Promise.all([...pictures].map((t, i) => { const size = large ? 1024 : CELLS[i]; return compressTexture(t, { encoder: sharp, targetFormat: 'webp', resize: [size, size], quality: 82 }) }))
 }
 
 async function finish(doc, out, size, steps = []) {
