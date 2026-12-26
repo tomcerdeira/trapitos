@@ -129,3 +129,15 @@
   .cierre dl { margin-top: 6px; } .cierre dl div { padding: 1px 0; font-size: 14px; } .cierre dd { font-size: 20px; }
   .cierre .sello { margin-top: 6px; font-size: 17px; padding: 3px 10px 4px; }
 }
+@media (max-height: 460px) and (min-width: 480px) and (pointer: coarse) {
+  .fondo, .fondo.lado { padding: 10px max(24px, env(safe-area-inset-right)) 10px max(24px, env(safe-area-inset-left)); }
+}
+@media (max-height: 360px) and (min-width: 480px) and (pointer: coarse) {
+  .hoja.bienvenida { width: min(750px, 100%); padding: 12px 20px 0; }
+  .hoja.bienvenida h2 { font-size: 27px; }
+  .hoja.bienvenida ul { margin-top: 8px; }
+  .hoja.bienvenida li { padding: 6px 0; font-size: 14px; line-height: 1.35; }
+  .hoja.bienvenida p { margin-top: 2px; font-size: 14px; line-height: 1.35; }
+  .hoja.bienvenida .cola { margin: 4px -20px 0; padding: 6px 20px 10px; }
+  .hoja.bienvenida .cola .btn { min-height: 44px; }
+}

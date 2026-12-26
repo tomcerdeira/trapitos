@@ -23,6 +23,8 @@ export interface HudState {
   objective: string | null
   meta?: Meta | null
   news?: { telefono: boolean; mapa: boolean }
+  /** The in-game phone cannot open now, so a real phone shows Foto in its place. */
+  phoneless?: boolean
   guide: (GuideState & { perfect: number; side?: 1 | -1; view?: 1 | -1 }) | null
   trip?: { left: number; total: number; meters: number; damage: number } | null
   pee?: { full: number; peeing: boolean; watched: boolean } | null

@@ -293,6 +293,7 @@ export const EN: Record<string, string> = {
   'Cada barrio pide su ropa. Tocá Celu y comprala.': 'Each barrio has a dress code. Tap Phone to buy the clothes.',
   'Abrí el mapa y copá otro barrio. Ahí pagan más.': 'Open the map and take over another barrio. They pay more there.',
   'Tocá Mapa y copá otro barrio. Ahí pagan más.': 'Tap Map and take over another barrio. They pay more there.',
+  'Tocá Celu, después Mapa, y copá otro barrio. Ahí pagan más.': 'Tap Phone, then Map, and take over another barrio. They pay more there.',
   'Bienvenida': 'Welcome',
   'Sos trapito en Buenos Aires': "You're a trapito in Buenos Aires",
   'Estacioná autos.': 'Park cars.', 'Silbales, guialos hasta el cordón y cobrales. Cuanto más cerca, mejor.': 'Whistle at them, guide them to the curb and charge. The closer, the better.',
