@@ -264,4 +264,18 @@ class CityBuildings implements Buildings {
   }
 }
 
+/** An empty mesh of each material. These are the slowest programs of the game and need no files: with this they are asked for first. */
+export function buildingSamples(): THREE.Group {
+  const lod: Lod = { uLod: { value: new THREE.Vector4() }, uSurf: { value: blankSurfaces() } }
+  const ring: Ring = { value: new THREE.Vector2() }
+  const sample = (material: THREE.Material, attributes: string[]) => {
+    const g = new THREE.BufferGeometry()
+    for (const name of attributes) g.setAttribute(name, new THREE.BufferAttribute(new Float32Array(3), 3))
+    const m = new THREE.Mesh(g, material)
+    m.customDepthMaterial = ringDepth(lod, ring)
+    return m
+  }
+  return new THREE.Group().add(sample(nearMaterial(lod, ring), ['position', 'normal']), sample(farMaterial(lod, ring), ['position']))
+}
+
 export const createBuildings = (city: City, skip: ReadonlySet<number>, quality: Quality = 'alta'): Buildings => new CityBuildings(city, skip, quality)

@@ -31,6 +31,7 @@ const { damp, smoothstep, clamp } = THREE.MathUtils
 interface LookExtras {
   readonly adaptive: Adaptive
   snap(): void
+  request(root: THREE.Object3D): void
   prepare(onProgress?: (f: number) => void): Promise<void>
   tune(draw: () => void): Promise<void>
 }
@@ -95,6 +96,8 @@ class LookImpl implements Look, LookExtras {
     camera.layers.enable(layerOf('view'))
     this.env = this.buildEnv()
     this.resize(canvas.clientWidth || 1, canvas.clientHeight || 1)
+    this.request(scene)
+    this.post.request()
   }
   private buildEnv(): Env {
     const self = this
@@ -137,6 +140,9 @@ class LookImpl implements Look, LookExtras {
     this.post.resize(a, b, this.tier)
     this.mirror.resize(a, b, this.tier)
   }
+
+  /** The sooner a program is asked for, the less prepare() waits: the browser compiles it while the city is built. */
+  request(root: THREE.Object3D) { new Preparer(this.renderer).ask(this.scene, this.camera, samples(root), this.shadows.lights, this.post.scene) }
 
   async prepare(onProgress: (f: number) => void = () => {}) {
     const { renderer: r, scene, camera, post, shadows, adaptive, env } = this

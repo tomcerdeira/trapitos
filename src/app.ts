@@ -2,7 +2,7 @@ import './look/patch'
 import * as THREE from 'three'
 import { loadCity, loadMap, loadStreet } from './assets'
 import { createTraffic } from './cars/traffic'
-import { createBuildings } from './city/buildings'
+import { buildingSamples, createBuildings } from './city/buildings'
 import { toMeters } from './city/city'
 import { createElenco } from './city/hitos/elenco'
 import { createHitos } from './city/hitos'
@@ -73,27 +73,28 @@ const cityFile = loadCity()
 const street = loadStreet((f) => { got.street = f; report() })
 const map = street.then(() => loadMap((f) => { got.map = f; report() }))
 map.catch(() => {})
+const look = createLook(canvas, scene, camera)
+look.request(buildingSamples())
+const asked = <T extends { root: THREE.Object3D }>(part: T): T => { look.request(part.root); return part }
 const city = await cityFile.catch((e: unknown) => { front.loadFailed(e); throw e })
 const hud = createHud(ui, city, front)
 hud.mount(input)
 report = () => hud.loading((got.map + got.street) * 0.3, got.street < 1 ? 'Estacionando los autos' : 'Despertando a Buenos Aires')
 report()
 await Promise.all([street, document.fonts.ready]).catch(hud.loadFailed) // the car signs are drawn with the font
-const traffic = createTraffic(city)
+const traffic = asked(createTraffic(city))
 await map.catch(hud.loadFailed)
 
-const look = createLook(canvas, scene, camera)
-canvas.addEventListener('webglcontextlost', loseImage)
-const hitos = createHitos(city)
-const terrain = createTerrain(city)
-const streets = createStreets(city, hitos.skip)
-const buildings = createBuildings(city, hitos.skip, look.quality)
+const hitos = asked(createHitos(city))
+const terrain = asked(createTerrain(city))
+const streets = asked(createStreets(city, hitos.skip))
+const buildings = asked(createBuildings(city, hitos.skip, look.quality))
 const rig = createCamera(camera, city)
 const player = createPlayer(city, input, () => rig.yaw)
-const crowd = createCrowd(city, streets.shelters)
+const crowd = asked(createCrowd(city, streets.shelters))
 traffic.dressWith((name) => crowd.baked(name))
-const puesto = createPuesto(city, crowd, player)
-const stadium = new Stadium(city, crowd)
+const puesto = asked(createPuesto(city, crowd, player))
+const stadium = asked(new Stadium(city, crowd))
 const systems = [terrain, hitos, streets, buildings, traffic, crowd, player, puesto, stadium, createElenco(crowd, sound)]
 for (const s of systems) scene.add(s.root)
 for (const s of [player, crowd, rig]) s.setObstacles((x, z, r) => [...traffic.boxesNear(x, z, r), ...streets.solids(x, z, r), ...puesto.boxes(x, z, r)])
@@ -132,7 +133,7 @@ const world: World = {
   },
 }
 
-const streetLife = createStreetLife(world, buildings, streets)
+const streetLife = asked(createStreetLife(world, buildings, streets))
 scene.add(streetLife.root)
 const detalles = createDetalles(world, puesto)
 
@@ -649,11 +650,12 @@ addEventListener('pagehide', keepDay)
 resize()
 sound.setMuted(save.muted)
 place(here)
+look.request(player.root) // only now it has all its clothes
 /** With the player's street and the sky already in the scene all shaders get built: afterwards nothing stutters. */
 async function warm() {
   const soon = () => new Promise((r) => setTimeout(r))
   rig.follow(player)
-  for (let i = 0; i < 90; i++) { step(1 / 30); if (i % 6 === 0) { hud.loading(0.6 + i / 900, 'Barriendo la vereda'); await soon() } }
+  for (let i = 0; i < 90; i++) { step(1 / 30); if (i % 6 === 0) { hud.loading(0.6 + i / 900, 'Barriendo la vereda'); if (i % 30 === 0) look.request(scene); await soon() } }
   if (quick) return showTitle()
   await look.prepare((k) => hud.loading(0.7 + k * 0.25, 'Prendiendo los faroles'))
   await look.tune(() => { step(1 / 60); look.render(f) })
@@ -661,6 +663,8 @@ async function warm() {
   for (let i = 0; i < 40; i++) { step(1 / 60); if (i % 8 === 0) await soon() }
   await look.prepare((k) => hud.loading(0.95 + k * 0.05, 'Prendiendo los faroles'))
 }
+canvas.addEventListener('webglcontextlost', loseImage)
+if (look.renderer.getContext().isContextLost()) loseImage() // while the files came
 await warm()
 countVisit(save)
 hud.loading(1, '')

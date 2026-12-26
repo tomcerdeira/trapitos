@@ -21,7 +21,7 @@ function keyOf(o: Drawn): string {
   const tint = has(o, 'instanceColor') ? !!(o as unknown as THREE.InstancedMesh).instanceColor : false
   return [list(o.material).map((m) => m.uuid).join(), kind, tint, casts(o), o.customDepthMaterial?.uuid, shape, !!o.geometry?.index].join('|')
 }
-export function samples(scene: THREE.Scene): Drawn[] {
+export function samples(scene: THREE.Object3D): Drawn[] {
   const found = new Map<string, Drawn>()
   const size = (o: Drawn) => (has(o, 'isInstancedMesh') ? (o as unknown as THREE.InstancedMesh).count : 1)
   scene.traverse((o) => {
@@ -52,18 +52,21 @@ export class Preparer {
   constructor(private r: THREE.WebGLRenderer) {}
 
   async request(scene: THREE.Scene, camera: THREE.Camera, objects: readonly Drawn[], lights: readonly THREE.DirectionalLight[], into: THREE.WebGLRenderTarget) {
+    for (let i = 0; i < objects.length; i += 3) { this.ask(scene, camera, objects.slice(i, i + 3), lights, into); await breathe() }
+  }
+  /** Only asks: the browser compiles on other threads. */
+  ask(scene: THREE.Scene, camera: THREE.Camera, objects: readonly Drawn[], lights: readonly THREE.DirectionalLight[], into: THREE.WebGLRenderTarget) {
     const depthScene = new THREE.Scene()
     depthScene.add(...lights.map(() => { const l = new THREE.DirectionalLight(); l.castShadow = true; return l }))
-    for (const [i, o] of objects.entries()) {
+    for (const o of objects) {
       this.r.setRenderTarget(into)
       this.one(o, list(o.material), camera, scene)
-      if (casts(o)) {
-        const depth = list(o.material).map((m) => depthOf(o, m))
-        this.kept.push(...depth.filter((d) => d !== o.customDepthMaterial))
-        this.one(o, depth, camera, depthScene)
-      }
-      if (i % 3 === 2) await breathe()
+      if (!casts(o)) continue
+      const depth = list(o.material).map((m) => depthOf(o, m))
+      this.kept.push(...depth.filter((d) => d !== o.customDepthMaterial))
+      this.one(o, depth, camera, depthScene)
     }
+    this.r.getContext().flush()
   }
   /** compile() traverses children: the double has the same type and geometry as the object, without its family. */
   private one(o: Drawn, material: THREE.Material[], camera: THREE.Camera, scene: THREE.Scene) {
