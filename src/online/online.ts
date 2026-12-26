@@ -30,6 +30,8 @@ async function send(form: HTMLFormElement, body: object): Promise<boolean> {
   } finally { button.disabled = false }
 }
 
+/** 1771 is 1.7k: rounded down, so it never says more people than there are. */
+const short = (n: number, locale: string): string => n < 1000 ? String(n) : `${(Math.floor(n / 100) / 10).toLocaleString(locale)}k`
 const counts = document.querySelectorAll<HTMLElement>('.count')
 async function count(): Promise<void> {
   if (document.hidden || !hasBanner()) return
@@ -38,7 +40,7 @@ async function count(): Promise<void> {
     if (!answer.ok) throw new Error(`HTTP ${answer.status}`)
     const { n } = await answer.json() as { n: number }
     counts.forEach((el) => {
-      el.querySelectorAll('b').forEach((b) => { b.textContent = n.toLocaleString(b.closest('[lang]')!.getAttribute('lang') === 'es' ? 'es-AR' : 'en') })
+      el.querySelectorAll('b').forEach((b) => { b.textContent = short(n, b.closest('[lang]')!.getAttribute('lang') === 'es' ? 'es-AR' : 'en') })
       el.hidden = false
       el.classList.add('on')
     })
