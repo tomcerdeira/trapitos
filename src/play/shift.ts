@@ -4,7 +4,7 @@ import type { Frame } from '../core/types'
 import { VENUES } from '../futbol/venues'
 import type { Blip, HudState, LessonId } from '../hud/types'
 import { planAt } from '../cars/flota'
-import { BARRIOS, CARDS, type Card, type CarPlan, type Conocido, GOALS, GOAL_VENTA, NO_SPOT, type Goal, type Rng, type Stats, aMedias, choriIncome, conHincha, crashCost, emptyStats, goalBonus, isOpen, pick, planCar, planVuelta, plata, priceFor, recordar, seeded, shuffled } from '../rules'
+import { BARRIOS, CARDS, type Card, type CarPlan, type Conocido, GOALS, GOAL_VENTA, NO_SPOT, type Goal, type Media, type Rng, type Stats, aMedias, choriIncome, conHincha, crashCost, emptyStats, goalBonus, isOpen, pick, planCar, planVuelta, plata, priceFor, recordar, seeded, shuffled } from '../rules'
 import { type Lugar, aguanta, costoBanda, defendida, esquinaDe, hayLugar, libre, mias, perdida, puedePedir, sucesoDe, trapito } from '../imperio'
 import { PRENDA_BONUS, falta, meta, puedeIr, prenda } from '../ropa'
 import { SABOR } from '../sabor'
@@ -138,13 +138,14 @@ export class Shift {
   private known: readonly Conocido[]
   private greeted: boolean
 
-  constructor(private w: World, readonly home: Cuadra, private level: number, private over: () => void) {
+  constructor(private w: World, readonly home: Cuadra, private level: number, private over: () => void, carried?: Media) {
     const firstDay = w.save.day === 1
-    const half = aMedias(w.save)
+    const half = carried ?? aMedias(w.save)
     this.stats = half ? { ...half.stats, best: half.stats.best || Infinity } : emptyStats() // JSON turns Infinity into null
     this.t = half?.t ?? 0
+    this.met = half?.met ?? 0
     this.seconds = FIRST_DAYS_SECONDS[w.save.day - 1] ?? DAY_SECONDS
-    this.treat = firstDay ? 'espera' : null
+    this.treat = firstDay && !carried ? 'espera' : null
     this.known = shuffled(Math.random, w.save.conocidos)
     this.greeted = !this.known.length
     this.rng = seeded(w.save.day * 977 + home.edge.id)
@@ -160,7 +161,7 @@ export class Shift {
     const all = shuffled(this.rng, lleva(w.save).length ? [...GOALS, GOAL_VENTA] : GOALS)
     this.goals = firstDay ? [GOALS[0], ...all] : all
     this.goal = this.goals.find((g) => isOpen(g, this.stats)) ?? null
-    w.look.env.hours = DAY_START
+    w.look.env.hours = this.hours
     this.stories = [...shuffled(this.rng, CARDS), SABOR[home.barrio.id].historia]
     if (!firstDay && (!w.save.novia || this.rng() < VISIT_DAYS)) { const [a, b] = w.save.novia ? VISIT_AGAIN : VISIT_FIRST; this.visit = a + this.rng() * (b - a) }
     if (!firstDay && (!w.save.fafafa || this.rng() < DEALER_DAYS)) { const [a, b] = w.save.fafafa ? DEALER_AGAIN : DEALER_FIRST; this.dealer = a + this.rng() * (b - a) }
@@ -237,6 +238,8 @@ export class Shift {
     const mid = [...this.home.slots].sort((p, q) => near(p, this.home) - near(q, this.home))
     this.w.traffic.keepFree(mid.filter((_, i) => i < 3 || i % 3 === 0).slice(0, FREE_SLOTS + this.spot.conos))
   }
+  private get hours() { return (DAY_START + Math.min(MIDNIGHT, this.t / this.seconds) * DAY_HOURS) % 24 }
+  get media(): Media { return { day: this.w.save.day, barrio: this.home.barrio.id, t: this.t, stats: { ...this.stats }, met: this.met } }
   private get spot() { return { ...NO_SPOT, ...this.w.save.spots[this.home.barrio.id] } }
   private boost(perfect: boolean) { return (1 + this.spot.parlante * 0.15) * (1 + this.w.save.ropa.length * PRENDA_BONUS) * (this.matchday?.boost ?? 1) * (this.fed > 0 ? FED.pay : 1) * this.encounters.boost(perfect) }
 
@@ -371,10 +374,10 @@ export class Shift {
     this.reached()
     this.keep()
   }
-  /** After the end the save already holds the next day. */
+  /** After the end the save already holds the next day. A place that is not yours yet can not keep the day. */
   keep() {
-    if (this.ended || this.gone) return
-    this.w.update({ media: { day: this.w.save.day, barrio: this.home.barrio.id, t: this.t, stats: { ...this.stats } } })
+    if (this.ended || this.gone || !this.w.save.owned.includes(this.home.barrio.id)) return
+    this.w.update({ media: this.media })
   }
   private reached() {
     const { goal, stats } = this
@@ -390,7 +393,9 @@ export class Shift {
   private async story(c: Card | undefined) {
     if (!c) return
     const { w, home } = this
+    this.asking = true
     const i = await w.hud.choice(c.title, c.text, c.options.map((o) => o.label))
+    this.asking = false
     if (this.gone) return
     const { text, money } = c.options[i].roll(this.rng)
     const paid = Math.round((money * STORY_PAY * home.barrio.mult) / 100) * 100
@@ -401,11 +406,11 @@ export class Shift {
   private errand(dt: number) {
     if (this.desquite || this.novia?.active || this.treat === 'llega' || (this.matchday?.rush && !this.encargo)) return
     if (this.encargo) { this.encargo.update(dt); if (this.encargo?.over) this.encargo = null; return }
-    if (this.busy || this.heat.stars || this.threats.current || this.stats.parked < 2 || (this.ring -= dt) > 0) return
+    if (this.busy || this.heat.stars || this.threats.current || this.stats.parked < 2 || this.caller?.active || this.meada?.over === false || (this.ring -= dt) > 0) return
     this.ring = CALL_EVERY
     this.telling = !this.telling
     if (this.telling) { void this.story(this.stories.pop()); return }
-    this.encargo = Encargo.find(this.w, this.rng, this.home.barrio, (paid) => this.earn(paid))
+    this.encargo = Encargo.find(this.w, this.rng, this.home.barrio, this.parked.map((p) => p.car), () => this.job?.cancel(), (paid) => this.earn(paid))
   }
   private pack(dt: number) {
     if ((this.squeeze -= dt) > 0) return
@@ -420,7 +425,7 @@ export class Shift {
     this.relief = this.busy || free.some(close) ? 0 : this.relief + SQUEEZE_EVERY
     if (this.relief < FREE_EVERY) return
     this.relief = 0
-    const other = this.home.slots.filter(close).map((s) => this.w.traffic.carAt(s.id)).find((c) => c?.state === 'estacionado' && !this.parked.some((q) => q.car === c))
+    const other = this.home.slots.filter(close).map((s) => this.w.traffic.carAt(s.id)).find((c) => c?.state === 'estacionado' && c !== this.encargo?.car && !this.parked.some((q) => q.car === c))
     if (other) this.w.traffic.leave(other)
     else for (const q of this.parked.filter((q) => !q.victim && close(q.slot)).slice(0, 1)) q.backIn = 0
   }
@@ -452,6 +457,7 @@ export class Shift {
 
   update(f: Frame): void {
     const { w } = this
+    if (w.hud.open) return // the day waits while you read a card
     const { move } = w.input
     const using = w.input.pressed('usar')
     const wasSeated = w.player.sitting
@@ -474,7 +480,7 @@ export class Shift {
     this.t += f.dt
     this.fed -= f.dt
     if (w.save.day === 2 && this.t > this.seconds / 2) count('mitad-2')
-    w.look.env.hours = (DAY_START + Math.min(MIDNIGHT, this.t / this.seconds) * DAY_HOURS) % 24
+    w.look.env.hours = this.hours
     w.traffic.setDemand(this.home.x, this.home.z, this.free().length ? (this.matchday?.rush ? 4 : 2) : 0)
     this.matchday?.update(f.dt)
     const rush = !!this.matchday?.rush
@@ -491,6 +497,7 @@ export class Shift {
     if (slot && w.input.pressed('silbar')) this.whistle(slot)
     else if (this.canPeek && w.input.pressed('mirar')) w.peek()
     this.errand(f.dt)
+    if (w.flying) return
     this.owners(f.dt)
     const handsFull = this.job?.phase === 'guiar' || this.job?.phase === 'cobrar' || !!this.valet || !!this.encargo || !!this.rival?.near || !!this.desquite || (!!this.meada && !this.meada.over) || !!this.novia?.active || !!this.caller?.active || !!this.ride || this.asking || this.ventas.busy
     this.gente.update(f.dt, !w.player.sitting && !handsFull && !this.job && !this.trouble && !this.ventas.prompts.length)

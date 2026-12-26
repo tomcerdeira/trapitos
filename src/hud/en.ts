@@ -46,6 +46,8 @@ export const EN: Record<string, string> = {
   'No se pudo bajar el juego. Revisá la conexión.': "The game didn't download. Check your connection.",
   'Se cortó la imagen. Tu partida está guardada.': 'The picture stopped. Your game is saved.', 'Tocá para seguir': 'Tap to continue',
   'Jugar': 'Play', 'Continuar': 'Continue', 'Cerrar': 'Close',
+  'Abierto en otra pestaña': 'Open in another tab', 'El juego sigue en la otra pestaña. Si jugás acá, arranca de lo último que se guardó.': 'The game goes on in the other tab. If you play here, it starts from the last save.', 'Jugar acá': 'Play here',
+  'No se pudo guardar': 'Could not save', 'Este navegador no guarda la partida. Si cerrás, la perdés': 'This browser does not keep your game. If you close it, you lose it',
   'Créditos': 'Credits',
   'Sonido: sí': 'Sound: on',
   'Sonido: no': 'Sound: off',
