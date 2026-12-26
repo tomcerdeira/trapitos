@@ -1,4 +1,4 @@
-import '../online/online'
+import { film } from './film'
 
 const urls = import.meta.glob<string>('./*.mp4', { eager: true, query: '?url', import: 'default' })
 
@@ -33,7 +33,9 @@ if (!still) {
       void film.play().catch(() => {}) // the still picture stays
     }
   }, { threshold: 0.25 })
-  document.querySelectorAll<HTMLVideoElement>('video[data-film]').forEach((film) => seen.observe(film))
+  const watch = (): void => document.querySelectorAll<HTMLVideoElement>('video[data-film]').forEach((video) => seen.observe(video))
+  if (film.open) film.addEventListener('close', watch, { once: true })
+  else watch()
 }
 
 const hero = document.querySelector<HTMLVideoElement>('#hero')!
@@ -52,7 +54,7 @@ hero.addEventListener('playing', () => {
 })
 
 phone.addEventListener('change', () => {
-  if (still) return
+  if (still || film.open) return
   hero.classList.remove('on')
   hero.replaceChildren()
   load(hero)

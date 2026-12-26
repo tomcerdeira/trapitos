@@ -55,6 +55,35 @@
   </head>
   <body>
     <!-- online -->
+    <dialog id="film" aria-label="Trapitos ONLINE">
+      <span lang="en"><video playsinline preload="none" width="1440" height="810" poster="/src/landing/online.webp">
+        <source src="/src/landing/online-en-av1.mp4" type='video/mp4; codecs="av01.0.09M.10, mp4a.40.2"' />
+        <source src="/src/landing/online-en.mp4" type='video/mp4; codecs="avc1.640020, mp4a.40.2"' />
+      </video></span><span lang="es"><video playsinline preload="none" width="1440" height="810" poster="/src/landing/online.webp">
+        <source src="/src/landing/online-es-av1.mp4" type='video/mp4; codecs="av01.0.09M.10, mp4a.40.2"' />
+        <source src="/src/landing/online-es.mp4" type='video/mp4; codecs="avc1.640020, mp4a.40.2"' />
+      </video></span>
+      <form method="dialog">
+        <button class="sound" type="button"><b><span lang="en">Turn on the sound</span><span lang="es">Activar el sonido</span></b><b hidden><span lang="en">Mute</span><span lang="es">Silenciar</span></b></button>
+        <button class="join" value="join"><span lang="en">Join the waitlist</span><span lang="es">Sumate a la lista</span></button>
+        <button class="skip"><span lang="en">Close</span><span lang="es">Cerrar</span></button>
+      </form>
+    </dialog>
+    <script>
+      // Before the first paint, so the page does not flash behind the film.
+      try {
+        if (!localStorage.getItem('trapitos-film') && !document.documentElement.classList.contains('no-online') && !(navigator.connection || {}).saveData && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          document.querySelector('#film').showModal()
+          var film = document.querySelector('#film video')
+          film.play().catch(function (e) {
+            if (e.name !== 'NotAllowedError') return
+            film.muted = true // no sound before a click (src/landing/film.ts)
+            film.dataset.blocked = ''
+            film.play().catch(function () {})
+          })
+        }
+      } catch (e) {}
+    </script>
     <header>
       <picture>
         <source media="(max-width: 760px) and (orientation: portrait)" srcset="/src/landing/hero-phone.webp" width="720" height="1280" />
