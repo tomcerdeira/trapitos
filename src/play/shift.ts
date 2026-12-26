@@ -369,7 +369,12 @@ export class Shift {
     this.earn(r.paid + choriIncome(this.home.barrio, this.spot.chori))
     if (stays) this.parked.push({ car: r.car, slot: r.slot, paid: Math.max(0, r.paid), backIn: 60 + this.rng() * 60, kerb: r.kerb, victim: false })
     this.reached()
-    this.w.update({ media: { day: this.w.save.day, barrio: this.home.barrio.id, t: this.t, stats: { ...s } } })
+    this.keep()
+  }
+  /** After the end the save already holds the next day. */
+  keep() {
+    if (this.ended || this.gone) return
+    this.w.update({ media: { day: this.w.save.day, barrio: this.home.barrio.id, t: this.t, stats: { ...this.stats } } })
   }
   private reached() {
     const { goal, stats } = this

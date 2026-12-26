@@ -27,11 +27,11 @@ import { createPlayer } from './people/player'
 import { cuadraOf, doorstep } from './play/cuadra'
 import { bought, createDetalles } from './play/detalles'
 import { Daily } from './play/daily'
-import { loadSave, writeSave } from './play/save'
+import { loadSave, takenOver, writeSave } from './play/save'
 import { Shift } from './play/shift'
 import { pause } from './play/job'
 import { isNew, learn, practicing, skipped } from './play/tutorial'
-import { count, countProgress, countVisit } from './stats'
+import { count, countProgress, countReload, countVisit, watchReload } from './stats'
 import type { World } from './play/world'
 import { type Niveles, createPuesto } from './puesto/puesto'
 import { type Lugar, type Novedad, type Orden, caja, mias, noche, ordenar, porNoche, trapito, volver } from './imperio'
@@ -47,8 +47,15 @@ import { createSound } from './sound/sound'
 
 const canvas = document.querySelector<HTMLCanvasElement>('#c')!
 let save = loadSave()
+countReload()
 const retoRaw = Number(new URLSearchParams(location.search).get('reto'))
 const reto = Number.isInteger(retoRaw) && retoRaw > 0 && retoRaw < 200 ? retoRaw : null
+
+const GO_ON = 'trapitos-sigue'
+function wantsToGoOn() {
+  try { const on = sessionStorage.getItem(GO_ON) !== null; sessionStorage.removeItem(GO_ON); return on } catch { return false }
+}
+const goOn = wantsToGoOn()
 
 const scene = new THREE.Scene()
 const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.15, 30_000)
@@ -72,6 +79,7 @@ const traffic = createTraffic(city)
 await map.catch(hud.loadFailed)
 
 const look = createLook(canvas, scene, camera)
+canvas.addEventListener('webglcontextlost', loseImage)
 const hitos = createHitos(city)
 const terrain = createTerrain(city)
 const streets = createStreets(city, hitos.skip)
@@ -106,8 +114,7 @@ const world: World = {
   update(patch) {
     const rank = rankOf(save.total)
     save = { ...save, ...patch }
-    writeSave(save)
-    countProgress(save)
+    if (!lost) { writeSave(save); countProgress(save) }
     if (patch.owned || rankOf(save.total) !== rank) furnish()
   },
 }
@@ -123,6 +130,7 @@ let here = base()
 let shift: Shift | null = null
 let daily: Daily | null = null
 let resting = false
+let lost = false
 const cuadras = new Map(BARRIOS.map((b) => [b.id, cuadraOf(city, b)]))
 const center = toMeters(-58.378, -34.612)
 
@@ -143,11 +151,8 @@ function showTitle() {
   rig.sky(center, 900)
   hud.title(true, save, reto, { play: begin, daily: openDaily, credits: () => hud.credits(), updates: () => hud.updates(), mute: toggleMute })
 }
-function begin() {
-  const go = () => { count('juega'); void enter(() => startShift()).then(collect) }
-  if (isNew(save)) welcome(go)
-  else go()
-}
+function go() { count('juega'); void enter(() => startShift()).then(collect) }
+function begin() { if (isNew(save)) welcome(go); else go() }
 /** What they kept for you since the last real day you played. */
 function collect() {
   const before = save.money
@@ -180,6 +185,7 @@ async function fly(seconds: number, via?: (typeof ARRIVALS)[BarrioId]) {
 async function enter(begin: () => void) {
   if (mode === 'vuelo') return
   mode = 'vuelo'
+  watchReload()
   const gift = regaloDeNavidad(save, new Date())
   if (gift) world.update(gift)
   hud.title(false, save, reto, { play() {}, daily() {}, credits() {}, updates() {}, mute() {} })
@@ -447,6 +453,22 @@ async function leavePeek() {
   mode = 'juego'
 }
 
+/** The city keeps no copy in memory (core/device.ts), so only a reload draws it again. After this nothing is saved. */
+function loseImage() {
+  if (lost) return
+  const playing = !!shift
+  keepDay()
+  lost = true
+  mode = 'panel'
+  input.enabled = false
+  sound.setMuted(true)
+  look.renderer.setAnimationLoop(null)
+  front.lost(() => {
+    try { if (playing) sessionStorage.setItem(GO_ON, '1') } catch (e) { console.warn('Vuelve al inicio', e) }
+    location.reload()
+  })
+}
+
 function openPause() {
   mode = 'panel'
   sound.play('uiAbrir')
@@ -465,6 +487,7 @@ function openPause() {
     },
     title() {
       hud.pause(null)
+      shift?.keep()
       shift?.quit()
       daily?.quit()
       shift = daily = null
@@ -495,6 +518,8 @@ function step(real: number) {
   f.t += dt
   f.quality = look.quality
   U.uTime.value = f.t
+  if (covered()) late = true
+  if (late && mode !== 'vuelo' && mode !== 'cancha' && !(mode === 'mapa' && !rig.still) && !(mode === 'juego' && hud.open)) { late = false; interrupt() }
   if (mode === 'juego') {
     if (!shift?.job?.choosingPrice) {
       if (player.sitting && (input.pressed('mapa') || input.pressed('telefono') || input.pressed('foto'))) shift?.standUp()
@@ -503,7 +528,7 @@ function step(real: number) {
       else if (input.pressed('foto')) openPhoto()
       else if (before === 'juego' && input.pressed('pausa')) openPause()
     }
-    if (mode === 'juego') (shift ?? daily)?.update(f)
+    if (mode === 'juego' && !covered()) (shift ?? daily)?.update(f)
   }
   if (peeking !== null) {
     peeking -= dt
@@ -562,12 +587,17 @@ addEventListener('keydown', unlock, { capture: true })
 const hurry = (e: Event) => { if (mode === 'vuelo' && !(e as KeyboardEvent).repeat) rig.hurry() }
 addEventListener('pointerdown', hurry)
 addEventListener('keydown', hurry)
+/** src/sideways.ts shows "Turn your phone" over the game. */
+const covered = () => !!(window.frameElement as HTMLElement | null)?.inert
+let late = false // a pause that waits for the end of a flight or of a dialog
 function interrupt() { if (mode === 'juego' && !hud.open) openPause() }
 function resize() { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); look.resize(innerWidth, innerHeight) }
 addEventListener('resize', resize)
 // Chrome uses the first Esc to release the mouse: that is also a pause.
 document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) interrupt() })
-addEventListener('trapitos-pausa', interrupt) // the player turned the phone upright
+const keepDay = () => { if (!takenOver()) shift?.keep() }
+document.addEventListener('visibilitychange', () => { if (document.hidden) keepDay() })
+addEventListener('pagehide', keepDay)
 resize()
 sound.setMuted(save.muted)
 place(here)
@@ -585,16 +615,21 @@ async function warm() {
 await warm()
 countVisit(save)
 hud.loading(1, '')
-if (save.total > 0 && save.novedad < NOVEDAD) {
+if (goOn) go()
+else if (save.total > 0 && save.novedad < NOVEDAD) {
   hud.news({ play() { hud.close(); begin() }, close: () => hud.close() })
   world.update({ novedad: NOVEDAD })
 }
 
+const MENU_GAP = 1000 / 30 - 4 // ms, a bit less than a frame at 30 so that 60 and 120 Hz screens hit it
 let last = performance.now()
-look.renderer.setAnimationLoop((now) => {
+if (!lost) look.renderer.setAnimationLoop((now) => {
+  const slow = covered() || ((mode === 'titulo' || mode === 'mapa' || hud.open) && rig.still)
+  if (slow && now - last < MENU_GAP) return
+  if (slow) look.adaptive.hold(now) // these gaps do not mean a slow device
   const dt = Math.min(0.05, (now - last) / 1000)
   last = now
   step(dt)
-  look.render(f)
+  if (!covered()) look.render(f)
 })
 if (import.meta.env.DEV) Object.assign(window, { ready: true, T: { world, step, f, get mode() { return mode }, get shift() { return shift }, get daily() { return daily }, enter, startShift, systems, scene, hud, look, travel } })

@@ -9,7 +9,7 @@ const LABEL = {
   vuelve: 'Visits by old players',
   juega: 'Pressed Play', silba: 'Whistled at a car', estaciona: 'Parked a car', cobra: 'Earned money', 'termina-tutorial': 'Finished the tutorial',
   'salta-tutorial': 'Skipped the tutorial', 'repite-tutorial': 'Did the tutorial again', vende: 'Bought something to sell', ropa: 'Bought clothes', desafio: 'Did the daily challenge',
-  rulo: 'Said yes to Rulo on day 1', contrata: 'Hired someone on the phone', 'gente-4': 'Has 4 people', traicion: 'Lost a corner to a betrayal', banda: 'Lost a corner to a gang', caja: 'Got the come-back money', 'arranca-2': 'Started day 2', 'mitad-2': 'Played half of day 2', 'racha-3': 'Played 3 days in a row',
+  rulo: 'Said yes to Rulo on day 1', contrata: 'Hired someone on the phone', 'gente-4': 'Has 4 people', traicion: 'Lost a corner to a betrayal', banda: 'Lost a corner to a gang', caja: 'Got the come-back money', 'arranca-2': 'Started day 2', 'mitad-2': 'Played half of day 2', 'racha-3': 'Played 3 days in a row', recarga: 'The browser killed the game (each time)',
 }
 const url = process.env.DATABASE_URL
 if (!url) throw new Error('No DATABASE_URL. Use: bun run stats')
