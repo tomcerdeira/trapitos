@@ -75,13 +75,10 @@ export class Duel implements Trouble {
     this.t += dt
     const d = near(boss, w.player.pos)
     if (this.state !== 'viene') boss.heading += angleTo(boss.heading, Math.atan2(w.player.pos.x - boss.x, w.player.pos.z - boss.z)) * (1 - Math.exp(-10 * dt))
-    if (whipped && this.covered && d < REACH) {
-      this.blow = { counter: false, blocked: true, t: FLIGHT }
+    if (whipped && d < REACH && this.state !== 'tirado' && this.state !== 'nocaut') {
+      this.blow = { counter: !this.covered && this.state === 'amaga', blocked: this.covered, t: FLIGHT }
       w.player.lunge(boss)
-    } else if (whipped && d < REACH && this.state !== 'tirado' && this.state !== 'nocaut') {
-      this.blow = { counter: this.state === 'amaga', blocked: false, t: FLIGHT }
-      w.player.lunge(boss)
-      return
+      if (!this.covered) return
     }
     if (this.state === 'viene') {
       if (this.covered) this.guarded += dt
