@@ -7,6 +7,7 @@ interface Update { pic: string; name: string; what: readonly string[] }
 
 /** Newest first. Each update adds one entry here and its picture in src/hud/updates (640x300). */
 const UPDATES: readonly Update[] = [
+  { pic: 'llamadas', name: 'Te suena el celu', what: ['¿No llegaste a atender? La llamada queda en el celu, en Llamadas. Devolvela antes de que termine el día.', 'Los que te llaman se acuerdan de vos. Si el auto vuelve sano, pagan más. Si vuelve roto, pagan menos.', 'Si recargás la página en plena misión, seguís al volante.', 'En Android, tu celu de verdad vibra cuando te llaman.'] },
   { pic: 'comisario', name: 'Llegó el comisario', what: ['Desde el día dos, el comisario te pide plata. Tengas gente o no.', 'Si pagás, la policía no molesta por cuatro días. También podés regatear.', 'Si no le das nada, te manda un patrullero.'] },
   { pic: 'fafafa', name: 'El Fafa anda por la cuadra', what: ['A veces pasa caminando. A veces para con el auto. La primera va de regalo.', 'Se te mueve todo y los autos no te entienden, pero las propinas pagan 50% más.', 'Idea de @fenixmultiverse y @fer.tora23, en los comentarios.'] },
   { pic: 'acostado', name: 'Acostá el celular', what: ['En el celular, Trapitos ahora se juega de costado. Ves más calle.', 'Un botón nuevo revolea el trapo cuando quieras, como en la compu.', 'También ves la hora y la barra de energía.'] },
