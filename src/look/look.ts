@@ -78,6 +78,7 @@ class LookImpl implements Look, LookExtras {
   constructor(canvas: HTMLCanvasElement, private scene: THREE.Scene, private camera: THREE.PerspectiveCamera) {
     const r = new THREE.WebGLRenderer({ canvas, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' })
     this.renderer = r
+    r.debug.checkShaderErrors = import.meta.env.DEV // reading the logs of a program stops the page until the driver answers
     r.autoClear = false
     r.info.autoReset = false
     r.toneMapping = THREE.NoToneMapping
