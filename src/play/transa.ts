@@ -3,7 +3,6 @@ import type { Car } from '../cars/types'
 import type { Look } from '../people/wardrobe'
 import { type Barrio, plata } from '../rules'
 import { Visitante } from './gente'
-import { pause } from './job'
 import type { World } from './world'
 
 const FAFA = 'El Fafa'
@@ -14,17 +13,27 @@ const door = (c: Car) => ({ x: c.x + Math.cos(c.heading) * 1.7, z: c.z - Math.si
 export class Transa extends Visitante {
   protected readonly kind = 'mision'
   protected readonly goal = 'Alguien raro quiere hablar con vos'
+  private timer: { left: number; go: () => void } | null = null
   constructor(w: World, private barrio: Barrio, private taste: (cost: number) => void, private car: Car | null) {
     super(w, 'peaton', LOOK, car ? door(car) : undefined)
     if (car) w.sound.play('puerta', car)
     w.hud.say(FAFA, 'Psst. Eh, vos, el del trapo.', 3)
+  }
+  /** Game time: it stops with the pause. */
+  private wait(seconds: number) { return new Promise<void>((go) => { this.timer = { left: seconds, go } }) }
+  update(dt: number, held = false): void {
+    super.update(dt, held)
+    const { timer } = this
+    if (!timer || (timer.left -= dt) > 0) return
+    this.timer = null
+    timer.go()
   }
   protected async talk() {
     const { w } = this
     if (!w.save.fafafa) return this.gift()
     const cost = Math.round((COST * this.barrio.mult) / 100) * 100
     if (w.save.money < cost) return this.goodbye('Sin plata no hay fafafa, maestro.')
-    const i = await this.ask(FAFA, 'Volviste. Yo sabía. Te da toda la energía. Después te la saca.', [`Comprar por ${plata(cost)}`, 'No, gracias'], AUTORES.fafafa)
+    const i = await this.ask(FAFA, 'Volviste. Yo sabía. Un minuto mareado, 50% más de propina. Después te saca la energía.', [`Comprar por ${plata(cost)}`, 'No, gracias'], AUTORES.fafafa)
     if (i === null) return
     if (i) return this.goodbye('Bueno. Ya vas a volver.')
     this.start()
@@ -32,13 +41,13 @@ export class Transa extends Visitante {
   }
   private async gift() {
     const { hud } = this.w
-    this.start()
     this.watch()
-    hud.say(FAFA, '¿Nunca probaste la fafafa? La primera va de regalo.', 3)
-    await pause(3000)
-    if (this.over) return
+    const i = await this.ask(FAFA, '¿Nunca probaste la fafafa? La primera va de regalo. Un minuto mareado, 50% más de propina. Después te saca la energía.', ['Probar', 'No, gracias'], AUTORES.fafafa)
+    if (i === null) return
+    if (i) { this.unwatch(); return this.goodbye('Bueno. Yo ando siempre por acá.') }
+    this.start()
     hud.say('Vos', 'Bueno. Una sola.', 1.6)
-    await pause(1300)
+    await this.wait(1.3)
     if (!this.over) await this.take(0)
   }
   private watch() {
@@ -53,7 +62,7 @@ export class Transa extends Visitante {
     const { w } = this
     w.player.gesture('sudor')
     w.sound.play('fafafa', w.player.pos)
-    await pause(1500)
+    await this.wait(1.5)
     if (this.over) return
     this.taste(cost)
     this.unwatch()

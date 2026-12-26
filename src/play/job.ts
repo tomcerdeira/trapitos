@@ -1,6 +1,6 @@
 import type { Car, GuideState } from '../cars/types'
 import type { Slot } from '../city/slots'
-import { type Barrio, type CarPlan, type Grade, type Price, type Rng, type Save, comboMult, crashCost, plata, priceFor, resolveTip } from '../rules'
+import { type Barrio, type CarPlan, type Grade, NO_SELF, type Price, type Rng, type Save, comboMult, crashCost, plata, priceFor, resolveTip } from '../rules'
 import type { PriceAsk } from '../hud/types'
 import { count } from '../stats'
 import { sweetTalk } from './detalles'
@@ -147,7 +147,7 @@ export class Job {
   private finish(g: GuideState) {
     if (this.phase !== 'guiar') return
     const { w, car, slot, terms } = this
-    const seen = gradeGuide(g, w.save.self)
+    const seen = gradeGuide(g, terms.free ? NO_SELF : w.save.self)
     const grade = terms.gift && seen === 'choque' ? 'lejos' : seen
     this.phase = 'cobrar'
     if (grade !== 'choque' && !w.save.total) count('estaciona')

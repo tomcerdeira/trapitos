@@ -50,3 +50,5 @@ export function styleOf(d: Driver, place: BarrioId = 'boca'): Style {
   const harder = { ...style, bias: style.bias * k, sway: style.sway * k, nerves: style.nerves * k }
   return { ...harder, ...TWISTS[place]?.change(harder) }
 }
+/** The hot place: the same driver, with less patience and a worse hand. */
+export const bravo = (s: Style): Style => ({ ...s, bias: s.bias * 1.25, sway: s.sway * 2.2, over: s.over + 0.2, nerves: s.nerves + 0.3, delay: s.delay * 1.2, speed: s.speed * 1.2 })

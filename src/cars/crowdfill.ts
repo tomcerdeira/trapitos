@@ -24,12 +24,12 @@ export class Movers {
 
   constructor(private city: City, private roads: Roads, private catalog: Catalog, private flow: Flow, private rng: Rng) {}
 
-  make(plan: CarPlan, key: VehicleKey, at: Vec2): Auto {
+  make(plan: CarPlan, key: VehicleKey, at: Vec2, rng = this.rng): Auto {
     const a = new Auto(plan, key, this.catalog.get(key)!.dims)
     a.tint.splice(0, 3, ...tintFor(key, plan.color))
-    a.temper = 0.86 + this.rng() * 0.28
-    a.dirt = dirtAt(this.rng, at)
-    a.skin = Math.floor(this.rng() * 4)
+    a.temper = 0.86 + rng() * 0.28
+    a.dirt = dirtAt(rng, at)
+    a.skin = Math.floor(rng() * 4)
     if (key === 'bici') a.temper = 0.55
     return a
   }

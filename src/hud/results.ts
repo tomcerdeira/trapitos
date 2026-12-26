@@ -1,7 +1,7 @@
 import { CREDITS, MIT } from '../credits'
 import type { Autor } from '../autores'
 import { authors } from './autores'
-import { dailyAverage, plata } from '../rules'
+import { type DailyResult, dailyAverage, plata } from '../rules'
 import { animate, calm, h, text } from './dom'
 import { metaLine } from './meta'
 import type { Sheets } from './sheet'
@@ -42,18 +42,26 @@ export const showDayEnd = (sheets: Sheets): Hud['dayEnd'] => (r, a) => {
 
 const tone = (c: number | null) => (c === null ? 'no' : c <= 28 ? 'ok' : c <= 80 ? 'casi' : 'lejos')
 
+const history = (past: readonly DailyResult[]): HTMLElement[] => !past.length ? [] : [
+  h('p.antes', {}, 'Tus promedios anteriores, en cm'),
+  h('div.cuadros.antes', {}, ...[...past].reverse().map((d) => { const cm = dailyAverage(d.cms); return h('i', { class: tone(cm), 'aria-label': `Desafío ${d.n}: ${cm}\u00a0cm de promedio` }, String(cm)) })),
+]
+
 export const showDaily = (sheets: Sheets): Hud['daily'] => (r, a) => {
   if (!r.cms) {
     return sheets.show({ kind: 'desafio', label: `Desafío ${r.n}`, onEsc: a.close }, h('section.hoja', {},
       h('h2.fina', {}, `Desafío ${r.n}`),
       h('p', {}, 'Ocho autos. Los mismos para todo el mundo. Sin mejoras y sin reloj.'),
       h('p', {}, 'Gana el promedio más bajo de centímetros. Cada choque suma 200. Vale el primero que termines cada día.'),
+      r.prize > 0 && h('p', {}, `Si lo terminás, te llevás ${plata(r.prize)}. Cada día seguido paga más.`),
+      ...history(r.past),
       h('div.cola', {}, h('button.btn.lleno', { type: 'button', onclick: a.start }, 'Arrancar'), h('button.btn', { type: 'button', onclick: a.close }, 'Mejor no'))))
   }
   sheets.show({ kind: 'resultado', label: `Desafío ${r.n}`, onEsc: a.close }, h('section.hoja', {},
     h('h2.fina', {}, `Desafío ${r.n}: ${dailyAverage(r.cms)}\u00a0cm de promedio`),
     h('div.cuadros', {}, ...r.cms.map((c) => h('i', { class: tone(c), 'aria-label': c === null ? 'choque' : `${c} cm` }, c === null ? '✕' : String(c)))),
-    h('p', {}, 'Mañana hay ocho autos nuevos, iguales para todo el mundo.'),
+    h('p', {}, r.prize ? `Premio de hoy: ${plata(r.prize)}. Mañana hay ocho autos nuevos.` : 'Mañana hay ocho autos nuevos, iguales para todo el mundo.'),
+    ...history(r.past.filter((d) => d.n !== r.n)),
     r.card && h('div.tarjeta', {}, r.card),
     h('div.cola', {}, h('button.btn.lleno', { type: 'button', onclick: a.close }, 'Volver'), ...shareButtons(a))))
 }

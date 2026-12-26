@@ -77,6 +77,8 @@ export interface CameraRig {
   sky(center: Vec2, altitude: number): void
   dive(p: Player, seconds: number, via?: Vec2 & { y: number }): Promise<void>
   hurry(): void
+  /** Not flying to another view. */
+  readonly still: boolean
   travel(p: Player, to: Vec2 & { heading: number }, mid: () => void): Promise<void>
   watch(seat: Seat): Promise<void>
   leave(p: Player): Promise<void>

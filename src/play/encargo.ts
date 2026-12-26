@@ -35,7 +35,7 @@ export class Encargo implements Trouble {
   private path: Vec2[] = []
   private readonly call: Llamado
 
-  constructor(private w: World, rng: Rng, private readonly barrio: Barrio, private readonly car: Car, private readonly to: Vec2, private done: (paid: number, ok: boolean) => void, stolen?: Llamado) {
+  constructor(private w: World, rng: Rng, private readonly barrio: Barrio, readonly car: Car, private readonly to: Vec2, private done: (paid: number, ok: boolean) => void, stolen?: Llamado, private leave = () => {}) {
     this.call = stolen ?? pick(rng, [SABOR[barrio.id].llamado, ...CALLS])
     if (stolen) return
     w.sound.play('telefono')
@@ -60,13 +60,14 @@ export class Encargo implements Trouble {
     return null
   }
 
-  static find(w: World, rng: Rng, barrio: Barrio, done: (paid: number, ok: boolean) => void): Encargo | null {
+  /** taken: cars that already have an owner on the way. leave: drops what you were doing before you get in. */
+  static find(w: World, rng: Rng, barrio: Barrio, taken: readonly Car[], leave: () => void, done: (paid: number, ok: boolean) => void): Encargo | null {
     const p = w.player.pos
-    const cars = w.traffic.cars.filter((c) => c.state === 'estacionado' && !['taxi', 'bus', 'limo', 'ufo', 'flete'].includes(c.plan.spec.kind) && near(c, p) > FIND[0] && near(c, p) < FIND[1])
+    const cars = w.traffic.cars.filter((c) => c.state === 'estacionado' && !taken.includes(c) && !['taxi', 'bus', 'limo', 'ufo', 'flete'].includes(c.plan.spec.kind) && near(c, p) > FIND[0] && near(c, p) < FIND[1])
     if (!cars.length) return null
     const car = pick(rng, cars)
     const to = Encargo.end(w, rng, car)
-    return to && new Encargo(w, rng, barrio, car, to, done)
+    return to && new Encargo(w, rng, barrio, car, to, done, undefined, leave)
   }
 
   get stolen(): boolean { return this.call === CHOP }
@@ -80,7 +81,7 @@ export class Encargo implements Trouble {
       if (input.pressed('usar')) { this.start('buscar', FIND_SECONDS); hud.say(this.call.who, this.call.ask, 5); this.w.traffic.headlights(this.car) }
       else if (this.left < 0) this.close()
     } else if (this.phase === 'buscar') {
-      if (near(player.pos, this.car) < 3.4 && input.pressed('usar')) this.ride()
+      if (player.mode === 'libre' && near(player.pos, this.car) < 3.4 && input.pressed('usar')) { this.leave(); this.ride() }
       else if (this.left < 0) this.finish(false)
     } else this.drive(dt)
   }

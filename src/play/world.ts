@@ -27,6 +27,7 @@ export interface World {
   readonly kiosks: ReadonlySet<Vec2>
   streetName(e: Edge): string
   goHome(): void
+  readonly flying: boolean
   peek(): void
   openKiosk(): void
   slow(k: number, seconds: number): void
