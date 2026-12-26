@@ -34,12 +34,13 @@ import { isNew, learn, practicing, skipped } from './play/tutorial'
 import { count, countProgress, countVisit } from './stats'
 import type { World } from './play/world'
 import { type Niveles, createPuesto } from './puesto/puesto'
-import { type Lugar, type Novedad, type Orden, caja, mias, noche, ordenar, porNoche, trapito, volver } from './imperio'
+import { type HazanaId, HAZANAS, logradas } from './hazanas'
+import { type Lugar, type Novedad, type Orden, caja, mias, noche, ordenar, porNoche, premio, terminarDesafio, trapito, volver } from './imperio'
 import { precioKiosco, producto } from './kiosco'
 import { type RopaId, meta, prenda, puedeIr, regaloDeNavidad, traba, vestirPara } from './ropa'
 import {
-  BARRIOS, type BarrioId, NO_SPOT, SELF_UPS, SPOT_UPS, type SelfUp, type SpotUp,
-  aMedias, barrioById, dailyAverage, dailyGrid, dailyNumber, plata, rankOf, spotOf, upCost, NOVEDAD,
+  BARRIOS, type BarrioId, NO_SELF, NO_SPOT, SELF_UPS, SPOT_UPS, type SelfUp, type SpotUp,
+  aMedias, barrioById, dailyAverage, dailyGrid, dailyNumber, plata, rankOf, spotOf, upCost, zonaCaliente, NOVEDAD,
 } from './rules'
 import { type CosaId, abierta, cosa } from './ventas'
 import type { Animo } from './sound/musica'
@@ -47,6 +48,7 @@ import { createSound } from './sound/sound'
 
 const canvas = document.querySelector<HTMLCanvasElement>('#c')!
 let save = loadSave()
+let fresh: readonly HazanaId[] = [] // feats the day end has not told yet
 const retoRaw = Number(new URLSearchParams(location.search).get('reto'))
 const reto = Number.isInteger(retoRaw) && retoRaw > 0 && retoRaw < 200 ? retoRaw : null
 
@@ -106,6 +108,8 @@ const world: World = {
   update(patch) {
     const rank = rankOf(save.total)
     save = { ...save, ...patch }
+    const feats = logradas(save, new Date())
+    if (feats.length) { save = { ...save, hazanas: [...save.hazanas, ...feats] }; fresh = [...fresh, ...feats] }
     writeSave(save)
     countProgress(save)
     if (patch.owned || rankOf(save.total) !== rank) furnish()
@@ -134,7 +138,7 @@ function furnish() {
   puesto.set(c.edge, { x: p.x + Math.sin(p.heading) * AHEAD, z: p.z + Math.cos(p.heading) * AHEAD }, spotOf(save, here) as Niveles, c.slots, { save, here })
 }
 function place(id: BarrioId) { sound.place(id); furnish(); const p = pose(id); player.teleport(p.x, p.z, p.heading); dress() }
-const dress = () => player.setGear(save.self.trapo, save.self.llantas, save.puesta)
+const dress = () => { const { trapo, llantas } = daily ? NO_SELF : save.self; player.setGear(trapo, llantas, save.puesta) }
 
 function showTitle() {
   mode = 'titulo'
@@ -199,6 +203,12 @@ const headline = ({ que, quien, barrio }: Novedad): string => {
   const { name } = trapito(quien)
   return que === 'traicion' ? `${name} te traicionó. Se llevó plata y la esquina de ${barrioById(barrio).name}.` : `La policía se llevó a ${name}.`
 }
+function tellFeats(): string[] {
+  const list = fresh
+  fresh = []
+  if (list.length > 2) return [`${list.length} hazañas nuevas. Están en el Álbum del celu.`]
+  return list.map((id) => `Hazaña nueva: ${HAZANAS.find((z) => z.id === id)!.text}`)
+}
 async function endShift() {
   const s = shift!
   mode = 'panel'
@@ -218,8 +228,9 @@ async function endShift() {
   const text = shiftText(earned, s.stats.best, b.name)
   const today = dailyNumber(new Date())
   const back = volver(save, today)
+  const hot = zonaCaliente(save, new Date())
   const leave = () => { resting = false; hud.close(); restore(); s.quit() }
-  hud.dayEnd({ stats: s.stats, day: save.day - 1, money: save.money, night: { total: night.total, lines: [...night.pasó.map(headline), ...(save.rulo === 'llega' ? [`Mañana arranca Rulo. Te da ${plata(porNoche(save))} por noche.`] : []), ...(back ? [back] : [])] }, meta: meta(save), known: save.day === 2 && save.conocidos.length > 0, rank: rankOf(save.total), card }, {
+  hud.dayEnd({ stats: s.stats, day: save.day - 1, money: save.money, night: { total: night.total, lines: [...night.pasó.map(headline), ...(save.rulo === 'llega' ? [`Mañana arranca Rulo. Te da ${plata(porNoche(save))} por noche.`] : []), ...tellFeats(), ...(hot ? [`Zona caliente hasta el domingo: ${barrioById(hot).name}. Pagan el doble.`] : []), ...(back ? [back] : [])] }, meta: meta(save), known: save.day === 2 && save.conocidos.length > 0, rank: rankOf(save.total), card }, {
     share: () => share(card, text, best), tweet: () => void open(tweetUrl(text, challengeUrl(best)), '_blank', 'noopener'),
     daily: save.daily?.n === today ? undefined : () => { leave(); shift = null; here = base(); showTitle(); openDaily() },
     next() { leave(); startShift(); player.mode = 'libre'; mode = 'juego'; collect() },
@@ -231,24 +242,34 @@ async function share(card: HTMLCanvasElement, text: string, cm: number | null): 
   catch (e) { console.error('Falló compartir', e); return 'No se pudo. Probá de nuevo' }
 }
 
+/** Another tab may have played since this one read the save. */
+function catchUp() {
+  const kept = loadSave()
+  if (kept.total > save.total) save = kept
+  else if ((kept.daily?.n ?? 0) > (save.daily?.n ?? 0)) save = { ...save, daily: kept.daily, desafios: kept.desafios }
+}
 function openDaily() {
+  catchUp()
   const n = dailyNumber(new Date())
   if (save.daily?.n === n) return void showDaily(n, save.daily.cms)
-  hud.daily({ n, cms: null, card: null }, { start() { hud.close(); here = BARRIOS[n % BARRIOS.length].id; void enter(() => { shift = null; daily = new Daily(world, n, cuadras.get(here)!, () => void endDaily()) }) }, share: async () => '', tweet() {}, close: () => hud.close() })
+  hud.daily({ n, cms: null, card: null, prize: premio(save, n), past: save.desafios }, { start() { hud.close(); here = BARRIOS[n % BARRIOS.length].id; void enter(() => { shift = null; daily = new Daily(world, n, cuadras.get(here)!, () => void endDaily()) }).then(collect) }, share: async () => '', tweet() {}, close: () => hud.close() })
 }
 async function endDaily() {
   const d = daily!
   mode = 'panel'
   resting = true
-  world.update({ daily: { n: d.n, cms: [...d.cms] } })
-  await showDaily(d.n, [...d.cms])
+  catchUp()
+  const prize = premio(save, d.n)
+  world.update(terminarDesafio(save, { n: d.n, cms: [...d.cms] }))
+  if (prize) sound.play('billete')
+  await showDaily(d.n, save.daily?.n === d.n ? save.daily.cms : [...d.cms], prize)
 }
-async function showDaily(n: number, cms: (number | null)[]) {
+async function showDaily(n: number, cms: (number | null)[], prize = 0) {
   const avg = dailyAverage(cms)
   const grid = dailyGrid(cms)
   const card = await drawCard(await photo(), { headline: `Desafío del día ${n} · ${BARRIOS[n % BARRIOS.length].name}`, big: `${avg} cm`, sub: '', cms, foot: 'Promedio de 8 autos. ¿Me ganás?' })
   const text = `Trapitos, desafío ${n}\n${grid}\nPromedio: ${avg} cm`
-  hud.daily({ n, cms, card }, { start() {}, share: () => share(card, text, null), tweet: () => void open(tweetUrl(text, challengeUrl(null)), '_blank', 'noopener'), close() { resting = false; hud.close(); if (daily) { daily.quit(); daily = null; here = base(); showTitle() } } })
+  hud.daily({ n, cms, card, prize, past: save.desafios }, { start() {}, share: () => share(card, text, null), tweet: () => void open(tweetUrl(text, challengeUrl(null)), '_blank', 'noopener'), close() { resting = false; hud.close(); if (daily) { daily.quit(); daily = null; here = base(); showTitle() } } })
 }
 
 let shopping: BarrioId | null = null

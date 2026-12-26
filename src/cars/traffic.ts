@@ -1,11 +1,11 @@
 import type { BotinId } from '../ventas'
 import * as THREE from 'three'
-import type { City } from '../city/city'
+import type { City, Edge } from '../city/city'
 import { type Slot, slotsOf } from '../city/slots'
 import type { Frame, Glow, Vec2 } from '../core/types'
 import { U } from '../core/uniforms'
 import { type CarPlan, planCar, seeded } from '../rules'
-import { type Auto, type Hail, openings } from './auto'
+import { Auto, type Hail, openings } from './auto'
 import { buildCatalog } from './catalog'
 import { keyAt } from './flota'
 import { Caller, FAINT } from './caller'
@@ -21,7 +21,7 @@ import { bend, type Lane, Roads, type Track } from './lanes'
 import { nearestLane, rejoin, startMove } from './merge'
 import { nearBox, overlap } from './obb'
 import { Parking } from './parking'
-import { styleOf } from './personality'
+import { bravo, styleOf } from './personality'
 import { routeTo, upstream } from './route'
 import type { Box, Car, DriveInput, GuideState, Reaction, Traffic, TrapoCommand } from './types'
 import type { VehicleKey } from './vehicles'
@@ -112,7 +112,8 @@ class CityTraffic implements Traffic, TrafficSounds {
   setRush(k: number) { this.movers.rush = k }
 
   spawnSeeker(plan: CarPlan, slot: Slot): Car {
-    const a = this.movers.make(plan, keyAt(plan, this.rng, slot), slot)
+    const rng = plan.seed === undefined ? this.rng : seeded(plan.seed)
+    const a = this.movers.make(plan, keyAt(plan, rng, slot), slot, rng)
     a.state = 'busca'
     const to = this.targetLane(slot)
     if (!this.caller.send(a, to, this.clock, undefined, FAINT)) this.enterFrom(a, to.lane, to.s, 48)
@@ -120,8 +121,20 @@ class CityTraffic implements Traffic, TrafficSounds {
     if (a.dims.len > 6) this.clearRoom(slot, a.dims.len)
     return a
   }
+  /** The street as it is for everybody, with room for these cars. */
+  prepare(edge: Edge, cars: readonly { plan: CarPlan; slot: Slot }[]) {
+    this.kerb.reset(edge)
+    const clear = (slot: Slot) => { const a = this.kerb.get(slot.id); if (a) this.kerb.remove(a); else this.kerb.free(slot) }
+    for (const { slot } of cars) clear(slot)
+    for (const { plan, slot } of cars) {
+      const key = keyAt(plan, seeded(plan.seed!), slot)
+      const a = new Auto(plan, key, this.catalog.get(key)!.dims)
+      if (a.dims.len > 5 && !this.plan(a, slot, false)) for (const b of this.beside(slot, a.dims.len)) this.kerb.remove(b)
+    }
+  }
+  private beside(slot: Slot, len: number) { return this.kerb.near(slot.x, slot.z, len / 2 + 3.6).filter((b) => Math.abs(Math.cos(b.heading - slot.heading)) > 0.9) }
   private clearRoom(slot: Slot, len: number) {
-    for (const b of this.kerb.near(slot.x, slot.z, len / 2 + 3.6)) if (Math.abs(Math.cos(b.heading - slot.heading)) > 0.9) { if (this.caller.hidden(b, b.dims.len)) this.kerb.remove(b); else this.leave(b) }
+    for (const b of this.beside(slot, len)) { if (this.caller.hidden(b, b.dims.len)) this.kerb.remove(b); else this.leave(b) }
   }
 
   call(car: Car, slot: Slot) {
@@ -176,9 +189,10 @@ class CityTraffic implements Traffic, TrafficSounds {
   private seen(x: number, z: number, r: number): boolean { this.ball.center.set(x, 1, z); this.ball.radius = r; return this.frustum.intersectsSphere(this.ball) }
 
   private plan(a: Auto, slot: Slot, keep = true): Parking | null {
-    const waiting = this.movers.list.filter((o) => o.hold && Math.hypot(o.x - slot.x, o.z - slot.z) < 15)
+    const { seed, driver, bravo: hard } = a.plan
+    const waiting = seed !== undefined ? [] : this.movers.list.filter((o) => o.hold && Math.hypot(o.x - slot.x, o.z - slot.z) < 15)
     const boxes = [...this.kerb.near(slot.x, slot.z, 15), ...waiting].map((o) => { const b = o.box(); this.boxOwner.set(b, o); return b })
-    const p = new Parking(kerbOf(slot, this.city.edges[slot.edge]), a.dims, boxes, styleOf(a.plan.driver), seeded(a.id * 97 + 5))
+    const p = new Parking(kerbOf(slot, this.city.edges[slot.edge]), a.dims, boxes, hard ? bravo(styleOf(driver)) : styleOf(driver), seeded((seed ?? a.id) * 97 + 5))
     return keep || p.room > 0.12 ? p : null
   }
   private approach(a: Auto, slot: Slot): boolean {

@@ -1,6 +1,6 @@
 import './barrios.css'
 import { abreGente } from '../imperio'
-import { BARRIOS, type BarrioId, type Save, barrioById, plata } from '../rules'
+import { BARRIOS, type BarrioId, type Save, barrioById, plata, zonaCaliente } from '../rules'
 import { type RopaId, VESTIR, falta, prenda, puedeIr } from '../ropa'
 import { NEW_HERE } from './news'
 import { clamp, h, text } from './dom'
@@ -33,6 +33,7 @@ export function createBarrioMap(): BarrioMap {
   const state = (save: Save, id: BarrioId) => {
     const b = barrioById(id)
     if (save.owned.includes(id)) {
+      if (id === zonaCaliente(save, new Date())) return 'Zona caliente'
       const here = save.esquinas.filter((e) => e.barrio === id)
       if (here.some((e) => e.contra)) return 'Te sacaron una esquina'
       return here.length ? `Tu gente: ${here.length} de 2` : 'Tu cuadra'
@@ -50,6 +51,7 @@ export function createBarrioMap(): BarrioMap {
   const detail = (save: Save) => {
     const b = barrioById(selected)
     const own = save.owned.includes(b.id)
+    const hot = b.id === zonaCaliente(save, new Date())
     const naked = falta(save, b.id).length > 0
     const short = b.cost - save.money
     const main = own ? h('button.btn.lleno.ir', { type: 'button', onclick: () => actions?.travel(b.id) }, 'Ir')
@@ -60,9 +62,9 @@ export function createBarrioMap(): BarrioMap {
     foot.replaceChildren(
       h('img.postal', { src: placeUrl(b.id), alt: '', draggable: 'false' }),
       h('div.datos', {},
-        h('div', { 'aria-live': 'polite' }, h('h2.fina', {}, b.name), h('p', {}, NEW_HERE[b.id] ?? b.blurb)),
+        h('div', { 'aria-live': 'polite' }, h('h2.fina', {}, b.name), h('p', {}, hot ? 'Zona caliente hasta el domingo. Pagan el doble, pero manejan peor.' : NEW_HERE[b.id] ?? b.blurb)),
         h('div.fichas', {},
-          h('div.multi', {}, h('b.fina', {}, `x${b.mult.toLocaleString('es-AR')}`), h('span', {}, 'propinas')),
+          h('div.multi', {}, h('b.fina', {}, `x${(hot ? b.mult * 2 : b.mult).toLocaleString('es-AR')}`), h('span', {}, 'propinas')),
           !own && VESTIR[b.id].length > 0 && h('ul', { 'aria-label': 'Ropa que piden' }, ...VESTIR[b.id].map((r) => garment(save, r))))),
       h('div.pagar', {},
         !own && h('div.entrada', {}, h('span', {}, 'Entrada'), h('b', {}, plata(b.cost)), h('div.tira', { 'aria-hidden': 'true' }, fill)),

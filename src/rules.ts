@@ -1,4 +1,5 @@
 // Game rules and data. No three or DOM.
+import type { HazanaId } from './hazanas'
 import type { Esquina } from './imperio'
 import type { Visita } from './novia'
 import type { Puesta, RopaId } from './ropa'
@@ -82,7 +83,7 @@ export const CARS: Record<CarKind, CarSpec> = {
 
 const PAINT = ['#8e1b16', '#1d3f7a', '#e9e7e0', '#b9bcc0', '#5d6268', '#17181b', '#2f5a45', '#c9b48a', '#6f8fa8']
 
-export interface CarPlan { returning?: 'happy' | 'upset'; spec: CarSpec; color: string; driver: Driver; line: string; slack: number }
+export interface CarPlan { returning?: 'happy' | 'upset'; spec: CarSpec; color: string; driver: Driver; line: string; slack: number; /** Same number, same car and same driving. */ seed?: number; /** Drives worse than usual. */ bravo?: boolean }
 
 export function planCar(rng: Rng, tier: number, forced?: CarKind): CarPlan {
   const pool = Object.values(CARS).filter((c) => c.tier <= tier)
@@ -257,6 +258,12 @@ export function dailyNumber(now: Date): number {
   return Math.max(1, Math.round((day - Date.UTC(2026, 11, 22)) / 86_400_000) + 1)
 }
 
+/** After the last barrio, one pays double each week, from Monday to Sunday. The same one for everybody. */
+export function zonaCaliente(s: Save, now: Date): BarrioId | null {
+  if (s.owned.length < BARRIOS.length) return null
+  return BARRIOS[(Math.floor(dailyNumber(now) / 7) * 3) % BARRIOS.length].id
+}
+
 export interface DailyResult { n: number; cms: (number | null)[] } // null = collision
 
 export const dailyAverage = (cms: (number | null)[]) =>
@@ -277,6 +284,8 @@ export interface Save {
   owned: BarrioId[]
   spots: Partial<Record<BarrioId, Record<SpotUp, number>>>
   daily: DailyResult | null
+  desafios: readonly DailyResult[] // the last ones, newest first
+  hazanas: readonly HazanaId[]
   muted: boolean
   ropa: RopaId[]
   puesta: Puesta
@@ -302,12 +311,13 @@ export const NOVEDAD = 11
 
 export const newSave = (): Save => ({
   money: 0, total: 0, day: 1, best: null,
-  self: { trapo: 0, llantas: 0, labia: 0, mate: 0, silbato: 0 },
-  owned: ['boca'], spots: {}, daily: null, muted: false, ropa: [], puesta: {}, cosas: [], botin: [], novedad: NOVEDAD, conocidos: [], novia: null, esquinas: [], calma: 0, bronca: false, asado: 0, suceso: 0, visto: 0, racha: 0, rulo: null, fafafa: false, tutorial: { autos: 0, vistas: [] }, media: null,
+  self: NO_SELF,
+  owned: ['boca'], spots: {}, daily: null, desafios: [], hazanas: [], muted: false, ropa: [], puesta: {}, cosas: [], botin: [], novedad: NOVEDAD, conocidos: [], novia: null, esquinas: [], calma: 0, bronca: false, asado: 0, suceso: 0, visto: 0, racha: 0, rulo: null, fafafa: false, tutorial: { autos: 0, vistas: [] }, media: null,
 })
 
 /** The first day is short and always starts again. */
 export const aMedias = (s: Save): Media | null => s.day > 1 && s.media?.day === s.day && s.owned.includes(s.media.barrio) ? s.media : null
 
+export const NO_SELF: Record<SelfUp, number> = { trapo: 0, llantas: 0, labia: 0, mate: 0, silbato: 0 }
 export const NO_SPOT: Record<SpotUp, number> = { conos: 0, parlante: 0, chori: 0, perro: 0 }
 export const spotOf = (s: Save, id: BarrioId) => s.spots[id] ?? NO_SPOT

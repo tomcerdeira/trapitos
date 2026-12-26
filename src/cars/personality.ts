@@ -27,4 +27,6 @@ const STYLES: Record<string, Partial<Style>> = {
   'Marciano': { bias: 0.54, sway: 0.22, waves: 3, lag: 0.06, over: 0.5, nerves: 0.3, delay: 0.16, speed: 1.5 },
   'Chofer del micro': { bias: 0.53, sway: 0.08, lag: 0.25, delay: 0.3, speed: 1 },
 }
+/** The hot place: the same driver, with less patience and a worse hand. */
+export const bravo = (s: Style): Style => ({ ...s, bias: s.bias * 1.2, sway: s.sway * 1.6, nerves: s.nerves + 0.2, delay: s.delay * 1.2, speed: s.speed * 1.12 })
 export const styleOf = (d: Driver): Style => ({ ...CALM, ...STYLES[d.name] })

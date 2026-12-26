@@ -1,5 +1,5 @@
 import type { Autor } from '../autores'
-import type { Barrio, BarrioId, CarPlan, Leccion, Price, Save, SelfUp, SpotUp, Stats } from '../rules'
+import type { Barrio, BarrioId, CarPlan, DailyResult, Leccion, Price, Save, SelfUp, SpotUp, Stats } from '../rules'
 import type { Lugar, Orden } from '../imperio'
 import type { Meta, RopaId } from '../ropa'
 import type { ProductoId } from '../kiosco'
@@ -68,7 +68,7 @@ export interface Hud {
   phone(save: Save, barrio: Barrio, a: { buy(group: Compra, id: SelfUp | SpotUp | RopaId | CosaId): void; wear(id: RopaId): void; order(o: Orden): void; fight(l: Lugar): void; map(): void; photo(): void; close(): void }, open?: Compra): void
   kiosco(s: { money: number; energy: number; barrio: Barrio }, a: { buy(id: ProductoId): void; close(): void }): void
   dayEnd(r: { stats: Stats; day: number; money: number; night: { total: number; lines: string[] }; meta: Meta | null; known: boolean; rank: string; card: HTMLCanvasElement }, a: { share(): Promise<string>; tweet(): void; next(): void; daily?(): void }): void
-  daily(r: { n: number; cms: (number | null)[] | null; card: HTMLCanvasElement | null }, a: { start(): void; share(): Promise<string>; tweet(): void; close(): void }): void
+  daily(r: { n: number; cms: (number | null)[] | null; card: HTMLCanvasElement | null; prize: number; past: readonly DailyResult[] }, a: { start(): void; share(): Promise<string>; tweet(): void; close(): void }): void
   credits(): void
   updates(): void
   news(a: { play(): void; close(): void }): void

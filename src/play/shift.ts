@@ -4,7 +4,7 @@ import type { Frame } from '../core/types'
 import { VENUES } from '../futbol/venues'
 import type { Blip, HudState, LessonId } from '../hud/types'
 import { planAt } from '../cars/flota'
-import { BARRIOS, CARDS, type Card, type CarPlan, type Conocido, GOALS, GOAL_VENTA, NO_SPOT, type Goal, type Rng, type Stats, aMedias, choriIncome, conHincha, crashCost, emptyStats, goalBonus, isOpen, pick, planCar, planVuelta, plata, priceFor, recordar, seeded, shuffled } from '../rules'
+import { BARRIOS, CARDS, type Card, type CarPlan, type Conocido, GOALS, GOAL_VENTA, NO_SPOT, type Goal, type Rng, type Stats, aMedias, choriIncome, conHincha, crashCost, emptyStats, goalBonus, isOpen, pick, planCar, planVuelta, plata, priceFor, recordar, seeded, shuffled, zonaCaliente } from '../rules'
 import { type Lugar, aguanta, costoBanda, defendida, esquinaDe, hayLugar, libre, mias, perdida, puedePedir, sucesoDe, trapito } from '../imperio'
 import { PRENDA_BONUS, falta, meta, puedeIr, prenda } from '../ropa'
 import { SABOR } from '../sabor'
@@ -79,6 +79,7 @@ const LOW = 0.2
 const BANDA_SECOND_LEVEL = 3
 const PARKING_EFFORT = 0.04
 const BEATEN = 0.2
+const HOT_PAY = 2
 const FED = { seconds: 90, pay: 1.2 }
 
 export class Shift {
@@ -100,6 +101,7 @@ export class Shift {
   private asking = false
   private pitched = false
   private fed = 0
+  private readonly hot: boolean
   private urge: number
   private fear = 0
   private ring = 70
@@ -143,6 +145,7 @@ export class Shift {
     const half = aMedias(w.save)
     this.stats = half ? { ...half.stats, best: half.stats.best || Infinity } : emptyStats() // JSON turns Infinity into null
     this.t = half?.t ?? 0
+    this.hot = zonaCaliente(w.save, new Date()) === home.barrio.id
     this.seconds = FIRST_DAYS_SECONDS[w.save.day - 1] ?? DAY_SECONDS
     this.treat = firstDay ? 'espera' : null
     this.known = shuffled(Math.random, w.save.conocidos)
@@ -238,7 +241,7 @@ export class Shift {
     this.w.traffic.keepFree(mid.filter((_, i) => i < 3 || i % 3 === 0).slice(0, FREE_SLOTS + this.spot.conos))
   }
   private get spot() { return { ...NO_SPOT, ...this.w.save.spots[this.home.barrio.id] } }
-  private boost(perfect: boolean) { return (1 + this.spot.parlante * 0.15) * (1 + this.w.save.ropa.length * PRENDA_BONUS) * (this.matchday?.boost ?? 1) * (this.fed > 0 ? FED.pay : 1) * this.encounters.boost(perfect) }
+  private boost(perfect: boolean) { return (this.hot ? HOT_PAY : 1) * (1 + this.spot.parlante * 0.15) * (1 + this.w.save.ropa.length * PRENDA_BONUS) * (this.matchday?.boost ?? 1) * (this.fed > 0 ? FED.pay : 1) * this.encounters.boost(perfect) }
 
   private earn(delta: number) {
     if (!delta) return
@@ -266,6 +269,7 @@ export class Shift {
     const car = seek && near(seek, slot) < 90 ? seek : w.traffic.spawnSeeker(back ? planVuelta(this.rng, back) : special ? planCar(this.rng, 0, special) : planAt(this.rng, slot, Math.min(3, this.level)), slot)
     const fan = !special && !!this.matchday?.rush && car.plan.spec.kind !== 'taxi' && this.rng() < FAN_DRIVERS
     if (fan) car.plan = conHincha(this.rng, car.plan)
+    if (this.hot) car.plan = { ...car.plan, bravo: true }
     const valet = !first && !back && this.stats.parked > 1 && wantsValet(this.rng, car.plan.spec.kind)
     const line = !special && !fan && !back && this.rng() < 0.55 ? pick(this.rng, SABOR[this.home.barrio.id].llegan) : undefined
     this.job = new Job(w, car, slot, {
@@ -683,7 +687,7 @@ export class Shift {
     const e = w.city.nearestEdge(w.player.pos.x, w.player.pos.z)
     const g = this.job?.phase === 'guiar' ? this.job.state : null
     return {
-      money: w.save.money, today: this.stats.earned, hours: w.look.env.hours, heat: this.heat.stars, street: e ? w.streetName(e) : '', barrio: this.home.barrio.name, combo: this.combo, meta: meta(w.save), news: this.news, trip: this.encargo?.trip, pee: this.meada?.over === false ? this.meada.pee : null, enojo: this.novia?.talking ? this.novia.enojo : null, energy: this.energia.shown,
+      money: w.save.money, today: this.stats.earned, hours: w.look.env.hours, heat: this.heat.stars, street: e ? w.streetName(e) : '', barrio: this.hot ? `${this.home.barrio.name} · pagan doble` : this.home.barrio.name, combo: this.combo, meta: meta(w.save), news: this.news, trip: this.encargo?.trip, pee: this.meada?.over === false ? this.meada.pee : null, enojo: this.novia?.talking ? this.novia.enojo : null, energy: this.energia.shown,
       prompts: this.prompts(slot), objective: this.objective(slot), guide: g ? { ...g, perfect: perfectKerb(w.save.self.trapo) } : null,
     }
   }
