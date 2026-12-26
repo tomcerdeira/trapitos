@@ -61,6 +61,7 @@ const streetJobs: Job[] = MODELS.map((m) => () => loadModel(m))
 export const line = { heard: (_cut: boolean) => {} }
 /** Few at a time: each file ends sooner, so the bar moves and a cut loses little. */
 const AT_ONCE = 6
+const FAST_LINE = 15_000
 const GIVE_UP = 30_000
 let busy = 0
 let cutAt = 0
@@ -79,7 +80,7 @@ async function insist<T>(job: () => Promise<T>): Promise<T> {
       const left = cutAt + GIVE_UP - performance.now()
       if (left <= 0) throw e
       line.heard(true)
-      await pause(Math.min(wait, left))
+      await pause(Math.min(wait, 5000, left))
     }
   }
 }
@@ -88,7 +89,11 @@ async function run(jobs: Job[], onProgress: (f: number) => void) {
   await Promise.all(jobs.map(async (j) => { await insist(j); onProgress(++done / jobs.length) }))
 }
 export const loadMap = (onProgress: (f: number) => void): Promise<void> => run(mapJobs, onProgress)
-export const loadStreet = (onProgress: (f: number) => void): Promise<void> => run(streetJobs, onProgress)
+export async function loadStreet(onProgress: (f: number) => void): Promise<void> {
+  await run(streetJobs, onProgress)
+  // Building the cars blocks the page: a fast line gets the rest of the queue first, or it sits idle.
+  if (performance.now() < FAST_LINE) for (const go of waiting.splice(0)) { busy++; go() }
+}
 
 export function model(name: ModelName): THREE.Group {
   const m = models.get(name)
