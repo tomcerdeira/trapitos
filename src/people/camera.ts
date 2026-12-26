@@ -260,6 +260,7 @@ class Rig implements CameraRig {
     out.fov = clamp(out.fov * this.zoom * (this.tall ? 1.45 : 1), 14, 75)
   }
   hurry() { this.pace = HURRY }
+  get still() { return !this.flight && this.blend >= 1 }
   private pace = 1
   private fly(f: Ride): Promise<void> {
     this.pace = 1
