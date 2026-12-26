@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { sent } from '../../core/drawn'
 import { seeded } from '../../rules'
 
 type G = CanvasRenderingContext2D
@@ -101,7 +102,7 @@ export function signAtlas(): THREE.Texture {
   poster(g, 512, 560, ['#f59f00', '#b4430c'], 'FUGAZZETA|2 X 1', 'Lunes a jueves, con faina', '#2b0f04')
   busStop(g)
   plates(g)
-  tex = new THREE.CanvasTexture(c)
+  tex = sent(new THREE.CanvasTexture(c))
   tex.colorSpace = THREE.SRGBColorSpace
   tex.anisotropy = 8
   return tex

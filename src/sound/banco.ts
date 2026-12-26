@@ -14,14 +14,24 @@ export interface Banco {
 interface Pedido { ids: Set<string>; completo: boolean; listo: Promise<void>; frenar(): void }
 
 export function crearBanco(): Banco {
-  const mapa = new Map<string, Muestra>(), grupos = new Map<string, string[]>(), esperan = new Map<string, ((m: Muestra) => void)[]>(), pedidos = new Map<BarrioId, Pedido>()
+  const mapa = new Map<string, Muestra | Hecho>(), grupos = new Map<string, string[]>(), esperan = new Map<string, ((m: Muestra) => void)[]>(), pedidos = new Map<BarrioId, Pedido>()
   const familia = (id: string) => id.replace(/\d+$/, '')
-  const guardar = ({ id, canales, sr, lazo }: Hecho) => {
-    const buffer = new AudioBuffer({ length: canales[0].length, numberOfChannels: canales.length, sampleRate: sr })
-    canales.forEach((c, i) => buffer.copyToChannel(c as Float32Array<ArrayBuffer>, i))
-    const m = { buffer, lazo }, nombre = familia(id), hermanos = grupos.get(nombre) ?? []
-    mapa.set(id, m)
-    for (const f of esperan.get(id) ?? []) f(m)
+  const armar = ({ canales, pico, sr, lazo }: Hecho): Muestra => {
+    const buffer = new AudioBuffer({ length: canales[0].length, numberOfChannels: canales.length, sampleRate: sr }), k = pico / 32767
+    canales.forEach((c, i) => { const o = buffer.getChannelData(i); for (let j = 0; j < c.length; j++) o[j] = c[j] * k })
+    return { buffer, lazo }
+  }
+  const sacar = (id: string): Muestra | undefined => {
+    const m = mapa.get(id)
+    if (!m || 'buffer' in m) return m
+    const armada = armar(m)
+    mapa.set(id, armada)
+    return armada
+  }
+  const guardar = (hecho: Hecho) => {
+    const { id } = hecho, nombre = familia(id), hermanos = grupos.get(nombre) ?? []
+    mapa.set(id, hecho)
+    for (const f of esperan.get(id) ?? []) f(sacar(id)!)
     esperan.delete(id)
     if (!hermanos.includes(id)) grupos.set(nombre, [...hermanos, id])
   }
@@ -48,8 +58,8 @@ export function crearBanco(): Banco {
     return promesa
   }
   return {
-    get: (id) => mapa.get(id), variantes: (n) => grupos.get(n) ?? [], listo: Promise.all(partes).then(() => undefined), pedir,
-    alLlegar(id, f) { const m = mapa.get(id); if (m) f(m); else esperan.set(id, [...(esperan.get(id) ?? []), f]) },
+    get: sacar, variantes: (n) => grupos.get(n) ?? [], listo: Promise.all(partes).then(() => undefined), pedir,
+    alLlegar(id, f) { const m = sacar(id); if (m) f(m); else esperan.set(id, [...(esperan.get(id) ?? []), f]) },
     tiene: (b) => pedidos.get(b)?.completo ?? false,
     conservar(bs) {
       const sobran = [...pedidos].filter(([b]) => !bs.includes(b))
