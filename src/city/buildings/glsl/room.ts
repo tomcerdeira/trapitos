@@ -1,6 +1,5 @@
 export const ROOM = /* glsl */ `
 struct Box { float x0; float x1; float y0; float y1; float R; };
-/** Shelves: \`cell\` is the size of each product. */
 vec3 goods(vec2 p, vec2 cell, float seed, float mute){
   vec2 id=floor(p/cell); vec2 q=fract(p/cell); vec3 h=h32(id+seed*7.); vec3 g=h32(vec2(floor(id.x/5.),id.y)+seed);
   vec3 c=mix(g*g,h*h,.35)*.75+.03; c=mix(c,vec3(dot(c,vec3(.33))),mute);

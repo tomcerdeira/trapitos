@@ -205,7 +205,6 @@ class LookImpl implements Look, LookExtras {
     this.scene.matrixWorldAutoUpdate = true
     this.develop(f, snap)
   }
-  /** Every other frame: the floor knows from where each reflection was drawn. */
   private reflect(f: Frame, snap: boolean) {
     const wet = this.wet > 0.05 && f.altitude < 160 && this.tier !== 'minima'
     if (!wet) { U.uReflectOn.value = 0; return }

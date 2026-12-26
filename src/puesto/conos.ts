@@ -33,7 +33,6 @@ function cinta(o: Obra, a: P3, b: P3, cuelga: number) {
 }
 
 const PINTADO = 1.6
-/** Painted curb: sits 4 mm above the real one and follows its profile. */
 function pintarCordon(o: Obra, [x0, x1]: readonly [number, number]) {
   const n = Math.max(1, Math.round((x1 - x0) / PINTADO))
   const perfil = [[0.172, 0.0035], [0.028, 0.0045], [-0.0045, -0.029], [-0.022, -0.146]] as const

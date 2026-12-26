@@ -93,7 +93,6 @@ class Builder {
   }
 }
 
-/** Continuous tube: rings are shared and the bark goes back and forth, so there are no seams. */
 function tube(b: Builder, l: Limb, sides: number, art: Art, step: number, squeeze: (p: THREE.Vector3) => THREE.Vector3) {
   const keep = l.path.map((_, i) => i).filter((i) => i % step === 0 || i === l.path.length - 1)
   const pts = keep.map((i) => squeeze(l.path[i].clone()))
@@ -230,7 +229,6 @@ export function buildHedge(cards: number, size: number): THREE.BufferGeometry {
 
 const SOIL_Y = 0.55
 const SHRUBS: readonly { x: number; tall: number; art: readonly [Art, Art] }[] = [{ x: -0.42, tall: 0.44, art: ['tipaA', 'tipaB'] }, { x: 0.03, tall: 0.6, art: ['tipaB', 'borrachoB'] }, { x: 0.45, tall: 0.4, art: ['tipaA', 'tipaA'] }]
-/** A branch: the slice of the leaf cluster that goes from its center to the edge, bent by its weight. */
 function spray(b: Builder, from: THREE.Vector3, dir: THREE.Vector3, len: number, art: Art, shade: number) {
   const side = dir.clone().cross(UP).normalize()
   const up = side.clone().cross(dir)
@@ -242,7 +240,6 @@ function spray(b: Builder, from: THREE.Vector3, dir: THREE.Vector3, len: number,
   }
   for (const a of [base, base + 2]) b.idx.push(a, a + 1, a + 2, a + 2, a + 1, a + 3)
 }
-/** Leaves of the sidewalk planter, near and far. The box is in details.ts. */
 export function buildPotted(): [THREE.BufferGeometry, THREE.BufferGeometry] {
   const make = (each: number, grown: number) => {
     const b = new Builder()

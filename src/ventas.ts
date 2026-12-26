@@ -1,4 +1,4 @@
-// What the trapito offers drivers. No three or DOM.
+// No three or DOM.
 import type { Barrio, Rng, Save } from './rules'
 import { pick } from './rules'
 

@@ -18,12 +18,10 @@ export interface HudState {
   street: string
   barrio: string
   combo: number
-  /** thumb: a small touch button only. On a keyboard the key always works. */
   prompts: { action: import('../core/inputTypes').Action; label: string; thumb?: true }[]
   objective: string | null
   meta?: Meta | null
   news?: { telefono: boolean; mapa: boolean }
-  /** The in-game phone cannot open now, so a real phone shows Foto in its place. */
   phoneless?: boolean
   guide: (GuideState & { perfect: number; side?: 1 | -1; view?: 1 | -1 }) | null
   trip?: { left: number; total: number; meters: number; damage: number } | null

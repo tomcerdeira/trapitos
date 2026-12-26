@@ -26,7 +26,6 @@ float franja(float x, float w) { float f = fwidth(x) + 1e-4; return 1.0 - smooth
 float relleno(float d) { float f = fwidth(d) + 1e-4; return 1.0 - smoothstep(-f, f, d); }
 
 float gAgua, gHumedo;
-/** Puddles: low spots and against the curb. */
 void mojar(inout vec3 color, inout float rough, inout vec3 n, float cordon, float hueco) {
   float bajo = texture2D(tRuido, vP / 32.0).g * 0.62 + texture2D(tRuido, vP / 8.0).g * 0.2 + 0.3 * smoothstep(1.1, 0.0, cordon) + hueco * 0.16;
   float corte = mix(1.15, 0.47, uWet);

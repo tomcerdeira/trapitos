@@ -2,7 +2,7 @@ import type { City, Edge } from '../city/city'
 import type { Vec2 } from '../core/types'
 import { wrap } from './obb'
 
-// Lanes and curves over the street network. No three.
+// No three.
 
 export interface Pt { x: number; z: number; heading: number }
 export interface Track { len: number; at(s: number): Pt }

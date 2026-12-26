@@ -2,7 +2,7 @@ import type { Banco } from './banco'
 
 export type Bus = 'musica' | 'voces' | 'efectos' | 'motores' | 'ambiente' | 'ui'
 const NIVEL: Record<Bus, number> = { musica: 0.95, voces: 1.6, efectos: 1.5, motores: 0.95, ambiente: 1.2, ui: 1.25 }
-export type Espacio = 'calle' | 'abierto' | 'sala'
+type Espacio = 'calle' | 'abierto' | 'sala'
 const ABIERTA = 20000
 const ESPACIOS: readonly Espacio[] = ['calle', 'abierto', 'sala']
 

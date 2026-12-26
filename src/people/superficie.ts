@@ -1,7 +1,6 @@
 import * as THREE from 'three'
 
 // Shape of the player's torso as it is worn now, in the units of the body mesh: x to his left, y backward, z up.
-// Collars, lapels, pockets, the chain and the pouch use it to lie on the cloth and to move with it.
 
 export const METER = 1 / 0.7862
 const LOOSE = 0.0125

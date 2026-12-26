@@ -35,7 +35,6 @@ type Shader = Parameters<THREE.Material['onBeforeCompile']>[0]
 const rects = (list: Rect[]) => `const vec4 RECTS[${list.length}]=vec4[${list.length}](${list.map((r) => `vec4(${r.map((v) => v.toFixed(5)).join(',')})`).join(',')});`
 
 type Fade = { value: THREE.Vector4 }
-/** Each piece appears dithered according to its distance to the focus (`xyz`) and the radius of its type (`w`). */
 function fadeIn(s: Shader, fade: Fade) {
   s.uniforms.uKit = fade
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec4 uKit; varying float vKit;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvec3 kitAt=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz-uKit.xyz; kitAt.y=max(-kitAt.y-12.,0.); vKit=clamp((uKit.w-length(kitAt))/${FADE}.,0.,1.);`)

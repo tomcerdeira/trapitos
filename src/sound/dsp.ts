@@ -1,3 +1,5 @@
+import { seeded } from '../rules'
+
 export const SR = 44100
 export type Onda = Float32Array
 export type Rng = () => number
@@ -10,15 +12,7 @@ export const mezclar = (a: number, b: number, k: number) => a + (b - a) * k
 export const entre = (r: Rng, a: number, b: number) => a + (b - a) * r()
 export const golpeEnv = (t: number, ataque: number, caida: number) => (t < 0 ? 0 : (1 - Math.exp(-t / ataque)) * Math.exp(-t / caida))
 
-export function azar(semilla: number): Rng {
-  let a = (semilla * 2654435761) >>> 0
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0
-    let t = Math.imul(a ^ (a >>> 15), 1 | a)
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
-}
+export const azar = (semilla: number): Rng => seeded(semilla * 2654435761)
 
 export function blanco(n: number, r: Rng): Onda {
   const o = new Float32Array(n)

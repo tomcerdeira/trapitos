@@ -182,7 +182,6 @@ export const SCENE_POSES = {
       L: { at: [0.4, -0.6, 0.02], elbow: 58, fingers: [-0.75, -0.5, 0.45], palm: [-0.5, 0.2, -0.8], curl: RELAX },
     }
   },
-  /** The drum hangs in front with its skin up and to the right: see `bombo` in the market. */
   bombo(k: number): Pose {
     const lift = Math.max(0, wave(k * 3)), tap = Math.max(0, wave(k * 3 + 0.5))
     const hand: V3 = [0.4 + 0.07 * lift, 1.3 + 0.1 * lift, 0.24]
@@ -200,7 +199,6 @@ export const SCENE_POSES = {
       L: reach([0.42 - 0.07 * slide, 1.17 - 0.02 * slide, 0.2], [-0.1, 0.6, 0.8], [-0.1, 0.75, -0.6], { elbow: 40, curl: [0.4, 0.62, 0.66, 0.68, 0.7] }),
     }
   },
-  /** On the horse of the market: the feet land in its stirrups. */
   monta(k: number): Pose {
     const breath = wave(k)
     return {

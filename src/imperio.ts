@@ -1,4 +1,4 @@
-// Your people, their corners, and what each night brings. No three or DOM.
+// No three or DOM.
 import type { Look } from './people/wardrobe'
 import { type Barrio, type BarrioId, type DailyResult, type Rng, type Save, barrioById, plata, seeded, shuffled } from './rules'
 
@@ -15,7 +15,7 @@ export type Orden =
   | ({ que: 'echar' } & Lugar)
   | { que: 'asado' }
 
-export const TRAPITOS: readonly Trapito[] = [
+const TRAPITOS: readonly Trapito[] = [
   { id: 'rulo', name: 'Rulo', note: 'Llega temprano y silba con los dedos. No falta nunca.', maña: 1, fuerza: 1, leal: 75, look: { model: 'm01', shirt: '#2f5a45', pants: '#2d3b55' } },
   { id: 'pocha', name: 'Doña Pocha', note: 'Conoce a todos los vecinos. Y a las madres de todos.', maña: 2, fuerza: 1, leal: 80, look: { model: 'f12', shirt: '#8c2f49', pants: '#39424a', hair: '#8b8780' } },
   { id: 'laucha', name: 'Laucha', note: 'Rápido para cobrar. También para desaparecer.', maña: 3, fuerza: 1, leal: 45, look: { model: 'm08', shirt: '#b98a2f', pants: '#17181b' } },
@@ -37,7 +37,7 @@ export const TRAPITOS: readonly Trapito[] = [
 ]
 export const trapito = (id: TrapitoId): Trapito => TRAPITOS.find((t) => t.id === id)!
 
-export const PARTE: Record<Trato, number> = { justo: 0.35, mitad: 0.5, apretado: 0.7 }
+const PARTE: Record<Trato, number> = { justo: 0.35, mitad: 0.5, apretado: 0.7 }
 export const ESQUINAS = 16
 const NIGHT = 7000
 const HIRE = 9500
@@ -56,7 +56,7 @@ const PREMIO = 3000
 const DESAFIOS = 7
 const STREAK_BONUS = 0.25
 const STREAK_DAYS = 5
-export const DEFENDED = 12
+const DEFENDED = 12
 
 const clamp = (v: number) => Math.min(100, Math.max(0, v))
 const round = (n: number) => Math.round(n / 100) * 100
@@ -100,7 +100,6 @@ const drift = (e: Esquina & { quien: TrapitoId }): number => ({ justo: 5, mitad:
 const change = (s: Save, l: Lugar, to: Partial<Esquina> | null): Esquina[] =>
   s.esquinas.flatMap((e) => !same(e, l) ? [e] : to ? [{ ...e, ...to }] : [])
 
-/** null: the order cannot be done. */
 export function ordenar(s: Save, o: Orden): Partial<Save> | null {
   if (o.que === 'asado') {
     const cost = costoAsado(s)
@@ -161,10 +160,8 @@ export const perdida = (s: Save, l: Lugar): Partial<Save> => ({ esquinas: change
 export const libre = (s: Save, l: Lugar): Partial<Save> => ({ esquinas: change(s, l, null) })
 
 const porRacha = (racha: number): number => 1 + STREAK_BONUS * (Math.min(racha, STREAK_DAYS) - 1)
-/** What your people and the neighbors keep for you while the game is closed. Each real day in a row adds to it, up to double. */
-export const guardan = (s: Save, racha: number): number => round((REGALO + porNoche(s)) * porRacha(racha))
+const guardan = (s: Save, racha: number): number => round((REGALO + porNoche(s)) * porRacha(racha))
 const rachaHoy = (s: Save, today: number): number => s.visto === today ? s.racha : s.visto === today - 1 ? s.racha + 1 : 1
-/** Once per real day. */
 export const caja = (s: Save, today: number): Partial<Save> => {
   if (s.visto === today) return {}
   const racha = rachaHoy(s, today)
@@ -172,14 +169,12 @@ export const caja = (s: Save, today: number): Partial<Save> => {
   return { visto: today, racha, money: s.money + paid, total: s.total + paid }
 }
 
-/** What the challenge of that day pays. 0: a newer or the same one is already done. */
 export const premio = (s: Save, n: number): number => n <= (s.daily?.n ?? 0) ? 0 : round(PREMIO * Math.max(...s.owned.map((id) => barrioById(id).mult)) * porRacha(rachaHoy(s, n)))
 export function terminarDesafio(s: Save, d: DailyResult): Partial<Save> {
   const paid = premio(s, d.n)
   return paid ? { daily: d, desafios: [d, ...s.desafios].slice(0, DESAFIOS), money: s.money + paid, total: s.total + paid } : {}
 }
 
-/** Why to come back: what waits now, or what waits tomorrow. */
 export function volver(s: Save, today: number): string | null {
   if (!s.visto || s.visto > today) return null
   if (s.visto < today) return `Te guardaron ${plata(caja(s, today).money! - s.money)}. Entrá a buscarlos.`

@@ -38,7 +38,6 @@ function cone(): THREE.BufferGeometry {
   return g
 }
 
-/** Santa hat, in head space like the other hats. */
 export function makeGorro(): THREE.Object3D[] {
   const felt = new THREE.MeshStandardMaterial({ color: '#b80f1e', roughness: 0.92, side: THREE.DoubleSide })
   const wool = new THREE.MeshStandardMaterial({ color: '#f4f1ea', roughness: 1 })

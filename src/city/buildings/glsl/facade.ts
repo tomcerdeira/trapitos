@@ -7,7 +7,6 @@ struct Op { float hw; float y0; float h; float D; float rise; int kind; float co
 const int WINDOW=1; const int SHOP=2; const int DOOR=3; const int GARAGE=4; const int GLASS=5; const int LOBBY=6;
 float opSd(vec2 p, Op o){ float x=abs(p.x); return min(o.hw-x,min(p.y-o.y0,o.y0+o.h-o.rise*(x*x)/(o.hw*o.hw)-p.y)); }
 
-/** Wall: scanned texture, paint, drips, soot and efflorescence. */
 vec3 wallPaint(int layer, vec3 tint, vec2 uv, float H, float seed, float dirt, inout Surf s){
   float k=TILE[layer]; vec4 t=tx(float(layer),uv+seed*.37,k);
   vec3 c=tint; s.rough=.55+.45*t.g; s.n=vec3((t.ba*2.-1.)*(layer==${LAYER.panel}?.6:layer==${LAYER.plaster}?.45:1.1),1.);
@@ -24,7 +23,6 @@ vec3 wallPaint(int layer, vec3 tint, vec2 uv, float H, float seed, float dirt, i
   return c;
 }
 
-/** Party wall: exposed brick between slabs and columns, or patched render. */
 vec3 partyWall(vec3 c, vec2 uv, float W, float H, float gH, float fH, float seed, inout Surf s){
   float k=h11(seed*2.7+1.); float macro=tx(0.,uv+seed,.07).r;
   if(k<.36&&H>5.){
@@ -37,7 +35,6 @@ vec3 partyWall(vec3 c, vec2 uv, float W, float H, float gH, float fH, float seed
   return c*(.8+.4*macro);
 }
 
-/** Which opening goes in this bay. */
 Op pickOp(int st, int fc, bool ground, float b, float bw, float gH, float fH, vec4 ext, int flags){
   vec4 A=WIN_A[st], B=WIN_B[st]; Op o=Op(min(A.x,bw*.5-.22),A.z,min(A.y,fH-A.z-.25),A.w,B.y,WINDOW,B.z);
   if(fc==2){ o=Op(min(.62,bw*.5-.3),1.05,1.2,.16,0.,WINDOW,2.); if(st==5) o=Op(bw*.5-.04,.3,fH-1.,.05,0.,GLASS,1.); return o; }
@@ -53,7 +50,6 @@ Op pickOp(int st, int fc, bool ground, float b, float bw, float gH, float fH, ve
 
 vec3 blindColor(float seed){ float h=h11(seed*3.3); return h<.4?vec3(.4,.36,.29):h<.6?vec3(.2,.12,.07):h<.8?vec3(.46,.45,.42):vec3(.1,.17,.13); }
 
-/** Glass seen from afar: mid tone, the same one the detail tends to. */
 void paneFar(inout Surf s, Op o, vec2 p, vec3 h, float shut, vec3 blind, float lit, vec3 lamp, float k){
   vec3 c=o.kind==DOOR?vec3(.1,.065,.045):o.kind==GARAGE?vec3(.24,.24,.23):mix(vec3(.028,.034,.038),blind*.8,shut*(1.-.5*k));
   s.col=c; s.rough=mix(.16,.8,shut); s.n=vec3(0.,0.,1.); s.sun=.45;
@@ -64,7 +60,6 @@ void paneFar(inout Surf s, Op o, vec2 p, vec3 h, float shut, vec3 blind, float l
   s.emi=lamp*lit*(1.-shut)*(o.kind==SHOP?.85:mix(shape,.72,k));
 }
 
-/** Back plane of the recess: door, metal roll-up shutter, window shutter or glass with its interior. */
 void pane(inout Surf s, Op o, vec2 q, float sd, vec3 d, vec3 S, vec3 h, float shut, vec3 blind, float lit, vec3 lamp, vec3 trim, Box shopBox, float bw, float fH, int st, bool closed, float seed){
   vec2 ps=q+S.xy/max(S.z,.04)*o.D; s.sun=smoothstep(-.035,.035,opSd(ps,o));
   s.ao=.55+.45*smoothstep(0.,.3,sd); s.n=vec3(0.,0.,1.);
@@ -124,7 +119,7 @@ void pane(inout Surf s, Op o, vec2 q, float sd, vec3 d, vec3 S, vec3 h, float sh
 
 void paneNear(inout Surf s, Op o, vec2 p, vec3 d, vec3 S, vec3 h, float shut, vec3 blind, float lit, vec3 lamp, vec3 wall, vec3 trim, Box shopBox, float bw, float fH, int st, bool closed, float seed){
   vec2 q=p+d.xy*(o.D/max(-d.z,.03)); float sd=opSd(q,o);
-  Surf jamb=s; // jamb, lintel or threshold
+  Surf jamb=s;
   vec2 over=vec2(abs(q.x)-o.hw,max(q.y-(o.y0+o.h),o.y0-q.y)); bool side=over.x>over.y;
   float deep=side?(o.hw-abs(p.x))/max(abs(d.x),.01)*-d.z/o.D:.5;
   jamb.n=normalize(side?vec3(-sign(q.x),0.,.12):vec3(0.,q.y>o.y0+.5*o.h?-1.:1.,.12)); jamb.col=wall*.9; jamb.rough=.85; jamb.ao=mix(.8,.42,clamp(deep,0.,1.)); jamb.sun=1.;

@@ -38,7 +38,6 @@ const swayed = (s: Shader, edge = '') => {
   s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vHoja;').replace('#include <alphatest_fragment>', ALPHA.replace('CANTO', edge))
 }
 
-/** The light passing through the leaf uses the last computed sun, already with its shadow. */
 const THROUGH = /* glsl */ `
 if (vHoja > 0.5) {
   // The inflated normal sometimes faces backward: without this the canopy edge glows white.

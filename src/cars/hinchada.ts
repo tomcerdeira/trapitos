@@ -14,7 +14,6 @@ type Clip = 'hincha' | 'aplaude' | 'asta' | 'festeja'
 interface Fan { x: number; z: number; turn: number; tall: number; hat: boolean; dress: Dress; playing: Playing; seconds: number }
 const CLIPS: readonly Clip[] = ['hincha', 'asta', 'aplaude', 'hincha', 'festeja', 'hincha', 'aplaude', 'asta', 'hincha']
 
-/** The people on the roof of the champions' bus: the same models as the street. */
 export class Hinchada {
   static readonly CAST: readonly FolkName[] = ['m01', 'f12', 'm16']
   readonly root = new THREE.Group()

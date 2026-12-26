@@ -121,7 +121,6 @@ class CityTraffic implements Traffic, TrafficSounds {
     if (a.dims.len > 6) this.clearRoom(slot, a.dims.len)
     return a
   }
-  /** The street as it is for everybody, with room for these cars. */
   prepare(edge: Edge, cars: readonly { plan: CarPlan; slot: Slot }[]) {
     this.kerb.reset(edge)
     const clear = (slot: Slot) => { const a = this.kerb.get(slot.id); if (a) this.kerb.remove(a); else this.kerb.free(slot) }

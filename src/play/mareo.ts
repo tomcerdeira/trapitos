@@ -11,7 +11,6 @@ export class Mareo {
   private left = 0
   get on(): boolean { return this.left > 0 }
   start(): void { this.left = SECONDS }
-  /** True in the frame when it wears off. */
   update(dt: number): boolean {
     if (!this.on) return false
     this.left -= dt

@@ -1,9 +1,9 @@
-// Trapito clothes and what each barrio requires. No three or DOM.
+// No three or DOM.
 import { HAZANAS } from './hazanas'
 import { ESQUINAS, mias } from './imperio'
 import { BARRIOS, type BarrioId, type Save, barrioById, plata } from './rules'
 
-export type Zona = 'torso' | 'piernas' | 'pies' | 'cabeza' | 'cara'
+type Zona = 'torso' | 'piernas' | 'pies' | 'cabeza' | 'cara'
 export type RopaId = 'jean' | 'boina' | 'chaleco' | 'camisa' | 'anteojos' | 'camiseta' | 'gorra' | 'pantalon' | 'zapatos' | 'saco' | 'luces' | 'navidad'
 export type Puesta = Partial<Record<Zona, RopaId>>
 export interface Prenda { id: RopaId; zona: Zona; name: string; note: string; cost: number; regalo?: string }
@@ -40,7 +40,6 @@ export const falta = (s: Save, id: BarrioId): RopaId[] => VESTIR[id].filter((r) 
 export const juntar = (list: readonly string[]): string => list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} y ${list.at(-1)}`
 export const puedeIr = (s: Save, id: BarrioId): boolean => s.owned.includes(id) || (s.money >= barrioById(id).cost && !falta(s, id).length)
 export const vestirPara = (s: Save, id: BarrioId): Puesta => ({ ...s.puesta, ...Object.fromEntries(VESTIR[id].filter((r) => s.ropa.includes(r) && !(prenda(r).zona === 'cabeza' && s.puesta.cabeza === 'navidad')).map((r) => [prenda(r).zona, r])) })
-/** Whoever plays on December 24 or 25, by their own clock, gets the Santa hat and keeps it. */
 export function regaloDeNavidad(s: Save, now: Date): Pick<Save, 'ropa' | 'puesta'> | null {
   const today = now.getMonth() === 11 && [24, 25].includes(now.getDate())
   return today && !s.ropa.includes('navidad') ? { ropa: [...s.ropa, 'navidad'], puesta: { ...s.puesta, cabeza: 'navidad' } } : null

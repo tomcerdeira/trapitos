@@ -9,7 +9,7 @@ import { type Bus, crearMezcla, type Mezcla } from './mezcla'
 import { Motores } from './motores'
 import { type Animo, Musica } from './musica'
 
-export interface Listener { x: number; z: number; yaw: number }
+interface Listener { x: number; z: number; yaw: number }
 export interface Emitter { id: number; x: number; z: number; speed: number; kind: 'auto' | 'bondi' | 'moto' }
 export interface Sound {
   unlock(): void

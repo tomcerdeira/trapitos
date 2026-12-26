@@ -3,10 +3,9 @@ import type { FolkClip } from './bake'
 import type { Batch, Dress, Playing } from './batch'
 import type { FolkName } from './clips'
 import type { Vec2 } from '../core/types'
-import { angleTo } from './solid'
+import { angleTo, damp } from './solid'
 
 const FADE_CLIP = 0.28
-const damp = (from: number, to: number, rate: number, dt: number) => from + (to - from) * (1 - Math.exp(-rate * dt))
 
 export class Person {
   x = 0

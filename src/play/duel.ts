@@ -28,7 +28,6 @@ export interface Contrincante {
   goal: string
   lost: string
   keep?: boolean
-  /** Covers after two hits in a row, until his own attack misses. */
   blocks?: boolean
 }
 export const jefe = (w: World, at: { x: number; z: number }, level: number): Contrincante =>

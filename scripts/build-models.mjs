@@ -1,4 +1,3 @@
-// Usage: node scripts/build-models.mjs [auto|persona ...]
 import { Document, NodeIO } from '@gltf-transform/core'
 import { ALL_EXTENSIONS, EXTTextureWebP } from '@gltf-transform/extensions'
 import { dedup, join, meshopt, prune, resample, simplify, textureCompress, weld } from '@gltf-transform/functions'

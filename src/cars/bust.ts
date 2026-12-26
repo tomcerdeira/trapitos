@@ -115,7 +115,7 @@ const sleeve = (r: number, length: number) => {
   const profile = [[0, -h - r * 0.8], [r * 0.6, -h - r * 0.55], [r * 0.82, -h], [r * 0.9, -h * 0.4], [r * 1.04, h * 0.35], [r, h], [r * 0.7, h + r * 0.65], [0, h + r * 0.9]]
   return new THREE.LatheGeometry(profile.map(([x, y]) => new THREE.Vector2(x, y)), 10)
 }
-export const limb = (s: Soup, a: THREE.Vector3, b: THREE.Vector3, r: number, color: string, paint = 0) => {
+const limb = (s: Soup, a: THREE.Vector3, b: THREE.Vector3, r: number, color: string, paint = 0) => {
   const d = a.clone().sub(b)
   s.add(sleeve(r, d.length()), { color, paint, rough: 0.85 }, new THREE.Matrix4().compose(a.clone().add(b).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(P(0, 1, 0), d.normalize()), P(1, 1, 1)))
 }

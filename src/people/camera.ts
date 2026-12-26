@@ -7,7 +7,7 @@ import { U } from '../core/uniforms'
 import { Arrival, type Via, arrive } from './arrival'
 import { Flight, type Ride, ascend, descend } from './flight'
 import { Framing } from './framing'
-import { type NearBoxes, angleTo, duty, insideBuilding, nearest, overlaps, pushBoxes, solids, thin, topOf } from './solid'
+import { type NearBoxes, angleTo, damp, duty, insideBuilding, nearest, overlaps, pushBoxes, solids, thin, topOf } from './solid'
 import type { CameraRig, GuestPose, PhotoPartner, Player, Stage } from './types'
 import { AIR, Glide, type View, freeArm, newView, sees } from './view'
 
@@ -15,7 +15,6 @@ type Mode = 'seguir' | 'guiar' | 'manejar' | 'cielo' | 'vuelo' | 'palco' | 'self
 type Look = { dx: number; dy: number; zoom: number }
 
 const clamp = THREE.MathUtils.clamp
-const damp = (from: number, to: number, rate: number, dt: number) => from + (to - from) * (1 - Math.exp(-rate * dt))
 const forward = (yaw: number, pitch: number, out: THREE.Vector3) => out.set(Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch))
 const hand = (t: number, k: number) => Math.sin(t * 0.83 + k) * 0.5 + Math.sin(t * 1.71 + k * 2.3) * 0.3 + Math.sin(t * 3.17 + k * 4.1) * 0.12
 const PHOTO_SPOTS = [[0.59, -0.12], [0.53, 0.12], [0.47, -0.38], [-0.59, -0.12], [-0.53, 0.12], [-0.47, -0.38]] as const

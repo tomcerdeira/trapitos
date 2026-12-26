@@ -32,7 +32,6 @@ const AIR = 120
 const GLOW_REACH = 190
 const TREES_MAX = 9000
 const THINGS_MAX = 7000
-/** Half an umbrella: what sticks out past the origin of a loose thing. */
 const SPREAD = 0.9
 const PERSON = 2
 const AWAY = 60
@@ -47,7 +46,6 @@ export interface Streets extends System {
   readonly bins: ReadonlySet<Placed[number]>
   glows(): Glow[]
   streetName(edge: Edge): string
-  /** Takes the loose things off a stretch of sidewalk. With null they come back once nobody is looking. */
   makeRoom(stage: Box | null): void
   solids(x: number, z: number, r: number): Box[]
 }
@@ -74,7 +72,6 @@ class Streamer {
   readonly solids = new Solids()
   private loose = new Set(LOOSE.map((n) => this.furniture.kind[n]))
   private stage: Box | null = null
-  /** What each thing out of sight blocks when it is back. */
   private hidden = new Map<Placed[number], { pool: Pool; boxes: Box[] }>()
   private frustum = new THREE.Frustum()
   private sphere = new THREE.Sphere(new THREE.Vector3(), 1.6)

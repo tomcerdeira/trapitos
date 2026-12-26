@@ -7,7 +7,6 @@ import { barrioAt, isAvenue, isOldTown } from './zone'
 /** aFin.x flags: must match roadShader. */
 const FLAG = { lane: 1, cobble: 2, twoWay: 4, zebraA: 8, zebraB: 16, rails: 32, avenue: 64 } as const
 const OVER = 0.35
-/** No curb on that side: moved away so it paints no grime or bike lane. */
 const OPEN = 40
 
 class Sheet {

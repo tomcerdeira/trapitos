@@ -60,7 +60,6 @@ export class Kerb {
     this.loaded.get(slot.edge)?.push(a)
   }
   free(slot: Slot) { this.freed.add(slot.id) }
-  /** Forgets what happened on this street, so it looks like the first visit. */
   reset(e: Edge) {
     for (const a of [...this.parked]) if (a.slot?.edge === e.id || (this.kept.has(a) && this.city.onEdge(e, a.x, a.z).dist < 15)) this.remove(a, true)
     for (const s of slotsOf(this.city, e)) this.freed.delete(s.id)

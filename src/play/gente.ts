@@ -28,7 +28,6 @@ const ENEMIGO = ['Esta esquina ya tiene dueño. Seguí caminando.', '¿Qué mir�
 
 interface Parado { npc: Npc; at: Vec2; face: number; e: Esquina; quiet: number; walk: 'saluda' | 'vuelve' | null; left: number }
 
-/** Your people and the ones who took a corner, standing on the block where you work today. */
 export class Gente {
   private list: Parado[] = []
   private seen: readonly Esquina[] | null = null
@@ -64,7 +63,6 @@ export class Gente {
     npc.heading = face
     return { npc, at: arrives ? at : { x: npc.x, z: npc.z }, face, e, quiet: 0, walk: arrives ? 'saluda' : null, left: PATIENCE }
   }
-  /** Rulo's first day: says hello, then goes to the corner. */
   private arrive(p: Parado, dt: number, free: boolean) {
     const { w } = this
     p.left -= dt
@@ -104,7 +102,6 @@ export class Gente {
     const { enemy } = this
     if (enemy && free && w.input.pressed('usar')) this.fight(enemy.e)
   }
-  /** The duel brings its own fighter: the one on the corner leaves. */
   clear(l?: Lugar): void {
     const out = this.list.filter((p) => !l || p.e.n === l.n)
     for (const p of out) this.w.crowd.remove(p.npc)
@@ -134,7 +131,6 @@ function afar({ city, player: { pos } }: World): Vec2 {
   return city.pointOn(edge, t + (t > edge.length / 2 ? -FROM : FROM), (Math.sign(side) || 1) * (edge.road / 2 + 1.4))
 }
 
-/** Someone who walks up to you, asks one thing and leaves. */
 export abstract class Visitante implements Trouble {
   over = false
   protected npc: Npc
@@ -177,7 +173,6 @@ export abstract class Visitante implements Trouble {
     this.w.player.face(null)
     this.w.player.mode = 'libre'
   }
-  /** null: the shift closed while the question was open. */
   protected async ask(who: string, line: string, options: string[], by?: readonly Autor[]): Promise<number | null> {
     this.start()
     const i = await this.w.hud.choice(who, line, options, by)

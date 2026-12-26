@@ -1,8 +1,6 @@
 import * as THREE from 'three'
 import { type Rig, type Side, SIDES, outward } from './rig'
 
-// A pose is a flat list of channels. Each channel chases its value with its own spring:
-// hips first, spine next, hands last. That gives the overlapping action.
 
 /** Arm in units of stretched arm from the shoulder: out, up, forward. */
 export interface ArmPose {

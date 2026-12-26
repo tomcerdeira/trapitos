@@ -10,7 +10,6 @@ const SPANISH = [
   ['property="og:url" content="https://www.trapitos.xyz/"', 'property="og:url" content="https://www.trapitos.xyz/es/"'],
 ]
 
-/** index.html holds both languages. Each page keeps one. */
 function only(lang, html) {
   const page = html.replace(new RegExp(`<span lang="${lang === 'es' ? 'en' : 'es'}">.*?</span>`, 'gs'), '')
   if (lang === 'en') return page
@@ -39,7 +38,6 @@ const languages = {
   },
 }
 
-/** The landing page is at / and /es/, and the game at /play. */
 export default {
   build: { rolldownOptions: { input: ['index.html', 'play/index.html'] } },
   plugins: [online, languages],

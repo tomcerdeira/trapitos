@@ -6,7 +6,7 @@ import type { Dress, Dye } from '../people/batch'
 import { banded, dye, kit } from '../people/wardrobe'
 import type { BarrioId } from '../rules'
 
-export type Tone = readonly [number, number, number]
+type Tone = readonly [number, number, number]
 type Kit = 'home' | 'homeKeeper' | 'away' | 'awayKeeper' | 'referee'
 
 export interface Venue {

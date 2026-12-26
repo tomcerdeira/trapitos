@@ -380,7 +380,7 @@ export function prop(parent: THREE.Object3D, key: string, paint: (p: Parts) => v
 }
 
 const puffs: { map: THREE.CanvasTexture | null } = { map: null }
-function cloud(): THREE.CanvasTexture {
+export function cloud(): THREE.CanvasTexture {
   const c = document.createElement('canvas'), r = seeded(9)
   c.width = c.height = 128
   const g = c.getContext('2d')!

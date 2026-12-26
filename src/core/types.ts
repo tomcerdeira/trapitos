@@ -12,7 +12,6 @@ export interface Frame {
 }
 
 export interface System {
-  /** Added to the scene only once. */
   readonly root: THREE.Object3D
   update(f: Frame): void
 }

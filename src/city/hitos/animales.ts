@@ -55,7 +55,6 @@ function pendiente(huesos: readonly Hueso[], x: number, y: number, z: number, d:
   const l = Math.sqrt(a * a + b * b + c * c) || 1
   return [a / l, b / l, c / l]
 }
-/** One skin for the whole animal: the points of each part move onto the smooth union of all, and take its normal, so that no joint shows. */
 function fundir(partes: readonly Cadena[]): Piel[] {
   const huesos = partes.map(hueso)
   return partes.map(({ x: eje, q, seg }) => {

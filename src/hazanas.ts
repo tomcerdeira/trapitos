@@ -1,4 +1,4 @@
-// Goals with no end date. Each one reads only the save. No three or DOM.
+// Each goal reads only the save. No three or DOM.
 import { ESQUINAS, mias } from './imperio'
 import { ROPA } from './ropa'
 import { BARRIOS, SELF_UPS, type Save, dailyAverage, zonaCaliente } from './rules'
@@ -30,5 +30,4 @@ export const HAZANAS: readonly Hazana[] = [
   { id: 'caliente', text: 'Estacioná 8 en un día en la zona caliente', done: (s, now) => !!s.media && s.media.stats.parked >= 8 && s.media.barrio === zonaCaliente(s, now) },
 ]
 
-/** Reached now and not in the save yet. */
 export const logradas = (s: Save, now: Date): HazanaId[] => HAZANAS.filter((z) => !s.hazanas.includes(z.id) && z.done(s, now)).map((z) => z.id)
