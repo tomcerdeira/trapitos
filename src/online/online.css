@@ -15,6 +15,11 @@ html[lang^='en'] :is(.online, #waitlist) [lang='es'], html[lang^='es'] :is(.onli
 .online:hover { background: #1b1828; }
 .online:focus-visible { outline: 3px solid #ffc944; outline-offset: -4px; }
 .online .mark { font-size: 30px; }
+/* From a dark red to a bright one with a glow. Only the opacity of the glow moves, so the pulse costs the game nothing to paint. */
+.online .mark i { color: #c41d16; }
+.online .mark i::after { content: 'ONLINE' / ''; position: absolute; inset: 0; color: #ff3226; text-shadow: 0 0 0.25em #ff1a10, 0 0 0.7em #ff1a10; opacity: 0; animation: online-pulse 1.8s ease-in-out infinite; will-change: opacity; }
+@keyframes online-pulse { 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .online .mark i::after { animation: none; opacity: 1; } }
 .online > span { text-decoration: underline; text-underline-offset: 5px; }
 
 #waitlist { width: min(440px, 100vw - 32px); margin: auto; padding: 36px 32px 20px; border: 0; border-radius: 5px; background: #14121f; color: #f6eedd; font: 500 17px/1.5 'Archivo Variable', system-ui, sans-serif; text-align: center; }
