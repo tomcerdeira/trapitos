@@ -161,7 +161,7 @@ export function caballo(k: Kit, p: Pintura, crin: Pintura, baja: boolean, paso: 
   for (const q of patas) cuero(k, q, (i) => (bronce ? p : i > 8 ? CASCO : tono(p, i > 5 ? 0.62 : 1)))
   cabezaCaballo(k, cara, p, crin, baja)
   crines(k, cuello, crin)
-  cola(k, crin, [1.36, -0.8])
+  cola(k, crin, [1.38, -0.87])
 }
 
 const PELAJES = ['#5b3423', '#2a2320', '#8a5a3a', '#d9cbb6'].map((c) => pintura(c, 0.95))
