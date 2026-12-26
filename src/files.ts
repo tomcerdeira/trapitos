@@ -7,14 +7,21 @@ const WHOLE = ['barolo.glb', 'perro.glb', 'clips.glb', 'gente-clips.glb', 'city.
 const HOME = `${import.meta.env.BASE_URL}a/`
 const CDN = import.meta.env.PROD ? `https://cdn.jsdelivr.net/gh/tomcerdeira/trapitos@${COMMIT}/public/a/` : HOME
 let source = CDN
+let lineWorks = false // our server gave a file, and the CDN none since
 
 export async function fromFiles<T>(file: string, load: (url: string) => Promise<T>): Promise<T> {
   const path = SMALL && !WHOLE.includes(file) ? `s/${file}` : file
   if (source === HOME) return load(HOME + path)
-  try { return await load(CDN + path).catch(() => load(CDN + path)) } catch (e) {
+  const worked = lineWorks
+  try {
+    const out = await load(CDN + path).catch(() => load(CDN + path))
+    lineWorks = false
+    return out
+  } catch (e) {
     console.warn(`CDN failed for ${file}`, e)
     const out = await load(HOME + path)
-    source = HOME // only now: a cut line fails here too, and says nothing about the CDN
+    if (worked) source = HOME // a cut line also fails the CDN, so one failure is no proof
+    lineWorks = true
     return out
   }
 }
