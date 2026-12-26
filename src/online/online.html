@@ -4,7 +4,8 @@
 </script>
 <button class="online" id="online" type="button" aria-haspopup="dialog">
   <b class="mark"><img src="/src/landing/logo.webp" width="1100" height="357" alt="Trapitos" /> <i>ONLINE</i></b>
-  <span lang="en">Join the waitlist</span><span lang="es">Sumate a la lista</span>
+  <b class="call"><i class="sign"><span lang="en">Join the waitlist</span><span lang="es">Sumate a la lista</span></i>
+  <small class="count"><span lang="en"><b></b> people already joined</span><span lang="es">Ya se sumaron <b></b></span></small></b>
 </button>
 <dialog id="waitlist" aria-labelledby="waitlist-title" closedby="any">
   <h2 class="mark" id="waitlist-title"><img src="/src/landing/logo.webp" width="1100" height="357" alt="Trapitos" /> <i>ONLINE</i></h2>
@@ -12,6 +13,7 @@
     <label for="email"><span lang="en">Leave your email. We will write to you when it opens.</span><span lang="es">Dejá tu email. Te escribimos cuando abra.</span></label>
     <input id="email" name="email" type="email" autocomplete="email" maxlength="254" pattern=".+@.+\..+" required autofocus />
     <button class="join"><span lang="en">Join the waitlist</span><span lang="es">Sumarme</span></button>
+    <p class="count"><span lang="en"><b></b> people already joined</span><span lang="es">Ya se sumaron <b></b></span></p>
     <p class="failed" role="alert" hidden><span lang="en">Your email was not saved. Try again.</span><span lang="es">Tu email no se guardó. Probá de nuevo.</span></p>
   </form>
   <form data-step="wants" hidden>

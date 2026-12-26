@@ -1,5 +1,6 @@
 import './online.css'
 
+const COUNT_EVERY = 30_000
 const page = document.documentElement
 export const banner = document.querySelector<HTMLButtonElement>('#online')!
 export const waitlist = document.querySelector<HTMLDialogElement>('#waitlist')!
@@ -28,6 +29,27 @@ async function send(form: HTMLFormElement, body: object): Promise<boolean> {
     return false
   } finally { button.disabled = false }
 }
+
+const counts = document.querySelectorAll<HTMLElement>('.count')
+async function count(): Promise<void> {
+  if (document.hidden || !hasBanner()) return
+  try {
+    const answer = await fetch('/api/waitlist')
+    if (!answer.ok) throw new Error(`HTTP ${answer.status}`)
+    const { n } = await answer.json() as { n: number }
+    counts.forEach((el) => {
+      el.querySelectorAll('b').forEach((b) => { b.textContent = n.toLocaleString(b.closest('[lang]')!.getAttribute('lang') === 'es' ? 'es-AR' : 'en') })
+      el.hidden = false
+      el.classList.add('on')
+    })
+  } catch (e) {
+    console.warn('No waitlist count', e)
+    counts.forEach((el) => { el.hidden = !el.classList.contains('on') })
+  }
+}
+void count()
+setInterval(count, COUNT_EVERY)
+document.addEventListener('visibilitychange', count)
 
 banner.addEventListener('click', () => { waitlist.showModal(); if (step === 'email') join.querySelector('input')!.focus() })
 waitlist.querySelector('.close')!.addEventListener('click', () => waitlist.close())
