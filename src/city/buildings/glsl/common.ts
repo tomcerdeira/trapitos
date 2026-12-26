@@ -21,18 +21,14 @@ vec3 h32(vec2 p){ vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973)); q+=dot(q,q.
 vec3 lin(vec3 c){ return pow(c/255., vec3(2.2)); }
 vec4 tx(float layer, vec2 uv, float k){ return textureGrad(uSurf, vec3(uv*k, layer), gDx*k, gDy*k); }
 float aa(float d){ return clamp(d/gFw+.5,0.,1.); }
-/** Average coverage of a line of width w repeated every p, without flicker at a distance. */
 float lines(float x, float p, float w){ float f=gFw*1.2; float d=abs(fract(x/p+.5)-.5)*p; float k=clamp((w*.5-d)/max(f,1e-4)+.5,0.,1.); return mix(k, w/p, smoothstep(.25,.7,f/p)); }
-${LOD_CUT}/** With the eye already adapted to the night, a lamp must not blow out the picture. */
+${LOD_CUT}
 float lampLevel(){ return mix(1.1,.55,smoothstep(.2,.9,uNight)); }
-/** Proportion of lit apartments: rises at dusk and drops when the city goes to bed. */
 float occupancy(float seed){ return uPower*smoothstep(.08,.55,uNight)*mix(.48,.38,smoothstep(.85,1.,uNight))*(.55+.9*h11(seed*1.9+4.)); }
 vec3 lampTone(vec3 h){
   if(h.x<.46) return mix(vec3(1.,.5,.19),vec3(1.,.63,.32),h.y); if(h.x<.74) return vec3(1.,.77,.52); if(h.x<.92) return vec3(.94,.95,.88);
   return vec3(.3,.5,1.)*(.6+.25*sin(uTime*6.3+h.y*50.)*sin(uTime*2.1+h.z*30.)+.15*step(.6,fract(uTime*.7+h.z)));
 }
-/** Light of window \`id\` (column, floor). Turns on per three-bay apartment; offices, per floor; the staircase, always.
- * When the window gets smaller than a pixel it tends to the apartment average and then the building's, with the same total brightness. */
 vec3 windowLight(vec2 id, float seed, bool office, float px){
   float occ=occupancy(seed); vec3 w=h32(id+seed*1.7); vec3 own, group, mean;
   if(office){
@@ -45,7 +41,6 @@ vec3 windowLight(vec2 id, float seed, bool office, float px){
   }
   return mix(mix(own,group,smoothstep(.3,.6,px)),mean,smoothstep(1.1,2.2,px))*lampLevel();
 }
-/** Foliage: noise leaves, sparser at the outline so the mesh does not show. */
 float h13(vec3 p){ p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
 float noise3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); vec2 e=vec2(0.,1.);
   return mix(mix(mix(h13(i),h13(i+e.yxx),f.x),mix(h13(i+e.xyx),h13(i+e.yyx),f.x),f.y),mix(mix(h13(i+e.xxy),h13(i+e.yxy),f.x),mix(h13(i+e.xyy),h13(i+e.yyy),f.x),f.y),f.z); }
@@ -55,7 +50,6 @@ vec3 leaves(vec3 tint, vec3 wp, vec3 N, vec3 view, float dist, inout Surf s){
   float g=(fine-.5)*near; s.n=normalize(vec3(g*2.2,(clump-.5)*1.2+g,1.)); s.ao=.3+.7*smoothstep(.25,.7,clump*.6+fine*.4); s.rough=.75;
   return tint*(.4+.9*clump)*(.7+.6*mix(.5,fine,near))*mix(vec3(1.),vec3(1.3,1.18,.7),clump*fine);
 }
-/** Conventillo colors: leftover ship paint. */
 vec3 boatPaint(float h){ int i=int(h*8.); return lin(i==0?vec3(233.,178.,44.):i==1?vec3(29.,110.,176.):i==2?vec3(205.,62.,44.):i==3?vec3(38.,150.,96.):i==4?vec3(232.,116.,46.):i==5?vec3(38.,160.,164.):i==6?vec3(214.,92.,132.):vec3(112.,84.,172.)); }
 /** Artwork \`k\` of the mural sheet, with uv from 0 to 1 from the bottom. Returns color already multiplied by its coverage. */
 vec4 art(float k, vec2 uv, vec2 size){
@@ -92,7 +86,6 @@ vec3 roofColor(int kind, vec3 tint, vec2 uv, vec2 size, float seed, inout Surf s
   if(size.x>.5){ vec2 e=min(uv,size-uv); c*=.62+.38*smoothstep(-.1,1.3,min(e.x,e.y)); }
   return c;
 }
-/** Block heart: patios, grass, dirt and the odd pool. */
 vec3 yardColor(vec2 uv, vec2 lot, float green, float seed, inout Surf s){
   vec2 cell=lot.x>.5?lot:vec2(8.66,11.); vec2 id=lot.x>.5?vec2(seed,3.):floor(uv/cell); vec2 q=lot.x>.5?uv:uv-id*cell; vec3 h=h32(id+seed);
   float g=tx(${LAYER.grass}.,uv,.4).r*2.; float big=tx(0.,uv,.06).r*2.;
