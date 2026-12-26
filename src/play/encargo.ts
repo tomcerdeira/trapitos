@@ -2,7 +2,7 @@ import type { Car } from '../cars/types'
 import { pathLength, route } from '../city/route'
 import type { Vec2 } from '../core/types'
 import type { Blip, HudState } from '../hud/types'
-import { type Barrio, type Pendiente, type Rng, pick, plata } from '../rules'
+import { type Barrio, type Pendiente, type Rng, type Volante, pick, plata } from '../rules'
 import { SABOR, type Llamado } from '../sabor'
 import { Ring, missed } from './llamada'
 import { drift } from './mareo'
@@ -34,7 +34,7 @@ export class Encargo implements Trouble {
   private total = 1
   private path: Vec2[] = []
   private readonly ring: Ring
-  private readonly slot: string
+  private slot: string
   /** Nobody answered this one. */
   lost: Llamado | null = null
 
@@ -71,10 +71,17 @@ export class Encargo implements Trouble {
     return to && new Encargo(w, barrio, car, to, call, done, leave)
   }
   /** The street parks the same cars after a reload. If this one is gone, the caller asks for another. */
-  static resume(w: World, rng: Rng, barrio: Barrio, { call, slot, to }: Pendiente, leave: () => void, done: (paid: number, ok: boolean) => void): Encargo | null {
+  static resume(w: World, rng: Rng, barrio: Barrio, { call, slot, to, left, volante }: Pendiente, leave: () => void, done: (paid: number, ok: boolean) => void): Encargo | null {
+    const mine = volante && w.traffic.driven(slot, volante)
+    if (mine) {
+      const e = new Encargo(w, barrio, mine, to, call, done, leave)
+      e.slot = slot
+      e.ride({ ...volante, left })
+      return e
+    }
     const car = w.traffic.carAt(slot)
     const e = car?.state === 'estacionado' ? new Encargo(w, barrio, car, to, call, done, leave) : Encargo.find(w, rng, barrio, [], leave, done, call)
-    e?.search()
+    e?.search(volante ? undefined : left)
     return e
   }
 
@@ -98,15 +105,17 @@ export class Encargo implements Trouble {
   }
 
   private start(phase: Encargo['phase'], seconds: number) { this.phase = phase; this.left = this.total = seconds }
-  private search() {
+  private search(left = FIND_SECONDS) {
     this.start('buscar', FIND_SECONDS)
+    this.left = left
     this.w.hud.say(this.call.who, this.call.ask, 5)
     this.w.traffic.headlights(this.car)
   }
-  private ride() {
+  private ride(kept?: Volante & { left?: number }) {
     const { w, car } = this
     this.path = route(w.city, car, this.to)
     this.start('manejar', pathLength(this.path) / PACE + SPARE)
+    if (kept) { this.total = kept.total; this.left = kept.left ?? kept.total; this.damage = kept.damage }
     w.player.mode = 'manejar'
     w.player.root.visible = false
     w.rig.drive(car)
@@ -143,7 +152,11 @@ export class Encargo implements Trouble {
   }
 
   get accepted(): boolean { return !this.over && this.phase !== 'suena' }
-  get saved(): Pendiente | undefined { return this.accepted && !this.stolen ? { call: this.call, slot: this.slot, to: this.to } : undefined }
+  get saved(): Pendiente | undefined {
+    if (!this.accepted || this.stolen) return
+    const { call, slot, to, left, total, damage, car: { x, z, heading } } = this
+    return { call, slot, to, left, volante: this.driving ? { x, z, heading, total, damage } : undefined }
+  }
   get trip(): HudState['trip'] {
     if (this.phase === 'suena') return null
     if (this.phase === 'buscar') return { left: Math.max(0, this.left), total: this.total, meters: near(this.w.player.pos, this.car) }

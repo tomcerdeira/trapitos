@@ -40,6 +40,8 @@ export interface Traffic extends System {
   readonly roads: Roads
   readonly cars: readonly Car[]
   carAt(slotId: string): Car | null
+  /** The car of that slot, already driven to that point. If you left it there, that same one. */
+  driven(slotId: string, at: Vec2 & { heading: number }): Car | null
   isFree(slot: Slot): boolean
   boxesNear(x: number, z: number, r: number): Box[]
   setPedestrians(list: readonly Vec2[]): void

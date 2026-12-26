@@ -156,7 +156,8 @@ function furnish() {
   const p = pose(here)
   puesto.set(c.edge, { x: p.x + Math.sin(p.heading) * AHEAD, z: p.z + Math.cos(p.heading) * AHEAD }, spotOf(save, here) as Niveles, c.slots, { save, here })
 }
-function place(id: BarrioId) { sound.place(id); furnish(); const p = pose(id); player.teleport(p.x, p.z, p.heading); dress() }
+const landing = () => shift?.wheel ?? pose(here)
+function place(id: BarrioId) { sound.place(id); furnish(); const p = landing(); player.teleport(p.x, p.z, p.heading); dress() }
 const dress = () => { const { trapo, llantas } = daily ? NO_SELF : save.self; player.setGear(trapo, llantas, save.puesta) }
 
 function showTitle() {
@@ -197,9 +198,9 @@ function toggleMute() { world.update({ muted: !save.muted }); sound.setMuted(sav
 async function fly(seconds: number, via?: (typeof ARRIVALS)[BarrioId]) {
   mode = 'vuelo'
   place(here)
-  const { x, z, heading } = pose(here)
+  const { x, z, heading } = landing()
   crowd.landing = { x: x - Math.sin(heading) * 2, z: z - Math.cos(heading) * 2 }
-  if (!quick) await rig.dive(player, seconds, via)
+  if (!quick) await rig.dive(player, seconds, shift?.wheel ? undefined : via)
   crowd.landing = null
   if (mode !== 'vuelo') return
   rig.follow(player)

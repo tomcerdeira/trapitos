@@ -112,6 +112,7 @@ export class Shift {
   private ring = 35
   private again: Llamado | null = null
   private pending: Pendiente | undefined
+  private attack: Lugar | undefined
   private stories: Card[]
   private telling = true
   readonly heat: Heat
@@ -151,9 +152,11 @@ export class Shift {
     this.stats = half ? { ...half.stats, best: half.stats.best || Infinity } : emptyStats() // JSON turns Infinity into null
     this.t = half?.t ?? 0
     this.pending = half?.encargo
+    this.attack = half?.ataque
+    this.pitched = !!half?.pitched
     this.hot = zonaCaliente(w.save, new Date()) === home.barrio.id
     this.seconds = FIRST_DAYS_SECONDS[w.save.day - 1] ?? DAY_SECONDS
-    this.treat = firstDay && !carried ? 'espera' : null
+    this.treat = !firstDay ? null : half?.treat === undefined ? 'espera' : half.treat
     this.known = shuffled(Math.random, w.save.conocidos)
     this.greeted = !this.known.length
     this.rng = seeded(w.save.day * 977 + home.edge.id)
@@ -221,6 +224,7 @@ export class Shift {
       return { npc: w.crowd.spawn(look ? 'traidor' : 'rival', at.x, at.z, look), who, line: says, hp, goal: defending ? 'Defendé tu esquina' : 'Recuperá la esquina', lost: 'Se quedó con la esquina' }
     }
     const end = (won: boolean) => {
+      if (defending) this.settled()
       if (won) {
         w.update(defending ? defendida(w.save, l) : libre(w.save, l))
         this.earn(loot)
@@ -247,7 +251,12 @@ export class Shift {
     this.w.traffic.keepFree(mid.filter((_, i) => i < 3 || i % 3 === 0).slice(0, FREE_SLOTS + this.spot.conos))
   }
   private get hours() { return (DAY_START + Math.min(MIDNIGHT, this.t / this.seconds) * DAY_HOURS) % 24 }
-  get media(): Media { return { day: this.w.save.day, barrio: this.home.barrio.id, t: this.t, stats: { ...this.stats }, encargo: this.encargo?.saved ?? this.pending } }
+  get media(): Media {
+    const asked = this.pitched && !(this.caller instanceof Rulo && this.caller.active)
+    return { day: this.w.save.day, barrio: this.home.barrio.id, t: this.t, stats: { ...this.stats }, encargo: this.encargo?.saved ?? this.pending, ataque: this.attack, treat: this.treat, pitched: asked }
+  }
+  /** Where the car waits that you were driving before the reload. */
+  get wheel() { return this.pending?.volante }
   get onMission(): boolean { return !!this.encargo?.accepted }
   private get spot() { return { ...NO_SPOT, ...this.w.save.spots[this.home.barrio.id] } }
   private boost(perfect: boolean) { return (this.hot ? HOT_MULT / this.home.barrio.mult : 1) * (1 + this.spot.parlante * 0.15) * (1 + this.w.save.ropa.length * PRENDA_BONUS) * (this.matchday?.boost ?? 1) * (this.fed > 0 ? FED.pay : 1) * this.encounters.boost(perfect) }
@@ -559,7 +568,7 @@ export class Shift {
     const { w, stats: { parked } } = this
     const late = parked > 0 && this.t > TREAT_AT
     if (this.treat !== 'llega' && !this.pitched && puedePedir(w.save) && w.player.mode === 'libre' && (parked >= RULO_CARS || late)) { this.pitched = true; this.caller = new Rulo(w) }
-    else if (this.treat === 'espera' && (parked >= TREAT_CARS || late)) { this.treat = 'llega'; this.encounters.limo() }
+    else if (this.treat === 'llega' ? !this.encounters.special : this.treat === 'espera' && (parked >= TREAT_CARS || late)) { this.treat = 'llega'; this.encounters.limo() }
   }
 
   private nature(dt: number, handsFull: boolean) {
@@ -588,6 +597,7 @@ export class Shift {
   private business(dt: number, handsFull: boolean) {
     const { w } = this
     if (this.caller && !this.caller.over) { this.caller.update(dt, this.busy || !!this.job || !!this.encargo || this.heat.stars > 0 || !!this.threats.current); return }
+    if (this.attack && !this.asking) return this.callForHelp(this.attack)
     if (practicing(w.save) || (this.alarm -= dt) > 0) return
     if (handsFull || this.job || this.trouble || this.closing || w.player.mode !== 'libre') return
     this.alarm = Infinity
@@ -631,12 +641,16 @@ export class Shift {
   private mine(l: Lugar) { return mias(this.w.save).find((x) => x.barrio === l.barrio && x.n === l.n) }
   private callForHelp(l: Lugar) {
     const e = this.mine(l)
-    if (e) this.caller = new Pedido(this.w, trapito(e.quien).name, (answered) => void this.attacked(l, answered))
+    if (!e) return this.settled()
+    this.attack = l
+    this.caller = new Pedido(this.w, trapito(e.quien).name, (answered) => void this.attacked(l, answered))
+    this.keep()
   }
+  private settled() { this.attack = undefined; this.keep() }
   private async attacked(l: Lugar, answered: boolean) {
     const { w } = this
     const e = this.mine(l)
-    if (!e) return
+    if (!e) return this.settled()
     const { name } = trapito(e.quien)
     const place = BARRIOS.find((b) => b.id === l.barrio)!.name
     if (!answered) return this.alone(e, name, place)
@@ -648,13 +662,14 @@ export class Shift {
     this.asking = false
     if (this.gone) return
     if (i === 0) return w.fightFor(l, true)
-    if (pays && i === 1) { this.earn(-cost); w.hud.shout(`-${plata(cost)}`, 'neutro', 'Se fueron con la plata'); return }
+    if (pays && i === 1) { this.settled(); this.earn(-cost); w.hud.shout(`-${plata(cost)}`, 'neutro', 'Se fueron con la plata'); return }
     this.alone(e, name, place)
   }
   private alone(e: Esquina & { quien: TrapitoId }, name: string, place: string) {
     const { w } = this
     const held = aguanta(e, this.rng)
     w.update(held ? defendida(w.save, e) : perdida(w.save, e))
+    this.settled()
     w.sound.play(held ? 'bien' : 'mal')
     w.hud.shout(held ? `${name} aguantó` : `Perdiste la esquina de ${place}`, held ? 'bien' : 'mal', held ? 'Los echó a trapazos' : 'Podés ir a recuperarla')
   }
