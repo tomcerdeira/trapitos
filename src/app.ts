@@ -321,9 +321,10 @@ async function goTo(id: BarrioId): Promise<boolean> {
   await fly(7.5, ARRIVALS[here])
   return true
 }
-async function fightFor(l: Lugar, defending: boolean) {
-  if (l.barrio !== here && !(await goTo(l.barrio))) return
+async function fightFor(l: Lugar, defending: boolean): Promise<boolean> {
+  if (l.barrio !== here && !(await goTo(l.barrio))) return false
   shift!.takeOn(l, defending)
+  return true
 }
 function order(o: Orden) {
   const patch = ordenar(save, o)
@@ -393,7 +394,7 @@ function openPhone(app?: 'ropa' | 'gente') {
       hud.close()
       const above = !!shopping
       shopping = null
-      if (l.barrio !== here || !above) { mode = 'juego'; return void fightFor(l, false) }
+      if (l.barrio !== here || !above) { mode = 'juego'; return void fightFor(l, false).then((went) => { if (!went && above) closeMap() }) }
       mode = 'mapa'
       void rig.dive(player, 3).then(() => { rig.follow(player); mode = 'juego'; void fightFor(l, false) })
     },
