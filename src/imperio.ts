@@ -50,6 +50,7 @@ const RAID = 0.16
 const CAJA = 0.3
 const JAIL = 2
 const CALM_DAYS = 4
+const PAZ = 0.12
 const REGALO = 5000
 const STREAK_BONUS = 0.25
 const STREAK_DAYS = 5
@@ -82,7 +83,7 @@ export const costo = (quien: TrapitoId, barrio: Barrio): number => {
 }
 export const hayLugar = (s: Save): boolean => abreGente(s) && lugares(s).some((l) => !esquinaDe(s, l) && s.money >= costo('rulo', barrioById(l.barrio)))
 export const costoAsado = (s: Save): number => round(brutoTotal(s) * ASADO.cost)
-export const costoPaz = (s: Save): number => round((brutoTotal(s) || NIGHT * Math.max(...s.owned.map((id) => barrioById(id).mult))) * 0.35)
+export const costoPaz = (s: Save): number => round(Math.max(s.money * PAZ, (brutoTotal(s) || NIGHT * Math.max(...s.owned.map((id) => barrioById(id).mult))) * 0.35))
 export const costoBanda = (e: Esquina): number => round((brutoDe(e) || NIGHT * barrioById(e.barrio).mult) * 1.2)
 
 export function candidatos(s: Save, l: Lugar): Trapito[] {

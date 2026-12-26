@@ -29,11 +29,14 @@ export class Encounters {
   private rare: Rare | null = null
   private rareIn = 0
   private rareLeft = 0
+  private readonly wet: boolean
   special: CarKind | null = null
   private info(k: Kind): Encounter { return k === 'barrio' ? this.local : ALL[k] }
 
   constructor(private w: World, private rng: Rng, level: number, firstDay: boolean, private home: Cuadra) {
     this.local = SABOR[home.barrio.id].sorpresa
+    this.wet = home.barrio.id === 'madero'
+    if (this.wet) w.look.env.weather = 'mojado'
     const ambient = seeded(w.save.day * 3989 + home.edge.id)
     if (!firstDay && ambient() < 0.65) {
       this.rare = pick(ambient, Object.keys(RARE) as Rare[])
@@ -101,7 +104,7 @@ export class Encounters {
   private stop(k: Kind) {
     this.on.delete(k)
     if (k === 'barrio') this.closeScene()
-    if (k === 'lluvia') this.w.look.env.weather = 'nublado'
+    if (k === 'lluvia') this.w.look.env.weather = this.wet ? 'mojado' : 'nublado'
     if (k === 'apagon') this.w.look.env.setPower(true)
     const { car } = this.info(k)
     if (car && this.special === car) this.special = null

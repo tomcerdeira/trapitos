@@ -125,7 +125,7 @@ export class Job {
     const stopping = this.stopAt < Infinity
     const back = stopping ? 0 : Math.abs(m.y) > 0.25 ? -m.y : 0
     const oneWay = this.w.city.edges[this.slot.edge].oneWay
-    const g = this.state = { ...traffic.guide(this.car, confuse({ back: stopping ? 1 : back, turn }), dt), side: this.slot.side < 0 && !oneWay ? 1 : this.slot.side, view: right >= 0 ? 1 : -1 }
+    const g = this.state = { ...traffic.guide(this.car, confuse({ back: this.t < this.stopAt && stopping ? 1 : back, turn }), dt), side: this.slot.side < 0 && !oneWay ? 1 : this.slot.side, view: right >= 0 ? 1 : -1 }
     player.face(this.car)
     if (Math.abs(m.x) > 0.35) player.gesture(m.x > 0 ? 'derecha' : 'izquierda')
     else if (back) player.gesture(back > 0 ? 'dale' : 'adelante')
@@ -134,7 +134,7 @@ export class Job {
     sound.engine({ rpm: 850 + Math.abs(this.car.speed) * 700, load: Math.abs(back) })
     if (g.bumped) { this.w.rig.shake(0.5); sound.play('toque', this.car); navigator.vibrate?.(60) }
     if (!stopping && input.pressed('ahi') && g.progress > FAR_ENOUGH) this.stopAt = this.t + stopDelaySeconds()
-    if (g.bumps >= 3 || this.t >= this.stopAt) this.finish(g)
+    if (g.bumps >= 3 || (this.t >= this.stopAt && !g.sliding)) this.finish(g)
   }
 
   private release() {

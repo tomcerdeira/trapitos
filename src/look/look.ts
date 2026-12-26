@@ -19,8 +19,9 @@ import { Sky, type SkyState } from './sky'
 import type { Env, Look, Weather } from './types'
 import { Veil } from './veil'
 
-const AIR: Record<Weather, { cover: number; storm: number; rain: number }> = {
-  claro: { cover: 0.56, storm: 0, rain: 0 }, nublado: { cover: 0.78, storm: 0.55, rain: 0 }, lluvia: { cover: 1, storm: 1, rain: 1 },
+const AIR: Record<Weather, { cover: number; storm: number; rain: number; wet: number }> = {
+  claro: { cover: 0.56, storm: 0, rain: 0, wet: 0 }, nublado: { cover: 0.78, storm: 0.55, rain: 0, wet: 0 },
+  mojado: { cover: 0.7, storm: 0.25, rain: 0, wet: 0.7 }, lluvia: { cover: 1, storm: 1, rain: 1, wet: 1 },
 }
 const LIGHT_CANVAS = 1_300_000
 const PIXELS: Record<Quality, number> = { alta: 2_600_000, media: 1_300_000, baja: 620_000, minima: 420_000 }
@@ -224,7 +225,7 @@ class LookImpl implements Look, LookExtras {
     this.state.cover = go(this.state.cover, want.cover, 0.3)
     this.state.storm = go(this.state.storm, want.storm, 0.35)
     L.uRain.value = go(L.uRain.value, want.rain, 0.5)
-    this.wet = go(this.wet, want.rain, want.rain > this.wet ? 0.18 : 0.035)
+    this.wet = go(this.wet, want.wet, want.wet > this.wet ? 0.18 : 0.035)
     this.flashT += dt
     const t = this.flashT
     this.flash = t > 1.2 ? 0 : Math.exp(-t * 9) + 0.8 * Math.exp(-Math.abs(t - 0.19) * 22) * (t > 0.12 ? 1 : 0)

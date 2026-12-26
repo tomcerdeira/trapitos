@@ -17,6 +17,8 @@ const MAX_STEER = Math.tan(0.86)
 const PLAN_STEER = [Math.tan(0.62), Math.tan(0.74)]
 const EASE = 0.7
 const FREE = 6
+const PHONE_EVERY = 3.6
+const WET = 1.9
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 const smooth = (x: number) => { const t = clamp(x, 0, 1); return t * t * (3 - 2 * t) }
 
@@ -170,6 +172,7 @@ export class Parking {
     const wave = Math.sin(x * this.style.waves * Math.PI * 2 + this.phase) * this.flip * Math.sin(Math.PI * Math.min(1, x * 1.3)) ** 2
     return this.bias * smooth((x - 0.08) / 0.62) + this.style.sway * wave
   }
+  private get blind() { return (this.t + this.phase) % PHONE_EVERY < this.style.phone }
   /** Meters the driver strays from the ideal line, positive toward the road. */
   private get stray() { return this.sway(this.trip) + this.fix }
 
@@ -185,7 +188,7 @@ export class Parking {
     const scale = Math.min(1, Math.abs(this.v) / 0.6)
     const max = 0.95
     const total = this.stray
-    this.fix += clamp(-cmd.turn * this.f.kerb * 0.52 * scale * h, -max - total, max - total)
+    this.fix += clamp(-(this.blind ? 0 : cmd.turn) * this.f.kerb * 0.52 * scale * h, -max - total, max - total)
     this.wheelTo(h, cmd.wobble)
     const k = this.steer
     this.pose.phi += this.v * k * h
@@ -203,7 +206,7 @@ export class Parking {
     const { nerves, speed } = this.style
     const nervous = 1 + nerves * (0.3 * Math.sin(this.t * 5.3 + this.phase) + 0.28 * Math.sin(this.t * 11.7 + this.phase * 2))
     const target = -this.pedal * speed * nervous * (this.pedal < 0 ? 0.85 : 1)
-    const rate = this.pedal === 0 ? 4.2 : 1.9
+    const rate = Math.min(this.pedal === 0 ? 4.2 : 1.9, this.style.brake)
     this.v += clamp(target - this.v, -rate * h, rate * h)
   }
   private wheelTo(h: number, wobble = 0) {
@@ -262,6 +265,8 @@ export class Parking {
       progress: inside && this.trip > this.line.length * 0.9 ? 1 : clamp(this.trip / this.line.length, 0, 0.99),
       kerb, rear, front, bumps: this.bumps, bumped,
       angle: (Math.abs(this.pose.phi) * 180) / Math.PI,
+      blind: this.blind,
+      sliding: this.style.brake < WET && Math.abs(this.v) > 0.1,
       drift: clamp((-this.stray * this.f.kerb) / 0.5, -1, 1),
     }
   }

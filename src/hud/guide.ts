@@ -50,6 +50,7 @@ export function createGuide(): Guide {
 }
 
 function advice(s: State, inside: boolean): string {
+  if (s.blind) return 'No te mira'
   if (Math.abs(s.drift) > 0.18) return s.drift * (s.view ?? 1) > 0 ? 'Quebrá a la izquierda' : 'Quebrá a la derecha'
   if (s.rear < 0.5) return 'Frená, frená'
   return inside ? 'del cordón' : 'Dale, dale'

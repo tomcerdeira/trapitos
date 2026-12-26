@@ -1,4 +1,4 @@
-import type { Driver } from '../rules'
+import { BARRIOS, type BarrioId, type Driver } from '../rules'
 
 export interface Style {
   bias: number
@@ -9,9 +9,13 @@ export interface Style {
   nerves: number
   delay: number
   speed: number
+  /** How hard the car brakes, m/s². */
+  brake: number
+  /** Seconds of each cycle in which the driver looks at the phone and not at you. */
+  phone: number
 }
 
-const CALM: Style = { bias: 0.50, sway: 0.1, waves: 1.2, lag: 0.12, over: 0.1, nerves: 0.1, delay: 0.22, speed: 1.15 }
+const CALM: Style = { bias: 0.50, sway: 0.1, waves: 1.2, lag: 0.12, over: 0.1, nerves: 0.1, delay: 0.22, speed: 1.15, brake: 4.2, phone: 0 }
 const STYLES: Record<string, Partial<Style>> = {
   'Turista': { bias: 0.54, sway: 0.16, waves: 1.6, lag: 0.2, delay: 0.3, speed: 1 },
   'Jubilado': { bias: 0.59, sway: 0.08, waves: 0.8, lag: 0.3, delay: 0.35, speed: 0.92, nerves: 0.05 },
@@ -27,4 +31,22 @@ const STYLES: Record<string, Partial<Style>> = {
   'Marciano': { bias: 0.54, sway: 0.22, waves: 3, lag: 0.06, over: 0.5, nerves: 0.3, delay: 0.16, speed: 1.5 },
   'Chofer del micro': { bias: 0.53, sway: 0.08, lag: 0.25, delay: 0.3, speed: 1 },
 }
-export const styleOf = (d: Driver): Style => ({ ...CALM, ...STYLES[d.name] })
+const HARDER = 1.08
+interface Twist { tip: string; change: (s: Style) => Partial<Style> }
+const TWISTS: Partial<Record<BarrioId, Twist>> = {
+  mataderos: { tip: 'Vienen cargados: se van de costado', change: (s) => ({ bias: s.bias * 1.2 }) },
+  santelmo: { tip: 'Hay adoquines: el auto baila', change: (s) => ({ sway: s.sway + 0.06, waves: s.waves + 1 }) },
+  palermo: { tip: 'Miran el celular: a veces no te ven', change: (s) => ({ phone: 1.1, sway: s.sway + 0.05 }) },
+  nunez: { tip: 'Vienen nerviosos: aceleran de golpe', change: (s) => ({ nerves: s.nerves + 0.6 }) },
+  recoleta: { tip: 'Son cortos de vista: doblan tarde', change: (s) => ({ lag: s.lag + 0.16 }) },
+  madero: { tip: 'La calle está mojada: frená antes', change: () => ({ brake: 0.9 }) },
+  obelisco: { tip: 'Es hora pico: vienen rápido', change: (s) => ({ speed: s.speed * 1.25 }) },
+}
+export const tipOf = (place: BarrioId): string | null => TWISTS[place]?.tip ?? null
+
+export function styleOf(d: Driver, place: BarrioId = 'boca'): Style {
+  const style = { ...CALM, ...STYLES[d.name] }
+  const k = HARDER ** BARRIOS.findIndex((b) => b.id === place)
+  const harder = { ...style, bias: style.bias * k, sway: style.sway * k, nerves: style.nerves * k }
+  return { ...harder, ...TWISTS[place]?.change(harder) }
+}

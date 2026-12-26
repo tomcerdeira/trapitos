@@ -15,6 +15,7 @@ const PACE = 9.5
 const SPARE = 16
 const ARRIVE = 9
 const PAY = 11_000
+const STOLEN_PAY = 7000
 
 const CALLS: readonly Llamado[] = [
   { who: 'La Turca', ask: 'Nene, dejé el auto por ahí y ya estoy en el restaurante. Traémelo entero.', bye: 'Sos un ángel. No le cuentes a mi marido.' },
@@ -68,6 +69,7 @@ export class Encargo implements Trouble {
     return to && new Encargo(w, rng, barrio, car, to, done)
   }
 
+  get stolen(): boolean { return this.call === CHOP }
   get driving(): boolean { return this.phase === 'manejar' }
   get route(): readonly Vec2[] | undefined { return this.driving ? this.path : undefined }
 
@@ -107,7 +109,7 @@ export class Encargo implements Trouble {
   private finish(ok: boolean) {
     const { w } = this
     const drove = this.driving
-    const paid = ok ? Math.round((PAY * this.barrio.mult * Math.max(0.25, 1 - this.damage * 0.3) * (1 + Math.min(0.5, this.left / this.total))) / 100) * 100 : 0
+    const paid = ok ? Math.round(((this.stolen ? STOLEN_PAY : PAY) * this.barrio.mult * Math.max(0.25, 1 - this.damage * 0.3) * (1 + Math.min(0.5, this.left / this.total))) / 100) * 100 : 0
     const broken = this.damage > 3
     this.close()
     if (drove) w.traffic.leave(this.car)

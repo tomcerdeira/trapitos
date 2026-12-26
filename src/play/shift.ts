@@ -4,6 +4,7 @@ import type { Frame } from '../core/types'
 import { VENUES } from '../futbol/venues'
 import type { Blip, HudState, LessonId } from '../hud/types'
 import { planAt } from '../cars/flota'
+import { tipOf } from '../cars/personality'
 import { BARRIOS, CARDS, type Card, type CarPlan, type Conocido, GOALS, GOAL_VENTA, NO_SPOT, type Goal, type Rng, type Stats, aMedias, choriIncome, conHincha, crashCost, emptyStats, goalBonus, isOpen, pick, planCar, planVuelta, plata, priceFor, recordar, seeded, shuffled } from '../rules'
 import { type Lugar, aguanta, costoBanda, defendida, esquinaDe, hayLugar, libre, mias, perdida, puedePedir, sucesoDe, trapito } from '../imperio'
 import { PRENDA_BONUS, falta, meta, puedeIr, prenda } from '../ropa'
@@ -77,7 +78,7 @@ const DEALER_BY_CAR = 0.5
 const RIDE_SECONDS = 25
 const LOW = 0.2
 const BANDA_SECOND_LEVEL = 3
-const PARKING_EFFORT = 0.04
+const PARKING_EFFORT = 0.06
 const BEATEN = 0.2
 const FED = { seconds: 90, pay: 1.2 }
 
@@ -137,6 +138,7 @@ export class Shift {
   private treat: 'espera' | 'llega' | null
   private known: readonly Conocido[]
   private greeted: boolean
+  private told = false
 
   constructor(private w: World, readonly home: Cuadra, private level: number, private over: () => void) {
     const firstDay = w.save.day === 1
@@ -264,6 +266,7 @@ export class Shift {
     const mood = back && BACK[back.bien ? 'bien' : 'mal']
     const seek = special || back ? undefined : w.traffic.cars.filter((c) => c.state === 'busca').sort((a, b) => near(a, slot) - near(b, slot))[0]
     const car = seek && near(seek, slot) < 90 ? seek : w.traffic.spawnSeeker(back ? planVuelta(this.rng, back) : special ? planCar(this.rng, 0, special) : planAt(this.rng, slot, Math.min(3, this.level)), slot)
+    if (!first) car.plan = { ...car.plan, place: this.home.barrio.id }
     const fan = !special && !!this.matchday?.rush && car.plan.spec.kind !== 'taxi' && this.rng() < FAN_DRIVERS
     if (fan) car.plan = conHincha(this.rng, car.plan)
     const valet = !first && !back && this.stats.parked > 1 && wantsValet(this.rng, car.plan.spec.kind)
@@ -325,7 +328,7 @@ export class Shift {
   private avenge(car: Car, what: Dano | 'auto', heat: number) {
     if (what !== 'auto') { this.heat.add(heat); this.remember(car.plan, false) }
     else {
-      const trip = Encargo.steal(this.w, this.rng, this.home.barrio, car, (paid) => this.earn(paid))
+      const trip = Encargo.steal(this.w, this.rng, this.home.barrio, car, (paid, ok) => { this.earn(paid); if (ok) this.heat.close(); else this.heat.resume() })
       if (!trip) { this.w.hud.shout('No arranca', 'mal'); this.w.sound.play('noArranca', car); return }
       this.encargo = trip
       this.heat.add(heat)
@@ -466,6 +469,7 @@ export class Shift {
     if (!practicing(w.save)) this.energia.update(f.dt, !!this.trouble, !this.busy && !this.trouble)
     if (this.duel) { this.duel.update(f.dt, whipped); return }
     if (this.novia?.talking) { this.novia.update(f.dt); return }
+    this.greet()
     this.t += f.dt
     this.fed -= f.dt
     if (w.save.day === 2 && this.t > this.seconds / 2) count('mitad-2')
@@ -499,7 +503,7 @@ export class Shift {
     this.passerby(f.dt, handsFull || !!this.job || !!this.trouble)
     this.encounters.update(f.dt, handsFull || !!this.matchday?.rush)
     this.threats.update(f.dt, this.parked, 2500 * this.home.barrio.mult, handsFull || this.heat.stars > 0, whipped)
-    this.heat.update(f.dt)
+    this.heat.update(f.dt, !!this.encargo?.stolen)
     if (this.lesson === 'guardado' && (this.savedFor += f.dt) > SAVED_SECONDS) w.update(learn(w.save, 'guardado'))
     const over = this.t > this.seconds + (this.treat ? TREAT_WAIT : 0)
     if (!this.ended && over && !this.busy && !this.caller?.active && !this.heat.stars) { this.ended = true; this.mareo.stop(); this.standUp(); this.over() }
@@ -645,8 +649,16 @@ export class Shift {
     return list
   }
 
+  private greet() {
+    if (this.told) return
+    this.told = true
+    const tip = tipOf(this.home.barrio.id)
+    if (tip) this.w.hud.say(this.home.barrio.name, tip, 6)
+  }
+
   private objective(slot: Slot | null) {
     if (this.trouble?.objective) return this.trouble.objective
+    if (this.job?.phase === 'guiar') return this.job.car.plan.place ? tipOf(this.job.car.plan.place) : null
     if (this.job?.phase === 'llega') return 'Ahí viene. Parate cerca del lugar'
     if (this.job?.phase === 'espera') return 'Acercate al lugar para guiarlo'
     if (this.job || this.ventas.busy || this.novia?.talking || this.caller?.talking) return null
