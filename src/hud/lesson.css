@@ -40,3 +40,10 @@
   .leccion p { max-width: 170px; }
   .leccion .aro { width: 46px; height: 46px; }
 }
+@media (max-height: 460px) {
+  .hud.tactil.chico .leccion { gap: 10px; animation-name: aparece; }
+  .hud.tactil.chico .leccion p { max-width: 230px; line-height: 1.2; }
+  .hud.tactil.chico .leccion :is(.toque, .toque::before) { width: 34px; height: 34px; }
+  .hud.tactil.chico[data-abajo='precio'] .leccion .dibujo { display: none; }
+  .hud.tactil.chico .juego:has(.leccion) .lugar { visibility: hidden; }
+}

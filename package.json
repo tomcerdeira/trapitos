@@ -7,7 +7,8 @@
     "dev": "vite --port 5188 --strictPort",
     "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit && vite build",
-    "stats": "vercel env run -- bun scripts/stats.mjs"
+    "stats": "vercel env run -- bun scripts/stats.mjs",
+    "waitlist": "vercel env run -- bun scripts/waitlist.mjs"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "5.3.1",

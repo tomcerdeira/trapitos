@@ -1,3 +1,5 @@
+import '../online/online'
+
 const urls = import.meta.glob<string>('./*.mp4', { eager: true, query: '?url', import: 'default' })
 
 /** Two seconds each, in the order of the opening film. */

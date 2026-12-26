@@ -8,7 +8,7 @@ const STEPS = [
 ] as const
 
 export function showWelcome(sheets: Sheets, a: { start(): void; skip(): void }): void {
-  sheets.show({ kind: 'bienvenida', label: 'Bienvenida', onEsc: a.start }, h('section.hoja.novedades', {},
+  sheets.show({ kind: 'bienvenida', label: 'Bienvenida', onEsc: a.start }, h('section.hoja.novedades.bienvenida', {},
     h('h2.fina', {}, 'Sos trapito en Buenos Aires'),
     h('ul', {}, ...STEPS.map(([what, how]) => h('li', {}, h('b', {}, what), ' ', h('span', {}, how)))),
     h('p', {}, 'El juego se guarda solo en este navegador.'),

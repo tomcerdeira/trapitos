@@ -50,6 +50,7 @@ export function createGuide(): Guide {
 }
 
 function advice(s: State, inside: boolean): string {
+  if (s.blind) return 'No te mira'
   if (Math.abs(s.drift) > 0.18) return s.drift * (s.view ?? 1) > 0 ? 'Quebrá a la izquierda' : 'Quebrá a la derecha'
   if (s.rear < 0.5) return 'Frená, frená'
   return inside ? 'del cordón' : 'Dale, dale'
@@ -96,7 +97,7 @@ function paint(g: G, s: State, good: boolean, hit: boolean, now: number) {
   g.fillStyle = 'rgba(14,16,25,.78)'
   g.beginPath(); g.roundRect(-w * 0.38, -l * 0.24, w * 0.76, l * 0.15, 3); g.roundRect(-w * 0.35, l * 0.25, w * 0.7, l * 0.1, 3); g.fill()
   g.fillStyle = '#ff4a3a'; g.fillRect(-w * 0.44, l * 0.45, w * 0.24, 3); g.fillRect(w * 0.2, l * 0.45, w * 0.24, 3)
-  if (!hit && Math.abs(s.drift) > 0.18) arrow(g, -Math.sign(s.drift) * side, l / 2, w, now, { side, view, key: s.drift * view > 0 ? 'A' : 'D' })
+  if (!hit && !s.blind && Math.abs(s.drift) > 0.18) arrow(g, -Math.sign(s.drift) * side, l / 2, w, now, { side, view, key: s.drift * view > 0 ? 'A' : 'D' })
   g.restore()
   g.restore()
 }

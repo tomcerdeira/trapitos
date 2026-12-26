@@ -18,6 +18,7 @@ import { createFront } from './hud/front'
 import { createHud } from './hud/hud'
 import { keepPhoto } from './hud/scrapbook'
 import { Stadium } from './futbol/stadium'
+import { VENUES } from './futbol/venues'
 import { createLook } from './look/look'
 import { ARRIVALS } from './people/arrivals'
 import { createCamera } from './people/camera'
@@ -27,19 +28,20 @@ import { createPlayer } from './people/player'
 import { cuadraOf, doorstep } from './play/cuadra'
 import { bought, createDetalles } from './play/detalles'
 import { Daily } from './play/daily'
-import { loadSave, writeSave } from './play/save'
+import { loadSave, takenOver, writeSave } from './play/save'
 import { Shift } from './play/shift'
 import { pause } from './play/job'
 import { isNew, learn, practicing, skipped } from './play/tutorial'
-import { count, countProgress, countVisit } from './stats'
+import { count, countProgress, countReload, countVisit, watchReload } from './stats'
 import type { World } from './play/world'
 import { type Niveles, createPuesto } from './puesto/puesto'
-import { type Lugar, type Novedad, type Orden, caja, mias, noche, ordenar, porNoche, trapito, volver } from './imperio'
+import { type HazanaId, HAZANAS, logradas } from './hazanas'
+import { type Lugar, type Novedad, type Orden, caja, mias, noche, ordenar, porNoche, premio, terminarDesafio, trapito, volver } from './imperio'
 import { precioKiosco, producto } from './kiosco'
 import { type RopaId, meta, prenda, puedeIr, regaloDeNavidad, traba, vestirPara } from './ropa'
 import {
-  BARRIOS, type BarrioId, NO_SPOT, SELF_UPS, SPOT_UPS, type SelfUp, type SpotUp,
-  aMedias, barrioById, dailyAverage, dailyGrid, dailyNumber, plata, rankOf, spotOf, upCost, NOVEDAD,
+  BARRIOS, type BarrioId, NO_SELF, NO_SPOT, SELF_UPS, SPOT_UPS, type SelfUp, type SpotUp,
+  type Media, aMedias, barrioById, dailyAverage, dailyGrid, dailyNumber, matchDay, plata, rankOf, spotOf, upCost, zonaCaliente, NOVEDAD,
 } from './rules'
 import { type CosaId, abierta, cosa } from './ventas'
 import type { Animo } from './sound/musica'
@@ -47,8 +49,16 @@ import { createSound } from './sound/sound'
 
 const canvas = document.querySelector<HTMLCanvasElement>('#c')!
 let save = loadSave()
+let fresh: readonly HazanaId[] = [] // feats the day end has not told yet
+countReload()
 const retoRaw = Number(new URLSearchParams(location.search).get('reto'))
 const reto = Number.isInteger(retoRaw) && retoRaw > 0 && retoRaw < 200 ? retoRaw : null
+
+const GO_ON = 'trapitos-sigue'
+function wantsToGoOn() {
+  try { const on = sessionStorage.getItem(GO_ON) !== null; sessionStorage.removeItem(GO_ON); return on } catch { return false }
+}
+const goOn = wantsToGoOn()
 
 const scene = new THREE.Scene()
 const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.15, 30_000)
@@ -72,6 +82,7 @@ const traffic = createTraffic(city)
 await map.catch(hud.loadFailed)
 
 const look = createLook(canvas, scene, camera)
+canvas.addEventListener('webglcontextlost', loseImage)
 const hitos = createHitos(city)
 const terrain = createTerrain(city)
 const streets = createStreets(city, hitos.skip)
@@ -96,6 +107,7 @@ const world: World = {
   kiosks: streets.kiosks,
   streetName: (e) => streets.streetName(e),
   goHome: () => void fly(3.4),
+  get flying() { return mode === 'vuelo' },
   peek: () => void peek(),
   openKiosk,
   fightFor: (l, defending) => void fightFor(l, defending),
@@ -106,8 +118,14 @@ const world: World = {
   update(patch) {
     const rank = rankOf(save.total)
     save = { ...save, ...patch }
-    writeSave(save)
-    countProgress(save)
+    const feats = logradas(save, new Date())
+    if (feats.length) { save = { ...save, hazanas: [...save.hazanas, ...feats] }; fresh = [...fresh, ...feats] }
+    if (!lost) {
+      const kept = writeSave(save)
+      if (kept === 'ajena') otherTab()
+      else if (kept === 'falla' && mode === 'juego' && !warned) { warned = true; hud.shout('No se pudo guardar', 'mal', 'Este navegador no guarda la partida. Si cerrás, la perdés') }
+      countProgress(save)
+    }
     if (patch.owned || rankOf(save.total) !== rank) furnish()
   },
 }
@@ -123,6 +141,9 @@ let here = base()
 let shift: Shift | null = null
 let daily: Daily | null = null
 let resting = false
+let warned = false
+let elsewhere = false
+let lost = false
 const cuadras = new Map(BARRIOS.map((b) => [b.id, cuadraOf(city, b)]))
 const center = toMeters(-58.378, -34.612)
 
@@ -134,7 +155,7 @@ function furnish() {
   puesto.set(c.edge, { x: p.x + Math.sin(p.heading) * AHEAD, z: p.z + Math.cos(p.heading) * AHEAD }, spotOf(save, here) as Niveles, c.slots, { save, here })
 }
 function place(id: BarrioId) { sound.place(id); furnish(); const p = pose(id); player.teleport(p.x, p.z, p.heading); dress() }
-const dress = () => player.setGear(save.self.trapo, save.self.llantas, save.puesta)
+const dress = () => { const { trapo, llantas } = daily ? NO_SELF : save.self; player.setGear(trapo, llantas, save.puesta) }
 
 function showTitle() {
   mode = 'titulo'
@@ -143,11 +164,8 @@ function showTitle() {
   rig.sky(center, 900)
   hud.title(true, save, reto, { play: begin, daily: openDaily, credits: () => hud.credits(), updates: () => hud.updates(), mute: toggleMute })
 }
-function begin() {
-  const go = () => { count('juega'); void enter(() => startShift()).then(collect) }
-  if (isNew(save)) welcome(go)
-  else go()
-}
+function go() { count('juega'); void enter(() => startShift()).then(collect) }
+function begin() { if (isNew(save)) welcome(go); else go() }
 /** What they kept for you since the last real day you played. */
 function collect() {
   const before = save.money
@@ -166,12 +184,20 @@ function welcome(then: () => void) {
   })
 }
 function skipTutorial(tutorial: ReturnType<typeof skipped> = null) { count('salta-tutorial'); world.update({ tutorial }) }
+/** Another tab saved after this one: this one stops, so it can not write over it. */
+function otherTab() {
+  if (elsewhere || lost) return
+  elsewhere = true
+  sound.setMuted(true)
+  void hud.choice('Abierto en otra pestaña', 'El juego sigue en la otra pestaña. Si jugás acá, arranca de lo último que se guardó.', ['Jugar acá']).then(() => location.reload())
+}
 function toggleMute() { world.update({ muted: !save.muted }); sound.setMuted(save.muted) }
 
 async function fly(seconds: number, via?: (typeof ARRIVALS)[BarrioId]) {
   mode = 'vuelo'
   place(here)
   await rig.dive(player, seconds, via)
+  if (mode !== 'vuelo') return
   rig.follow(player)
   player.mode = 'libre'
   mode = 'juego'
@@ -180,6 +206,7 @@ async function fly(seconds: number, via?: (typeof ARRIVALS)[BarrioId]) {
 async function enter(begin: () => void) {
   if (mode === 'vuelo') return
   mode = 'vuelo'
+  watchReload()
   const gift = regaloDeNavidad(save, new Date())
   if (gift) world.update(gift)
   hud.title(false, save, reto, { play() {}, daily() {}, credits() {}, updates() {}, mute() {} })
@@ -191,13 +218,19 @@ async function enter(begin: () => void) {
   hud.shout('¡Feliz Navidad!', 'bien', 'Te regalamos un gorro. Es tuyo para siempre.')
 }
 
-function startShift() { if (save.day === 2) count('arranca-2'); daily = null; shift = new Shift(world, cuadras.get(here)!, BARRIOS.findIndex((b) => b.id === here), () => void endShift()) }
+function startShift(carried?: Media) { if (save.day === 2) count('arranca-2'); daily = null; shift = new Shift(world, cuadras.get(here)!, BARRIOS.findIndex((b) => b.id === here), () => void endShift(), carried) }
 
 async function photo() { try { return await look.capture() } catch (e) { console.warn('Sin foto', e); return null } }
 
 const headline = ({ que, quien, barrio }: Novedad): string => {
   const { name } = trapito(quien)
   return que === 'traicion' ? `${name} te traicionó. Se llevó plata y la esquina de ${barrioById(barrio).name}.` : `La policía se llevó a ${name}.`
+}
+function tellFeats(): string[] {
+  const list = fresh
+  fresh = []
+  if (list.length > 2) return [`${list.length} hazañas nuevas. Están en el Álbum del celu.`]
+  return list.map((id) => `Hazaña nueva: ${HAZANAS.find((z) => z.id === id)!.text}`)
 }
 async function endShift() {
   const s = shift!
@@ -218,8 +251,9 @@ async function endShift() {
   const text = shiftText(earned, s.stats.best, b.name)
   const today = dailyNumber(new Date())
   const back = volver(save, today)
+  const hot = zonaCaliente(save, new Date())
   const leave = () => { resting = false; hud.close(); restore(); s.quit() }
-  hud.dayEnd({ stats: s.stats, day: save.day - 1, money: save.money, night: { total: night.total, lines: [...night.pasó.map(headline), ...(save.rulo === 'llega' ? [`Mañana arranca Rulo. Te da ${plata(porNoche(save))} por noche.`] : []), ...(back ? [back] : [])] }, meta: meta(save), known: save.day === 2 && save.conocidos.length > 0, rank: rankOf(save.total), card }, {
+  hud.dayEnd({ stats: s.stats, day: save.day - 1, money: save.money, night: { total: night.total, lines: [...(VENUES[b.id] && matchDay(save.day) ? [`Mañana hay partido en ${b.name}. Se paga más.`] : []), ...night.pasó.map(headline), ...(save.rulo === 'llega' ? [`Mañana arranca Rulo. Te da ${plata(porNoche(save))} por noche.`] : []), ...tellFeats(), ...(hot ? [`Zona caliente hasta el domingo: ${barrioById(hot).name}. Pagan el doble que en El Obelisco.`] : []), ...(back ? [back] : [])] }, meta: meta(save), known: save.day === 2 && save.conocidos.length > 0, rank: rankOf(save.total), card }, {
     share: () => share(card, text, best), tweet: () => void open(tweetUrl(text, challengeUrl(best)), '_blank', 'noopener'),
     daily: save.daily?.n === today ? undefined : () => { leave(); shift = null; here = base(); showTitle(); openDaily() },
     next() { leave(); startShift(); player.mode = 'libre'; mode = 'juego'; collect() },
@@ -234,31 +268,34 @@ async function share(card: HTMLCanvasElement, text: string, cm: number | null): 
 function openDaily() {
   const n = dailyNumber(new Date())
   if (save.daily?.n === n) return void showDaily(n, save.daily.cms)
-  hud.daily({ n, cms: null, card: null }, { start() { hud.close(); here = BARRIOS[n % BARRIOS.length].id; void enter(() => { shift = null; daily = new Daily(world, n, cuadras.get(here)!, () => void endDaily()) }) }, share: async () => '', tweet() {}, close: () => hud.close() })
+  hud.daily({ n, cms: null, card: null, prize: premio(save, n), past: save.desafios }, { start() { hud.close(); here = BARRIOS[n % BARRIOS.length].id; void enter(() => { shift = null; daily = new Daily(world, n, cuadras.get(here)!, () => void endDaily()) }).then(collect) }, share: async () => '', tweet() {}, close: () => hud.close() })
 }
 async function endDaily() {
   const d = daily!
   mode = 'panel'
   resting = true
-  world.update({ daily: { n: d.n, cms: [...d.cms] } })
-  await showDaily(d.n, [...d.cms])
+  const prize = premio(save, d.n)
+  world.update(terminarDesafio(save, { n: d.n, cms: [...d.cms] }))
+  if (elsewhere) return
+  if (prize) sound.play('billete')
+  await showDaily(d.n, save.daily?.n === d.n ? save.daily.cms : [...d.cms], prize)
 }
-async function showDaily(n: number, cms: (number | null)[]) {
+async function showDaily(n: number, cms: (number | null)[], prize = 0) {
   const avg = dailyAverage(cms)
   const grid = dailyGrid(cms)
   const card = await drawCard(await photo(), { headline: `Desafío del día ${n} · ${BARRIOS[n % BARRIOS.length].name}`, big: `${avg} cm`, sub: '', cms, foot: 'Promedio de 8 autos. ¿Me ganás?' })
   const text = `Trapitos, desafío ${n}\n${grid}\nPromedio: ${avg} cm`
-  hud.daily({ n, cms, card }, { start() {}, share: () => share(card, text, null), tweet: () => void open(tweetUrl(text, challengeUrl(null)), '_blank', 'noopener'), close() { resting = false; hud.close(); if (daily) { daily.quit(); daily = null; here = base(); showTitle() } } })
+  hud.daily({ n, cms, card, prize, past: save.desafios }, { start() {}, share: () => share(card, text, null), tweet: () => void open(tweetUrl(text, challengeUrl(null)), '_blank', 'noopener'), close() { resting = false; hud.close(); if (daily) { daily.quit(); daily = null; here = base(); showTitle() } } })
 }
 
 let shopping: BarrioId | null = null
 function openMap() {
-  if (daily || player.mode !== 'libre') return
+  if (daily || shift?.duel || player.mode !== 'libre') return
   if (shift?.lesson === 'mapa') world.update(learn(save, 'mapa'))
   mode = 'mapa'
   if (!shopping) { sound.play('whoosh'); rig.sky(center, 2600) }
   const phone = (id: BarrioId, app: 'ropa' | 'gente') => { hud.cityMap(save, null); shopping = id; openPhone(app) }
-  const actions: NonNullable<Parameters<typeof hud.cityMap>[1]> = { select: () => sound.play('uiTap'), travel: (id) => void travel(id), shop: (id) => phone(id, 'ropa'), crew: (id) => phone(id, 'gente'), close: closeMap, at: shopping ?? undefined }
+  const actions: NonNullable<Parameters<typeof hud.cityMap>[1]> = { select: () => sound.play('uiTap'), travel: (id) => void travel(id), shop: (id) => phone(id, 'ropa'), crew: (id) => phone(id, 'gente'), close: closeMap, here, at: shopping ?? undefined }
   hud.cityMap(save, actions)
   shopping = null
 }
@@ -270,10 +307,12 @@ async function travel(id: BarrioId) {
 }
 async function goTo(id: BarrioId) {
   hud.cityMap(save, null)
+  const half = shift?.media
   shift?.quit()
   here = id
-  world.update({ puesta: vestirPara(save, id), media: null })
-  startShift()
+  // A place that is not yours yet can not keep the day: until you win it, a reload goes home.
+  world.update({ puesta: vestirPara(save, id), media: half ? { ...half, barrio: save.owned.includes(id) ? id : save.owned.at(-1)! } : null })
+  startShift(half)
   await fly(7.5, ARRIVALS[here])
 }
 async function fightFor(l: Lugar, defending: boolean) {
@@ -302,7 +341,7 @@ function conquer(id: BarrioId) {
   })
 }
 function openPhone(app?: 'ropa' | 'gente') {
-  if (daily || player.mode !== 'libre') return
+  if (daily || shift?.duel || player.mode !== 'libre') return
   if (mode !== 'panel') sound.play('uiAbrir')
   const lesson = mode === 'juego' ? shift!.lesson : null
   const taught = lesson === 'celu' || lesson === 'ropa' ? lesson : null
@@ -447,6 +486,22 @@ async function leavePeek() {
   mode = 'juego'
 }
 
+/** The city keeps no copy in memory (core/device.ts), so only a reload draws it again. After this nothing is saved. */
+function loseImage() {
+  if (lost) return
+  const playing = !!shift
+  keepDay()
+  lost = true
+  mode = 'panel'
+  input.enabled = false
+  sound.setMuted(true)
+  look.renderer.setAnimationLoop(null)
+  front.lost(() => {
+    try { if (playing) sessionStorage.setItem(GO_ON, '1') } catch (e) { console.warn('Vuelve al inicio', e) }
+    location.reload()
+  })
+}
+
 function openPause() {
   mode = 'panel'
   sound.play('uiAbrir')
@@ -465,8 +520,10 @@ function openPause() {
     },
     title() {
       hud.pause(null)
+      shift?.keep()
       shift?.quit()
       daily?.quit()
+      hud.close()
       shift = daily = null
       here = base()
       showTitle()
@@ -495,6 +552,8 @@ function step(real: number) {
   f.t += dt
   f.quality = look.quality
   U.uTime.value = f.t
+  if (covered()) late = true
+  if (late && mode !== 'vuelo' && mode !== 'cancha' && !(mode === 'mapa' && !rig.still) && !(mode === 'juego' && hud.open)) { late = false; interrupt() }
   if (mode === 'juego') {
     if (!shift?.job?.choosingPrice) {
       if (player.sitting && (input.pressed('mapa') || input.pressed('telefono') || input.pressed('foto'))) shift?.standUp()
@@ -503,7 +562,7 @@ function step(real: number) {
       else if (input.pressed('foto')) openPhoto()
       else if (before === 'juego' && input.pressed('pausa')) openPause()
     }
-    if (mode === 'juego') (shift ?? daily)?.update(f)
+    if (mode === 'juego' && !covered()) (shift ?? daily)?.update(f)
   }
   if (peeking !== null) {
     peeking -= dt
@@ -549,7 +608,7 @@ function mood(): Animo | null {
 function play() {
   const run = shift ?? daily
   if (!run) return
-  hud.set(run.hud())
+  hud.set({ ...run.hud(), phoneless: !!daily || player.mode === 'manejar' })
   hud.lesson(shift?.lesson ?? null)
   hud.minimap(player.pos, rig.yaw, run.blips, shift?.route)
   hud.markers(run.blips.map((b, i) => ({ ...toScreen(b.x, 2.6, b.z), kind: b.kind, id: `${b.kind}${i}`, dist: Math.hypot(b.x - player.pos.x, b.z - player.pos.z) })))
@@ -562,12 +621,17 @@ addEventListener('keydown', unlock, { capture: true })
 const hurry = (e: Event) => { if (mode === 'vuelo' && !(e as KeyboardEvent).repeat) rig.hurry() }
 addEventListener('pointerdown', hurry)
 addEventListener('keydown', hurry)
+/** src/sideways.ts shows "Turn your phone" over the game. */
+const covered = () => !!(window.frameElement as HTMLElement | null)?.inert
+let late = false // a pause that waits for the end of a flight or of a dialog
 function interrupt() { if (mode === 'juego' && !hud.open) openPause() }
 function resize() { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); look.resize(innerWidth, innerHeight) }
 addEventListener('resize', resize)
 // Chrome uses the first Esc to release the mouse: that is also a pause.
 document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) interrupt() })
-addEventListener('trapitos-pausa', interrupt) // the player turned the phone upright
+const keepDay = () => { if (!takenOver()) shift?.keep() }
+document.addEventListener('visibilitychange', () => { if (document.hidden) keepDay() })
+addEventListener('pagehide', keepDay)
 resize()
 sound.setMuted(save.muted)
 place(here)
@@ -585,16 +649,24 @@ async function warm() {
 await warm()
 countVisit(save)
 hud.loading(1, '')
-if (save.total > 0 && save.novedad < NOVEDAD) {
+if (goOn) go()
+else if (save.total > 0 && save.novedad < NOVEDAD) {
   hud.news({ play() { hud.close(); begin() }, close: () => hud.close() })
   world.update({ novedad: NOVEDAD })
 }
 
+addEventListener('storage', () => { if (takenOver()) otherTab() })
+
+const MENU_GAP = 1000 / 30 - 4 // ms, a bit less than a frame at 30 so that 60 and 120 Hz screens hit it
 let last = performance.now()
-look.renderer.setAnimationLoop((now) => {
+if (!lost) look.renderer.setAnimationLoop((now) => {
+  if (elsewhere) return
+  const slow = covered() || ((mode === 'titulo' || mode === 'mapa' || hud.open) && rig.still)
+  if (slow && now - last < MENU_GAP) return
+  if (slow) look.adaptive.hold(now) // these gaps do not mean a slow device
   const dt = Math.min(0.05, (now - last) / 1000)
   last = now
   step(dt)
-  look.render(f)
+  if (!covered()) look.render(f)
 })
 if (import.meta.env.DEV) Object.assign(window, { ready: true, T: { world, step, f, get mode() { return mode }, get shift() { return shift }, get daily() { return daily }, enter, startShift, systems, scene, hud, look, travel } })

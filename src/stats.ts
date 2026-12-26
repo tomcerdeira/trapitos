@@ -50,6 +50,24 @@ export function countVisit(s: Save): void {
   send(fresh ? ['nuevo', device.touch ? 'celular' : 'compu', origin()] : ['vuelve'], { day: today(), events: first ? [...reached(s), ...(fresh ? [] : ['juega' as const])] : sent.events })
 }
 
+const PLAYING = 'trapitos-jugando'
+const mark = () => { try { sessionStorage.setItem(PLAYING, '1') } catch (e) { console.warn('No se cuentan las recargas', e) } }
+const unmark = () => { try { sessionStorage.removeItem(PLAYING) } catch (e) { console.warn('No se cuentan las recargas', e) } }
+const backAgain = (e: PageTransitionEvent) => { if (e.persisted) mark() }
+
+/** From here on, a page that ends without pagehide was killed by the browser. */
+export function watchReload(): void {
+  mark()
+  addEventListener('pagehide', unmark)
+  addEventListener('pageshow', backAgain)
+}
+
+/** Counts each time, not once per browser: the number must fall when the game uses less memory. */
+export function countReload(): void {
+  try { if (sent && sessionStorage.getItem(PLAYING)) send(['recarga'], sent) } catch (e) { console.warn('No se cuentan las recargas', e) }
+  unmark()
+}
+
 export function countProgress(s: Save): void { count(...reached(s)) }
 
 /** Each step counts once per browser. No name, no id: only the step leaves the browser. */
