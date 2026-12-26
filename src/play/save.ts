@@ -28,10 +28,12 @@ export function loadSave(): Save {
 export function takenOver(): boolean {
   try { const now = localStorage.getItem(KEY); return now !== null && now !== mine } catch { return false }
 }
-export function writeSave(s: Save): void {
+export function writeSave(s: Save): 'bien' | 'ajena' | 'falla' {
+  if (takenOver()) return 'ajena'
   try {
     const next = JSON.stringify(s)
     localStorage.setItem(KEY, next)
     mine = next
-  } catch (e) { console.warn('No se pudo guardar la partida', e) }
+    return 'bien'
+  } catch (e) { console.warn('No se pudo guardar la partida', e); return 'falla' }
 }

@@ -39,7 +39,7 @@ import { precioKiosco, producto } from './kiosco'
 import { type RopaId, meta, prenda, puedeIr, regaloDeNavidad, traba, vestirPara } from './ropa'
 import {
   BARRIOS, type BarrioId, NO_SPOT, SELF_UPS, SPOT_UPS, type SelfUp, type SpotUp,
-  aMedias, barrioById, dailyAverage, dailyGrid, dailyNumber, plata, rankOf, spotOf, upCost, NOVEDAD,
+  type Media, aMedias, barrioById, dailyAverage, dailyGrid, dailyNumber, plata, rankOf, spotOf, upCost, NOVEDAD,
 } from './rules'
 import { type CosaId, abierta, cosa } from './ventas'
 import type { Animo } from './sound/musica'
@@ -104,6 +104,7 @@ const world: World = {
   kiosks: streets.kiosks,
   streetName: (e) => streets.streetName(e),
   goHome: () => void fly(3.4),
+  get flying() { return mode === 'vuelo' },
   peek: () => void peek(),
   openKiosk,
   fightFor: (l, defending) => void fightFor(l, defending),
@@ -114,7 +115,12 @@ const world: World = {
   update(patch) {
     const rank = rankOf(save.total)
     save = { ...save, ...patch }
-    if (!lost) { writeSave(save); countProgress(save) }
+    if (!lost) {
+      const kept = writeSave(save)
+      if (kept === 'ajena') otherTab()
+      else if (kept === 'falla' && mode === 'juego' && !warned) { warned = true; hud.shout('No se pudo guardar', 'mal', 'Este navegador no guarda la partida. Si cerrás, la perdés') }
+      countProgress(save)
+    }
     if (patch.owned || rankOf(save.total) !== rank) furnish()
   },
 }
@@ -130,6 +136,8 @@ let here = base()
 let shift: Shift | null = null
 let daily: Daily | null = null
 let resting = false
+let warned = false
+let elsewhere = false
 let lost = false
 const cuadras = new Map(BARRIOS.map((b) => [b.id, cuadraOf(city, b)]))
 const center = toMeters(-58.378, -34.612)
@@ -171,12 +179,20 @@ function welcome(then: () => void) {
   })
 }
 function skipTutorial(tutorial: ReturnType<typeof skipped> = null) { count('salta-tutorial'); world.update({ tutorial }) }
+/** Another tab saved after this one: this one stops, so it can not write over it. */
+function otherTab() {
+  if (elsewhere || lost) return
+  elsewhere = true
+  sound.setMuted(true)
+  void hud.choice('Abierto en otra pestaña', 'El juego sigue en la otra pestaña. Si jugás acá, arranca de lo último que se guardó.', ['Jugar acá']).then(() => location.reload())
+}
 function toggleMute() { world.update({ muted: !save.muted }); sound.setMuted(save.muted) }
 
 async function fly(seconds: number, via?: (typeof ARRIVALS)[BarrioId]) {
   mode = 'vuelo'
   place(here)
   await rig.dive(player, seconds, via)
+  if (mode !== 'vuelo') return
   rig.follow(player)
   player.mode = 'libre'
   mode = 'juego'
@@ -197,7 +213,7 @@ async function enter(begin: () => void) {
   hud.shout('¡Feliz Navidad!', 'bien', 'Te regalamos un gorro. Es tuyo para siempre.')
 }
 
-function startShift() { if (save.day === 2) count('arranca-2'); daily = null; shift = new Shift(world, cuadras.get(here)!, BARRIOS.findIndex((b) => b.id === here), () => void endShift()) }
+function startShift(carried?: Media) { if (save.day === 2) count('arranca-2'); daily = null; shift = new Shift(world, cuadras.get(here)!, BARRIOS.findIndex((b) => b.id === here), () => void endShift(), carried) }
 
 async function photo() { try { return await look.capture() } catch (e) { console.warn('Sin foto', e); return null } }
 
@@ -259,12 +275,12 @@ async function showDaily(n: number, cms: (number | null)[]) {
 
 let shopping: BarrioId | null = null
 function openMap() {
-  if (daily || player.mode !== 'libre') return
+  if (daily || shift?.duel || player.mode !== 'libre') return
   if (shift?.lesson === 'mapa') world.update(learn(save, 'mapa'))
   mode = 'mapa'
   if (!shopping) { sound.play('whoosh'); rig.sky(center, 2600) }
   const phone = (id: BarrioId, app: 'ropa' | 'gente') => { hud.cityMap(save, null); shopping = id; openPhone(app) }
-  const actions: NonNullable<Parameters<typeof hud.cityMap>[1]> = { select: () => sound.play('uiTap'), travel: (id) => void travel(id), shop: (id) => phone(id, 'ropa'), crew: (id) => phone(id, 'gente'), close: closeMap, at: shopping ?? undefined }
+  const actions: NonNullable<Parameters<typeof hud.cityMap>[1]> = { select: () => sound.play('uiTap'), travel: (id) => void travel(id), shop: (id) => phone(id, 'ropa'), crew: (id) => phone(id, 'gente'), close: closeMap, here, at: shopping ?? undefined }
   hud.cityMap(save, actions)
   shopping = null
 }
@@ -276,10 +292,12 @@ async function travel(id: BarrioId) {
 }
 async function goTo(id: BarrioId) {
   hud.cityMap(save, null)
+  const half = shift?.media
   shift?.quit()
   here = id
-  world.update({ puesta: vestirPara(save, id), media: null })
-  startShift()
+  // A place that is not yours yet can not keep the day: until you win it, a reload goes home.
+  world.update({ puesta: vestirPara(save, id), media: half ? { ...half, barrio: save.owned.includes(id) ? id : save.owned.at(-1)! } : null })
+  startShift(half)
   await fly(7.5, ARRIVALS[here])
 }
 async function fightFor(l: Lugar, defending: boolean) {
@@ -308,7 +326,7 @@ function conquer(id: BarrioId) {
   })
 }
 function openPhone(app?: 'ropa' | 'gente') {
-  if (daily || player.mode !== 'libre') return
+  if (daily || shift?.duel || player.mode !== 'libre') return
   if (mode !== 'panel') sound.play('uiAbrir')
   const lesson = mode === 'juego' ? shift!.lesson : null
   const taught = lesson === 'celu' || lesson === 'ropa' ? lesson : null
@@ -490,6 +508,7 @@ function openPause() {
       shift?.keep()
       shift?.quit()
       daily?.quit()
+      hud.close()
       shift = daily = null
       here = base()
       showTitle()
@@ -621,9 +640,12 @@ else if (save.total > 0 && save.novedad < NOVEDAD) {
   world.update({ novedad: NOVEDAD })
 }
 
+addEventListener('storage', () => { if (takenOver()) otherTab() })
+
 const MENU_GAP = 1000 / 30 - 4 // ms, a bit less than a frame at 30 so that 60 and 120 Hz screens hit it
 let last = performance.now()
 if (!lost) look.renderer.setAnimationLoop((now) => {
+  if (elsewhere) return
   const slow = covered() || ((mode === 'titulo' || mode === 'mapa' || hud.open) && rig.still)
   if (slow && now - last < MENU_GAP) return
   if (slow) look.adaptive.hold(now) // these gaps do not mean a slow device
