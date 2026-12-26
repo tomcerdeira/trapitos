@@ -74,10 +74,10 @@ export class Locomotion {
   update(dt: number, speed: number, turning: number) {
     const step = Math.max(speed, Math.min(0.75, Math.abs(turning) * 0.22))
     this.moving += (smooth(0.05, 0.7, step) - this.moving) * (1 - Math.exp(-dt * 16))
-    this.running += (smooth(2.3, 3.5, speed) - this.running) * (1 - Math.exp(-dt * 9))
+    this.running += (smooth(2.3, 5.2, speed) - this.running) * (1 - Math.exp(-dt * 9))
     const { walk, run } = this.gaits
     const native = THREE.MathUtils.lerp(walk.stride / walk.clip.duration, run.stride / run.clip.duration, this.running)
-    this.warp = THREE.MathUtils.clamp((step / native) ** 0.45, 0.8, 1.45)
+    this.warp = THREE.MathUtils.clamp((step / native) ** 0.45, 0.8, THREE.MathUtils.lerp(1.12, 1.45, this.running))
     const stride = THREE.MathUtils.lerp(walk.stride, run.stride, this.running) * this.warp
     this.phase = (this.phase + (step / stride) * dt) % 1
     const cheer = this.extra ? this.extra.getEffectiveWeight() + (this.extraWeight - this.extra.getEffectiveWeight()) * (1 - Math.exp(-dt * 9)) : 0

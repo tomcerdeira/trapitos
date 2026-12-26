@@ -4,11 +4,15 @@ import { barrioAt } from '../city/streets/zone'
 import type { City } from '../city/city'
 import { detour } from './detour'
 import { route, shortcut } from './nav'
+import type { TalkClip } from './bake'
+import type { FolkName } from './clips'
 import { Person } from './person'
 import { type NearBoxes, clearLine, slide } from './solid'
 import type { Npc, NpcRole } from './types'
 import { type Look, casting } from './wardrobe'
 
+const TALK: Partial<Record<NpcRole, TalkClip>> = { policia: 'firme', mio: 'explica', chorro: 'duda', jefe: 'discute', traidor: 'discute' }
+export const CHAT: readonly TalkClip[] = ['habla', 'explica', 'discute', 'explica', 'habla']
 const HITS: readonly Npc['mood'][] = ['golpe', 'trapazo', 'cae', 'dobla']
 const BUSY: readonly Npc['mood'][] = [...HITS, 'apreton', 'chocaCinco', 'tango', 'correa', 'bandeja']
 export const RADIUS = 0.32
@@ -19,6 +23,9 @@ let ids = 1
 export class Actor extends Person implements Npc {
   readonly id = ids++
   readonly root = new THREE.Group()
+  talk?: TalkClip
+  checked = false
+  cast: FolkName
   private _mood: Npc['mood'] = 'quieto'
   private path: Vec2[] = []
   private goal: Vec2 | null = null
@@ -32,7 +39,7 @@ export class Actor extends Person implements Npc {
   constructor(public role: NpcRole, x: number, z: number, look?: Look) {
     super()
     const c = casting(role, Math.random, barrioAt(x, z), look)
-    this.model = c.model
+    this.model = this.cast = c.model
     this.dress = c.dress
     this.tall = c.tall
     this.wide = c.wide
@@ -107,6 +114,11 @@ export class Actor extends Person implements Npc {
     return { x: here.x, z: here.z }
   }
 
+  private talking(): TalkClip {
+    if (this.role === 'peaton' && this.root.children.length) return 'habla'
+    return this.talk ?? TALK[this.role] ?? CHAT[this.id % CHAT.length]
+  }
+
   tick(dt: number) {
     const [dx, dz] = [this.x - this.last.x, this.z - this.last.z]
     const d = Math.hypot(dx, dz)
@@ -115,7 +127,7 @@ export class Actor extends Person implements Npc {
     this.speed += (v - this.speed) * (1 - Math.exp(-dt * 12))
     const going = this.speed > 0.35 && !BUSY.includes(this._mood)
     const taunt = this.role === 'rival' && (this.mood === 'festeja' || this.mood === 'habla')
-    const still = this.mood === 'camina' || this.mood === 'corre' ? 'quieto' : this.mood
+    const still = this.mood === 'camina' || this.mood === 'corre' ? 'quieto' : this.mood === 'habla' ? this.talking() : this.mood
     this.set(going ? (this.speed > 2.7 ? 'corre' : 'camina') : taunt ? 'burla' : still)
     this.root.position.set(this.x, this.y, this.z)
     this.root.rotation.y = this.heading

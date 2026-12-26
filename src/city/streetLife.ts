@@ -19,7 +19,6 @@ import { mainAxis, outlineOf, type Side } from './streets/outline'
 const { cos, sin, PI, hypot, atan2, abs } = Math
 const work: Dress = { shirt: [1, .21, .02, 1], pants: [.03, .06, .1, 1], hair: NO_DYE }
 const trash: Dress = { ...work, shirt: [.57, .92, .03, 1] }
-const home: Dress = { shirt: NO_DYE, pants: NO_DYE, hair: NO_DYE }
 
 type Quad = readonly [number, number, number, number]
 interface Coat { tint: number; mark: Quad }
@@ -141,7 +140,14 @@ export function createStreetLife({ city, crowd, player, look, traffic, sound }: 
 
   let people: Batch | undefined, body: ReturnType<typeof limbs> | undefined
   const held = new THREE.Matrix4(), grip = new THREE.Vector3()
-  function person(clip: 'trabaja' | 'habla' | 'escucha', dress: Dress, t: number, fade = 1) {
+  const known = new Map<number, Dress>()
+  function neighbour(x: number, z: number): Dress {
+    const key = Math.floor(x * 31 + z * 57)
+    let dress = known.get(key)
+    if (!dress) known.set(key, dress = outfit('m01', seeded(key), barrioAt(x, z)))
+    return dress
+  }
+  function person(clip: 'trabaja' | 'habla' | 'explica' | 'escucha', dress: Dress, t: number, fade = 1) {
     if (!people) {
       const model = crowd.baked('m01')
       if (!model) return
@@ -324,7 +330,7 @@ export function createStreetLife({ city, crowd, player, look, traffic, sound }: 
       const turn = atan2(nx, nz)
       if (margin > -.06 && margin < ROLL_HOURS + .06 && keepers < 3) {
         place(px, .15, pz, turn + PI)
-        person('trabaja', home, f.t + open, THREE.MathUtils.smoothstep(Math.min(margin, ROLL_HOURS - margin), -.06, 0))
+        person('trabaja', neighbour(px, pz), f.t + open, THREE.MathUtils.smoothstep(Math.min(margin, ROLL_HOURS - margin), -.06, 0))
         keepers++
       } else if (!chatting && hours.value >= 19 && margin > .25 && look.env.weather !== 'lluvia') {
         const zone = barrioAt(px, pz)
@@ -337,7 +343,7 @@ export function createStreetLife({ city, crowd, player, look, traffic, sound }: 
         }
         for (const side of [-1, 1]) {
           place(px + side * nz * .65, .15, pz - side * nx * .65, turn - side * PI / 2)
-          person(side > 0 ? 'habla' : 'escucha', pair[side > 0 ? 0 : 1], f.t + side)
+          person(side > 0 ? 'explica' : 'escucha', pair[side > 0 ? 0 : 1], f.t + side)
         }
         chatting = true
       }
@@ -347,7 +353,7 @@ export function createStreetLife({ city, crowd, player, look, traffic, sound }: 
       if (k.level !== 0 || hypot(k.x - x, k.z - z) > 32) continue
       if (shutter < 1 && vendors++ < 2) {
         place(k.x - sin(k.turn) * .06, k.y, k.z - cos(k.turn) * .06, k.turn + PI)
-        person('escucha', home, f.t + k.id, 1 - shutter)
+        person('escucha', neighbour(k.x, k.z), f.t + k.id, 1 - shutter)
       }
       if (!shutter) continue
       place(k.x, k.y, k.z, k.turn)
@@ -367,7 +373,7 @@ export function createStreetLife({ city, crowd, player, look, traffic, sound }: 
         if (type === 'card') {
           if ((x - px) * nx + (z - pz) * nz <= 0) continue
           place(px + nx * .55, y, pz + nz * .55, atan2(x - px, z - pz))
-          person(shown % 2 ? 'habla' : 'escucha', home, f.t + y, watch)
+          person(shown % 2 ? 'habla' : 'escucha', neighbour(px + y, pz), f.t + y, watch)
         } else {
           const age = (f.t + hash(px + pz) * 3) % 1.9
           const h = y - 4.9 * age * age

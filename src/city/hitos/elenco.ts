@@ -4,6 +4,7 @@ import { attachment } from '../../people/cartera'
 import type { FolkClip } from '../../people/bake'
 import { Batch, type Dress, type Dye, type Playing } from '../../people/batch'
 import type { FolkName } from '../../people/clips'
+import { shade, twins } from '../../people/wardrobe'
 import type { Crowd } from '../../people/types'
 import { BELLOWS, bandoneonEnd, bellows, coffeeCup, hat } from '../../play/handProps'
 import { MOVE, type P3, type Parts, printed, prop, propMaterial, stuff } from '../../play/propTools'
@@ -21,7 +22,7 @@ export interface Vestuario {
 interface Puesta { lugar: THREE.Matrix4; papel: Papel; ropa: Vestuario; muda: THREE.BufferGeometry }
 
 const GUION: Record<Papel, readonly FolkClip[]> = {
-  vende: ['habla', 'quieto', 'escucha'], compra: ['escucha', 'habla', 'quieto'], mira: ['aplaude', 'quieto'], mesa: ['mesa'],
+  vende: ['habla', 'explica', 'quieto', 'escucha'], compra: ['escucha', 'explica', 'duda', 'quieto'], mira: ['aplaude', 'quieto'], mesa: ['mesa'],
   tango: ['tango'], tangoElla: ['tangoElla'], zamba: ['zamba'], bombo: ['bombo'], guitarra: ['guitarra'], bandoneon: ['fuelleSentado'], jinete: ['monta'], peon: ['quieto', 'escucha'],
 }
 const RONDA: Partial<Record<Papel, readonly [radio: number, paso: number]>> = { tango: [0.295, Math.PI / 2], tangoElla: [0.295, Math.PI / 2], zamba: [0.75, 0.45] }
@@ -78,7 +79,7 @@ class Persona {
   readonly z: number
   readonly modelo: FolkName
   readonly talle: number
-  private readonly ropa: Dress
+  readonly ropa: Dress
   private readonly giro: number
   private playing: Playing | null = null
   private turno = 0
@@ -97,7 +98,7 @@ class Persona {
     this.modelo = peinado !== 'corto' ? (liso ? ELLAS[Math.floor(n * 4 / 3) % 3] : 'f01') : mayor ? 'm14' : liso ? 'm18' : 'm08'
     this.talle = puesta.papel === 'jinete' ? 1 : 0.97 + ((n * 7) % 5) * 0.012
     const color = (p: Pintura, k: number): Dye => [p.c.r, p.c.g, p.c.b, k]
-    this.ropa = { shirt: color(torso, 1), pants: color(piernas, 1), hair: color(pelo, 0.75) }
+    this.ropa = { shirt: color(torso, 1), pants: color(piernas, 1), hair: color(pelo, 0.75), face: n % 4 }
     this.resta = 2 + ((n * 2.7) % 5)
   }
 
@@ -141,6 +142,10 @@ class Plantel {
   constructor(readonly grupo: THREE.Group, lista: readonly Puesta[]) {
     grupo.updateMatrixWorld()
     this.gente = lista.map((p, i) => new Persona(p, new THREE.Matrix4().multiplyMatrices(grupo.matrixWorld, p.lugar), i))
+    for (const [i, p] of this.gente.entries()) {
+      const igual = () => this.gente.some((q, j) => j < i && Math.hypot(q.x - p.x, q.z - p.z) < 15 && twins({ model: p.modelo, dress: p.ropa }, { model: q.modelo, dress: q.ropa }))
+      for (let k = 0; k < 3 && igual(); k++) p.ropa.shirt = shade(p.ropa.shirt)
+    }
     const suma = (f: (g: THREE.BufferGeometry) => number) => lista.reduce((n, p) => n + f(p.muda), 0)
     this.mudas = new THREE.BatchedMesh(lista.length, suma((g) => g.getAttribute('position').count), suma((g) => g.index!.count), materialMudo())
     this.mudas.sortObjects = false

@@ -245,7 +245,7 @@ function cockpit(s: Soup) {
   s.add(new THREE.BoxGeometry(0.01, 0.095, 0.004), { color: '#2157c9' }, at(0.009, 1.151, 0.3715, 0.64))
 }
 
-const COURIER: Pose = { hip: V(0, 0.95, -0.28), neck: V(0, 1.42, -0.12), hand: V(0.296, 1.01, 0.389), feet: [V(-0.17, 0.36, 0.02), V(0.17, 0.36, 0.02)], shirt: '#c8321f', trousers: '#222a38' }
+const COURIER: Pose = { hip: V(0, 0.95, -0.28), neck: V(0, 1.42, -0.12), hand: V(0.296, 1.01, 0.389), feet: [V(-0.17, 0.36, 0.02), V(0.17, 0.36, 0.02)], shirt: '#2f343c', trousers: '#222a38' }
 const CYCLIST: Pose = { hip: V(0, 1.0, -0.2), neck: V(0, 1.47, 0), hand: V(0.24, 1.008, 0.279), feet: [V(-0.12, 0.17, 0), V(0.12, 0.49, -0.1)], shirt: '#8d8f92', trousers: '#39465a' }
 export const HELMET = V(0, 1.602, -0.082)
 export const CRANK = V(0, 0.29, -0.05)

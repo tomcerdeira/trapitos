@@ -32,6 +32,8 @@ const STUN = 0.42
 const LUNGE = 0.4
 const ARM = 1.45
 const ACCEL = 17
+const FIRST_STEP = 0.52
+const STARTING = 0.35
 const BRAKE = 25
 
 const damp = (from: number, to: number, rate: number, dt: number) => from + (to - from) * (1 - Math.exp(-rate * dt))
@@ -66,6 +68,7 @@ class Trapito implements Player {
   private headRest: THREE.Quaternion
   private vel: Vec2 = { x: 0, z: 0 }
   private speedBonus = 1
+  private going = 0
   private blow: { x: number; z: number; t: number } | null = null
   private target: Vec2 | null = null
   private aim: { at: Vec2; t: number } | null = null
@@ -222,7 +225,8 @@ class Trapito implements Player {
     const { x, y } = this.input.move
     const m = Math.min(1, Math.hypot(x, y))
     if (m < 0.08) return { x: 0, z: 0 }
-    const v = (this.input.held('correr') && !this.tired ? SPRINT : m < 0.5 ? (WALK * m) / 0.5 : THREE.MathUtils.lerp(WALK, JOG, (m - 0.5) / 0.5)) * this.speedBonus
+    const start = THREE.MathUtils.lerp(FIRST_STEP, 1, clamp(this.going / STARTING, 0, 1))
+    const v = (this.input.held('correr') && !this.tired ? SPRINT : m < 0.5 ? (WALK * m) / 0.5 : THREE.MathUtils.lerp(WALK, JOG, (m - 0.5) / 0.5) * start) * this.speedBonus
     const a = this.yaw() + 0.7 * U.uMareo.value.x * Math.sin(U.uTime.value * 1.3)
     const [s, c] = [Math.sin(a), Math.cos(a)]
     return { x: ((s * y - c * x) / m) * v, z: ((c * y + s * x) / m) * v }
@@ -248,6 +252,7 @@ class Trapito implements Player {
     if (this.aim && (this.aim.t -= dt) < 0) this.aim = null
     const want = this.wish()
     const before = this.speed
+    this.going = before < 0.3 ? 0 : this.going + dt
     const [dx, dz] = [want.x - this.vel.x, want.z - this.vel.z]
     const gap = Math.hypot(dx, dz)
     const slowing = Math.hypot(want.x, want.z) < before - 0.1 || want.x * this.vel.x + want.z * this.vel.z < 0

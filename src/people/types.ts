@@ -3,7 +3,7 @@ import type { Frame, System, Vec2 } from '../core/types'
 import type { Puesta } from '../ropa'
 import type { VentaId } from '../ventas'
 import type { Box, Car } from '../cars/types'
-import type { Baked, NoviaClip, SocialClip } from './bake'
+import type { Baked, NoviaClip, SocialClip, TalkClip } from './bake'
 import type { Dye } from './batch'
 import type { Seat } from './camera'
 import type { FolkName } from './clips'
@@ -40,7 +40,7 @@ export interface Player extends System {
 }
 
 export type NpcRole = 'peaton' | 'chorro' | 'rival' | 'policia' | 'conductor' | 'jefe' | 'novia' | 'mio' | 'traidor'
-export interface Npc { readonly id: number; role: NpcRole; x: number; z: number; heading: number; readonly root: THREE.Object3D; mood: 'camina' | 'corre' | 'quieto' | 'trabaja' | 'golpe' | 'festeja' | 'habla' | 'guardia' | 'trapazo' | 'cae' | 'dobla' | 'filma' | 'aplaude' | 'toma' | NoviaClip | SocialClip }
+export interface Npc { readonly id: number; role: NpcRole; x: number; z: number; heading: number; readonly root: THREE.Object3D; talk?: TalkClip; mood: 'camina' | 'corre' | 'quieto' | 'trabaja' | 'golpe' | 'festeja' | 'habla' | 'guardia' | 'trapazo' | 'cae' | 'dobla' | 'filma' | 'aplaude' | 'toma' | NoviaClip | SocialClip }
 export type FanGoal = Vec2 & { away: boolean; shirts: readonly (readonly [Dye, number])[] }
 export type PhotoPartner = 'novia' | 'perro' | 'ayudante'
 export type GuestPose = Vec2 & { heading: number; side: number }

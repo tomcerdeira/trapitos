@@ -23,6 +23,7 @@ const DICE = {
   raro: ['Hola. Sí, la plata está. Creo.', '¿Otra vez vos? Digo, hola, jefe.', 'Me ofrecieron laburo en otro lado. Digo, nomás.'],
   traidor: ['Un día de estos me pongo por mi cuenta.', 'No me mires así. No pasa nada. Todavía.', '¿Jefe de quién?'],
 } as const
+const TONO = { fiel: 'explica', bien: 'habla', raro: 'duda', traidor: 'discute' } as const
 const ENEMIGO = ['Esta esquina ya tiene dueño. Seguí caminando.', '¿Qué mirás? Acá mando yo.'] as const
 
 interface Parado { npc: Npc; at: Vec2; face: number; e: Esquina; quiet: number; walk: 'saluda' | 'vuelve' | null; left: number }
@@ -89,6 +90,7 @@ export class Gente {
     const { w } = this
     const { pos } = w.player
     for (const p of this.list) {
+      p.npc.talk = TONO[animo(p.e.leal)]
       if (p.walk) { this.arrive(p, dt, free); continue }
       p.quiet -= dt
       const d = near(p.npc, pos)

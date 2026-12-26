@@ -197,11 +197,11 @@ export type Color = Pintura | ((fila: number, col: number) => Pintura)
 export const tono = (p: Pintura, f: number): Pintura => ({ ...p, c: p.c.clone().multiplyScalar(f) })
 const mezcla = (a: Pintura, b: Pintura, t: number): Pintura => ({ ...a, c: a.c.clone().lerp(b.c, t), r: a.r + (b.r - a.r) * t })
 /** Smooth surface over rows of points. Seen from outside, columns go right and rows go up. */
-export function tela(k: Kit, filas: readonly (readonly P3[])[], p: Color, dorso: Color | null = null): void {
+export function tela(k: Kit, filas: readonly (readonly P3[])[], p: Color, dorso: Color | null = null, dadas?: readonly (readonly P3[])[]): void {
   const o = k.malla('liso')
   const [n, m] = [filas.length, filas[0].length]
   const cerrada = Math.hypot(...[0, 1, 2].map((e) => filas[n >> 1][0][e] - filas[n >> 1][m - 1][e])) < 1e-5
-  const normales = filas.map((fila, i) => fila.map((_, j): P3 => {
+  const normales = dadas ?? filas.map((fila, i) => fila.map((_, j): P3 => {
     const [i0, i1] = [Math.max(0, i - 1), Math.min(n - 1, i + 1)]
     const [j0, j1] = cerrada ? [(j - 1 + m - 1) % (m - 1), (j + 1) % (m - 1)] : [Math.max(0, j - 1), Math.min(m - 1, j + 1)]
     const lado = Math.hypot(...[0, 1, 2].map((e) => fila[j1][e] - fila[j0][e])) > 1e-5 ? fila : filas[i === 0 ? 1 : i - 1]

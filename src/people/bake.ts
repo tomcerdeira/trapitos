@@ -12,12 +12,14 @@ import { hairMask } from './tinte'
 // and the GPU blends. 45 people cost the same as one.
 
 export type SocialClip = keyof typeof SOCIAL_POSES
-export type FolkClip = 'camina' | 'canchero' | 'corre' | 'quieto' | 'celular' | 'celularCamina' | 'habla' | 'escucha' | 'perro' | 'trabaja' | 'golpe' | 'festeja' | 'guardia' | 'trapazo' | 'cae' | 'dobla' | NoviaClip | keyof typeof STREET_POSES
+export type FolkClip = 'camina' | 'canchero' | 'corre' | 'quieto' | 'celular' | 'celularCamina' | TalkClip | 'escucha' | 'perro' | 'trabaja' | 'golpe' | 'festeja' | 'guardia' | 'trapazo' | 'cae' | 'dobla' | NoviaClip | keyof typeof STREET_POSES
+export type TalkClip = 'habla' | 'explica' | 'discute' | 'duda' | 'firme'
 export type NoviaClip = 'jarra' | 'reclama' | 'senala' | 'brazos' | 'dolida' | 'pide' | 'cielo' | 'huele' | 'abraza'
-const HATTED = ['quieto', 'habla', 'escucha', 'aplaude']
+const TALKS = ['habla', 'explica', 'discute', 'duda', 'firme']
+const HATTED = ['quieto', ...TALKS, 'escucha', 'aplaude']
 const EXPRESSION: Partial<Record<FolkClip, number>> = {
   saludoMano: 1, apreton: 0.7, chocaCinco: 1, festeja: 1, aplaude: 0.85, burla: 1, hincha: 1, tango: 0.6, zamba: 0.7, guitarra: 0.4, bombo: 0.6,
-  habla: 0.35, escucha: 0.2, canchero: 0.4, huele: 1, abraza: 1, foto: 1,
+  habla: 0.35, explica: 0.25, discute: -0.9, duda: -0.3, firme: -0.35, escucha: 0.2, canchero: 0.4, huele: 1, abraza: 1, foto: 1,
   jarra: -0.8, reclama: -1, senala: -1, brazos: -0.8, dolida: -1, pide: -0.65, cielo: -0.8,
   golpe: -1, cae: -1, guardia: -0.75, trapazo: -1, apurado: -0.35,
 }
@@ -28,6 +30,7 @@ const POSES = { ...FOLK_POSES, ...STREET_POSES }
 type PoseName = keyof typeof POSES
 interface Recipe { clip: string; frames: number; seconds?: number; pose?: PoseName; still?: boolean; gait?: boolean; once?: boolean; hand?: 'L' | 'R' }
 const social = Object.keys(SOCIAL_POSES) as SocialClip[]
+const talk = (pose: TalkClip, frames: number, seconds: number): Recipe => ({ clip: 'idle', frames, seconds, pose, still: true, hand: 'R' })
 const RECIPES: Record<Exclude<FolkClip, NoviaClip>, Recipe> = {
   ...Object.fromEntries(social.map(pose => {
     const gait = pose === 'correa' || pose === 'bandeja'
@@ -38,9 +41,9 @@ const RECIPES: Record<Exclude<FolkClip, NoviaClip>, Recipe> = {
   mayor: { clip: 'walk', frames: 20, pose: 'mayor', gait: true },
   apurado: { clip: 'walk', frames: 20, pose: 'apurado', gait: true },
   camina: { clip: 'walk', frames: 24, gait: true, hand: 'R' }, canchero: { clip: 'canchero', frames: 24, gait: true }, corre: { clip: 'run', frames: 20, gait: true, hand: 'R' },
-  quieto: { clip: 'idle', frames: 84, hand: 'R' }, celular: { clip: 'idle', frames: 44, seconds: 5.5, pose: 'celular', still: true, hand: 'R' },
-  celularCamina: { clip: 'walk', frames: 24, pose: 'celular', gait: true, hand: 'R' }, habla: { clip: 'idle', frames: 48, seconds: 4.2, pose: 'habla', still: true, hand: 'R' }, escucha: { clip: 'idle', frames: 40, seconds: 5, pose: 'escucha', still: true },
-  perro: { clip: 'walk', frames: 24, pose: 'perro', gait: true, hand: 'L' }, trabaja: { clip: 'idle', frames: 44, seconds: 2.6, pose: 'trabaja', still: true }, golpe: { clip: 'idle', frames: 40, seconds: 1.7, pose: 'golpe', still: true, once: true, hand: 'R' },
+  quieto: { clip: 'idle', frames: 56, hand: 'R' }, celular: { clip: 'idle', frames: 44, seconds: 5.5, pose: 'celular', still: true, hand: 'R' },
+  celularCamina: { clip: 'walk', frames: 24, pose: 'celular', gait: true, hand: 'R' }, habla: talk('habla', 32, 4.2), explica: talk('explica', 20, 3.8), discute: talk('discute', 20, 1.7), duda: talk('duda', 20, 3.4), firme: talk('firme', 20, 3), escucha: { clip: 'idle', frames: 28, seconds: 5, pose: 'escucha', still: true },
+  perro: { clip: 'walk', frames: 24, pose: 'perro', gait: true, hand: 'L' }, trabaja: { clip: 'idle', frames: 32, seconds: 2.6, pose: 'trabaja', still: true }, golpe: { clip: 'idle', frames: 36, seconds: 1.7, pose: 'golpe', still: true, once: true, hand: 'R' },
   festeja: { clip: 'festejo', frames: 72, hand: 'R' },
   guardia: { clip: 'idle', frames: 24, seconds: 1.1, pose: 'guardia', still: true, hand: 'R' }, trapazo: { clip: 'idle', frames: 48, seconds: TRAPAZO, pose: 'trapazo', still: true, once: true, hand: 'R' },
   dobla: { clip: 'idle', frames: 32, seconds: 1.2, pose: 'dobla', still: true, once: true, hand: 'R' },
@@ -48,8 +51,8 @@ const RECIPES: Record<Exclude<FolkClip, NoviaClip>, Recipe> = {
   filma: { clip: 'idle', frames: 12, seconds: 2, pose: 'filma', still: true, hand: 'R' },
   carga: { clip: 'walk', frames: 20, pose: 'carga', gait: true, hand: 'R' },
   empuja: { clip: 'walk', frames: 20, pose: 'empuja', gait: true, hand: 'R' },
-  toma: { clip: 'idle', frames: 28, seconds: 4.5, pose: 'toma', still: true, hand: 'R' },
-  fuma: { clip: 'idle', frames: 28, seconds: 5, pose: 'fuma', still: true, hand: 'R' },
+  toma: { clip: 'idle', frames: 24, seconds: 4.5, pose: 'toma', still: true, hand: 'R' },
+  fuma: { clip: 'idle', frames: 24, seconds: 5, pose: 'fuma', still: true, hand: 'R' },
   burla: { clip: 'idle', frames: 20, seconds: 1.8, pose: 'burla', still: true, hand: 'R' },
   cae: { clip: 'idle', frames: 28, seconds: 0.9, pose: 'cae', still: true, once: true, hand: 'R' },
 }
@@ -73,20 +76,22 @@ function aligned(m: THREE.SkinnedMesh, ref: THREE.SkinnedMesh): THREE.BufferGeom
 }
 
 const ARM = /UpperArm|Forearm|Hand|Finger|Thumb/
+const HAND = /Hand|Finger|Thumb/
 function* heights(g: THREE.BufferGeometry, names: readonly string[], sheet: Sheet, row: number) {
   const { position: p, skinIndex: si, skinWeight: sw } = g.attributes
   const out = new Float32Array(p.count * 4)
   for (let i = 0; i < p.count; i++) {
     if (i && i % 2048 === 0) yield
-    let [side, y, top, arm] = [0, 0, 0, false]
+    let [side, y, top, arm, hand] = [0, 0, 0, false, false]
     for (let k = 0; k < 4; k++) {
       const w = sw.getComponent(i, k)
       const b = si.getComponent(i, k)
       side += w * sheet.place(0, row, b, p.getX(i), p.getY(i), p.getZ(i))
       y += w * sheet.place(1, row, b, p.getX(i), p.getY(i), p.getZ(i))
-      if (w > top) { top = w; arm = ARM.test(names[b]) }
+      if (w > top) { top = w; arm = ARM.test(names[b]); hand = HAND.test(names[b]) }
     }
     if (!arm) out.set([y, side], i * 4)
+    else if (hand) out[i * 4] = -1
     if (y < 1.4) continue
     const u = Math.abs(g.attributes.uv.getX(i) * 512 - 384), v = g.attributes.uv.getY(i) * 512
     const lid = Math.hypot((u - 18) / 10, (v - 71) / 5)
@@ -153,7 +158,7 @@ export function* bakePerson(scene: THREE.Group, clips: ReadonlyMap<string, THREE
     rig.reset()
     const action = mixer.clipAction(clip).reset().play()
     const track: Track = {
-      expression: EXPRESSION[name as FolkClip], speaking: name === 'habla' || name === 'reclama' || name === 'microfono',
+      expression: EXPRESSION[name as FolkClip], speaking: TALKS.includes(name) || name === 'reclama' || name === 'microfono',
       row, frames: r.frames, seconds: r.seconds ?? clip.duration, stride, once: !!r.once, hands: [],
       chest: novia || model === 'policia' || model === 'f01' || SUITED.includes(model) ? [] : undefined,
       head: novia || model === 'rival' || name in SOCIAL_POSES || HATTED.includes(name) ? [] : undefined,

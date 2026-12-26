@@ -5,7 +5,7 @@ import type { Car } from '../cars/types'
 import type { Block, City, Edge } from '../city/city'
 import type { Frame, Quality, Vec2 } from '../core/types'
 import { U } from '../core/uniforms'
-import { Actor, RADIUS } from './actor'
+import { Actor, CHAT, RADIUS } from './actor'
 import { bakeDog, bakePerson } from './bake'
 import { Batch, type Dress, NO_DYE, type Playing } from './batch'
 import { FOLK, type FolkName, extraClips, folkModel } from './clips'
@@ -18,7 +18,7 @@ import { type NearBoxes, clearSpot, slide, solids } from './solid'
 import type { Crowd, FanGoal, GuestPose, Npc, NpcRole, PhotoPartner } from './types'
 import { rivalCap, tattoo } from './style'
 import { StreetProps } from './streetProps'
-import { type Look, dye } from './wardrobe'
+import { type Look, anyone, dye, shade, twins } from './wardrobe'
 import { type Shelter, Walker } from './walkers'
 
 const ZERO = new THREE.Vector3()
@@ -30,6 +30,7 @@ const ROOM = 26
 export const CALM = 34
 const SLICE_MS = 2.2
 const STAGE = 3.4
+const APART = 15
 const SHARE: Record<Quality, number> = { alta: 1, media: 0.62, baja: 0.36, minima: 0.26 }
 const SHARP: Record<Quality, number> = { alta: 11, media: 7, baja: 4, minima: 3 }
 const BARE: Dress = { shirt: NO_DYE, pants: NO_DYE, hair: NO_DYE }
@@ -70,7 +71,7 @@ class Multitud implements Crowd {
   private frustum = new THREE.Frustum()
   private sphere = new THREE.Sphere(new THREE.Vector3(), 1.3)
   private m = new THREE.Matrix4()
-  private people: Vec2[] = []
+  private people: Person[] = []
 
   constructor(private city: City, private shelters: ReadonlySet<Shelter>) {
     this.root.add(...this.props.meshes, this.streetProps.root, this.pelea.root, this.cartera.root, this.cap)
@@ -158,7 +159,7 @@ class Multitud implements Crowd {
         .sort((a, b) => dist(a) - dist(b)).slice(0, this.selfie ? 1 : 7)
     }
     this.walkers.forEach((w, i) => this.stepWalker(w, i, f, crowd))
-    this.actors.forEach((a, i) => { a.tick(this.dt); if ((this.turn + i) % 3 === 0) a.floor = this.city.groundAt(a.x, a.z) })
+    this.actors.forEach((a, i) => { if (!a.checked) this.setApart(a); a.tick(this.dt); if ((this.turn + i) % 3 === 0) a.floor = this.city.groundAt(a.x, a.z) })
     this.draw(f)
   }
 
@@ -231,6 +232,25 @@ class Multitud implements Crowd {
   }
 
   private watched(w: Vec2) { this.sphere.center.set(w.x, 1, w.z); return this.frustum.intersectsSphere(this.sphere) }
+  private passerBy(b: Block): Walker {
+    const w = new Walker()
+    for (let i = 0; i < 9; i++) {
+      w.dressUp(this.serial++, b)
+      if (![...this.walkers, ...this.actors].some((p) => twins(w, p))) break
+    }
+    return w
+  }
+  /** A scene dresses its people after `spawn`, so the look is checked in their first frame. */
+  private setApart(a: Actor) {
+    a.checked = true
+    if (a.role !== 'peaton') return
+    const near = this.people.filter((p) => p !== a && Math.hypot(p.x - a.x, p.z - a.z) < APART)
+    const clash = () => near.some((p) => twins(a, p))
+    for (let i = 0; i < 9 && clash(); i++) {
+      if (a.model === a.cast && !a.root.children.length) a.model = a.cast = anyone(Math.random)
+      else a.dress.shirt = shade(a.dress.shirt)
+    }
+  }
   private arrive(f: Frame, anywhere: boolean) {
     const blocks = this.city.blocksNear(f.focus.x, f.focus.z, REACH - 8)
     if (!blocks.length) return
@@ -238,8 +258,7 @@ class Multitud implements Crowd {
     const close = anywhere && street && !this.fans && this.walkers.length < 4 ? this.nearby(blocks, f.focus, street) : null
     const b = close?.b ?? blocks[Math.floor(Math.random() * blocks.length)]
     const side = close?.side ?? Math.floor(Math.random() * corners(b))
-    const w = new Walker()
-    w.dressUp(this.serial++, b)
+    const w = this.passerBy(b)
     const fan = !!this.fans && this.walkers.filter((x) => !x.goal).length >= this.neighbors
     if (fan) w.dressFan(this.fans!)
     w.place(b, side, close?.at ?? Math.random())
@@ -261,11 +280,11 @@ class Multitud implements Crowd {
     if (Math.random() < 0.45) { w.stand(at, out, 'mira', 'celular'); return }
     const [ux, uz] = [(q.x - p.x) / l, (q.z - p.z) / l]
     const h = Math.atan2(ux, uz)
-    w.stand(at, h, 'charla', 'habla')
-    const other = new Walker()
-    other.dressUp(this.serial++, b)
+    const cops = Math.random() < 0.14
+    w.stand(at, h, 'charla', cops ? 'firme' : CHAT[this.serial % CHAT.length])
+    const other = this.passerBy(b)
     other.stand({ x: at.x + ux * 0.95, z: at.z + uz * 0.95 }, h + Math.PI, 'charla', 'escucha')
-    if (Math.random() < 0.14) {
+    if (cops) {
       w.suit = other.suit = false
       w.model = other.model = 'policia'
       w.dress = other.dress = BARE

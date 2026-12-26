@@ -6,6 +6,7 @@ import type { Baked } from '../people/bake'
 import type { FolkName } from '../people/clips'
 import type { Dress } from '../people/batch'
 import { dye, outfit } from '../people/wardrobe'
+import { Hinchada } from './hinchada'
 import { outward, SIDES } from '../people/rig'
 import { bust, driverBust, driverFace, driverPants, driverShirt, stepOut, streetDriver } from './bust'
 import { CRANK, crankGeometry, HELMET, PEDAL, standIn } from './moto'
@@ -108,10 +109,11 @@ const idle: DriverPose = { ...pose, steps: { L: 0, R: 0 }, rider: true }
 
 const GEARING = 0.4
 const RIDERS: readonly FolkName[] = ['m01', 'f01', 'm08', 'm16']
-const COURIER: Dress = { shirt: dye('#c8321f', 1), pants: dye('#222a38', 1), hair: dye('#17110d', 1) }
+const JACKETS = '#26282d #1f2c4a #3b4a3a #5a2420 #4b4e52 #6b5f4a #2c5560 #a83426'.split(' ').map((c) => dye(c, 1))
 const cycling: RidePose = { hip: new THREE.Vector3(0, 1.03, -0.21), helmet: null, lean: 0.38, grip: new THREE.Vector3(0.237, 1.004, 0.282), feet: { L: new THREE.Vector3(), R: new THREE.Vector3() }, yaw: 0, nod: 0 }
-const couriering: RidePose = { ...cycling, helmet: HELMET, lean: 0.34, grip: new THREE.Vector3(0.3, 1.008, 0.386), feet: { L: new THREE.Vector3(0.17, 0.32, 0.06), R: new THREE.Vector3(-0.17, 0.32, 0.06) } }
-interface Pedaller { model: FolkName; dress: Dress; crank: number; spin: number }
+const couriering: RidePose = { ...cycling, helmet: HELMET, lean: 0.34, grip: new THREE.Vector3(0.306, 1, 0.382), feet: { L: new THREE.Vector3(0.17, 0.32, 0.06), R: new THREE.Vector3(-0.17, 0.32, 0.06) } }
+interface Rider { model: FolkName; dress: Dress }
+interface Pedaller extends Rider { crank: number; spin: number }
 
 class Copies {
   readonly mesh: THREE.InstancedMesh
@@ -146,6 +148,8 @@ export class CarFx {
   private cranks = new Copies(crankGeometry(), this.steel, 40)
   private dolls = { bici: new Copies(standIn('bici'), this.trousers, 40), moto: new Copies(standIn('moto'), this.trousers, 40) }
   private pedallers = new WeakMap<Auto, Pedaller>()
+  private couriers = new WeakMap<Auto, Rider>()
+  private fans: Hinchada | null = null
   private cash = bills()
   private loot = new Map<BotinId, Copies>()
   private cloth = driverMaterial()
@@ -211,6 +215,7 @@ gl_FragColor = vec4(vec3(1.0, 0.86, 0.62) * a * uHaz, 1.0);
   begin() {
     for (const c of [this.shadow, this.plate, ...this.drivers, this.thighs, this.shins, this.cranks, this.dolls.bici, this.dolls.moto, ...this.loot.values(), this.beam, this.pool]) c.mesh.count = 0
     for (const c of this.people.values()) c.begin()
+    this.fans?.begin()
     this.cash.visible = false
     this.flares.begin()
   }
@@ -226,7 +231,11 @@ gl_FragColor = vec4(vec3(1.0, 0.86, 0.62) * a * uHaz, 1.0);
     m.compose(p.set(a.x, a.y, a.z), q.setFromEuler(e), s.set(1, 1, 1))
     if (near && dist < 32) this.close(a, v, dist, t, focus)
     if (a.key === 'bici' && dist <= REMOTE) this.cycle(a, dist, t)
-    if (a.key === 'moto' && near && !this.person('m08')?.ride(m, couriering, COURIER, dist < SHARP)) this.dolls.moto.push(m)
+    if (a.key === 'moto' && near) {
+      const who = this.courier(a)
+      if (!this.person(who.model)?.ride(m, couriering, who.dress, dist < SHARP)) this.dolls.moto.push(m)
+    }
+    if (a.key === 'campeones' && dist < REMOTE) this.party(dist, t)
     if (dist < 160) this.lights(a, v, dist, camera, night, t, fx, fz)
     if (night > 0.15 && a.moving && dist < 70) this.beams(a, v, night, fx, fz)
   }
@@ -241,6 +250,25 @@ gl_FragColor = vec4(vec3(1.0, 0.86, 0.62) * a * uHaz, 1.0);
     cycling.yaw = a.steer * 0.7 + 0.16 * Math.sin(t * 0.6 + a.id)
     cycling.nod = 0.03 * Math.sin(t * 0.9 + a.id)
     if (!this.person(who.model)?.ride(m, cycling, who.dress, dist < SHARP)) this.dolls.bici.push(m)
+  }
+  private courier(a: Auto): Rider {
+    let who = this.couriers.get(a)
+    if (!who) {
+      const rng = seeded(a.id * 31 + 7)
+      const model = RIDERS[Math.floor(rng() * RIDERS.length)]
+      who = { model, dress: { ...outfit(model, rng, null), shirt: JACKETS[Math.floor(rng() * JACKETS.length)], gloves: true } }
+      this.couriers.set(a, who)
+    }
+    return who
+  }
+  private party(dist: number, t: number) {
+    if (!this.fans) {
+      const bakes = Hinchada.CAST.flatMap((name) => this.folk?.(name) ?? [])
+      if (bakes.length < Hinchada.CAST.length) return
+      this.fans = new Hinchada(bakes)
+      this.root.add(this.fans.root)
+    }
+    this.fans.ride(m, t, dist < SHARP)
   }
   /** `spin` is the turn of the wheels and wraps at each lap, so the crank adds up its steps. */
   private pedaller(a: Auto): Pedaller {
@@ -467,6 +495,7 @@ gl_FragColor = vec4(vec3(1.0, 0.86, 0.62) * a * uHaz, 1.0);
     this.beamMat.uniforms.uHaz.value = night * 0.1
     for (const c of [this.shadow, this.plate, ...this.drivers, this.thighs, this.shins, this.cranks, this.dolls.bici, this.dolls.moto, ...this.loot.values(), this.beam, this.pool]) c.end()
     for (const c of this.people.values()) c.end()
+    this.fans?.end()
     for (const d of this.drivers) if (d.mesh.count) {
       d.mesh.geometry.attributes.aTint.needsUpdate = true
       d.mesh.geometry.attributes.aPose.needsUpdate = true
