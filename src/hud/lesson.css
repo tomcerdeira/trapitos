@@ -45,7 +45,5 @@
   .hud.tactil.chico .leccion p { max-width: 230px; line-height: 1.2; }
   .hud.tactil.chico .leccion :is(.toque, .toque::before) { width: 34px; height: 34px; }
   .hud.tactil.chico[data-abajo='precio'] .leccion .dibujo { display: none; }
-}
-@media (max-height: 460px) and (max-width: 700px) {
   .hud.tactil.chico .juego:has(.leccion) .lugar { visibility: hidden; }
 }

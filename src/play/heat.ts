@@ -7,6 +7,7 @@ import { type Trouble, type World, near } from './world'
 const CATCH = 1.7
 const LOSE_RANGE = 42
 const LOSE_SECONDS = 9
+const CHASE_SECONDS = 4
 const RUN = [0, 3.9, 4.6, 5.3]
 
 export class Heat implements Trouble {
@@ -16,6 +17,7 @@ export class Heat implements Trouble {
   private patrol: Car | null = null
   private cops: Npc[] = []
   private asking = false
+  private chase = 0
   constructor(private w: World, private fine: (part: number) => number) {}
 
   get stars(): 0 | 1 | 2 | 3 { return Math.min(3, Math.floor(this.value)) as 0 | 1 | 2 | 3 }
@@ -26,9 +28,18 @@ export class Heat implements Trouble {
     if (this.stars > before) { this.hidden = 0; this.w.sound.play('sirena', this.patrol ?? undefined); this.w.sound.play('handy', this.patrol ?? undefined, undefined, 0.5); this.w.hud.say('Radio policial', 'Atención, móviles: trapito en actitud de laburo.', 3) }
   }
 
-  update(dt: number): void {
+  /** fleeing: you drive a stolen car, so the police follow you and do not lose you. */
+  update(dt: number, fleeing = false): void {
     if (!this.stars) { this.value = Math.max(0, this.value - dt * 0.012); return }
     const p = this.w.player.pos
+    if (fleeing) {
+      this.hidden = 0
+      this.board()
+      if ((this.chase -= dt) > 0) return
+      this.chase = CHASE_SECONDS
+      this.patrol = this.w.traffic.hail('patrulla', p)
+      return
+    }
     if (!this.patrol) this.patrol = this.w.traffic.hail('patrulla', p)
     if (this.patrol.state === 'listo' && !this.cops.length) this.deploy(this.patrol)
     for (const c of this.cops) {
@@ -67,14 +78,24 @@ export class Heat implements Trouble {
     this.close()
   }
 
+  private board() {
+    this.cops.forEach((c) => this.w.crowd.remove(c))
+    this.cops = []
+  }
+  /** The stolen car did not arrive: the police come to look for you again. */
+  resume(): void {
+    this.chase = 0
+    if (this.patrol) this.w.traffic.dismiss(this.patrol)
+    this.patrol = null
+  }
+
   get blips(): Blip[] { return [...this.cops, ...(this.patrol ? [this.patrol] : [])].map((o) => ({ x: o.x, z: o.z, kind: 'policia' })) }
   get objective() { return this.stars ? 'Perdé a la yuta: corré y doblá en la esquina' : null }
   get prompts() { return [] }
   close(): void {
     if (this.asking) { this.asking = false; this.w.hud.close() }
-    this.value = this.hidden = 0
-    this.cops.forEach((c) => this.w.crowd.remove(c))
-    this.cops = []
+    this.value = this.hidden = this.chase = 0
+    this.board()
     if (this.patrol) this.w.traffic.dismiss(this.patrol)
     this.patrol = null
   }

@@ -12,14 +12,14 @@ import { hairMask } from './tinte'
 // and the GPU blends. 45 people cost the same as one.
 
 export type SocialClip = keyof typeof SOCIAL_POSES
-export type FolkClip = 'camina' | 'canchero' | 'corre' | 'quieto' | 'celular' | 'celularCamina' | 'habla' | 'escucha' | 'perro' | 'trabaja' | 'golpe' | 'festeja' | 'guardia' | 'trapazo' | 'cae' | 'dobla' | NoviaClip | keyof typeof STREET_POSES
+export type FolkClip = 'camina' | 'canchero' | 'corre' | 'quieto' | 'celular' | 'celularCamina' | 'habla' | 'escucha' | 'perro' | 'trabaja' | 'golpe' | 'festeja' | 'guardia' | 'cubre' | 'trapazo' | 'cae' | 'dobla' | NoviaClip | keyof typeof STREET_POSES
 export type NoviaClip = 'jarra' | 'reclama' | 'senala' | 'brazos' | 'dolida' | 'pide' | 'cielo' | 'huele' | 'abraza'
 const HATTED = ['quieto', 'habla', 'escucha', 'aplaude']
 const EXPRESSION: Partial<Record<FolkClip, number>> = {
   saludoMano: 1, apreton: 0.7, chocaCinco: 1, festeja: 1, aplaude: 0.85, burla: 1, hincha: 1, tango: 0.6, zamba: 0.7, guitarra: 0.4, bombo: 0.6,
   habla: 0.35, escucha: 0.2, canchero: 0.4, huele: 1, abraza: 1, foto: 1,
   jarra: -0.8, reclama: -1, senala: -1, brazos: -0.8, dolida: -1, pide: -0.65, cielo: -0.8,
-  golpe: -1, cae: -1, guardia: -0.75, trapazo: -1, apurado: -0.35,
+  golpe: -1, cae: -1, guardia: -0.75, cubre: -0.75, trapazo: -1, apurado: -0.35,
 }
 export interface Track { expression?: number; speaking?: boolean; row: number; frames: number; seconds: number; stride: number; once: boolean; hands: THREE.Matrix4[]; chest?: THREE.Matrix4[]; head?: THREE.Matrix4[] }
 export interface Baked { texture: THREE.DataTexture; tracks: Map<string, Track>; near: THREE.BufferGeometry; far: THREE.BufferGeometry; source: THREE.MeshStandardMaterial; hair?: THREE.DataTexture }
@@ -43,6 +43,7 @@ const RECIPES: Record<Exclude<FolkClip, NoviaClip>, Recipe> = {
   perro: { clip: 'walk', frames: 24, pose: 'perro', gait: true, hand: 'L' }, trabaja: { clip: 'idle', frames: 44, seconds: 2.6, pose: 'trabaja', still: true }, golpe: { clip: 'idle', frames: 40, seconds: 1.7, pose: 'golpe', still: true, once: true, hand: 'R' },
   festeja: { clip: 'festejo', frames: 72, hand: 'R' },
   guardia: { clip: 'idle', frames: 24, seconds: 1.1, pose: 'guardia', still: true, hand: 'R' }, trapazo: { clip: 'idle', frames: 48, seconds: TRAPAZO, pose: 'trapazo', still: true, once: true, hand: 'R' },
+  cubre: { clip: 'idle', frames: 12, seconds: 0.9, pose: 'cubre', still: true, hand: 'R' },
   dobla: { clip: 'idle', frames: 32, seconds: 1.2, pose: 'dobla', still: true, once: true, hand: 'R' },
   aplaude: { clip: 'idle', frames: 16, seconds: 0.73, pose: 'aplaude', still: true, hand: 'R' },
   filma: { clip: 'idle', frames: 12, seconds: 2, pose: 'filma', still: true, hand: 'R' },

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+
 const SPANISH = [
   ['<html lang="en">', '<html lang="es">'],
   ['Trapitos: a free 3D browser game set in Buenos Aires', 'Trapitos: un juego 3D gratis en las calles de Buenos Aires'],
@@ -18,6 +20,11 @@ function only(lang, html) {
   }, page)
 }
 
+const online = {
+  name: 'online',
+  transformIndexHtml: { order: 'pre', handler: (html) => html.replace('<!-- online -->', () => readFileSync(new URL('./src/online/online.html', import.meta.url), 'utf8')) },
+}
+
 const languages = {
   name: 'languages',
   transformIndexHtml: { order: 'pre', handler: (html, { server, path, originalUrl }) => (server && path === '/index.html' ? only(originalUrl?.startsWith('/es') ? 'es' : 'en', html) : html) },
@@ -35,5 +42,5 @@ const languages = {
 /** The landing page is at / and /es/, and the game at /play. */
 export default {
   build: { rolldownOptions: { input: ['index.html', 'play/index.html'] } },
-  plugins: [languages],
+  plugins: [online, languages],
 }

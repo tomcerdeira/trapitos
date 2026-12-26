@@ -475,6 +475,11 @@ export const FOLK_POSES = {
     }
     return { spine: [13, -14 + a * 4, a * 2], head: [-9, 14, 0], hip: [a * 0.03, -0.09 + b * 0.012, 0.02], footL: [0.09, 0, 0.17], footR: [-0.1, 0, -0.17], R: { at: [0.5, 0.12 + b * 0.05, 0.4 + a * 0.06], elbow: 52, fingers: [0.1, 0.9, 0.35], palm: [-0.7, 0, 0.5], curl: FIST }, L: { at: [0.1, 0.0 + a * 0.05, 0.6], elbow: 34, fingers: [-0.3, 0.9, 0.5], palm: [-0.6, -0.3, 0.5], curl: OPEN } }
   },
+  cubre: (k: number): Pose => {
+    const a = Math.sin(k * TAU)
+    const arm = (x: number): ArmPose => ({ at: [x, 0.3 + a * 0.02, 0.44], elbow: 48, fingers: [-0.2, 1, 0.1], palm: [-0.3, 0, -1], curl: FIST })
+    return { spine: [20, 0, a * 2], head: [14, 0, 0], hip: [a * 0.02, -0.16, -0.05], footL: [0.15, 0, 0.16], footR: [-0.15, 0, -0.16], R: arm(0.08), L: arm(0.04) }
+  },
   trapazo: (k: number, windup = 0): Pose => {
     const t = k * TRAPAZO
     const p = trapazo(t)

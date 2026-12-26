@@ -29,9 +29,12 @@
     <script>
       // Same as in the landing page.
       try { if (sessionStorage.getItem('trapitos-origen') === null) sessionStorage.setItem('trapitos-origen', document.referrer.split('/')[2] || '') } catch (e) {}
+      // Same choice as the game (src/hud/idioma.ts), for the banner.
+      try { document.documentElement.lang = localStorage.getItem('trapitos-idioma') === 'es' ? 'es-AR' : 'en' } catch (e) {}
     </script>
   </head>
   <body>
+    <!-- online -->
     <canvas id="c" aria-label="Trapitos game"></canvas>
     <div id="ui"></div>
     <main id="about" lang="en" hidden>

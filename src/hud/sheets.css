@@ -38,6 +38,7 @@
 .cuadros { display: flex; gap: 6px; margin-top: 18px; }
 .cuadros i { flex: 1; height: 44px; display: grid; place-items: center; border-radius: 3px; font-style: normal; font-size: 14px; font-weight: 800; color: #fff; background: #b8201a; }
 .cuadros i.ok { background: #1c7a50; } .cuadros i.casi { background: var(--oro); color: var(--tinta); } .cuadros i.no { background: #26293a; }
+.cuadros.antes { margin-top: 8px; } .cuadros.antes i { flex: 0 0 calc((100% - 42px) / 8); height: 32px; }
 .hoja .tarjeta { margin-top: 20px; }
 
 .pausa { width: min(660px, 100%); }
@@ -123,7 +124,7 @@
   .pausa dl div, .pausa .titulito { min-height: 28px; font-size: 13px; padding-top: 0; }
   .hud .pausa .tecla { height: 21px; min-width: 21px; font-size: 11px; }
   .pausa .cola .btn { flex: 1 1 auto; padding: 0 12px; }
-  .cierre { grid-template-columns: 1.2fr 1fr; }
+  .cierre { grid-template-columns: 1.2fr 1fr; } .cierre .tarjeta { align-self: start; }
   .cierre h2 { font-size: 20px; } .cierre .ganado { font-size: 50px; }
   .cierre dl { margin-top: 6px; } .cierre dl div { padding: 1px 0; font-size: 14px; } .cierre dd { font-size: 20px; }
   .cierre .sello { margin-top: 6px; font-size: 17px; padding: 3px 10px 4px; }
