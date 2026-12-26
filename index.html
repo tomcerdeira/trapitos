@@ -72,15 +72,19 @@
     <script>
       // Before the first paint, so the page does not flash behind the film.
       try {
-        if (!localStorage.getItem('trapitos-film') && !document.documentElement.classList.contains('no-online') && !(navigator.connection || {}).saveData && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        if (!localStorage.getItem('trapitos-film-2') && !document.documentElement.classList.contains('no-online') && !(navigator.connection || {}).saveData && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
           document.querySelector('#film').showModal()
           var film = document.querySelector('#film video')
-          film.play().catch(function (e) {
-            if (e.name !== 'NotAllowedError') return
-            film.muted = true // no sound before a click (src/landing/film.ts)
+          // No sound before a click (src/landing/film.ts). Most browsers reject play(). Safari on iPhone never answers: it stops the download.
+          var quiet = function () {
+            film.muted = true
             film.dataset.blocked = ''
             film.play().catch(function () {})
-          })
+          }
+          film.addEventListener('suspend', function () {
+            setTimeout(function () { if (!film.muted && !film.readyState && film.networkState === film.NETWORK_IDLE) quiet() }, 250)
+          }, { once: true })
+          film.play().catch(function (e) { if (e.name === 'NotAllowedError') quiet() })
         }
       } catch (e) {}
     </script>
