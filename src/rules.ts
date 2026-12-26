@@ -297,7 +297,7 @@ export interface Save {
   media: Media | null // the day left half played
 }
 
-export const NOVEDAD = 8
+export const NOVEDAD = 9
 
 export const newSave = (): Save => ({
   money: 0, total: 0, day: 1, best: null,
