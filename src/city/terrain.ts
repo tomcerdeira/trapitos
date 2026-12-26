@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { release } from '../core/device'
 import type { System } from '../core/types'
 import type { City } from './city'
 import { crearAeroparque } from './terrain/aeroparque'
@@ -30,7 +31,7 @@ export function createTerrain(city: City): System {
   const calles = crearCalles(city)
   const detalle = [...aero.detalle, ...playas.detalle].map((o) => ({ o, esfera: esferaDe(o) }))
   root.add(hundir(crearRio()), crearSueloCiudad(city), calles, crearConurbano(), hundir(crearOrilla()), ...crearDiques(city).map(hundir), crearTapas(city), crearParques(city), ...crearBarcos().map(hundir), ...playas.objetos, ...aero.objetos, casas.root)
-  root.traverse((o) => { o.updateMatrix(); o.matrixAutoUpdate = false })
+  root.traverse((o) => { o.updateMatrix(); o.matrixAutoUpdate = false; if (o instanceof THREE.Mesh) release(o.geometry) })
   return {
     root,
     update(f) {

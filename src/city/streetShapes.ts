@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import { sent } from '../core/drawn'
 import { shareUniforms } from '../core/uniforms'
 
 const { cos, sin, PI, hypot, abs, max, min, floor } = Math
@@ -504,7 +505,7 @@ function press() {
   text('AUTOSERVICIO', 864, 208, '700 26px Arial, sans-serif', '#4f7f62', 220)
   text('Don Tito', 864, 262, 'italic 900 54px Georgia, serif', '#4f7f62', 230)
   text('¡Gracias por su compra!', 864, 298, '18px Arial, sans-serif', '#4f7f62', 220)
-  const t = new THREE.CanvasTexture(c)
+  const t = sent(new THREE.CanvasTexture(c))
   t.colorSpace = THREE.SRGBColorSpace
   t.anisotropy = 8
   return t

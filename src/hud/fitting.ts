@@ -73,7 +73,8 @@ function studio() {
   const right = arrow(1, es ? 'Girar a la derecha' : 'Rotate right')
   const zoom = h('button.detalle')
   const view = h('div.cuadro.probador', {}, canvas, h('div.giros', {}, left, zoom, right))
-  return (save: Save, id: string, name: string) => {
+  const drop = () => { renderer.dispose(); renderer.forceContextLoss(); canvas.width = canvas.height = 0 }
+  const show = (save: Save, id: string, name: string) => {
     const garment = ROPA.find((r) => r.id === id)
     const p = { ...save.puesta }
     if (garment) p[garment.zona] = garment.id
@@ -112,10 +113,21 @@ function studio() {
     frame(false)
     return view
   }
+  return { show, drop }
 }
 
 let dress: ReturnType<typeof studio> | undefined
+/** The second 3D engine lives only while the phone is open. */
+const away = new MutationObserver(() => {
+  if (document.querySelector('.celu')) return
+  away.disconnect()
+  dress?.drop()
+  dress = undefined
+})
 export function fitting(save: Save, id: string, name: string) {
-  try { return (dress ??= studio())(save, id, name) }
+  try {
+    away.observe(document.body, { childList: true, subtree: true })
+    return (dress ??= studio()).show(save, id, name)
+  }
   catch (e) { console.warn('Probador 3D', e); return null }
 }

@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { SMALL } from '../core/device'
 import type { Frame, Quality } from '../core/types'
 import { type Lens, gather, layerOf } from './lens'
 import { shadowTexel } from './patch'
@@ -10,9 +11,17 @@ const CASCADES = [
   { base: 52, climb: 2.4, every: 2, turn: 0 },
   { base: 310, climb: 5.4, every: 10, turn: 1 },
 ]
-const SIZES: Record<Quality, number[]> = { alta: [2048, 2048, 2048], media: [1536, 1536, 1536], baja: [1024, 1024, 1024], minima: [1024, 768, 512] }
+const SIZES: Record<Quality, number[]> = { alta: [2048, 2048, 2048], media: SMALL ? [1024, 1024, 1024] : [1536, 1536, 1536], baja: [1024, 1024, 1024], minima: [1024, 768, 512] }
 const RHYTHM: Record<Quality, number> = { alta: 1, media: 1, baja: 2, minima: 3 }
 const LENS: readonly Lens[] = ['shadow0', 'shadow1', 'shadow2']
+
+/** The one three makes on its own, but with 1 byte of color per pixel and not 4: nobody reads that color. */
+function shadowMap(size: number): THREE.WebGLRenderTarget {
+  const depthTexture = new THREE.DepthTexture(size, size, THREE.UnsignedIntType)
+  depthTexture.compareFunction = THREE.LessEqualCompare
+  depthTexture.magFilter = depthTexture.minFilter = THREE.LinearFilter
+  return new THREE.WebGLRenderTarget(size, size, { format: THREE.RedFormat, depthTexture })
+}
 
 const basis = new THREE.Matrix4()
 const inverse = new THREE.Matrix4()
@@ -28,11 +37,12 @@ export class Shadows {
   private center = new THREE.Vector3()
   private forward = new THREE.Vector3()
 
-  constructor() {
+  constructor(quality: Quality) {
     this.lights = CASCADES.map((_, i) => {
       const l = new THREE.DirectionalLight('#000', 1)
       l.castShadow = true
       l.shadow.autoUpdate = false
+      l.shadow.map = shadowMap(SIZES[quality][i])
       l.shadow.camera.layers.enable(layerOf(LENS[i]))
       this.root.add(l, l.target)
       return l
