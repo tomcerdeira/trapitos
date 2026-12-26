@@ -265,7 +265,7 @@ export const dailyAverage = (cms: (number | null)[]) =>
 export const dailyGrid = (cms: (number | null)[]) =>
   cms.map((c) => (c === null ? '💥' : c <= 28 ? '🟩' : c <= 80 ? '🟨' : '🟥')).join('')
 
-export interface Media { day: number; barrio: BarrioId; t: number; stats: Stats }
+export interface Media { day: number; barrio: BarrioId; t: number; stats: Stats; met?: number } // met: goals already paid
 export type Leccion = 'guardado' | 'celu' | 'ofrecer' | 'ropa' | 'mapa'
 export interface Tutorial { autos: number; vistas: readonly Leccion[] }
 export interface Save {
