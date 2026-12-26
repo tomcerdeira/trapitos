@@ -9,19 +9,21 @@ export function createTrip() {
   const meters = h('span')
   const state = h('span.estado-auto')
   const body = h('i')
+  const bodyBar = h('u', {}, body)
   const el = h('div.viaje', { hidden: true, role: 'timer' },
     h('div', {}, time, h('u', {}, left)),
-    h('div', {}, meters, state, h('u', {}, body)))
+    h('div', {}, meters, state, bodyBar))
   return {
     el,
     set(t: HudState['trip']) {
       show(el, !!t)
       if (!t) return
       const s = Math.max(0, Math.ceil(t.left))
-      const ok = 1 - clamp(t.damage, 0, 1)
+      const ok = 1 - clamp(t.damage ?? 0, 0, 1)
       text(time, `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`)
       text(meters, t.meters < 1000 ? `${Math.round(t.meters / 10) * 10} m` : `${(t.meters / 1000).toFixed(1).replace('.', ',')} km`)
-      text(state, ok > 0.99 ? 'Sin un rayón' : `Auto al ${Math.round(ok * 100)}%`)
+      show(bodyBar, t.damage !== undefined)
+      text(state, t.damage === undefined ? 'Hasta el auto' : ok > 0.99 ? 'Sin un rayón' : `Auto al ${Math.round(ok * 100)}%`)
       left.style.transform = `scaleX(${clamp(t.left / (t.total || 1), 0, 1).toFixed(3)})`
       body.style.transform = `scaleX(${ok.toFixed(3)})`
       el.classList.toggle('apuro', t.left < URGENT)

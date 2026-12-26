@@ -2,12 +2,12 @@ import type { Car } from '../cars/types'
 import { pathLength, route } from '../city/route'
 import type { Vec2 } from '../core/types'
 import type { Blip, HudState } from '../hud/types'
-import { type Barrio, type Rng, pick, plata } from '../rules'
+import { type Barrio, type Pendiente, type Rng, pick, plata } from '../rules'
 import { SABOR, type Llamado } from '../sabor'
+import { Ring, missed } from './llamada'
 import { drift } from './mareo'
 import { type Trouble, type World, near } from './world'
 
-const RING_SECONDS = 14
 const FIND_SECONDS = 60
 const FIND: [number, number] = [25, 95]
 const TRIP: [number, number] = [420, 800]
@@ -30,21 +30,23 @@ export class Encargo implements Trouble {
   over = false
   damage = 0
   private phase: 'suena' | 'buscar' | 'manejar' = 'suena'
-  private left = RING_SECONDS
-  private total = RING_SECONDS
+  private left = 0
+  private total = 1
   private path: Vec2[] = []
-  private readonly call: Llamado
+  private readonly ring: Ring
+  private readonly slot: string
+  /** Nobody answered this one. */
+  lost: Llamado | null = null
 
-  constructor(private w: World, rng: Rng, private readonly barrio: Barrio, readonly car: Car, private readonly to: Vec2, private done: (paid: number, ok: boolean) => void, stolen?: Llamado, private leave = () => {}) {
-    this.call = stolen ?? pick(rng, [SABOR[barrio.id].llamado, ...CALLS])
-    if (stolen) return
-    w.sound.play('telefono')
+  private constructor(private w: World, private readonly barrio: Barrio, readonly car: Car, private readonly to: Vec2, private readonly call: Llamado, private done: (paid: number, ok: boolean) => void, private leave = () => {}) {
+    this.ring = new Ring(w)
+    this.slot = car.slot?.id ?? '' // taking the wheel clears the slot of the car
   }
 
   static steal(w: World, rng: Rng, barrio: Barrio, car: Car, done: (paid: number, ok: boolean) => void): Encargo | null {
     const to = Encargo.end(w, rng, car)
     if (!to) return null
-    const e = new Encargo(w, rng, barrio, car, to, done, CHOP)
+    const e = new Encargo(w, barrio, car, to, CHOP, done)
     e.ride()
     return e
   }
@@ -60,13 +62,20 @@ export class Encargo implements Trouble {
   }
 
   /** taken: cars that already have an owner on the way. leave: drops what you were doing before you get in. */
-  static find(w: World, rng: Rng, barrio: Barrio, taken: readonly Car[], leave: () => void, done: (paid: number, ok: boolean) => void): Encargo | null {
+  static find(w: World, rng: Rng, barrio: Barrio, taken: readonly Car[], leave: () => void, done: (paid: number, ok: boolean) => void, call = pick(rng, [SABOR[barrio.id].llamado, ...CALLS])): Encargo | null {
     const p = w.player.pos
     const cars = w.traffic.cars.filter((c) => c.state === 'estacionado' && !taken.includes(c) && !['taxi', 'bus', 'limo', 'ufo', 'flete'].includes(c.plan.spec.kind) && near(c, p) > FIND[0] && near(c, p) < FIND[1])
     if (!cars.length) return null
     const car = pick(rng, cars)
     const to = Encargo.end(w, rng, car)
-    return to && new Encargo(w, rng, barrio, car, to, done, undefined, leave)
+    return to && new Encargo(w, barrio, car, to, call, done, leave)
+  }
+  /** The street parks the same cars after a reload. If this one is gone, the caller asks for another. */
+  static resume(w: World, rng: Rng, barrio: Barrio, { call, slot, to }: Pendiente, leave: () => void, done: (paid: number, ok: boolean) => void): Encargo | null {
+    const car = w.traffic.carAt(slot)
+    const e = car?.state === 'estacionado' ? new Encargo(w, barrio, car, to, call, done, leave) : Encargo.find(w, rng, barrio, [], leave, done, call)
+    e?.search()
+    return e
   }
 
   get stolen(): boolean { return this.call === CHOP }
@@ -74,18 +83,26 @@ export class Encargo implements Trouble {
   get route(): readonly Vec2[] | undefined { return this.driving ? this.path : undefined }
 
   update(dt: number): void {
-    const { input, player, hud } = this.w
-    this.left -= dt
+    const { input, player } = this.w
     if (this.phase === 'suena') {
-      if (input.pressed('usar')) { this.start('buscar', FIND_SECONDS); hud.say(this.call.who, this.call.ask, 5); this.w.traffic.headlights(this.car) }
-      else if (this.left < 0) this.close()
-    } else if (this.phase === 'buscar') {
+      const now = this.ring.update(dt)
+      if (now === 'atiende') this.search()
+      if (now === 'pierde') { this.lost = this.call; missed(this.w, this.call.who); this.close() }
+      return
+    }
+    this.left -= dt
+    if (this.phase === 'buscar') {
       if (player.mode === 'libre' && near(player.pos, this.car) < 3.4 && input.pressed('usar')) { this.leave(); this.ride() }
       else if (this.left < 0) this.finish(false)
     } else this.drive(dt)
   }
 
   private start(phase: Encargo['phase'], seconds: number) { this.phase = phase; this.left = this.total = seconds }
+  private search() {
+    this.start('buscar', FIND_SECONDS)
+    this.w.hud.say(this.call.who, this.call.ask, 5)
+    this.w.traffic.headlights(this.car)
+  }
   private ride() {
     const { w, car } = this
     this.path = route(w.city, car, this.to)
@@ -125,11 +142,17 @@ export class Encargo implements Trouble {
     if (this.driving) stepOut(this.w, this.car)
   }
 
-  get trip() { return this.driving ? { left: Math.max(0, this.left), total: this.total, meters: Math.round(pathLength(this.path)), damage: Math.min(1, this.damage / 3) } : null }
+  get accepted(): boolean { return !this.over && this.phase !== 'suena' }
+  get saved(): Pendiente | undefined { return this.accepted && !this.stolen ? { call: this.call, slot: this.slot, to: this.to } : undefined }
+  get trip(): HudState['trip'] {
+    if (this.phase === 'suena') return null
+    if (this.phase === 'buscar') return { left: Math.max(0, this.left), total: this.total, meters: near(this.w.player.pos, this.car) }
+    return { left: Math.max(0, this.left), total: this.total, meters: Math.round(pathLength(this.path)), damage: Math.min(1, this.damage / 3) }
+  }
   get blips(): Blip[] { return this.phase === 'suena' ? [] : [{ ...(this.driving ? { x: this.to.x, z: this.to.z } : { x: this.car.x, z: this.car.z }), kind: 'mision' }] }
   get objective() {
     if (this.phase === 'suena') return `Llama ${this.call.who}`
-    if (this.phase === 'buscar') return `Buscá el auto de ${this.call.who}: ${Math.ceil(Math.max(0, this.left))} s`
+    if (this.phase === 'buscar') return `Buscá el auto de ${this.call.who}`
     const e = this.w.city.nearestEdge(this.to.x, this.to.z)
     return e ? `Llevalo a ${this.w.streetName(e)}` : 'Seguí el recorrido'
   }

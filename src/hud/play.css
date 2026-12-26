@@ -85,12 +85,16 @@
 .llamada small { font-size: 13px; font-weight: 650; line-height: 1.2; }
 .llamada b { margin-top: 8px; font-size: 21px; font-weight: 800; line-height: 1.1; text-wrap: balance; }
 .llamada .atender { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; margin-top: auto; border-radius: 22px; background: #1f9d57; font-size: 16px; font-weight: 750; }
+.llamada p { margin-top: 12px; padding: 9px 11px; border-radius: 14px; background: rgba(255, 255, 255, 0.16); font-size: 14px; font-weight: 600; line-height: 1.25; text-align: left; }
+.hud .llamada.mensaje { pointer-events: none; animation-iteration-count: 1; }
+.llamada.mensaje::before { animation-iteration-count: 1; opacity: 0; }
 @keyframes llamada-sube { from { transform: translateY(calc(100% + 40px)); } }
 @keyframes llamada-vibra { 0%, 50%, 100% { transform: none; } 5%, 15%, 25%, 35%, 45% { transform: translateX(-3px) rotate(-3deg); } 10%, 20%, 30%, 40% { transform: translateX(3px) rotate(3deg); } }
 @keyframes llamada-onda { from { opacity: 0.9; transform: none; } 70%, to { opacity: 0; transform: scale(1.22, 1.13); } }
 .juego:has(.llamada:not([hidden])) .acciones-pc { right: calc(var(--der) + 172px); }
 .hud.tactil .llamada { right: calc(var(--der) + 212px); }
 .hud:is([data-abajo='precio'], [data-abajo='oferta']) .llamada { visibility: hidden; }
+.hud.tactil:not([data-abajo='precio'], [data-abajo='oferta']):has(.llamada:not([hidden])) .apoyo { left: auto; right: calc(var(--der) + 376px); transform: none; }
 
 .marcas { inset: 0; }
 .marca3d { position: absolute; left: 0; top: 0; display: grid; justify-items: center; text-align: center; text-shadow: var(--sombra); will-change: transform; }
@@ -176,6 +180,8 @@
 @media (max-width: 700px) and (orientation: portrait) {
   .hud .llamada, .hud.tactil .llamada { right: var(--der); bottom: calc(var(--aba) + 212px); }
   .juego:has(.llamada:not([hidden])) .acciones-pc { right: var(--der); }
+  .hud.tactil:not([data-abajo='precio'], [data-abajo='oferta']):has(.llamada:not([hidden])) .apoyo { right: 0; bottom: calc(var(--aba) + 484px); }
+  .hud.tactil:has(.llamada:not([hidden])):has(.subtitulo) .objetivo { visibility: hidden; }
   .enojo { left: var(--izq); width: 40vw; transform: none; text-align: left; }
   .hud:is(.tactil, .chico) .objetivo { max-width: none; right: var(--der); left: var(--izq); top: calc(var(--arr) + 196px); font-size: 15px; }
   .hud.chico .juego:has(.viaje:not([hidden])) .objetivo { right: 196px; }
@@ -197,6 +203,7 @@
   .hud .llamada { width: 122px; height: 190px; border-radius: 24px; }
   .llamada .pantalla { padding: 26px 7px 8px; border-radius: 18px; }
   .llamada b { margin-top: 5px; font-size: 18px; }
+  .llamada p { margin-top: 7px; padding: 7px 9px; font-size: 13px; }
 }
 @media (max-height: 460px) {
   .hud.tactil.chico { --lado: calc(var(--der) + 142px); }

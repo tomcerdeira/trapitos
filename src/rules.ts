@@ -1,4 +1,5 @@
 // No three or DOM.
+import type { Llamado } from './sabor'
 import type { HazanaId } from './hazanas'
 import type { Esquina } from './imperio'
 import type { Visita } from './novia'
@@ -288,7 +289,9 @@ export const dailyAverage = (cms: (number | null)[]) =>
 export const dailyGrid = (cms: (number | null)[]) =>
   cms.map((c) => (c === null ? '💥' : c <= 28 ? '🟩' : c <= 80 ? '🟨' : '🟥')).join('')
 
-export interface Media { day: number; barrio: BarrioId; t: number; stats: Stats }
+/** A mission you said yes to. After a reload it goes on from the search for the car. */
+export interface Pendiente { call: Llamado; slot: string; to: { x: number; z: number } }
+export interface Media { day: number; barrio: BarrioId; t: number; stats: Stats; encargo?: Pendiente }
 export type Leccion = 'guardado' | 'celu' | 'ofrecer' | 'ropa' | 'mapa'
 export interface Tutorial { autos: number; vistas: readonly Leccion[] }
 export interface Save {

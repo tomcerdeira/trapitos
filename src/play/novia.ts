@@ -12,6 +12,7 @@ const YAMILA = 'Yamila'
 const VOS = 'Vos'
 const FROM = 26
 const TALK = 1.2
+const TEXT_SECONDS = 6
 const HUG = 0.46
 const WAIT_AT = 2.4
 const WALK = 2.5
@@ -34,6 +35,8 @@ export class Novia implements Trouble {
   private phase: 'llega' | 'charla' | 'va' = 'llega'
   private npc: Npc
   private patience = PATIENCE
+  private readonly text: string
+  private shown = TEXT_SECONDS
   private asked = 0
   private wait = 0
   private next: (() => void) | null = null
@@ -57,14 +60,16 @@ export class Novia implements Trouble {
     const last = w.save.novia
     this.enojo = ENOJO[last ?? 'nueva']
     w.sound.play('telefono')
-    w.hud.say(YAMILA, selfie ? '¿Y ese de la foto? Ya voy para allá.' : last === 'plantada' ? 'Ya sé en qué cuadra estás. No te muevas.' : '¿Dónde estás? Dejá, ya te vi.', 4)
+    this.text = selfie ? '¿Y ese de la foto? Ya voy para allá.' : last === 'plantada' ? 'Ya sé en qué cuadra estás. No te muevas.' : '¿Dónde estás? Dejá, ya te vi.'
   }
 
   get talking() { return this.phase === 'charla' }
+  get message() { return this.phase === 'llega' && this.shown > 0 ? { who: YAMILA, says: this.text } : null }
   get active() { return !this.over && this.phase !== 'va' }
 
   update(dt: number, _whipped = false, held = false): void {
     if (this.over) return
+    this.shown -= dt
     if (this.phase === 'llega') this.come(dt, held)
     else if (this.phase === 'charla') this.talk(dt)
     else this.walkOff(dt)
