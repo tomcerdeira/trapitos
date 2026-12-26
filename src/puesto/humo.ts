@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import type { Frame } from '../core/types'
 import { U } from '../core/uniforms'
+import { cloud } from '../play/propTools'
 import { seeded } from '../rules'
 import type { Fogon } from './parrilla'
 
@@ -11,20 +12,6 @@ const TOTAL = HUMO + POLVO
 const VIDA_HUMO = 3.4
 const VIDA_POLVO = 0.75
 
-function nube(): THREE.CanvasTexture {
-  const c = document.createElement('canvas')
-  c.width = c.height = 128
-  const g = c.getContext('2d')!
-  const r = seeded(9)
-  for (let i = 0; i < 46; i++) {
-    const [a, d, s] = [r() * 6.28, r() * 30, 14 + r() * 20]
-    const [x, y] = [64 + Math.cos(a) * d, 64 + Math.sin(a) * d]
-    const k = g.createRadialGradient(x, y, 0, x, y, s)
-    k.addColorStop(0, 'rgba(255,255,255,.13)'); k.addColorStop(1, 'rgba(255,255,255,0)')
-    g.fillStyle = k; g.fillRect(0, 0, 128, 128)
-  }
-  return new THREE.CanvasTexture(c)
-}
 const cuadros = (n: number, conUv: boolean) => {
   const g = new THREE.BufferGeometry()
   const uso = (a: Float32Array, k: number) => new THREE.BufferAttribute(a, k).setUsage(THREE.DynamicDrawUsage)
@@ -54,7 +41,7 @@ export class Humo {
   private polvo = 0
 
   constructor(luz: THREE.Material) {
-    this.humo = new THREE.Mesh(cuadros(TOTAL, true), new THREE.MeshStandardMaterial({ map: nube(), vertexColors: true, transparent: true, depthWrite: false, roughness: 1, metalness: 0 }))
+    this.humo = new THREE.Mesh(cuadros(TOTAL, true), new THREE.MeshStandardMaterial({ map: cloud(), vertexColors: true, transparent: true, depthWrite: false, roughness: 1, metalness: 0 }))
     this.chispas = new THREE.Mesh(cuadros(CHISPAS, false), luz)
     this.humo.frustumCulled = this.chispas.frustumCulled = false
     this.humo.renderOrder = 5

@@ -19,7 +19,7 @@ import { makeBotin } from './botin'
 import { makeGoods, makePhone, makeBilletes, makeCascote, makeLlave, makeMate, makeRamo } from './props'
 import type { Prop } from './gestures'
 import { Rig, SIDES, type Side, detach } from './rig'
-import { type NearBoxes, angleTo, clearSpot, duty, overlaps, around, slide, solids } from './solid'
+import { type NearBoxes, angleTo, clearSpot, damp, duty, overlaps, around, slide, solids } from './solid'
 import type { Gesture, Player, PlayerMode } from './types'
 
 const WALK = 1.7
@@ -36,7 +36,6 @@ const FIRST_STEP = 0.52
 const STARTING = 0.35
 const BRAKE = 25
 
-const damp = (from: number, to: number, rate: number, dt: number) => from + (to - from) * (1 - Math.exp(-rate * dt))
 const clamp = THREE.MathUtils.clamp
 
 class Trapito implements Player {
