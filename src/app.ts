@@ -306,22 +306,25 @@ function openMap() {
 function closeMap() { sound.play('whoosh'); hud.cityMap(save, null); void rig.dive(player, 3).then(() => { rig.follow(player); mode = 'juego' }) }
 async function travel(id: BarrioId) {
   if (!puedeIr(save, id)) { sound.play('mal'); hud.say('', traba(save, id)!, 3); return }
-  await goTo(id)
+  if (!(await goTo(id))) return
   if (!save.owned.includes(id)) conquer(id)
 }
-async function goTo(id: BarrioId) {
+async function goTo(id: BarrioId): Promise<boolean> {
+  if (shift?.onMission && await hud.choice('¿Dejás la misión?', 'Si te vas a otro barrio, la perdés.', ['Dejarla', 'Quedarme']) === 1) return false
   hud.cityMap(save, null)
-  const half = shift?.media
+  const half = shift ? { ...shift.media, encargo: undefined } : undefined
   shift?.quit()
   here = id
   // A place that is not yours yet can not keep the day: until you win it, a reload goes home.
   world.update({ puesta: vestirPara(save, id), media: half ? { ...half, barrio: save.owned.includes(id) ? id : save.owned.at(-1)! } : null })
   startShift(half)
   await fly(7.5, ARRIVALS[here])
+  return true
 }
-async function fightFor(l: Lugar, defending: boolean) {
-  if (l.barrio !== here) await goTo(l.barrio)
+async function fightFor(l: Lugar, defending: boolean): Promise<boolean> {
+  if (l.barrio !== here && !(await goTo(l.barrio))) return false
   shift!.takeOn(l, defending)
+  return true
 }
 function order(o: Orden) {
   const patch = ordenar(save, o)
@@ -391,7 +394,7 @@ function openPhone(app?: 'ropa' | 'gente') {
       hud.close()
       const above = !!shopping
       shopping = null
-      if (l.barrio !== here || !above) { mode = 'juego'; return void fightFor(l, false) }
+      if (l.barrio !== here || !above) { mode = 'juego'; return void fightFor(l, false).then((went) => { if (!went && above) closeMap() }) }
       mode = 'mapa'
       void rig.dive(player, 3).then(() => { rig.follow(player); mode = 'juego'; void fightFor(l, false) })
     },

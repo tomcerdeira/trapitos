@@ -89,7 +89,8 @@ export const EN: Record<string, string> = {
   'm': 'm', 'km': 'km', 'W': 'W', 'A': 'A', 'S': 'S', 'D': 'D', 'Q': 'Q', 'E': 'E', 'F': 'F', 'M': 'M', 'P': 'P',
   'Espacio': 'Space', 'Tab': 'Tab', 'Shift': 'Shift', 'Esc': 'Esc', 'cm': 'cm',
   'Abrir el mapa': 'Open the map',
-  'Silbar': 'Whistle', 'Trapazo': 'Rag whip', 'Atender': 'Answer', 'Llamada entrante': 'Incoming call', 'Subir': 'Get in', 'Freno de mano': 'Handbrake',
+  'Silbar': 'Whistle', 'Trapazo': 'Rag whip', 'Atender': 'Answer', 'Llamada entrante': 'Incoming call', 'Mensaje': 'Message', 'Hasta el auto': 'To the car', 'Último laburo del día': 'Last job of the day',
+  '¿Dejás la misión?': 'Leave the mission?', 'Si te vas a otro barrio, la perdés.': 'If you go to another barrio, you lose it.', 'Dejarla': 'Leave it', 'Quedarme': 'Stay', 'Subir': 'Get in', 'Freno de mano': 'Handbrake',
   'Dejarlo acá': 'Leave it here', '¡Ya sale, jefe!': "It's leaving, boss!", 'Ofrecer': 'Offer',
   'Ahí viene. Parate cerca del lugar': "Here it comes. Stand near the spot",
   'Acercate al lugar para guiarlo': 'Go to the spot to guide it in',
@@ -189,7 +190,7 @@ export const EN: Record<string, string> = {
   'Porteño de ley': 'Die-hard local', 'Influencer': 'Influencer', 'Mamá al volante': 'Mom at the wheel', 'Economista de la tele': 'TV economist',
   'Tachero': 'Cabbie', 'Chofer de la quinceañera': "Birthday girl's driver", 'Marciano': 'Martian', 'Chofer del micro': 'Bus driver',
   'El dueño de la cuadra': 'The owner of the block', 'Radio policial': 'Police radio', 'Tu perro': 'Your dog', 'Un remisero': 'A cab driver',
-  'Una vecina': 'A neighbor', 'El de la grúa': 'Tow truck guy',
+  'Una vecina': 'A neighbor', 'El de la grúa': 'Tow truck guy', 'Tu celu': 'Your phone',
 
   'Esta cuadra tiene dueño, pichón.': 'This block has an owner, rookie.',
   '¿Quién te mandó? ¿Tu vieja?': 'Who sent you? Your mom?',
@@ -841,7 +842,8 @@ export const PATTERNS: [RegExp, (...groups: string[]) => string][] = [
   [/^Estacionalo en el lugar marcado: (\d+) s$/, (n) => `Park it in the marked spot: ${n} s`],
   [/^Auto (\d+) de (\d+)\. Andá al lugar marcado$/, (a, b) => `Car ${a} of ${b}. Go to the marked spot`],
   [/^Llama (.+)$/, (who) => `${who} is calling`],
-  [/^Buscá el auto de (.+): (\d+) s$/, (who, n) => `Find the car for ${who}: ${n} s`],
+  [/^Llamada perdida de (.+)\.$/, (who) => `Missed call from ${who}.`],
+  [/^Buscá el auto de (.+)$/, (who) => `Find the car for ${who}`],
   [/^Llevalo a (.+)$/, (street) => `Take it to ${street}`],
 
   [/^Gol de (.+)$/, (team) => `${team} scores`],

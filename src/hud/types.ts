@@ -24,12 +24,13 @@ export interface HudState {
   news?: { telefono: boolean; mapa: boolean }
   phoneless?: boolean
   guide: (GuideState & { perfect: number; side?: 1 | -1; view?: 1 | -1 }) | null
-  trip?: { left: number; total: number; meters: number; damage: number } | null
+  /** Without damage you are still on foot, on the way to the car. */
+  trip?: { left: number; total: number; meters: number; damage?: number } | null
   pee?: { full: number; peeing: boolean; watched: boolean } | null
   enojo?: number | null
   energy?: number | null
-  /** Who makes the phone ring right now. */
-  call?: string | null
+  /** What the phone shows right now: a call to answer, or a message when it says something. */
+  call?: { who: string; says?: string } | null
 }
 export interface Marker {
   id: string
