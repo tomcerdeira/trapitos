@@ -4,7 +4,7 @@ const MAX_BODY = 4000
 const MAX_EMAIL = 254
 const MAX_IDEA = 300
 /** The options in src/online/online.html. */
-const WANTS = ['amigos', 'peleas', 'bandas', 'barrios', 'picadas', 'voz']
+const WANTS = ['escondite', 'peleas', 'bandas', 'barrios', 'policias', 'voz']
 const answer = (status: number) => new Response(null, { status })
 
 interface Entry { email: string; lang: string; answers: { wants: string[]; idea: string | null } | null }
