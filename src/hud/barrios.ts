@@ -23,7 +23,8 @@ export function createBarrioMap(): BarrioMap {
   const foot = h('div.pie-mapa')
   const cash = h('b.fina')
   let actions: Actions | null = null
-  const top = h('div.arriba', {}, cash, h('button.btn', { type: 'button', onclick: () => actions?.close() }, 'Volver a la calle'))
+  const back = h('button.btn', { type: 'button', onclick: () => actions?.close() }, 'Volver a la calle')
+  const top = h('div.arriba', {}, cash, back)
   const el = h('section.mapa', { hidden: true, 'aria-label': 'Mapa de la ciudad' },
     labels, top, foot)
   let tags: Tag[] = []
@@ -54,7 +55,8 @@ export function createBarrioMap(): BarrioMap {
     const hot = b.id === zonaCaliente(save, new Date())
     const naked = falta(save, b.id).length > 0
     const short = b.cost - save.money
-    const main = own ? h('button.btn.lleno.ir', { type: 'button', onclick: () => actions?.travel(b.id) }, 'Ir')
+    const main = own && b.id === actions?.here ? null
+      : own ? h('button.btn.lleno.ir', { type: 'button', onclick: () => actions?.travel(b.id) }, 'Ir')
       : naked ? h('button.btn.lleno.ir', { type: 'button', onclick: () => actions?.shop(b.id) }, 'Comprar la ropa')
       : h('button.btn.lleno.ir', { type: 'button', disabled: short > 0, onclick: () => actions?.travel(b.id) }, short > 0 ? `Te faltan ${plata(short)}` : 'Copar la cuadra')
     const fill = h('i')
@@ -130,7 +132,7 @@ export function createBarrioMap(): BarrioMap {
       labels.append(...tags.map((t) => t.el))
       detail(save)
       measure()
-      if (fresh || document.activeElement === document.body) foot.querySelector<HTMLElement>('.ir')?.focus({ preventScroll: true })
+      if (fresh || document.activeElement === document.body) (foot.querySelector<HTMLElement>('.ir') ?? back).focus({ preventScroll: true })
     },
     place(at) {
       if (el.hidden) return

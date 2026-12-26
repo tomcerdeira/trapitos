@@ -204,18 +204,35 @@ export const choriIncome = (barrio: Barrio, lvl: number) => 500 * lvl * barrio.m
 export interface Stats { parked: number; perfect: number; crashes: number; maxCombo: number; row: number; best: number; picantes: number; earned: number; sold: number }
 export const emptyStats = (): Stats => ({ parked: 0, perfect: 0, crashes: 0, maxCombo: 0, row: 0, best: Infinity, picantes: 0, earned: 0, sold: 0 })
 
-export interface Goal { text: string; of: number; count: (s: Stats) => number; lost?: (s: Stats) => boolean }
-export const GOALS: Goal[] = [
-  { text: 'Clavá 3 autos', of: 3, count: (s) => s.perfect },
-  { text: 'Estacioná 8 sin chocar ninguno', of: 8, count: (s) => s.parked, lost: (s) => s.crashes > 0 },
-  { text: 'Dejá uno a menos de 10 cm', of: 1, count: (s) => (s.best < 10 ? 1 : 0) },
-  { text: 'Clavá 2 seguidos', of: 1, count: (s) => (s.row >= 2 ? 1 : 0) },
-  { text: 'Cobrá picante 2 veces', of: 2, count: (s) => s.picantes },
-  { text: 'Estacioná 11 autos', of: 11, count: (s) => s.parked },
-]
-export const GOAL_VENTA: Goal = { text: 'Vendé 5 cosas', of: 5, count: (s) => s.sold }
-export const isOpen = (g: Goal, s: Stats): boolean => g.count(s) < g.of && !g.lost?.(s)
-export const goalBonus = (b: Barrio, met: number): number => 6000 * b.mult * (1 + met * 0.5)
+export type GoalId = 'clavados' | 'sanos' | 'cerca' | 'seguidos' | 'picantes' | 'autos' | 'ventas'
+export interface Goal { id: GoalId; text: string; of: number; count: (s: Stats) => number; lost?: (s: Stats) => boolean }
+const FIRST_DAYS = 3
+const GOALS_A_DAY = 3
+export const goalsFor = (day: number): Goal[] => {
+  const n = day <= FIRST_DAYS ? { clavados: 2, sanos: 3, cm: 20, picantes: 1, autos: 5, ventas: 2 } : { clavados: 3, sanos: 8, cm: 10, picantes: 2, autos: 11, ventas: 5 }
+  return [
+    { id: 'clavados', text: `Clavá ${n.clavados} autos`, of: n.clavados, count: (s) => s.perfect },
+    { id: 'sanos', text: `Estacioná ${n.sanos} sin chocar ninguno`, of: n.sanos, count: (s) => s.parked, lost: (s) => s.crashes > 0 },
+    { id: 'cerca', text: `Dejá uno a menos de ${n.cm} cm`, of: 1, count: (s) => (s.best < n.cm ? 1 : 0) },
+    { id: 'seguidos', text: 'Clavá 2 seguidos', of: 1, count: (s) => (s.row >= 2 ? 1 : 0) },
+    { id: 'picantes', text: n.picantes > 1 ? `Cobrá picante ${n.picantes} veces` : 'Cobrá picante una vez', of: n.picantes, count: (s) => s.picantes },
+    { id: 'autos', text: `Estacioná ${n.autos} autos`, of: n.autos, count: (s) => s.parked },
+    { id: 'ventas', text: `Vendé ${n.ventas} cosas`, of: n.ventas, count: (s) => s.sold },
+  ]
+}
+const isOpen = (g: Goal, s: Stats): boolean => g.count(s) < g.of && !g.lost?.(s)
+export const goalBonus = (b: Barrio, day: number): number => (day <= FIRST_DAYS ? 6000 : 9000) * b.mult
+
+/** The goals of one day. They stay the same after a reload or a trip, and each one pays once. */
+export interface Metas { day: number; hoy: readonly GoalId[]; pagas: readonly GoalId[] }
+export const metasDe = (s: Save, rng: Rng, stats: Stats, sells: boolean): Metas => {
+  if (s.metas?.day === s.day) return s.metas
+  const open = shuffled(rng, goalsFor(s.day)).filter((g) => (sells || g.id !== 'ventas') && isOpen(g, stats))
+  const list = s.day === 1 ? [...open.filter((g) => g.id === 'clavados'), ...open.filter((g) => g.id !== 'clavados')] : open
+  return { day: s.day, hoy: list.slice(0, GOALS_A_DAY).map((g) => g.id), pagas: [] }
+}
+
+export const matchDay = (day: number): boolean => day % 3 === 0
 
 export interface CardOutcome { text: string; money: number }
 export interface Card { title: string; text: string; options: { label: string; roll: (r: Rng) => CardOutcome }[] }
@@ -306,6 +323,8 @@ export interface Save {
   rulo: 'mañana' | 'llega' | null // Rulo asked for work on day 1 and starts on day 2
   tutorial: Tutorial | null
   fafafa: boolean // already had the free one
+  fafa: boolean // El Fafa came once
+  metas: Metas | null
   media: Media | null // the day left half played
 }
 
@@ -314,7 +333,7 @@ export const NOVEDAD = 11
 export const newSave = (): Save => ({
   money: 0, total: 0, day: 1, best: null,
   self: NO_SELF,
-  owned: ['boca'], spots: {}, daily: null, desafios: [], hazanas: [], muted: false, ropa: [], puesta: {}, cosas: [], botin: [], novedad: NOVEDAD, conocidos: [], novia: null, esquinas: [], calma: 0, bronca: false, asado: 0, suceso: 0, visto: 0, racha: 0, rulo: null, fafafa: false, tutorial: { autos: 0, vistas: [] }, media: null,
+  owned: ['boca'], spots: {}, daily: null, desafios: [], hazanas: [], muted: false, ropa: [], puesta: {}, cosas: [], botin: [], novedad: NOVEDAD, conocidos: [], novia: null, esquinas: [], calma: 0, bronca: false, asado: 0, suceso: 0, visto: 0, racha: 0, rulo: null, fafafa: false, fafa: false, metas: null, tutorial: { autos: 0, vistas: [] }, media: null,
 })
 
 /** The first day is short and always starts again. */

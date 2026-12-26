@@ -58,7 +58,7 @@ export interface Hud {
   loading(f: number, text: string): void
   loadFailed(e: unknown): void
   title(on: boolean, save: Save, reto: number | null, a: { play(): void; daily(): void; credits(): void; updates(): void; mute(): void }): void
-  cityMap(save: Save, a: { select(id: BarrioId): void; travel(id: BarrioId): void; shop(id: BarrioId): void; crew(id: BarrioId): void; close(): void; at?: BarrioId } | null): void
+  cityMap(save: Save, a: { select(id: BarrioId): void; travel(id: BarrioId): void; shop(id: BarrioId): void; crew(id: BarrioId): void; close(): void; here: BarrioId; at?: BarrioId } | null): void
   placeBarrios(at: (id: BarrioId) => { x: number; y: number; visible: boolean }): void
   askPrice(q: PriceAsk): Promise<Price>
   offer(q: OfferAsk): Promise<number | null>

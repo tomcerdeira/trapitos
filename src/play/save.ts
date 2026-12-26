@@ -5,6 +5,8 @@ import { type BarrioId, type Save, newSave } from '../rules'
 import { inherited } from './tutorial'
 
 const KEY = 'trapitos-v1'
+/** The text this tab read or wrote last. Any other text is from another tab. */
+let mine: string | null = null
 type Raw = Partial<Save> & { ayudantes?: BarrioId[] }
 
 /** Saves from before the feats: what they already reached counts, with no message. */
@@ -12,7 +14,8 @@ const withFeats = (s: Save, old: boolean): Save => old ? { ...s, hazanas: lograd
 
 export function loadSave(): Save {
   try {
-    const found = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Raw | null
+    mine = localStorage.getItem(KEY)
+    const found = JSON.parse(mine ?? 'null') as Raw | null
     const base = newSave()
     if (!found) return base
     const { ayudantes = [], ...raw } = found
@@ -26,6 +29,15 @@ export function loadSave(): Save {
     return newSave()
   }
 }
-export function writeSave(s: Save): void {
-  try { localStorage.setItem(KEY, JSON.stringify(s)) } catch (e) { console.warn('No se pudo guardar la partida', e) }
+export function takenOver(): boolean {
+  try { const now = localStorage.getItem(KEY); return now !== null && now !== mine } catch { return false }
+}
+export function writeSave(s: Save): 'bien' | 'ajena' | 'falla' {
+  if (takenOver()) return 'ajena'
+  try {
+    const next = JSON.stringify(s)
+    localStorage.setItem(KEY, next)
+    mine = next
+    return 'bien'
+  } catch (e) { console.warn('No se pudo guardar la partida', e); return 'falla' }
 }

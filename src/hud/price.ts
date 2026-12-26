@@ -1,6 +1,6 @@
 import type { Input } from '../core/inputTypes'
 import { type Price, plata, seeded } from '../rules'
-import { animate, h, sized } from './dom'
+import { h, sized } from './dom'
 import type { PriceAsk } from './types'
 
 const ORDER: Price[] = ['voluntad', 'tarifa', 'picante', 'partido']
@@ -13,6 +13,7 @@ const NOTE: Record<Price, { paper: string; ink: string; line: string; name: stri
 }
 const BURN = 0.44
 const TAU = Math.PI * 2
+const MAX_STEP = 0.25
 
 function engrave(cv: HTMLCanvasElement, w: number, hgt: number, p: Price) {
   const g = sized(cv, w, hgt)
@@ -109,12 +110,12 @@ export function askPrice(host: HTMLElement, q: PriceAsk, input: Input | null): {
     if (p !== 'voluntad') slips.push({ cut, fire, w, h: hgt, rag: Array.from({ length: 27 }, (_, k) => Math.sin(k * 0.9 + i) * 4 + (rng() - 0.5) * 9) })
   })
 
-  const stop = animate(q.seconds * 1000, (f) => { for (const s of slips) burn(s, f, f * q.seconds) }, () => finish('voluntad'))
+  let spent = 0
+  let last = performance.now()
 
   function finish(p: Price) {
     if (over) return
     over = true
-    stop()
     keys.abort()
     nodes.get(p)!.classList.add('va')
     box.classList.add('elegido')
@@ -129,6 +130,14 @@ export function askPrice(host: HTMLElement, q: PriceAsk, input: Input | null): {
 
   return {
     done, finish,
-    poll: () => list.forEach((p, i) => { if (input?.pressed(ACTIONS[i])) finish(p) }),
+    poll() {
+      const now = performance.now()
+      spent = Math.min(q.seconds, spent + Math.min(MAX_STEP, (now - last) / 1000))
+      last = now
+      if (over) return
+      for (const s of slips) burn(s, spent / q.seconds, spent)
+      if (spent >= q.seconds) return finish('voluntad')
+      list.forEach((p, i) => { if (input?.pressed(ACTIONS[i])) finish(p) })
+    },
   }
 }
