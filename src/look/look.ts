@@ -64,6 +64,7 @@ class LookImpl implements Look, LookExtras {
   private mirror = new Reflection()
   private rain = new Rain()
   private post: Post
+  private work: Preparer
   private veil: Veil
   private fog = new THREE.FogExp2('#fff', 0.0003)
   private wet = 0
@@ -88,6 +89,7 @@ class LookImpl implements Look, LookExtras {
     this.sky = new Sky(r, this.state)
     this.around = new Environment(this.sky)
     this.post = new Post(r)
+    this.work = new Preparer(r)
     this.veil = new Veil(r)
     scene.background = null
     scene.fog = this.fog
@@ -143,14 +145,13 @@ class LookImpl implements Look, LookExtras {
   }
 
   /** The sooner a program is asked for, the less prepare() waits: the browser compiles it while the city is built. */
-  request(root: THREE.Object3D) { new Preparer(this.renderer).ask(this.scene, this.camera, samples(root), this.shadows.lights, this.post.scene) }
+  request(root: THREE.Object3D) { this.work.ask(this.scene, this.camera, samples(root), this.shadows.lights, this.post.scene) }
 
   async prepare(onProgress: (f: number) => void = () => {}) {
-    const { renderer: r, scene, camera, post, shadows, adaptive, env } = this
+    const { renderer: r, scene, camera, post, shadows, adaptive, env, work } = this
     const f: Frame = this.last ?? { dt: 0, t: 0, camera, focus: camera.position.clone().setY(0), altitude: camera.position.y, quality: this.tier }
     const [enabled, hours, weather, focus] = [adaptive.enabled, env.hours, env.weather, this.focus]
     adaptive.enabled = false
-    const work = new Preparer(r)
     const objects = samples(scene)
     scene.updateMatrixWorld()
     await work.request(scene, camera, objects, shadows.lights, post.scene)

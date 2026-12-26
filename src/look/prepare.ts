@@ -21,6 +21,8 @@ function keyOf(o: Drawn): string {
   const tint = has(o, 'instanceColor') ? !!(o as unknown as THREE.InstancedMesh).instanceColor : false
   return [list(o.material).map((m) => m.uuid).join(), kind, tint, casts(o), o.customDepthMaterial?.uuid, shape, !!o.geometry?.index].join('|')
 }
+/** The version goes up when a material changes: then it is asked for again. */
+const askedAs = (o: Drawn) => list(o.material).map((m) => m.version).join() + keyOf(o)
 export function samples(scene: THREE.Object3D): Drawn[] {
   const found = new Map<string, Drawn>()
   const size = (o: Drawn) => (has(o, 'isInstancedMesh') ? (o as unknown as THREE.InstancedMesh).count : 1)
@@ -48,17 +50,21 @@ const breathe = () => new Promise<void>((done) => setTimeout(done))
 export class Preparer {
   /** Kept alive: if disposed, three deletes the program they share with the real ones. */
   private kept: THREE.Material[] = []
+  private asked = new Set<string>()
 
   constructor(private r: THREE.WebGLRenderer) {}
 
   async request(scene: THREE.Scene, camera: THREE.Camera, objects: readonly Drawn[], lights: readonly THREE.DirectionalLight[], into: THREE.WebGLRenderTarget) {
-    for (let i = 0; i < objects.length; i += 3) { this.ask(scene, camera, objects.slice(i, i + 3), lights, into); await breathe() }
+    const fresh = objects.filter((o) => !this.asked.has(askedAs(o)))
+    for (let i = 0; i < fresh.length; i += 3) { this.ask(scene, camera, fresh.slice(i, i + 3), lights, into); await breathe() }
   }
   /** Only asks: the browser compiles on other threads. */
   ask(scene: THREE.Scene, camera: THREE.Camera, objects: readonly Drawn[], lights: readonly THREE.DirectionalLight[], into: THREE.WebGLRenderTarget) {
     const depthScene = new THREE.Scene()
     depthScene.add(...lights.map(() => { const l = new THREE.DirectionalLight(); l.castShadow = true; return l }))
     for (const o of objects) {
+      if (this.asked.has(askedAs(o))) continue
+      this.asked.add(askedAs(o))
       this.r.setRenderTarget(into)
       this.one(o, list(o.material), camera, scene)
       if (!casts(o)) continue
