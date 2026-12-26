@@ -17,6 +17,7 @@ const BLOCKS_FROM = 2
 const BLOCKS_AFTER = 2
 const COVER_SECONDS = 0.9
 const CHASE_SECONDS = 1.8
+const COVER_WALK = 1.4
 const LINES = ['Esta cuadra tiene dueño, pichón.', '¿Quién te mandó? ¿Tu vieja?', 'Acá el trapo lo tengo yo.']
 
 export interface Contrincante {
@@ -85,7 +86,7 @@ export class Duel implements Trouble {
     if (this.state === 'viene') {
       if (this.covered) this.guarded += dt
       const swings = this.guarded > CHASE_SECONDS
-      if (!swings && d > STAND && (d > REACH - 0.5 || this.t < STUCK_SECONDS)) { w.crowd.goTo(boss, w.player.pos, 3.4); return }
+      if (!swings && d > STAND && (d > REACH - 0.5 || this.t < STUCK_SECONDS)) { w.crowd.goTo(boss, w.player.pos, this.covered ? COVER_WALK : 3.4); return }
       if (this.covered && this.guarded < COVER_SECONDS) return
       this.go('amaga')
       boss.mood = 'trapazo'
