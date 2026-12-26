@@ -1,5 +1,5 @@
 import type { Car } from '../cars/types'
-import type { FolkClip } from './bake'
+import type { FolkClip, TalkClip } from './bake'
 import type { Carry } from './streetProps'
 import type { Vec2 } from '../core/types'
 import type { Block, City } from '../city/city'
@@ -9,7 +9,7 @@ import { cornerOf, corners, crossing } from './nav'
 import { Person } from './person'
 import type { FanGoal } from './types'
 import { type NearBoxes, around, clearLine, pushBoxes, slide } from './solid'
-import { SUITED, anyone, dye, fanDress, isWoman, outfit, silverHair } from './wardrobe'
+import { SUITED, SUITS, anyone, fanDress, isWoman, outfit, silverHair } from './wardrobe'
 
 export type Shelter = Vec2 & { turn: number }
 type Habit = 'pasea' | 'mira' | 'charla'
@@ -51,7 +51,7 @@ export class Walker extends Person {
     this.suit = (zone === 'madero' || zone === 'recoleta' || zone === 'obelisco') && r() < 0.28
     this.model = this.suit ? SUITED[r() < 0.5 ? 0 : 1] : anyone(r)
     this.dress = outfit(this.model, r, zone)
-    if (this.suit) this.dress.shirt = this.dress.pants = dye(r() < 0.5 ? '#1b2435' : '#333439', 0.98)
+    if (this.suit) this.dress.shirt = this.dress.pants = SUITS[Math.floor(r() * SUITS.length)]
     this.umbrella = r() < 0.68
     const older = silverHair(this.dress)
     const hurried = !older && (this.suit || r() < 0.26)
@@ -101,7 +101,7 @@ export class Walker extends Person {
     this.floor = this.y = 0.15
     if (this.dog) Object.assign(this.dog, { x: this.x + Math.sin(this.heading) * 1.2, z: this.z + Math.cos(this.heading) * 1.2, heading: this.heading })
   }
-  stand(p: Vec2, heading: number, habit: Habit, clip: 'celular' | 'habla' | 'escucha') {
+  stand(p: Vec2, heading: number, habit: Habit, clip: 'celular' | 'escucha' | TalkClip) {
     this.x = p.x
     this.z = p.z
     this.heading = heading

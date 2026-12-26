@@ -28,15 +28,23 @@ export const silverHair = (dress: Dress) => SILVER.includes(dress.hair)
 export const isWoman = (n: FolkName): boolean => WOMEN.includes(n)
 export const anyone = (r: Rng): FolkName => pick(r, CIVILIANS)
 
+const FACES = 4
+const faceOf = (r: Rng) => Math.floor(r() * FACES)
+
 export function outfit(name: FolkName, r: Rng, zone: BarrioId | null): Dress {
-  if (r() < 0.2) return { shirt: NO_DYE, pants: NO_DYE, hair: r() < 0.5 ? pick(r, HAIR) : NO_DYE }
+  if (r() < 0.2) return { shirt: NO_DYE, pants: NO_DYE, hair: r() < 0.5 ? pick(r, HAIR) : NO_DYE, face: faceOf(r) }
   const colors = zone && r() < 0.45 ? LOCAL[zone] : isWoman(name) ? HERS : SHIRTS
-  return { shirt: pick(r, colors), pants: r() < 0.72 ? pick(r, PANTS) : NO_DYE, hair: r() < 0.18 && name !== SHAVED ? pick(r, SILVER) : r() < 0.7 ? pick(r, HAIR) : NO_DYE }
+  return { shirt: pick(r, colors), pants: r() < 0.72 ? pick(r, PANTS) : NO_DYE, hair: r() < 0.18 && name !== SHAVED ? pick(r, SILVER) : r() < 0.7 ? pick(r, HAIR) : NO_DYE, face: faceOf(r) }
 }
 
+const like = (a: Dye, b: Dye) => a[3] > 0 === b[3] > 0 && Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) < 0.1
+export interface Worn { model: FolkName; dress: Dress }
+export const shade = ([r, g, b, k]: Dye): Dye => r + g + b < 0.12 ? [r + 0.07, g + 0.07, b + 0.075, k] : [r * 0.6, g * 0.6, b * 0.6, k]
+export const twins = (a: Worn, b: Worn): boolean => a !== b && a.model === b.model && like(a.dress.shirt, b.dress.shirt)
+export const SUITS = list('#1b2435 #333439 #4a4038 #5b6068 #171a20 #3a2f3f #6d6455', 0.98)
 export const banded = ([r, g, b, k]: Dye): Dye => [r, g, b, k + 1]
 export const weighted = (r: Rng, options: readonly (readonly [unknown, number])[]): number => { let k = r(); return Math.max(0, options.findIndex(([, w]) => (k -= w) < 0)) }
-export const fanDress = (r: Rng, shirts: FanGoal['shirts']): Dress => ({ shirt: shirts[weighted(r, shirts)][0], pants: pick(r, PANTS), hair: pick(r, HAIR) })
+export const fanDress = (r: Rng, shirts: FanGoal['shirts']): Dress => ({ shirt: shirts[weighted(r, shirts)][0], pants: pick(r, PANTS), hair: pick(r, HAIR), face: faceOf(r) })
 export const kit = (shirt: string, shorts: string, band = false): Dress => ({ shirt: band ? banded(dye(shirt)) : dye(shirt), pants: banded(dye(shorts)), hair: NO_DYE })
 
 export const NOVIA: FolkName = 'f08'

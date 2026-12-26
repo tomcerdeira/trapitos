@@ -1,6 +1,5 @@
 import * as THREE from 'three'
 import type { Atlas } from './atlas'
-import { bust } from './bust'
 import { limbOf, pillow, V } from './formas'
 import { KIND, type Look, type Soup } from './soup'
 
@@ -108,7 +107,6 @@ export function balloons(s: Soup) {
 }
 
 const SKY = '#74acdf'
-const SKIN = ['#c98f6b', '#a86f4c', '#e0b090', '#8a5a3c', '#d6a07c', '#b57f5c', '#c38a66']
 
 function banner(atlas: Atlas) {
   return atlas.cell(board(1024, 138, (g) => {
@@ -132,46 +130,41 @@ function hanging(): THREE.BufferGeometry {
   return g
 }
 
-function flag(s: Soup, hand: THREE.Vector3) {
-  const top = hand.clone().add(V(0.05, 0.62, -0.05))
-  s.add(new THREE.TubeGeometry(new THREE.LineCurve3(hand.clone().add(V(-0.01, -0.12, 0.01)), top), 1, 0.022, 6), { color: '#8a6a42', rough: 0.8 })
-  const wave = (k: number) => V(0, 0.03 * Math.sin(k * 7), -k * 0.62).add(V(0.07 * Math.sin(k * 8), 0, 0))
-  for (const [i, color] of [SKY, '#ffffff', SKY].entries()) {
-    const line = Array.from({ length: 9 }, (_, k) => ({ at: top.clone().add(wave(k / 8)).add(V(0, -0.07 - i * 0.13, 0)), w: 0.065, d: 0.006 }))
-    s.add(limbOf(line, 6, V(0, 1, 0)), { color, rough: 0.9 })
+/** The origin is the hand that holds the pole. */
+export function flag(s: Soup) {
+  const top = V(0, 1.15, -0.03)
+  s.add(new THREE.TubeGeometry(new THREE.LineCurve3(V(0, -0.5, 0), top), 1, 0.013, 6), { color: '#8a6a42', rough: 0.8 })
+  const cloth = new THREE.PlaneGeometry(0.95, 0.6, 14, 6)
+  const p = cloth.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const [along, down] = [p.getX(i) + 0.475, 0.3 - p.getY(i)]
+    p.setXYZ(i, along * (0.05 * Math.sin(along * 9 + down * 3) + 0.02 * Math.sin(down * 7)), 1.12 - down - 0.1 * along * along, -0.03 - along)
+  }
+  cloth.computeVertexNormals()
+  const index = cloth.index!
+  for (const [k, color] of [SKY, '#ffffff', SKY].entries()) {
+    const strip = cloth.clone()
+    strip.setIndex(Array.from(index.array).slice(k * 14 * 2 * 6, (k + 1) * 14 * 2 * 6))
+    s.add(strip, { color, rough: 0.9 })
   }
 }
 
-function fanArm(guy: Soup, k: number, up: number, sleeve: string, skin: string): THREE.Vector3 {
-  const [shoulder, elbow, hand] = [V(k * 0.15, -0.25, -0.02), V(k * 0.32, -0.12 + up * 0.3, 0.06), V(k * 0.26, up, 0.1)]
-  const cuff = shoulder.clone().lerp(elbow, 0.75)
-  guy.add(limbOf([shoulder, shoulder.clone().lerp(cuff, 0.35), cuff].map((p, i) => ({ at: p, w: [0.05, 0.068, 0.062][i], d: [0.05, 0.068, 0.06][i] })), 9), { color: sleeve, rough: 0.9 })
-  guy.add(limbOf([cuff, elbow, elbow.clone().lerp(hand, 0.3), hand].map((p, i) => ({ at: p, w: [0.043, 0.041, 0.04, 0.027][i], d: [0.043, 0.041, 0.04, 0.029][i] })), 8), { color: skin, rough: 0.65 })
-  guy.add(new THREE.SphereGeometry(0.045, 8, 6).scale(0.85, 1.15, 0.9), { color: skin, rough: 0.65 }, at(hand.x, hand.y + 0.03, hand.z))
-  return hand
-}
-
-function bucketHat(s: Soup) {
+export function bucketHat(s: Soup) {
   const line = [[0.168, 0.028], [0.17, 0.034], [0.122, 0.068], [0.112, 0.13], [0.07, 0.15], [0, 0.153]].map(([r, y]) => new THREE.Vector2(r, y))
-  s.add(new THREE.LatheGeometry(line, 14), { color: '#ffffff', rough: 0.9 })
-  s.add(new THREE.CylinderGeometry(0.118, 0.125, 0.028, 14, 1, true), { color: SKY, rough: 0.9 }, at(0, 0.09, 0))
+  const place = at(0, 0.066, 0.012, -0.08)
+  s.add(new THREE.LatheGeometry(line, 14), { color: '#ffffff', rough: 0.9 }, place)
+  s.add(new THREE.CylinderGeometry(0.118, 0.125, 0.028, 14, 1, true), { color: SKY, rough: 0.9 }, place.clone().multiply(at(0, 0.09, 0)))
 }
 
+export const DECK = 2.215
 export function champions(s: Soup, atlas: Atlas) {
   const cell = banner(atlas)
-  for (const k of [1, -1]) s.add(hanging(), { rough: 0.9 }, at(k * 1.12, 1.98, 0, 0, (k * Math.PI) / 2), cell)
-  for (let i = 0; i < 9; i++) {
-    const [x, z, y] = [i % 2 ? 0.42 : -0.38, 3 - i * 0.74, 2.74 + (i % 3) * 0.05]
-    const shirt = i % 3 === 2 ? '#ffffff' : SKY
-    const guy = bust(shirt, i)
-    for (const sx of [-0.09, 0, 0.09]) for (const front of [-1, 1]) guy.add(pillow(0.042, 0.4, 0.05, [1, 5, 1], 0.012), { color: shirt === SKY ? '#ffffff' : SKY, rough: 0.9 }, at(sx, -0.47, -0.018 + front * (sx ? 0.088 : 0.098)))
-    for (const k of [-1, 1]) {
-      const up = (i + k) % 3 ? 0.36 : -0.12
-      const hand = fanArm(guy, k, up, shirt, SKIN[i % SKIN.length])
-      if (k > 0 && up > 0 && i % 4 === 1) flag(guy, hand)
-    }
-    if (i % 3 !== 1) bucketHat(guy)
-    const turn = Math.sin(i * 2.1) * 0.9
-    s.append(guy.move((a, b, c) => [Math.cos(turn) * a + Math.sin(turn) * c + x, b + y, -Math.sin(turn) * a + Math.cos(turn) * c + z]))
+  const steel: Look = { color: '#e8ebee', rough: 0.35, metal: 0.4 }
+  const bar = (a: THREE.Vector3, b: THREE.Vector3, r: number) => s.add(new THREE.TubeGeometry(new THREE.LineCurve3(a, b), 1, r, 5), steel)
+  for (const k of [1, -1]) {
+    s.add(hanging(), { rough: 0.9 }, at(k * 1.12, 1.98, 0, 0, (k * Math.PI) / 2), cell)
+    for (const y of [0.45, 0.9]) bar(V(k * 0.98, DECK + y, -3.5), V(k * 0.98, DECK + y, 3.5), 0.02)
+    for (let i = 0; i < 6; i++) bar(V(k * 0.98, DECK - 0.1, i * 1.4 - 3.5), V(k * 0.98, DECK + 0.9, i * 1.4 - 3.5), 0.02)
+    for (const y of [0.45, 0.9]) bar(V(-0.98, DECK + y, k * 3.5), V(0.98, DECK + y, k * 3.5), 0.02)
   }
 }

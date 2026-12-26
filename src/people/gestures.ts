@@ -453,6 +453,27 @@ export const FOLK_POSES = {
     const c = Math.sin(k * TAU * 2)
     return { spine: [3 + b, a * 7, c * 2], head: [b * 4, a * 9, c * 4], hip: [a * 0.035, -0.01, 0], footL: [0.03, 0, 0.05], R: { at: [0.28 + a * 0.12, -0.06 + b * 0.12, 0.58], elbow: 26, fingers: [0.2 + a * 0.3, 0.5 + b * 0.3, 1], palm: [-0.4, 0.9, c * 0.3], curl: [0.15, 0.15, 0.2, 0.26, 0.3] }, L: { at: [0.25, -0.2 + c * 0.16, 0.6 + a * 0.08], elbow: 24, fingers: [-0.2, 0.3 + c * 0.3, 1], palm: [-0.8, 0.6, 0], curl: [0.15, 0.2, 0.24, 0.3, 0.34] } }
   },
+  explica: (k: number): Pose => {
+    const a = Math.sin(k * TAU)
+    const b = Math.sin(k * TAU * 2 + 0.6)
+    return { spine: [-1, 5 + a * 4, -3], head: [2 + b * 3, a * 7, 4 + b * 2], hip: [-0.045, -0.013, 0], footR: [-0.03, 0, 0.09], R: { at: [0.08 + a * 0.08, -0.34 + b * 0.06, 0.52], elbow: 20, fingers: [0.15 + a * 0.35, 0.15 + b * 0.15, 1], palm: [-0.5, 0.85, 0], curl: [0.1, 0.16, 0.22, 0.28, 0.34] } }
+  },
+  discute: (k: number): Pose => {
+    const a = Math.sin(k * TAU)
+    const shake = Math.sin(k * TAU * 4)
+    return { spine: [12 + shake, 8 + a * 4, 0], head: [-8 - shake * 3, a * 6 - 6, a * 4], hip: [a * 0.015, -0.025, 0.03], footL: [0.05, 0, 0.14], footR: [-0.04, 0, -0.03], R: { at: [-0.14, -0.2 + shake * 0.06, 0.6 + shake * 0.03], elbow: 34, fingers: [-0.25, 1, 0.2 + shake * 0.35], palm: [-0.2, 0.2, -1], curl: PINCH }, L: { at: [0.42, -0.36 + a * 0.05, 0.5], elbow: 30, fingers: [0.4, 0.15, 0.9], palm: [-0.2, 1, 0.1], curl: OPEN } }
+  },
+  duda: (k: number): Pose => {
+    const a = Math.sin(k * TAU)
+    const rub = Math.sin(k * TAU * 3)
+    const away = ease(a * 2 + 0.2)
+    return { spine: [8, -4, a * 2], head: [15 - away * 5, away * 24 - 6, -5], hip: [0.035 + a * 0.02, -0.012, 0], footL: [-0.02, 0, 0.07], R: { at: [-0.26, -0.55, 0.48 + rub * 0.015], elbow: 22, fingers: [-0.9, -0.35, 0.35], palm: [0, -0.35, -1], curl: [0.3, 0.4, 0.45, 0.5, 0.55] }, L: { at: [-0.24, -0.57 + rub * 0.02, 0.56], elbow: 22, fingers: [-0.9, -0.3, 0.2], palm: [0, -0.2, -1], curl: [0.35, 0.55, 0.6, 0.65, 0.7] } }
+  },
+  firme: (k: number): Pose => {
+    const a = Math.sin(k * TAU)
+    const cut = Math.max(0, Math.sin(k * TAU * 3))
+    return { spine: [-4, a * 4, 0], head: [2 + cut * 3, a * 8, 0], hip: [0, -0.02, 0], footL: [0.09, 0, 0.05], footR: [-0.09, 0, 0], L: { at: [0.13, -0.68, 0.04], elbow: 62, fingers: [-0.75, -0.5, 0.45], palm: [-0.5, 0.2, -0.8], curl: [0.3, 0.3, 0.35, 0.4, 0.45] }, R: { at: [0.1 + a * 0.05, -0.16 - cut * 0.13, 0.66], elbow: 24, fingers: [-0.05, 0.12 - cut * 0.2, 1], palm: [-0.25, -1, 0], curl: OPEN } }
+  },
   escucha: (k: number): Pose => {
     const a = Math.sin(k * TAU)
     const nod = Math.max(0, Math.sin(k * TAU * 3))

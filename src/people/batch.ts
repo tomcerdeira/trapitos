@@ -6,7 +6,7 @@ import type { Baked, Track } from './bake'
 export type Dye = readonly [number, number, number, number]
 export const NO_DYE: Dye = [0, 0, 0, 0]
 export const BAND = { value: new THREE.Vector4() }
-export interface Dress { shirt: Dye; pants: Dye; hair: Dye }
+export interface Dress { shirt: Dye; pants: Dye; hair: Dye; gloves?: boolean; face?: number }
 
 export interface Playing { gaze?: number; track: Track; at: number; prev: Track | null; prevAt: number; mix: number }
 
@@ -27,6 +27,7 @@ varying vec4 vShirt;
 varying vec4 vPants;
 varying vec4 vHair;
 varying float vFade;
+varying float vSkin;
 mat3x4 boneRow(int row, int b) { return mat3x4(texelFetch(uBones, ivec2(b * 3, row), 0), texelFetch(uBones, ivec2(b * 3 + 1, row), 0), texelFetch(uBones, ivec2(b * 3 + 2, row), 0)); }
 mat3x4 boneMix(vec3 a, int b) { return boneRow(int(a.x), b) * (1.0 - a.z) + boneRow(int(a.y), b) * a.z; }
 mat3x4 folk() {
@@ -43,7 +44,11 @@ mat3x4 folk() {
 }
 `
 const vertex = (src: string) => src
-  .replace('void main() {', `${PARS}\nvoid main() {\nmat3x4 folkM = folk();\nvShirt = iShirt; vPants = iPants; vHair = iHair; vFade = iPrev.w; vHigh = aHigh.xy;`)
+  .replace('void main() {', `${PARS}\nvoid main() {\nmat3x4 folkM = folk();\nvShirt = iShirt; vPants = iPants; vHair = iHair; vFade = iPrev.w; vHigh = aHigh.xy;
+float kind = floor(iHair.a / 8.0);
+vHair.a -= kind * 8.0;
+if (vHair.a > 2.0) vHair.a -= 4.0; else vHigh.x = max(vHigh.x, 0.0);
+vSkin = kind < 0.5 ? 1.0 : kind < 1.5 ? 0.8 : kind < 2.5 ? 1.1 : 0.9;`)
   .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = normalize(vec4(objectNormal, 0.0) * folkM);')
   .replace('#include <begin_vertex>', 'vec3 transformed = vec4(position, 1.0) * folkM;')
 const FADE = /* glsl */`if (vFade < 0.999 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > vFade) discard;`
@@ -57,6 +62,7 @@ varying vec4 vShirt;
 varying vec4 vPants;
 varying vec4 vHair;
 varying float vFade;
+varying float vSkin;
 vec3 dye(vec3 base, vec4 d, float mean, float mask) {
   float l = dot(base, vec3(0.2126, 0.7152, 0.0722)) / mean;
   return mix(base, d.rgb * clamp(0.18 + 0.82 * l, 0.0, 1.9), d.a * mask);
@@ -90,6 +96,11 @@ function materials(b: Baked, flood: { value: number }) {
         float c = cos(yaw), s = sin(yaw);
         transformed.xz = mat2(c, -s, s, c) * transformed.xz;
       }
+      if (kind > 0.5) {
+        vec2 f = vec2(abs(uv.x * 512.0 - 384.0), uv.y * 512.0);
+        vec3 shape = kind < 1.5 ? vec3(0.007, 0.002, 0.0) : kind < 2.5 ? vec3(-0.004, 0.006, 0.006) : vec3(0.002, -0.004, -0.004);
+        transformed += objectNormal * dot(shape, 1.0 - smoothstep(vec3(4.0, 0.0, 0.0), vec3(20.0, 8.0, 13.0), vec3(length(f - vec2(27.0, 92.0)), length(f - vec2(0.0, 86.0)), length(f - vec2(0.0, 122.0)))));
+      }
       if (aHigh.z != 0.0) {
         float phase = fract(uTime * 0.27 + iShirt.g + iHair.r * 7.0 + iFace.w);
         transformed.y += aHigh.z * (1.0 - smoothstep(0.0, 0.026, abs(phase - 0.5)));
@@ -115,8 +126,10 @@ function materials(b: Baked, flood: { value: number }) {
       vec4 shirt = vShirt, pants = vPants;
       if (shirt.a > 1.0) { shirt.a -= 1.0; float band = vHigh.x - uBand.w * vHigh.y; if (band > 1.14 && band < 1.32) shirt.rgb = uBand.rgb; }
       if (pants.a > 1.0) { pants.a -= 1.0; pants.rgb = vHigh.x > 0.6 ? pants.rgb : vHigh.x > 0.42 ? vec3(0.4, 0.21, 0.13) : vShirt.rgb; }
+      diffuseColor.rgb *= mix(vSkin, 1.0, min(1.0, prendas.r + prendas.g + prendas.b));
       diffuseColor.rgb = dye(diffuseColor.rgb, shirt, uMean.x, prendas.r);
       diffuseColor.rgb = dye(diffuseColor.rgb, pants, uMean.y, prendas.g);
+      if (vHigh.x < -0.5) diffuseColor.rgb = vec3(0.022, 0.023, 0.026);
       diffuseColor.rgb = dyeHair(diffuseColor.rgb, vHair, prendas.b, prendas.a);`)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif (!gl_FrontFacing && prendas.b > 0.5) normal = -normal;')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * uFlood;')
@@ -162,7 +175,7 @@ class Layer {
     this.data.iPrev.setXYZW(i, e, f, g, fade)
     this.data.iShirt.setXYZW(i, ...d.shirt)
     this.data.iPants.setXYZW(i, ...d.pants)
-    this.data.iHair.setXYZW(i, ...d.hair)
+    this.data.iHair.setXYZW(i, d.hair[0], d.hair[1], d.hair[2], d.hair[3] + (d.gloves ? 4 : 0) + (d.face ?? 0) * 8)
     const mood = p.track.expression ?? 0
     const expression = p.prev ? THREE.MathUtils.lerp(mood, p.prev.expression ?? 0, p.mix) : mood
     this.data.iFace.setXYZW(i, p.gaze ?? 0, expression, p.track.speaking ? 1 : 0, i * 0.39)
