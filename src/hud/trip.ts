@@ -1,7 +1,7 @@
 import { clamp, h, show, text } from './dom'
 import type { HudState } from './types'
 
-const URGENT = 10
+export const URGENT = 10
 
 export function createTrip() {
   const time = h('b.fina')

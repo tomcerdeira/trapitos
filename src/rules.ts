@@ -1,7 +1,7 @@
 // No three or DOM.
 import type { Llamado } from './sabor'
 import type { HazanaId } from './hazanas'
-import type { Esquina } from './imperio'
+import type { Esquina, Lugar } from './imperio'
 import type { Visita } from './novia'
 import type { Puesta, RopaId } from './ropa'
 import type { BotinId, CosaId } from './ventas'
@@ -289,9 +289,17 @@ export const dailyAverage = (cms: (number | null)[]) =>
 export const dailyGrid = (cms: (number | null)[]) =>
   cms.map((c) => (c === null ? '💥' : c <= 28 ? '🟩' : c <= 80 ? '🟨' : '🟥')).join('')
 
-/** A mission you said yes to. After a reload it goes on from the search for the car. */
-export interface Pendiente { call: Llamado; slot: string; to: { x: number; z: number } }
-export interface Media { day: number; barrio: BarrioId; t: number; stats: Stats; encargo?: Pendiente }
+/** A call nobody answered today. You can call back from the phone. */
+export interface Perdida { day: number; call: Llamado }
+export const perdidasHoy = (s: Save): readonly Perdida[] => s.perdidas.filter((p) => p.day === s.day)
+/** How each caller remembers the last car you brought. */
+export type Clientes = Readonly<Record<string, 'bien' | 'mal'>>
+/** The car you were driving, where it was. */
+export interface Volante { x: number; z: number; heading: number; total: number; damage: number }
+/** A mission you said yes to. After a reload it goes on from the search for the car, or at the wheel. */
+export interface Pendiente { call: Llamado; slot: string; to: { x: number; z: number }; left?: number; volante?: Volante }
+/** treat: the limo of day 1, null once it came. pitched: Rulo already got an answer. ataque: a corner that waits for your help. */
+export interface Media { day: number; barrio: BarrioId; t: number; stats: Stats; encargo?: Pendiente; ataque?: Lugar; treat?: 'espera' | 'llega' | null; pitched?: boolean }
 export type Leccion = 'guardado' | 'celu' | 'ofrecer' | 'ropa' | 'mapa'
 export interface Tutorial { autos: number; vistas: readonly Leccion[] }
 export interface Save {
@@ -312,6 +320,8 @@ export interface Save {
   botin: readonly BotinId[]
   novedad: number
   conocidos: readonly Conocido[]
+  perdidas: readonly Perdida[]
+  clientes: Clientes
   novia: Visita | null
   esquinas: readonly Esquina[]
   calma: number // days the police stay quiet
@@ -328,15 +338,16 @@ export interface Save {
   media: Media | null
 }
 
-export const NOVEDAD = 11
+export const NOVEDAD = 12
 
 export const newSave = (): Save => ({
   money: 0, total: 0, day: 1, best: null,
   self: NO_SELF,
-  owned: ['boca'], spots: {}, daily: null, desafios: [], hazanas: [], muted: false, ropa: [], puesta: {}, cosas: [], botin: [], novedad: NOVEDAD, conocidos: [], novia: null, esquinas: [], calma: 0, bronca: false, asado: 0, suceso: 0, visto: 0, racha: 0, rulo: null, fafafa: false, fafa: false, metas: null, tutorial: { autos: 0, vistas: [] }, media: null,
+  owned: ['boca'], spots: {}, daily: null, desafios: [], hazanas: [], muted: false, ropa: [], puesta: {}, cosas: [], botin: [], novedad: NOVEDAD, conocidos: [], perdidas: [], clientes: {}, novia: null, esquinas: [], calma: 0, bronca: false, asado: 0, suceso: 0, visto: 0, racha: 0, rulo: null, fafafa: false, fafa: false, metas: null, tutorial: { autos: 0, vistas: [] }, media: null,
 })
 
-export const aMedias = (s: Save): Media | null => s.day > 1 && s.media?.day === s.day && s.owned.includes(s.media.barrio) ? s.media : null
+/** On day 1 nothing has started until the first car: a new player who reloads gets the normal start. */
+export const aMedias = (s: Save): Media | null => s.media?.day === s.day && (s.day > 1 || s.media.stats.parked > 0) && s.owned.includes(s.media.barrio) ? s.media : null
 
 export const NO_SELF: Record<SelfUp, number> = { trapo: 0, llantas: 0, labia: 0, mate: 0, silbato: 0 }
 export const NO_SPOT: Record<SpotUp, number> = { conos: 0, parlante: 0, chori: 0, perro: 0 }

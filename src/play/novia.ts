@@ -60,6 +60,7 @@ export class Novia implements Trouble {
     const last = w.save.novia
     this.enojo = ENOJO[last ?? 'nueva']
     w.sound.play('telefono')
+    navigator.vibrate?.(180)
     this.text = selfie ? '¿Y ese de la foto? Ya voy para allá.' : last === 'plantada' ? 'Ya sé en qué cuadra estás. No te muevas.' : '¿Dónde estás? Dejá, ya te vi.'
   }
 

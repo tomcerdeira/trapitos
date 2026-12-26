@@ -34,6 +34,12 @@ export class Kerb {
   constructor(private city: City, private catalog: Catalog) {}
 
   get(slotId: string): Auto | null { return this.bySlot.get(slotId) ?? null }
+  /** Loads the street of the slot first if it is far. */
+  fetch(slotId: string): Auto | null {
+    const e = this.city.edges[parseInt(slotId)]
+    if (e && !this.loaded.has(e.id)) { this.queue = this.queue.filter((q) => q !== e); this.load(e) }
+    return this.get(slotId)
+  }
 
   add(a: Auto, keep: boolean) {
     this.parked.add(a)

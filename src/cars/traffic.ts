@@ -84,6 +84,13 @@ class CityTraffic implements Traffic, TrafficSounds {
     return this.all
   }
   carAt(slotId: string): Auto | null { return this.kerb.get(slotId) }
+  driven(slotId: string, at: Vec2 & { heading: number }): Auto | null {
+    const a = this.kerb.near(at.x, at.z, 1).find((c) => !c.slot && Math.hypot(c.x - at.x, c.z - at.z) < 1) ?? this.kerb.fetch(slotId)
+    if (!a) return null
+    this.takeWheel(a)
+    a.place(at.x, at.z, at.heading)
+    return a
+  }
   isFree(slot: Slot): boolean {
     if (this.kerb.get(slot.id) || this.movers.list.some((a) => a.slot?.id === slot.id && a.state !== 'sale')) return false
     const area: Box = { x: slot.x, z: slot.z, heading: slot.heading, halfLen: 1.9, halfWidth: 0.8 }

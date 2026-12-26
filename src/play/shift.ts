@@ -5,7 +5,7 @@ import { VENUES } from '../futbol/venues'
 import type { Blip, HudState, LessonId } from '../hud/types'
 import { planAt } from '../cars/flota'
 import { tipOf } from '../cars/personality'
-import { BARRIOS, CARDS, type Card, type CarPlan, type Conocido, HOT_MULT, NO_SPOT, type Goal, type Media, type Pendiente, type Rng, type Stats, aMedias, choriIncome, conHincha, crashCost, emptyStats, goalBonus, goalsFor, matchDay, metasDe, pick, planCar, planVuelta, plata, priceFor, recordar, seeded, shuffled, zonaCaliente } from '../rules'
+import { BARRIOS, CARDS, type Card, type CarPlan, type Conocido, HOT_MULT, NO_SPOT, type Goal, type Media, type Pendiente, type Rng, type Stats, aMedias, choriIncome, conHincha, crashCost, emptyStats, goalBonus, goalsFor, matchDay, metasDe, perdidasHoy, pick, planCar, planVuelta, plata, priceFor, recordar, seeded, shuffled, zonaCaliente } from '../rules'
 import { type Esquina, type Lugar, type TrapitoId, aguanta, costoBanda, defendida, esquinaDe, hayLugar, libre, mias, perdida, puedePedir, sucesoDe, trapito } from '../imperio'
 import { PRENDA_BONUS, falta, meta, puedeIr, prenda } from '../ropa'
 import { type Llamado, SABOR } from '../sabor'
@@ -112,6 +112,8 @@ export class Shift {
   private ring = 35
   private again: Llamado | null = null
   private pending: Pendiente | undefined
+  private attack: Lugar | undefined
+  private back: Llamado | null = null
   private stories: Card[]
   private telling = true
   readonly heat: Heat
@@ -151,9 +153,11 @@ export class Shift {
     this.stats = half ? { ...half.stats, best: half.stats.best || Infinity } : emptyStats() // JSON turns Infinity into null
     this.t = half?.t ?? 0
     this.pending = half?.encargo
+    this.attack = half?.ataque
+    this.pitched = !!half?.pitched
     this.hot = zonaCaliente(w.save, new Date()) === home.barrio.id
     this.seconds = FIRST_DAYS_SECONDS[w.save.day - 1] ?? DAY_SECONDS
-    this.treat = firstDay && !carried ? 'espera' : null
+    this.treat = !firstDay ? null : half?.treat === undefined ? 'espera' : half.treat
     this.known = shuffled(Math.random, w.save.conocidos)
     this.greeted = !this.known.length
     this.rng = seeded(w.save.day * 977 + home.edge.id)
@@ -221,6 +225,7 @@ export class Shift {
       return { npc: w.crowd.spawn(look ? 'traidor' : 'rival', at.x, at.z, look), who, line: says, hp, goal: defending ? 'Defendé tu esquina' : 'Recuperá la esquina', lost: 'Se quedó con la esquina' }
     }
     const end = (won: boolean) => {
+      if (defending) this.settled()
       if (won) {
         w.update(defending ? defendida(w.save, l) : libre(w.save, l))
         this.earn(loot)
@@ -247,7 +252,12 @@ export class Shift {
     this.w.traffic.keepFree(mid.filter((_, i) => i < 3 || i % 3 === 0).slice(0, FREE_SLOTS + this.spot.conos))
   }
   private get hours() { return (DAY_START + Math.min(MIDNIGHT, this.t / this.seconds) * DAY_HOURS) % 24 }
-  get media(): Media { return { day: this.w.save.day, barrio: this.home.barrio.id, t: this.t, stats: { ...this.stats }, encargo: this.encargo?.saved ?? this.pending } }
+  get media(): Media {
+    const asked = this.pitched && !(this.caller instanceof Rulo && this.caller.active)
+    return { day: this.w.save.day, barrio: this.home.barrio.id, t: this.t, stats: { ...this.stats }, encargo: this.encargo?.saved ?? this.pending, ataque: this.attack, treat: this.treat, pitched: asked }
+  }
+  /** Where the car waits that you were driving before the reload. */
+  get wheel() { return this.pending?.volante }
   get onMission(): boolean { return !!this.encargo?.accepted }
   private get spot() { return { ...NO_SPOT, ...this.w.save.spots[this.home.barrio.id] } }
   private boost(perfect: boolean) { return (this.hot ? HOT_MULT / this.home.barrio.mult : 1) * (1 + this.spot.parlante * 0.15) * (1 + this.w.save.ropa.length * PRENDA_BONUS) * (this.matchday?.boost ?? 1) * (this.fed > 0 ? FED.pay : 1) * this.encounters.boost(perfect) }
@@ -420,12 +430,43 @@ export class Shift {
     w.hud.shout(paid ? `${paid > 0 ? '+' : '-'}${plata(Math.abs(paid))}` : 'Nada', paid > 0 ? 'plata' : paid < 0 ? 'mal' : 'neutro', text)
     if (paid) w.sound.play(paid > 0 ? 'billete' : 'mal')
   }
+  private log(call: Llamado, lost: boolean) {
+    const { save } = this.w
+    const others = perdidasHoy(save).filter((p) => p.call.who !== call.who)
+    this.w.update({ perdidas: lost ? [{ day: save.day, call }, ...others] : others })
+  }
+  private get occupied(): string | null {
+    if (this.call && !this.call.says) return 'Primero atendé la llamada que está sonando.'
+    if (this.encargo || this.pending) return 'Primero terminá la misión que tenés.'
+    if (this.heat.stars) return 'Primero perdé a la yuta.'
+    if (this.novia?.active) return 'Primero hablá con Yamila.'
+    if (this.job || this.valet) return 'Primero terminá con este auto.'
+    if (this.matchday?.rush) return 'Ahora no. Está llegando la gente al partido.'
+    if (this.closing) return 'Ya no hay tiempo. Se termina el día.'
+    return this.busy || this.trouble || this.treat === 'llega' ? 'Ahora no. Primero resolvé lo que está pasando.' : null
+  }
+  callBack(call: Llamado): void {
+    const why = this.occupied
+    if (why) this.w.hud.say('Tu celu', why, 4)
+    else this.back = call
+  }
   private errand(dt: number) {
     const leave = () => this.job?.cancel()
     const paid = (money: number) => this.earn(money)
     if (this.pending) {
       this.encargo = Encargo.resume(this.w, this.rng, this.home.barrio, this.pending, leave, paid)
       this.pending = undefined
+      this.keep()
+    }
+    if (this.back) {
+      const call = this.back
+      this.back = null
+      this.encargo = Encargo.find(this.w, this.rng, this.home.barrio, this.parked.map((p) => p.car), leave, paid, call)
+      if (!this.encargo) { this.w.hud.say('Tu celu', 'No hay ningún auto para llevar cerca. Probá en otro lado.', 4); return }
+      this.encargo.search()
+      this.again = null
+      this.ring = CALL_EVERY
+      this.log(call, false)
       this.keep()
     }
     if (this.desquite || this.novia?.active || this.treat === 'llega' || (this.matchday?.rush && !this.encargo)) return
@@ -435,9 +476,13 @@ export class Shift {
       if (encargo.over) {
         this.encargo = null
         this.again = this.again ? null : encargo.lost
+        if (encargo.lost) this.log(encargo.lost, true)
         if (this.again) this.ring = CALL_AGAIN
       }
-      if (onMission !== this.onMission) this.keep()
+      if (onMission !== this.onMission) {
+        if (encargo.saved) this.log(encargo.saved.call, false)
+        this.keep()
+      }
       return
     }
     if (this.busy || this.heat.stars || this.threats.current || this.stats.parked < 2 || this.caller?.active || this.meada?.over === false || this.closing || (this.ring -= dt) > 0) return
@@ -559,7 +604,7 @@ export class Shift {
     const { w, stats: { parked } } = this
     const late = parked > 0 && this.t > TREAT_AT
     if (this.treat !== 'llega' && !this.pitched && puedePedir(w.save) && w.player.mode === 'libre' && (parked >= RULO_CARS || late)) { this.pitched = true; this.caller = new Rulo(w) }
-    else if (this.treat === 'espera' && (parked >= TREAT_CARS || late)) { this.treat = 'llega'; this.encounters.limo() }
+    else if (this.treat === 'llega' ? !this.encounters.special : this.treat === 'espera' && (parked >= TREAT_CARS || late)) { this.treat = 'llega'; this.encounters.limo() }
   }
 
   private nature(dt: number, handsFull: boolean) {
@@ -588,6 +633,7 @@ export class Shift {
   private business(dt: number, handsFull: boolean) {
     const { w } = this
     if (this.caller && !this.caller.over) { this.caller.update(dt, this.busy || !!this.job || !!this.encargo || this.heat.stars > 0 || !!this.threats.current); return }
+    if (this.attack && !this.asking) return this.callForHelp(this.attack)
     if (practicing(w.save) || (this.alarm -= dt) > 0) return
     if (handsFull || this.job || this.trouble || this.closing || w.player.mode !== 'libre') return
     this.alarm = Infinity
@@ -631,12 +677,16 @@ export class Shift {
   private mine(l: Lugar) { return mias(this.w.save).find((x) => x.barrio === l.barrio && x.n === l.n) }
   private callForHelp(l: Lugar) {
     const e = this.mine(l)
-    if (e) this.caller = new Pedido(this.w, trapito(e.quien).name, (answered) => void this.attacked(l, answered))
+    if (!e) return this.settled()
+    this.attack = l
+    this.caller = new Pedido(this.w, trapito(e.quien).name, (answered) => void this.attacked(l, answered))
+    this.keep()
   }
+  private settled() { this.attack = undefined; this.keep() }
   private async attacked(l: Lugar, answered: boolean) {
     const { w } = this
     const e = this.mine(l)
-    if (!e) return
+    if (!e) return this.settled()
     const { name } = trapito(e.quien)
     const place = BARRIOS.find((b) => b.id === l.barrio)!.name
     if (!answered) return this.alone(e, name, place)
@@ -648,13 +698,14 @@ export class Shift {
     this.asking = false
     if (this.gone) return
     if (i === 0) return w.fightFor(l, true)
-    if (pays && i === 1) { this.earn(-cost); w.hud.shout(`-${plata(cost)}`, 'neutro', 'Se fueron con la plata'); return }
+    if (pays && i === 1) { this.settled(); this.earn(-cost); w.hud.shout(`-${plata(cost)}`, 'neutro', 'Se fueron con la plata'); return }
     this.alone(e, name, place)
   }
   private alone(e: Esquina & { quien: TrapitoId }, name: string, place: string) {
     const { w } = this
     const held = aguanta(e, this.rng)
     w.update(held ? defendida(w.save, e) : perdida(w.save, e))
+    this.settled()
     w.sound.play(held ? 'bien' : 'mal')
     w.hud.shout(held ? `${name} aguantó` : `Perdiste la esquina de ${place}`, held ? 'bien' : 'mal', held ? 'Los echó a trapazos' : 'Podés ir a recuperarla')
   }
@@ -717,7 +768,7 @@ export class Shift {
   }
   private get call(): HudState['call'] {
     const who = this.desquite ? null : this.encargo?.ringing ?? (this.caller instanceof Pedido ? this.caller.ringing : null)
-    return who ? { who } : this.novia?.message ?? null
+    return who ? { who, note: this.encargo?.note } : this.novia?.message ?? null
   }
   private goal(slot: Slot | null) {
     if (this.trouble?.objective) return this.trouble.objective
@@ -734,7 +785,7 @@ export class Shift {
     const { save } = this.w
     const b = BARRIOS.find((x) => !save.owned.includes(x.id))
     return {
-      telefono: hayLugar(save) || COSAS.some((c) => !save.cosas.includes(c.id) && abierta(save, c) && save.money >= c.cost) || (!!b && falta(save, b.id).some((r) => save.money >= prenda(r).cost)),
+      telefono: perdidasHoy(save).length > 0 || hayLugar(save) || COSAS.some((c) => !save.cosas.includes(c.id) && abierta(save, c) && save.money >= c.cost) || (!!b && falta(save, b.id).some((r) => save.money >= prenda(r).cost)),
       mapa: !!b && puedeIr(save, b.id),
     }
   }
