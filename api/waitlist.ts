@@ -22,6 +22,18 @@ function read(body: string): Entry | null {
   } catch { return null }
 }
 
+/** Only the total, never an email. The CDN keeps it, so many visitors cost one query. */
+export async function GET(): Promise<Response> {
+  try {
+    const sql = neon(process.env.DATABASE_URL!)
+    const [{ n }] = await sql`select count(*)::int as n from waitlist`
+    return Response.json({ n }, { headers: { 'cache-control': 'public, max-age=0, s-maxage=20, stale-while-revalidate=60' } })
+  } catch (e) {
+    console.error('waitlist not counted', e instanceof Error ? e.message : 'unknown error')
+    return answer(500)
+  }
+}
+
 /**
  * Only the first answers count, so nobody can change those of another person.
  * The answer is the same for an email already on the list, so nobody can ask who is on it.
