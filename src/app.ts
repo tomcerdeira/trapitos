@@ -18,6 +18,7 @@ import { createFront } from './hud/front'
 import { createHud } from './hud/hud'
 import { keepPhoto } from './hud/scrapbook'
 import { Stadium } from './futbol/stadium'
+import { VENUES } from './futbol/venues'
 import { createLook } from './look/look'
 import { ARRIVALS } from './people/arrivals'
 import { createCamera } from './people/camera'
@@ -39,7 +40,7 @@ import { precioKiosco, producto } from './kiosco'
 import { type RopaId, meta, prenda, puedeIr, regaloDeNavidad, traba, vestirPara } from './ropa'
 import {
   BARRIOS, type BarrioId, NO_SPOT, SELF_UPS, SPOT_UPS, type SelfUp, type SpotUp,
-  aMedias, barrioById, dailyAverage, dailyGrid, dailyNumber, plata, rankOf, spotOf, upCost, NOVEDAD,
+  aMedias, barrioById, dailyAverage, dailyGrid, dailyNumber, matchDay, plata, rankOf, spotOf, upCost, NOVEDAD,
 } from './rules'
 import { type CosaId, abierta, cosa } from './ventas'
 import type { Animo } from './sound/musica'
@@ -219,7 +220,7 @@ async function endShift() {
   const today = dailyNumber(new Date())
   const back = volver(save, today)
   const leave = () => { resting = false; hud.close(); restore(); s.quit() }
-  hud.dayEnd({ stats: s.stats, day: save.day - 1, money: save.money, night: { total: night.total, lines: [...night.pasó.map(headline), ...(save.rulo === 'llega' ? [`Mañana arranca Rulo. Te da ${plata(porNoche(save))} por noche.`] : []), ...(back ? [back] : [])] }, meta: meta(save), known: save.day === 2 && save.conocidos.length > 0, rank: rankOf(save.total), card }, {
+  hud.dayEnd({ stats: s.stats, day: save.day - 1, money: save.money, night: { total: night.total, lines: [...(VENUES[b.id] && matchDay(save.day) ? [`Mañana hay partido en ${b.name}. Se paga más.`] : []), ...night.pasó.map(headline), ...(save.rulo === 'llega' ? [`Mañana arranca Rulo. Te da ${plata(porNoche(save))} por noche.`] : []), ...(back ? [back] : [])] }, meta: meta(save), known: save.day === 2 && save.conocidos.length > 0, rank: rankOf(save.total), card }, {
     share: () => share(card, text, best), tweet: () => void open(tweetUrl(text, challengeUrl(best)), '_blank', 'noopener'),
     daily: save.daily?.n === today ? undefined : () => { leave(); shift = null; here = base(); showTitle(); openDaily() },
     next() { leave(); startShift(); player.mode = 'libre'; mode = 'juego'; collect() },
