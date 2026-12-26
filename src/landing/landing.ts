@@ -61,3 +61,25 @@ phone.addEventListener('change', () => {
 document.querySelectorAll<HTMLAnchorElement>('.play, [data-lang]').forEach((a) => a.addEventListener('click', () => {
   try { localStorage.setItem('trapitos-idioma', a.dataset.lang ?? document.documentElement.lang) } catch (e) { console.warn('Language not saved', e) }
 }))
+
+const waitlist = document.querySelector<HTMLDialogElement>('#waitlist')!
+const form = waitlist.querySelector('form')!, send = form.querySelector('button')!
+const joined = document.querySelector<HTMLElement>('#joined')!, failed = document.querySelector<HTMLElement>('#failed')!
+document.querySelector('#online')!.addEventListener('click', () => waitlist.showModal())
+waitlist.querySelector('.close')!.addEventListener('click', () => waitlist.close())
+form.addEventListener('submit', async (event) => {
+  event.preventDefault()
+  send.disabled = true
+  failed.hidden = true
+  try {
+    const body = JSON.stringify({ email: new FormData(form).get('email'), lang: document.documentElement.lang })
+    const answer = await fetch('/api/waitlist', { method: 'POST', headers: { 'content-type': 'application/json' }, body })
+    if (!answer.ok) throw new Error(`HTTP ${answer.status}`)
+    form.hidden = true
+    joined.hidden = false
+    joined.focus()
+  } catch (e) {
+    console.error('Email not saved', e)
+    failed.hidden = false
+  } finally { send.disabled = false }
+})

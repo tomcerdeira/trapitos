@@ -6,6 +6,7 @@
   --red: #b8201a;
   --enamel: #123a78;
   --edge: clamp(20px, 4.4vw, 72px);
+  --banner: calc(76px + env(safe-area-inset-top));
 }
 * { box-sizing: border-box; margin: 0; }
 html { background: var(--ink); -webkit-text-size-adjust: 100%; }
@@ -23,16 +24,40 @@ h2, .line { font-size: clamp(52px, 7.2vw, 124px); }
 .play:active { transform: translateY(1px); }
 .plate { padding: 9px 13px 10px; border-radius: 3px; background: var(--enamel); color: #fff; box-shadow: inset 0 0 0 2px var(--enamel), inset 0 0 0 3.5px rgba(255, 255, 255, 0.85); font-size: 25px; }
 
+/* The letters of the logo without its ribbon. ONLINE takes that place. */
+.mark { display: grid; justify-items: center; }
+.mark img { width: 100%; aspect-ratio: 1100 / 238; object-fit: cover; object-position: top; clip-path: polygon(0 0, 100% 0, 100% 100%, 87.5% 100%, 87.5% 95%, 81% 95%, 81% 100%, 19% 100%, 19% 95%, 12% 95%, 12% 100%, 0 100%); }
+.mark i { position: relative; margin-top: -0.16em; color: #f0281f; font-stretch: 62%; font-style: normal; font-weight: 900; line-height: 0.9; letter-spacing: 0.04em; }
+
+.online { position: sticky; z-index: 3; top: 0; display: flex; align-items: center; justify-content: center; gap: clamp(18px, 3vw, 40px); width: 100%; height: var(--banner); padding: env(safe-area-inset-top) var(--edge) 0; border: 0; background: #08070d; color: var(--paper); font: inherit; font-weight: 650; cursor: pointer; }
+.online:hover { background: #1b1828; }
+.online:focus-visible { outline-offset: -4px; }
+.online .mark { width: 148px; font-size: 30px; }
+.online > span { text-decoration: underline; text-underline-offset: 5px; }
+
+dialog { width: min(440px, 100vw - 32px); margin: auto; padding: 36px 32px 20px; border: 0; border-radius: 5px; background: var(--ink); color: var(--paper); text-align: center; }
+dialog::backdrop { background: rgba(8, 6, 14, 0.78); }
+dialog .mark { width: 250px; margin: 0 auto 24px; font-size: 52px; }
+dialog form { display: grid; gap: 14px; text-wrap: balance; }
+dialog form[hidden] { display: none; }
+dialog input { width: 100%; padding: 13px 14px; border: 0; border-radius: 5px; background: var(--paper); color: var(--ink); font: inherit; }
+dialog .play { border: 0; padding: 16px 20px 17px; font-family: inherit; font-size: 28px; cursor: pointer; }
+dialog .play:disabled { opacity: 0.6; cursor: default; }
+dialog p { margin-top: 14px; }
+dialog p:focus { outline: 0; }
+.close { min-height: 44px; margin-top: 10px; padding: 0 16px; border: 0; background: none; color: inherit; font: inherit; font-size: 16px; cursor: pointer; }
+.close:hover { text-decoration: underline; text-underline-offset: 5px; }
+
 header, footer { position: relative; min-height: 100svh; display: grid; align-items: end; overflow: clip; }
-header { height: 100svh; min-height: 540px; }
+header { height: calc(100svh - var(--banner)); min-height: 540px; }
 header picture > img, header video, footer picture > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 72% 60%; }
 header::before, footer::before { content: ''; position: absolute; z-index: 1; inset: 0; }
 header::before { background: linear-gradient(to top right, rgba(20, 18, 31, 0.86), rgba(20, 18, 31, 0.4) 30%, transparent 52%), linear-gradient(to bottom, rgba(20, 18, 31, 0.5), transparent 20%); }
 header video { opacity: 0; transition: opacity 0.3s; }
 header video.on { opacity: 1; }
-header h1 { position: absolute; z-index: 2; top: max(22px, env(safe-area-inset-top)); left: var(--edge); }
+header h1 { position: absolute; z-index: 2; top: 22px; left: var(--edge); }
 header h1 img { width: clamp(170px, 19vw, 300px); }
-nav { position: absolute; z-index: 2; top: max(20px, env(safe-area-inset-top)); right: var(--edge); display: flex; gap: 26px; font-size: 17px; font-weight: 650; text-shadow: 0 1px 10px rgba(8, 6, 14, 0.9); }
+nav { position: absolute; z-index: 2; top: 20px; right: var(--edge); display: flex; gap: 26px; font-size: 17px; font-weight: 650; text-shadow: 0 1px 10px rgba(8, 6, 14, 0.9); }
 nav a { display: block; min-height: 44px; line-height: 44px; text-decoration: none; }
 nav a:hover { text-decoration: underline; text-underline-offset: 5px; }
 .lead { position: relative; z-index: 2; padding: 0 var(--edge) clamp(36px, 7vh, 76px); }
@@ -89,6 +114,9 @@ footer .lead { align-self: end; padding-bottom: clamp(32px, 6vh, 64px); }
   header { grid-template-rows: 1fr auto; }
 }
 @media (max-height: 480px) {
+  .online { position: relative; }
+  dialog { padding: 20px 32px 10px; }
+  dialog .mark { width: 180px; margin-bottom: 14px; font-size: 37px; }
   header { min-height: 0; }
   h2, .line { font-size: 44px; }
   .lead .play { margin-top: 16px; padding: 14px 40px 15px; font-size: 28px; }
