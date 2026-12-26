@@ -44,7 +44,7 @@
 .cambios p, .hoja .cambios p { margin-top: 4px; font-size: 15px; line-height: 1.4; }
 .hoja .cambios { margin-top: 18px; }
 
-@media (max-width: 900px), (max-height: 460px) {
+@media (max-width: 900px) and (min-height: 461px), (max-width: 699px) {
   .front .lateral { display: none; }
   .front .pie .ver { display: block; }
 }
@@ -63,7 +63,11 @@
 }
 @media (max-height: 460px) {
   .front .bloque { bottom: 14px; width: 54vw; }
-  .front canvas { width: 92%; }
+  .front canvas { width: min(92%, (100vh - 176px) * 2.9); }
+  .front .lateral { bottom: 14px; max-height: calc(100vh - 34px); }
+  .front .lateral h2 { font-size: 24px; }
+  .front .cambios h3 { font-size: 20px; }
+  .front .cambios p { font-size: 13px; }
   .front .zona { min-height: 132px; margin-top: 12px; }
   .front .jugar, .front .diario { min-height: 52px; }
   .front .jugar { font-size: 28px; padding: 0 34px; }

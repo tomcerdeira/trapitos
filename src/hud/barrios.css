@@ -72,4 +72,21 @@
   .mapa .pie-mapa .ir { min-height: 48px; font-size: 21px; }
   .mapa .arriba b { font-size: 32px; }
   .mapa::before { background: linear-gradient(0deg, rgba(8, 9, 18, 0.82) 0, rgba(8, 9, 18, 0.4) 110px, transparent 190px); }
+  .hud .mapa .etiqueta { min-height: 40px; padding: 4px 9px 5px; }
+  .mapa .etiqueta b { font-size: 17px; }
+  .mapa .etiqueta span { font-size: 11.5px; line-height: 1.15; }
+  .hud .mapa .arriba .btn { min-height: 44px; }
+}
+@media (max-height: 360px) {
+  .mapa .postal { width: 66px; height: 88px; }
+  .hud .mapa .pagar .btn { min-height: 42px; }
+  .mapa .pagar { gap: 4px; }
+  .mapa .pie-mapa p, .mapa .tira { display: none; }
+  .mapa .pie-mapa h2 { font-size: 24px; }
+}
+@media (max-height: 360px) and (min-width: 600px) {
+  .mapa .datos { display: flex; align-items: flex-end; gap: 18px; }
+}
+@media (max-height: 460px) and (max-width: 599px) {
+  .mapa .etiqueta.cerrada:not(.sel) span { display: none; }
 }

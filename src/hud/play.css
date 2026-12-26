@@ -104,6 +104,7 @@
 .hud:is(.tactil, .chico) .placa b { font-size: 20px; }
 .hud.tactil .acciones-pc { display: none; }
 .hud.tactil .dedos { display: block; right: var(--der); bottom: var(--aba); width: 210px; height: 200px; }
+.hud .dedos button { padding: 0 6px; }
 .dedos button { position: absolute; display: grid; place-items: center; width: 74px; height: 74px; border-radius: 50%; background: rgba(12, 13, 22, 0.58); box-shadow: inset 0 0 0 1.5px rgba(255, 246, 224, 0.62); font-size: 15px; font-weight: 750; line-height: 1.05; text-align: center; touch-action: none; }
 .dedos button:active { background: rgba(255, 246, 224, 0.92); color: var(--tinta); }
 .dedos button[data-p='0'] { right: 0; bottom: 0; width: 104px; height: 104px; background: var(--rojo); box-shadow: inset 0 0 0 4px var(--rojo), inset 0 0 0 5.5px rgba(255, 244, 220, 0.8), 0 6px 18px rgba(0, 0, 0, 0.35); font-size: 27px; font-stretch: 62%; font-weight: 900; }
@@ -160,6 +161,17 @@
   .hud.chico .juego:has(.viaje:not([hidden])) .objetivo { right: 196px; }
 }
 @media (max-height: 460px) {
+  .hud.chico .objetivo { max-width: calc(100vw - 400px); }
+  .hud.chico .lugar { display: flex; align-items: center; gap: 10px; }
+  .hud.chico .lugar time { display: block; order: 1; margin: 0; font-size: 22px; }
+  .hud.chico .plata { grid-template-columns: auto auto; column-gap: 12px; }
+  .hud.chico .plata .hoy { grid-area: 1 / 1; align-self: end; margin: 0 0 3px; }
+  .hud.chico .plata .total { grid-column: 2; }
+  .hud.chico .plata .meta { grid-column: 1 / 3; }
+  .hud.chico .plata .energia { display: flex; align-items: center; justify-content: flex-end; gap: 8px; width: auto; }
+  .hud.chico .plata .energia div { display: block; width: 90px; margin: 0; }
+  .hud.chico .balizas { top: 126px; right: 0; }
+  .hud.chico .racha:not([hidden]) ~ .balizas { right: 124px; }
   .hud.chico .guia .lectura { bottom: 26px; }
   .hud.tactil .dedos { transform: scale(0.92); transform-origin: 100% 100%; }
 }

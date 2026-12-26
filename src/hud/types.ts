@@ -17,7 +17,8 @@ export interface HudState {
   street: string
   barrio: string
   combo: number
-  prompts: { action: import('../core/inputTypes').Action; label: string }[]
+  /** thumb: a small touch button only. On a keyboard the key always works. */
+  prompts: { action: import('../core/inputTypes').Action; label: string; thumb?: true }[]
   objective: string | null
   meta?: Meta | null
   news?: { telefono: boolean; mapa: boolean }
