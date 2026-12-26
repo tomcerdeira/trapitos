@@ -1,6 +1,5 @@
 import { banner } from '../online/online'
 
-/** The film of Trapitos ONLINE. index.html opens it before the first paint. */
 export const film = document.querySelector<HTMLDialogElement>('#film')!
 const video = film.querySelector('video')!
 const sound = film.querySelector<HTMLButtonElement>('.sound')!
@@ -13,7 +12,6 @@ function label(): void {
 video.addEventListener('volumechange', label)
 label()
 
-/** With the sound blocked, a click anywhere starts the film again with sound. After that, only the button and the film change it. */
 film.addEventListener('click', (event) => {
   const target = event.target as Element
   if (target.closest('.join, .skip') || !video.muted && !target.closest('.sound, video')) return

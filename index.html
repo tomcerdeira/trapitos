@@ -70,16 +70,16 @@
       </form>
     </dialog>
     <script>
-      // Before the first paint, so the page does not flash behind the film. Once per person, and never after joining the waitlist.
+      // Before the first paint, so the page does not flash behind the film.
       try {
         if (!localStorage.getItem('trapitos-film') && !document.documentElement.classList.contains('no-online') && !(navigator.connection || {}).saveData && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
           document.querySelector('#film').showModal()
           var film = document.querySelector('#film video')
           film.play().catch(function (e) {
-            if (e.name !== 'NotAllowedError') return // closed before it played
-            film.muted = true // the browser wants a click before any sound: src/landing/film.ts waits for it
+            if (e.name !== 'NotAllowedError') return
+            film.muted = true // no sound before a click (src/landing/film.ts)
             film.dataset.blocked = ''
-            film.play().catch(function () {}) // the still picture stays
+            film.play().catch(function () {})
           })
         }
       } catch (e) {}

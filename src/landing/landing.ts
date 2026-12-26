@@ -34,7 +34,7 @@ if (!still) {
     }
   }, { threshold: 0.25 })
   const watch = (): void => document.querySelectorAll<HTMLVideoElement>('video[data-film]').forEach((video) => seen.observe(video))
-  if (film.open) film.addEventListener('close', watch, { once: true }) // one film at a time
+  if (film.open) film.addEventListener('close', watch, { once: true })
   else watch()
 }
 
