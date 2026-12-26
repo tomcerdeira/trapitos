@@ -1,0 +1,12 @@
+.celu .i-llamadas { background: linear-gradient(#a6f0a0, #17a34a); }
+.celu .i-llamadas img { clip-path: inset(0 0 35%); transform: scale(1.5) translateY(14%); }
+.celu .app .icono { position: relative; }
+.celu .cuantas { position: absolute; top: -6px; right: -6px; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; background: var(--rojo); color: #fff; font-size: 14px; font-weight: 800; line-height: 24px; text-align: center; text-shadow: none; }
+.celu .adentro ul.perdidas { grid-template-columns: 1fr; gap: 8px; }
+.celu .adentro .perdidas li { flex-direction: row; align-items: center; gap: 14px; min-height: 70px; padding: 10px 12px 10px 24px; border-radius: 35px; background: #fff; }
+.hud .celu .perdidas .compra { flex: none; margin: 0; padding: 5px 20px; }
+@media (max-height: 580px) and (min-width: 480px) {
+  .celu .adentro ul.perdidas { grid-template-columns: 1fr 1fr; }
+  .celu .vacio.perdidas { padding-top: 0; }
+  .celu .vacio.perdidas img { width: 130px; height: 130px; }
+}

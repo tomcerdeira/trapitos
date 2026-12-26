@@ -123,7 +123,7 @@ export class Encargo implements Trouble {
     if (now < before && now > 0 && now <= URGENT) this.w.sound.play('sensor', undefined, now <= 3 ? 1 : 0.2)
   }
   private ask() { this.w.hud.say(this.call.who, this.call.ask, 5) }
-  private search(left = FIND_SECONDS) {
+  search(left = FIND_SECONDS) {
     this.start('buscar', FIND_SECONDS)
     this.left = left
     if (this.mood) { this.greeting = MOOD_SECONDS; this.w.hud.say(this.call.who, pick(Math.random, this.mood.lines), MOOD_SECONDS) } else this.ask()

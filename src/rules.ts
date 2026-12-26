@@ -291,6 +291,7 @@ export const dailyGrid = (cms: (number | null)[]) =>
 
 /** A call nobody answered today. You can call back from the phone. */
 export interface Perdida { day: number; call: Llamado }
+export const perdidasHoy = (s: Save): readonly Perdida[] => s.perdidas.filter((p) => p.day === s.day)
 /** How each caller remembers the last car you brought. */
 export type Clientes = Readonly<Record<string, 'bien' | 'mal'>>
 /** The car you were driving, where it was. */

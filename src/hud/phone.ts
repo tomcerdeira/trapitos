@@ -1,12 +1,14 @@
 import './phone.css'
-import { type Barrio, SELF_EFFECT, SELF_UPS, SPOT_EFFECT, SPOT_UPS, type Save, type SelfUp, type Upgrade, barrioById, plata, spotOf, upCost } from '../rules'
+import { type Barrio, SELF_EFFECT, SELF_UPS, SPOT_EFFECT, SPOT_UPS, type Save, type SelfUp, type Upgrade, barrioById, perdidasHoy, plata, spotOf, upCost } from '../rules'
 import type { Lugar } from '../imperio'
+import type { Llamado } from '../sabor'
 import { type Prenda, ROPA, VESTIR, juntar } from '../ropa'
 import { BOTIN, COSAS, type Botin, type Cosa, abierta } from '../ventas'
 import { h } from './dom'
 import { fitting } from './fitting'
 import { albumCover, albumName, scrapbook } from './scrapbook'
 import { gentePage } from './gente'
+import { perdidasPage } from './perdidas'
 import { pic, placeUrl } from './pics'
 import type { Sheets } from './sheet'
 import type { Compra, Hud } from './types'
@@ -82,14 +84,14 @@ const product = (item: Item, preview: HTMLElement | null) => h('div.producto', {
   item.levels && item.levels.names.length > 1 ? h('ol.escalera', { 'aria-label': `Nivel ${item.levels.at} de ${item.levels.names.length}` }, ...item.levels.names.map((name, i) => h('li', { class: i < item.levels!.at ? 'on' : '' }, h('span.cuadro', {}, pic(levelPic(item.id, item.levels!.names.length, i + 1))), h('span', {}, name)))) : null)
 
 export function createPhone(sheets: Sheets): Hud['phone'] {
-  let shop: Compra | 'album' | null = null
+  let shop: Compra | 'album' | 'llamadas' | null = null
   let seen: string | null = null
   let scrolls: Record<string, number> = {}
 
   const render = (save: Save, barrio: Barrio, given: Actions, open?: Compra) => {
     if (open) [shop, seen] = [open, null]
     const leave = (then: () => void) => () => { [shop, seen, scrolls] = [null, null, {}]; then() }
-    const a = { ...given, close: leave(given.close), map: leave(given.map), photo: leave(given.photo), fight: (l: Lugar) => leave(() => given.fight(l))() }
+    const a = { ...given, close: leave(given.close), map: leave(given.map), photo: leave(given.photo), fight: (l: Lugar) => leave(() => given.fight(l))(), call: (c: Llamado) => leave(() => given.call(c))() }
     const go = (to: typeof shop, item: string | null, focus = '') => {
       const list = document.querySelector('.celu [data-scroll]')
       scrolls = { ...scrolls, [`${shop}/${seen}`]: list?.scrollTop ?? 0 }
@@ -99,16 +101,16 @@ export function createPhone(sheets: Sheets): Hud['phone'] {
       body.classList.add(focus ? 'vuelve' : 'entra')
       const now = body.querySelector('[data-scroll]')
       if (now) now.scrollTop = focus ? scrolls[`${to}/${item}`] ?? 0 : 0
-      const target = body.querySelector<HTMLElement>(focus ? `[data-id="${focus}"]` : to === 'gente' ? '.lista button, .trato [aria-pressed="true"], .pie button' : item ? '.pie button:not(:disabled)' : '.ficha')
+      const target = body.querySelector<HTMLElement>(focus ? `[data-id="${focus}"]` : to === 'gente' ? '.lista button, .trato [aria-pressed="true"], .pie button' : to === 'llamadas' ? '.lista button' : item ? '.pie button:not(:disabled)' : '.ficha')
       ;(target ?? body.querySelector<HTMLElement>('.probador button') ?? body.querySelector<HTMLElement>('.barra button'))?.focus({ preventScroll: true })
     }
 
-    const app = (id: string, name: string, image: string | HTMLElement, onclick: () => void) => h('button.app', { type: 'button', 'data-id': `app-${id}`, onclick }, h('span', { class: `icono i-${id}` }, typeof image === 'string' ? pic(image) : image), name)
+    const app = (id: string, name: string, image: string | HTMLElement, onclick: () => void, count = 0) => h('button.app', { type: 'button', 'data-id': `app-${id}`, onclick, ...(count && { 'aria-label': `${name}: ${count} ${count === 1 ? 'perdida' : 'perdidas'}` }) }, h('span', { class: `icono i-${id}` }, typeof image === 'string' ? pic(image) : image, count > 0 && h('b.cuantas', {}, String(count))), name)
     const home = () => h('div.inicio', {},
       h('div.reloj', {}, h('span', {}, barrio.name), h('b', {}, `Día ${save.day}`)),
       h('div.billetera', {}, h('span', {}, 'Billetera'), h('b', {}, plata(save.money))),
       h('div.apps', {}, ...(Object.keys(SHOPS) as Shop[]).map((s) => app(s, SHOPS[s].name, SHOPS[s].pic, () => go(s, null)))),
-      h('div.apps.muelle', {}, app('mapa', 'Mapa', 'app-mapa', a.map), app('gente', 'Gente', 'app-gente', () => go('gente', null)), app('foto', 'Foto', 'app-camara', a.photo), app('album', albumName, albumCover(), () => go('album', null))),
+      h('div.apps.muelle', {}, app('mapa', 'Mapa', 'app-mapa', a.map), app('gente', 'Gente', 'app-gente', () => go('gente', null)), app('llamadas', 'Llamadas', 'celu', () => go('llamadas', null), perdidasHoy(save).length), app('foto', 'Foto', 'app-camara', a.photo), app('album', albumName, albumCover(), () => go('album', null))),
       h('button.btn.cierra', { type: 'button', onclick: a.close }, 'Guardar el celu'))
 
     const bar = (back: () => void) => h('div.barra', {},
@@ -147,9 +149,9 @@ export function createPhone(sheets: Sheets): Hud['phone'] {
     }
 
     const had = document.activeElement?.closest<HTMLElement>('.celu [data-id]')?.dataset.id
-    const phone = h('section.hoja.celu', {}, h('div.estado', { 'aria-hidden': 'true' }, h('span', {}, `Día ${save.day}`), h('span', {}, barrio.name)), shop === 'gente' ? people() : shop === 'album' ? scrapbook(save, () => go(null, null, 'app-album'), a.close) : shop ? inside(shop) : home())
+    const phone = h('section.hoja.celu', {}, h('div.estado', { 'aria-hidden': 'true' }, h('span', {}, `Día ${save.day}`), h('span', {}, barrio.name)), shop === 'gente' ? people() : shop === 'llamadas' ? h('div.adentro', {}, bar(() => go(null, null, 'app-llamadas')), perdidasPage(save, a.call)) : shop === 'album' ? scrapbook(save, () => go(null, null, 'app-album'), a.close) : shop ? inside(shop) : home())
     if (!shop) phone.style.backgroundImage = `url("${placeUrl(barrio.id)}")`
-    sheets.show({ kind: 'celu', label: shop === 'gente' ? 'Tu gente' : shop === 'album' ? albumName : shop ? SHOPS[shop].name : 'Celu', side: true, onEsc: a.close, toggle: 'Tab', onKey: sideways }, phone)
+    sheets.show({ kind: 'celu', label: shop === 'gente' ? 'Tu gente' : shop === 'llamadas' ? 'Llamadas' : shop === 'album' ? albumName : shop ? SHOPS[shop].name : 'Celu', side: true, onEsc: a.close, toggle: 'Tab', onKey: sideways }, phone)
     if (had && document.activeElement === phone) (phone.querySelector<HTMLElement>(`[data-id="ver-${had}"]`) ?? phone.querySelector<HTMLElement>('[data-id="volver"]'))?.focus({ preventScroll: true })
   }
   return render

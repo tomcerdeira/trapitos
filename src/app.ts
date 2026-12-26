@@ -304,7 +304,7 @@ function openMap() {
   hud.cityMap(save, actions)
   shopping = null
 }
-function closeMap() { sound.play('whoosh'); hud.cityMap(save, null); void rig.dive(player, 3).then(() => { rig.follow(player); mode = 'juego' }) }
+async function closeMap() { sound.play('whoosh'); hud.cityMap(save, null); await rig.dive(player, 3); rig.follow(player); mode = 'juego' }
 async function travel(id: BarrioId) {
   if (!puedeIr(save, id)) { sound.play('mal'); hud.say('', traba(save, id)!, 3); return }
   if (!(await goTo(id))) return
@@ -398,6 +398,14 @@ function openPhone(app?: 'ropa' | 'gente') {
       if (l.barrio !== here || !above) { mode = 'juego'; return void fightFor(l, false).then((went) => { if (!went && above) closeMap() }) }
       mode = 'mapa'
       void rig.dive(player, 3).then(() => { rig.follow(player); mode = 'juego'; void fightFor(l, false) })
+    },
+    call(c) {
+      hud.close()
+      const above = !!shopping
+      shopping = null
+      if (!above) { mode = 'juego'; return shift!.callBack(c) }
+      mode = 'mapa'
+      void closeMap().then(() => shift?.callBack(c))
     },
     map() { hud.close(); openMap() },
     photo() { hud.close(); openPhoto() },
