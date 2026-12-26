@@ -1,6 +1,6 @@
 // Your people, their corners, and what each night brings. No three or DOM.
 import type { Look } from './people/wardrobe'
-import { type Barrio, type BarrioId, type Rng, type Save, barrioById, plata, seeded, shuffled } from './rules'
+import { type Barrio, type BarrioId, type DailyResult, type Rng, type Save, barrioById, plata, seeded, shuffled } from './rules'
 
 export type TrapitoId = 'rulo' | 'pocha' | 'laucha' | 'profe' | 'tito' | 'colo' | 'moni' | 'nahuel' | 'cacho' | 'gringa' | 'pipa' | 'beto' | 'chiqui' | 'mirta' | 'tano' | 'lucho' | 'susi' | 'fierro'
 export type Trato = 'justo' | 'mitad' | 'apretado'
@@ -51,6 +51,8 @@ const CAJA = 0.3
 const JAIL = 2
 const CALM_DAYS = 4
 const REGALO = 5000
+const PREMIO = 3000
+const DESAFIOS = 7
 const STREAK_BONUS = 0.25
 const STREAK_DAYS = 5
 export const DEFENDED = 12
@@ -157,14 +159,23 @@ export const defendida = (s: Save, l: Lugar): Partial<Save> => ({ esquinas: chan
 export const perdida = (s: Save, l: Lugar): Partial<Save> => ({ esquinas: change(s, l, { quien: null, contra: true }) })
 export const libre = (s: Save, l: Lugar): Partial<Save> => ({ esquinas: change(s, l, null) })
 
+const porRacha = (racha: number): number => 1 + STREAK_BONUS * (Math.min(racha, STREAK_DAYS) - 1)
 /** What your people and the neighbors keep for you while the game is closed. Each real day in a row adds to it, up to double. */
-export const guardan = (s: Save, racha: number): number => round((REGALO + porNoche(s)) * (1 + STREAK_BONUS * (Math.min(racha, STREAK_DAYS) - 1)))
+export const guardan = (s: Save, racha: number): number => round((REGALO + porNoche(s)) * porRacha(racha))
+const rachaHoy = (s: Save, today: number): number => s.visto === today ? s.racha : s.visto === today - 1 ? s.racha + 1 : 1
 /** Once per real day. */
 export const caja = (s: Save, today: number): Partial<Save> => {
   if (s.visto === today) return {}
-  const racha = s.visto === today - 1 ? s.racha + 1 : 1
+  const racha = rachaHoy(s, today)
   const paid = s.visto && s.visto < today ? guardan(s, racha) : 0
   return { visto: today, racha, money: s.money + paid, total: s.total + paid }
+}
+
+/** What the challenge of that day pays. 0: a newer or the same one is already done. */
+export const premio = (s: Save, n: number): number => n <= (s.daily?.n ?? 0) ? 0 : round(PREMIO * Math.max(...s.owned.map((id) => barrioById(id).mult)) * porRacha(rachaHoy(s, n)))
+export function terminarDesafio(s: Save, d: DailyResult): Partial<Save> {
+  const paid = premio(s, d.n)
+  return paid ? { daily: d, desafios: [d, ...s.desafios].slice(0, DESAFIOS), money: s.money + paid, total: s.total + paid } : {}
 }
 
 /** Why to come back: what waits now, or what waits tomorrow. */

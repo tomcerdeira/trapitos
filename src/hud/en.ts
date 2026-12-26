@@ -743,6 +743,16 @@ export const EN: Record<string, string> = {
   'Vos elegís cuánto te toca. Si apretás mucho, te traicionan.': 'You choose your cut. Squeeze too hard and they betray you.',
   'Otras bandas atacan tus esquinas y el comisario pide plata.': 'Other gangs attack your corners, and the police chief wants money.',
   'Tu gente junta plata aunque cierres el juego. Cada día seguido te guarda más.': 'Your crew earns even with the game closed. Each day in a row pays more.',
+
+  'Clavá 5 autos en un día': 'Nail 5 cars in one day', 'Estacioná 12 autos en un día': 'Park 12 cars in one day', 'Estacioná 10 en un día sin chocar': 'Park 10 in one day with no crash',
+  'Clavá 4 seguidos': 'Nail 4 in a row', 'Dejá uno a 3 cm o menos': 'Park one within 3 cm', 'Copá otro barrio': 'Take over another barrio', 'Copá los ocho barrios': 'Take over all eight barrios',
+  'Poné a alguien en una esquina': 'Put someone on a corner', 'Tené 8 esquinas': 'Hold 8 corners', 'Tené las 16 esquinas': 'Hold all 16 corners', 'Comprá toda la ropa': 'Buy all the clothes',
+  'Comprá todo lo que se ofrece': 'Buy everything you can offer', 'Llevá trapo, zapatillas y mañas al máximo': 'Max out your rag, shoes and skills', 'Ganá un millón en total': 'Earn one million in total',
+  'Ganá veinte millones en total': 'Earn twenty million in total', 'Jugá 7 días seguidos': 'Play 7 days in a row', 'Llegá al día 30': 'Reach day 30',
+  'Terminá un desafío con 25 cm o menos': 'Finish a challenge at 25 cm or less', 'Terminá 7 desafíos': 'Finish 7 challenges', 'Estacioná 8 en un día en la zona caliente': 'Park 8 in one day in the hot zone',
+  'Hecha': 'Done', 'Zona caliente': 'Hot zone', 'pagan doble': 'double tips',
+  'Zona caliente hasta el domingo. Pagan el doble que en El Obelisco, pero manejan peor.': 'Hot zone until Sunday. They pay twice as much as in El Obelisco, but they drive worse.',
+  'Tus promedios anteriores, en cm': 'Your past averages, in cm',
 }
 
 /** Parts of the "a, b y c" lists of clothes, barrios and money. Closed on purpose: nothing else splits in two. */
@@ -756,6 +766,12 @@ export const PATTERNS: [RegExp, (...groups: string[]) => string][] = [
   [/^Desafío del día (\d+) · (.+)$/, (n, b) => `Daily challenge ${n} · ${b}`],
   [/^Desafío del día (\d+)$/, (n) => `Daily challenge ${n}`],
   [/^Desafío (\d+): (\d+)\u00a0cm de promedio$/, (n, cm) => `Challenge ${n}: ${cm}\u00a0cm average`],
+  [/^Hazañas: (\d+) de (\d+)$/, (n, all) => `Feats: ${n} of ${all}`],
+  [/^Hazaña nueva: (.+)$/, (what) => `New feat: ${what}`],
+  [/^(\d+) hazañas nuevas\. Están en el Álbum del celu\.$/, (n) => `${n} new feats. See them in the Album on your phone.`],
+  [/^Zona caliente hasta el domingo: (.+)\. Pagan el doble que en El Obelisco\.$/, (b) => `Hot zone until Sunday: ${b}. They pay twice as much as in El Obelisco.`],
+  [/^Si lo terminás, te llevás (\$[\d.]+)\. Cada día seguido paga más\.$/, (money) => `Finish it and you get ${money}. Each day in a row pays more.`],
+  [/^Premio de hoy: (\$[\d.]+)\. Mañana hay ocho autos nuevos\.$/, (money) => `Today's prize: ${money}. Eight new cars tomorrow.`],
   [/^Desafío (\d+)$/, (n) => `Challenge ${n}`],
   [/^Trapitos, desafío (\d+)\n(.+)\nPromedio: (\d+) cm$/, (n, grid, cm) => `Trapitos, challenge ${n}\n${grid}\nAverage: ${cm} cm`],
   [/^Mi selfie de trapito en (.+)\.$/, (b) => `My trapito selfie in ${b}.`],
