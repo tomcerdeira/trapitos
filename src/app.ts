@@ -59,6 +59,8 @@ function wantsToGoOn() {
   try { const on = sessionStorage.getItem(GO_ON) !== null; sessionStorage.removeItem(GO_ON); return on } catch { return false }
 }
 const goOn = wantsToGoOn()
+/** Dev only, for automated checks: /play/?rapido starts a day at once, with no shader warm-up and no flights. */
+const quick = import.meta.env.DEV && new URLSearchParams(location.search).has('rapido')
 
 const scene = new THREE.Scene()
 const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.15, 30_000)
@@ -196,7 +198,7 @@ function toggleMute() { world.update({ muted: !save.muted }); sound.setMuted(sav
 async function fly(seconds: number, via?: (typeof ARRIVALS)[BarrioId]) {
   mode = 'vuelo'
   place(here)
-  await rig.dive(player, seconds, via)
+  if (!quick) await rig.dive(player, seconds, via)
   if (mode !== 'vuelo') return
   rig.follow(player)
   player.mode = 'libre'
@@ -640,6 +642,7 @@ async function warm() {
   const soon = () => new Promise((r) => setTimeout(r))
   rig.follow(player)
   for (let i = 0; i < 90; i++) { step(1 / 30); if (i % 6 === 0) { hud.loading(0.6 + i / 900, 'Barriendo la vereda'); await soon() } }
+  if (quick) return showTitle()
   await look.prepare((k) => hud.loading(0.7 + k * 0.25, 'Prendiendo los faroles'))
   await look.tune(() => { step(1 / 60); look.render(f) })
   showTitle()
@@ -649,7 +652,7 @@ async function warm() {
 await warm()
 countVisit(save)
 hud.loading(1, '')
-if (goOn) go()
+if (goOn || quick) go()
 else if (save.total > 0 && save.novedad < NOVEDAD) {
   hud.news({ play() { hud.close(); begin() }, close: () => hud.close() })
   world.update({ novedad: NOVEDAD })
