@@ -6,26 +6,47 @@ export const waitlist = document.querySelector<HTMLDialogElement>('#waitlist')!
 /** False after joining, and inside the game's own frame. */
 export const hasBanner = (): boolean => !page.classList.contains('no-online')
 
-const form = waitlist.querySelector('form')!, send = form.querySelector('button')!
-const joined = document.querySelector<HTMLElement>('#joined')!, failed = document.querySelector<HTMLElement>('#failed')!
-banner.addEventListener('click', () => { waitlist.showModal(); form.querySelector('input')!.focus() })
-waitlist.querySelector('.close')!.addEventListener('click', () => waitlist.close())
-waitlist.addEventListener('close', () => { if (!joined.hidden) page.classList.add('no-online') })
-form.addEventListener('submit', async (event) => {
-  event.preventDefault()
-  send.disabled = true
+const [join, tell] = waitlist.querySelectorAll('form')
+let step: 'email' | 'wants' | 'thanks' = 'email'
+
+function show(next: typeof step): void {
+  step = next
+  waitlist.querySelectorAll<HTMLElement>('[data-step]').forEach((el) => { el.hidden = !el.dataset.step!.split(' ').includes(next) })
+  waitlist.querySelector<HTMLElement>(next === 'wants' ? 'form .said' : '.said[data-step]')!.focus()
+}
+
+/** Sends one step of the dialog. The button waits, and an error stays below it. */
+async function send(form: HTMLFormElement, body: object): Promise<boolean> {
+  const button = form.querySelector<HTMLButtonElement>('.join')!, failed = form.querySelector<HTMLElement>('.failed')!
+  button.disabled = true
   failed.hidden = true
   try {
-    const body = JSON.stringify({ email: new FormData(form).get('email'), lang: page.lang.slice(0, 2) })
-    const answer = await fetch('/api/waitlist', { method: 'POST', headers: { 'content-type': 'application/json' }, body })
+    const answer = await fetch('/api/waitlist', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
     if (!answer.ok) throw new Error(`HTTP ${answer.status}`)
-    try { localStorage.setItem('trapitos-online', '1') } catch (e) { console.warn('The banner comes back on the next visit', e) }
-    form.hidden = true
-    joined.hidden = false
-    if (waitlist.open) joined.focus()
-    else page.classList.add('no-online')
+    return true
   } catch (e) {
-    console.error('Email not saved', e)
+    console.error('Waitlist not saved', e)
     failed.hidden = false
-  } finally { send.disabled = false }
+    return false
+  } finally { button.disabled = false }
+}
+
+banner.addEventListener('click', () => { waitlist.showModal(); if (step === 'email') join.querySelector('input')!.focus() })
+waitlist.querySelector('.close')!.addEventListener('click', () => waitlist.close())
+waitlist.addEventListener('close', () => { if (step !== 'email') page.classList.add('no-online') })
+
+const email = () => new FormData(join).get('email')
+join.addEventListener('submit', async (event) => {
+  event.preventDefault()
+  if (!await send(join, { email: email(), lang: page.lang.slice(0, 2) })) return
+  try { localStorage.setItem('trapitos-online', '1') } catch (e) { console.warn('The banner comes back on the next visit', e) }
+  show('wants')
+  if (!waitlist.open) page.classList.add('no-online')
+})
+
+const answers = () => { const data = new FormData(tell); return { wants: data.getAll('wants'), idea: String(data.get('idea')).trim() } }
+tell.addEventListener('input', () => { const { wants, idea } = answers(); tell.querySelector<HTMLButtonElement>('.join')!.disabled = !wants.length && !idea })
+tell.addEventListener('submit', async (event) => {
+  event.preventDefault()
+  if (await send(tell, { email: email(), ...answers() })) show('thanks')
 })

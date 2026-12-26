@@ -1,20 +1,31 @@
 import { neon } from '@neondatabase/serverless'
 
-const MAX_BODY = 1000
+const MAX_BODY = 4000
 const MAX_EMAIL = 254
+const MAX_IDEA = 300
+/** The options in src/online/online.html. */
+const WANTS = ['amigos', 'peleas', 'bandas', 'barrios', 'picadas', 'voz']
 const answer = (status: number) => new Response(null, { status })
 
-function read(body: string): { email: string; lang: string } | null {
+interface Entry { email: string; lang: string; answers: { wants: string[]; idea: string | null } | null }
+
+function read(body: string): Entry | null {
   try {
-    const { email, lang } = JSON.parse(body) ?? {}
+    const { email, lang, wants, idea } = JSON.parse(body) ?? {}
     if (typeof email !== 'string') return null
     const clean = email.trim().toLowerCase()
     if (clean.length > MAX_EMAIL || !/^[^\s@\0]+@[^\s@\0]+\.[^\s@\0]+$/.test(clean)) return null
-    return { email: clean, lang: lang === 'es' ? 'es' : 'en' }
+    const text = typeof idea === 'string' ? idea.replace(/[\0\p{Cs}]/gu, '').trim() : ''
+    if (text.length > MAX_IDEA) return null
+    const answers = Array.isArray(wants) ? { wants: WANTS.filter((w) => wants.includes(w)), idea: text || null } : null
+    return { email: clean, lang: lang === 'es' ? 'es' : 'en', answers }
   } catch { return null }
 }
 
-/** The answer is the same for an email already on the list, so nobody can ask who is on it. To read the list: scripts/waitlist.mjs. */
+/**
+ * First the email, then maybe what the person wants. Only the first answers count, so nobody can change those of another person.
+ * The answer is the same for an email already on the list, so nobody can ask who is on it. To read the list: scripts/waitlist.mjs.
+ */
 export async function POST(request: Request): Promise<Response> {
   const origin = request.headers.get('origin')
   if (!origin || !URL.canParse(origin) || new URL(origin).host !== request.headers.get('host')) return answer(403)
@@ -23,10 +34,12 @@ export async function POST(request: Request): Promise<Response> {
   if (!entry) return answer(400)
   try {
     const sql = neon(process.env.DATABASE_URL!)
-    await sql`insert into waitlist (email, lang) values (${entry.email}, ${entry.lang}) on conflict (email) do nothing`
+    const { email, lang, answers } = entry
+    if (answers) await sql`update waitlist set wants = ${answers.wants}::text[], idea = ${answers.idea} where email = ${email} and wants = '{}' and idea is null`
+    else await sql`insert into waitlist (email, lang) values (${email}, ${lang}) on conflict (email) do nothing`
     return answer(204)
   } catch (e) {
-    console.error('waitlist email not saved', e instanceof Error ? e.message : 'unknown error')
+    console.error('waitlist not saved', e instanceof Error ? e.message : 'unknown error')
     return answer(500)
   }
 }

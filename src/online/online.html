@@ -8,12 +8,28 @@
 </button>
 <dialog id="waitlist" aria-labelledby="waitlist-title" closedby="any">
   <h2 class="mark" id="waitlist-title"><img src="/src/landing/logo.webp" width="1100" height="357" alt="Trapitos" /> <i>ONLINE</i></h2>
-  <form>
+  <form data-step="email">
     <label for="email"><span lang="en">Leave your email. We will write to you when it opens.</span><span lang="es">Dejá tu email. Te escribimos cuando abra.</span></label>
     <input id="email" name="email" type="email" autocomplete="email" maxlength="254" pattern=".+@.+\..+" required autofocus />
     <button class="join"><span lang="en">Join the waitlist</span><span lang="es">Sumarme</span></button>
+    <p class="failed" role="alert" hidden><span lang="en">Your email was not saved. Try again.</span><span lang="es">Tu email no se guardó. Probá de nuevo.</span></p>
   </form>
-  <p id="joined" role="status" tabindex="-1" hidden><span lang="en">Done. You are on the list.</span><span lang="es">Listo. Ya estás en la lista.</span></p>
-  <p id="failed" role="alert" hidden><span lang="en">Your email was not saved. Try again.</span><span lang="es">Tu email no se guardó. Probá de nuevo.</span></p>
-  <button class="close" type="button"><span lang="en">Close</span><span lang="es">Cerrar</span></button>
+  <form data-step="wants" hidden>
+    <p class="said" tabindex="-1"><span lang="en">Done. You are on the list.</span><span lang="es">Listo. Ya estás en la lista.</span></p>
+    <fieldset>
+      <legend><span lang="en">What do you want in it?</span><span lang="es">¿Qué querés que tenga?</span></legend>
+      <label><input type="checkbox" name="wants" value="amigos" /><span lang="en">Friends on my block</span><span lang="es">Amigos en mi cuadra</span></label>
+      <label><input type="checkbox" name="wants" value="peleas" /><span lang="en">Rag fights</span><span lang="es">Pelea de trapos</span></label>
+      <label><input type="checkbox" name="wants" value="bandas" /><span lang="en">My own gang</span><span lang="es">Mi propia banda</span></label>
+      <label><input type="checkbox" name="wants" value="barrios" /><span lang="en">Steal barrios</span><span lang="es">Robar barrios</span></label>
+      <label><input type="checkbox" name="wants" value="picadas" /><span lang="en">Car races</span><span lang="es">Picadas</span></label>
+      <label><input type="checkbox" name="wants" value="voz" /><span lang="en">Voice chat</span><span lang="es">Chat de voz</span></label>
+    </fieldset>
+    <label for="idea"><span lang="en">Something else?</span><span lang="es">¿Otra cosa?</span></label>
+    <textarea id="idea" name="idea" rows="2" maxlength="300"></textarea>
+    <button class="join" disabled><span lang="en">Send</span><span lang="es">Enviar</span></button>
+    <p class="failed" role="alert" hidden><span lang="en">It was not sent. Try again.</span><span lang="es">No se envió. Probá de nuevo.</span></p>
+  </form>
+  <p class="said" data-step="thanks" tabindex="-1" hidden><span lang="en">Thanks. We got it.</span><span lang="es">Gracias. Nos llegó.</span></p>
+  <button class="close" type="button"><b data-step="email thanks"><span lang="en">Close</span><span lang="es">Cerrar</span></b><b data-step="wants" hidden><span lang="en">Skip</span><span lang="es">Saltar</span></b></button>
 </dialog>
