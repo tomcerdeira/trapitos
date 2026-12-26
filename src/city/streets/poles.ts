@@ -26,7 +26,7 @@ export function polesOf(city: City, e: Edge): Pole[] {
       const k = l.kerbs.reduce((a, b) => (Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a))
       return { t, ...city.pointOn(e, t, -k.left - 0.24) }
     }
-    const spots = SHIFTS.map((d) => at(l.t0 + END + (room * i) / n + d))
-    return spots.find((p) => !atStart(city, p)) ?? spots[0]
+    const t = l.t0 + END + (room * i) / n
+    return at(t + (SHIFTS.find((d) => !atStart(city, at(t + d))) ?? 0))
   })
 }
