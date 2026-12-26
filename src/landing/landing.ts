@@ -2,7 +2,6 @@ import { film } from './film'
 
 const urls = import.meta.glob<string>('./*.mp4', { eager: true, query: '?url', import: 'default' })
 
-/** Two seconds each, in the order of the opening film. */
 const SHOTS = [
   ['16:36', 'La Boca'], ['17:12', 'Mataderos'], ['17:42', 'San Telmo'], ['18:18', 'Palermo'],
   ['18:48', 'Núñez'], ['19:09', 'Recoleta'], ['20:18', 'Puerto Madero'], ['21:30', 'El Obelisco'],
@@ -30,7 +29,7 @@ if (!still) {
       const film = target as HTMLVideoElement
       if (!isIntersecting) { film.pause(); continue }
       load(film)
-      void film.play().catch(() => {}) // the still picture stays
+      void film.play().catch(() => {})
     }
   }, { threshold: 0.25 })
   const watch = (): void => document.querySelectorAll<HTMLVideoElement>('video[data-film]').forEach((video) => seen.observe(video))
@@ -58,10 +57,9 @@ phone.addEventListener('change', () => {
   hero.classList.remove('on')
   hero.replaceChildren()
   load(hero)
-  void hero.play().catch(() => {}) // the still picture stays
+  void hero.play().catch(() => {})
 })
 
-/** The game reads this choice. */
 document.querySelectorAll<HTMLAnchorElement>('.play, [data-lang]').forEach((a) => a.addEventListener('click', () => {
   try { localStorage.setItem('trapitos-idioma', a.dataset.lang ?? document.documentElement.lang) } catch (e) { console.warn('Language not saved', e) }
 }))

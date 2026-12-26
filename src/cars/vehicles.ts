@@ -45,7 +45,6 @@ const LOOKS: [RegExp, Look][] = [
 const lookOf = (name: string): Look => LOOKS.find(([re]) => re.test(name))?.[1] ?? { rough: 0.55 }
 const TURN = new THREE.Matrix4().makeRotationY(Math.PI / 2)
 
-/** The wheels give away how many degrees the original model was rotated. */
 function skewOf(scene: THREE.Object3D): number {
   const at = (i: number) => scene.getObjectByName(`wheel${i}`)?.position
   const pairs = [[1, 0], [3, 2]].flatMap(([l, r]) => { const [a, b] = [at(l), at(r)]; return a && b ? [Math.atan2(a.x - b.x, a.z - b.z)] : [] })

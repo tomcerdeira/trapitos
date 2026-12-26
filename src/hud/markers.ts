@@ -19,7 +19,6 @@ const PIN = { half: 22, h: 62, arrow: 14 }
 
 interface Item { el: HTMLElement; label: HTMLElement; dist: HTMLElement; arrow: HTMLElement; shift: number }
 interface Spot { x: number; y: number }
-/** The width that the phone's notch takes on each side. */
 interface Sides { left: number; right: number }
 
 function frame(phone: Sides | null) {
@@ -48,7 +47,6 @@ export function createMarkers() {
   let sides: Sides | null = null
   let looked = 0
 
-  /** On a phone the markers share a small screen with the buttons and the money, so they look at where those are. */
   const look = (phone: boolean) => {
     if (!phone) { sides = null; solid = []; return }
     if (sides && performance.now() - looked < LOOK_MS) return

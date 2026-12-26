@@ -468,7 +468,7 @@ export class Shift {
 
   update(f: Frame): void {
     const { w } = this
-    if (w.hud.open) return // the day waits while you read a card
+    if (w.hud.open) return
     const { move } = w.input
     const using = w.input.pressed('usar')
     const wasSeated = w.player.sitting
@@ -529,7 +529,6 @@ export class Shift {
     if (!this.ended && over && !this.busy && !this.caller?.active && !this.heat.stars) { this.ended = true; this.mareo.stop(); this.standUp(); this.over() }
   }
 
-  /** Rulo comes before the limousine. */
   private firstDay() {
     const { w, stats: { parked } } = this
     const late = parked > 0 && this.t > TREAT_AT

@@ -59,7 +59,6 @@ function wantsToGoOn() {
   try { const on = sessionStorage.getItem(GO_ON) !== null; sessionStorage.removeItem(GO_ON); return on } catch { return false }
 }
 const goOn = wantsToGoOn()
-/** Dev only, for automated checks: /play/?rapido starts a day at once, with no shader warm-up and no flights. */
 const quick = import.meta.env.DEV && new URLSearchParams(location.search).has('rapido')
 
 const scene = new THREE.Scene()
@@ -73,7 +72,7 @@ let report = () => {}
 const cityFile = loadCity()
 const street = loadStreet((f) => { got.street = f; report() })
 const map = street.then(() => loadMap((f) => { got.map = f; report() }))
-map.catch(() => {}) // the error shows below, once there is a hud
+map.catch(() => {})
 const city = await cityFile.catch((e: unknown) => { front.loadFailed(e); throw e })
 const hud = createHud(ui, city, front)
 hud.mount(input)
@@ -169,7 +168,6 @@ function showTitle() {
 }
 function go() { count('juega'); void enter(() => startShift()).then(collect) }
 function begin() { if (isNew(save)) welcome(go); else go() }
-/** What they kept for you since the last real day you played. */
 function collect() {
   const before = save.money
   world.update(caja(save, dailyNumber(new Date())))
@@ -603,7 +601,6 @@ function step(real: number) {
   input.end()
   before = mode
 }
-/** The only place that picks the music. null keeps what plays. */
 function mood(): Animo | null {
   if (mode === 'titulo') return 'titulo'
   if (resting) return 'cierre'
@@ -627,9 +624,8 @@ addEventListener('keydown', unlock, { capture: true })
 const hurry = (e: Event) => { if (mode === 'vuelo' && !(e as KeyboardEvent).repeat) rig.hurry() }
 addEventListener('pointerdown', hurry)
 addEventListener('keydown', hurry)
-/** src/sideways.ts shows "Turn your phone" over the game. */
 const covered = () => !!(window.frameElement as HTMLElement | null)?.inert
-let late = false // a pause that waits for the end of a flight or of a dialog
+let late = false
 function interrupt() { if (mode === 'juego' && !hud.open) openPause() }
 function resize() { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); look.resize(innerWidth, innerHeight) }
 addEventListener('resize', resize)

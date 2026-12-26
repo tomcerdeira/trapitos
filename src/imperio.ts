@@ -1,4 +1,4 @@
-// Your people, their corners, and what each night brings. No three or DOM.
+// No three or DOM.
 import type { Look } from './people/wardrobe'
 import { type Barrio, type BarrioId, type DailyResult, type Rng, type Save, barrioById, plata, seeded, shuffled } from './rules'
 
@@ -100,7 +100,6 @@ const drift = (e: Esquina & { quien: TrapitoId }): number => ({ justo: 5, mitad:
 const change = (s: Save, l: Lugar, to: Partial<Esquina> | null): Esquina[] =>
   s.esquinas.flatMap((e) => !same(e, l) ? [e] : to ? [{ ...e, ...to }] : [])
 
-/** null: the order cannot be done. */
 export function ordenar(s: Save, o: Orden): Partial<Save> | null {
   if (o.que === 'asado') {
     const cost = costoAsado(s)
@@ -161,10 +160,8 @@ export const perdida = (s: Save, l: Lugar): Partial<Save> => ({ esquinas: change
 export const libre = (s: Save, l: Lugar): Partial<Save> => ({ esquinas: change(s, l, null) })
 
 const porRacha = (racha: number): number => 1 + STREAK_BONUS * (Math.min(racha, STREAK_DAYS) - 1)
-/** What your people and the neighbors keep for you while the game is closed. Each real day in a row adds to it, up to double. */
 export const guardan = (s: Save, racha: number): number => round((REGALO + porNoche(s)) * porRacha(racha))
 const rachaHoy = (s: Save, today: number): number => s.visto === today ? s.racha : s.visto === today - 1 ? s.racha + 1 : 1
-/** Once per real day. */
 export const caja = (s: Save, today: number): Partial<Save> => {
   if (s.visto === today) return {}
   const racha = rachaHoy(s, today)
@@ -172,14 +169,12 @@ export const caja = (s: Save, today: number): Partial<Save> => {
   return { visto: today, racha, money: s.money + paid, total: s.total + paid }
 }
 
-/** What the challenge of that day pays. 0: a newer or the same one is already done. */
 export const premio = (s: Save, n: number): number => n <= (s.daily?.n ?? 0) ? 0 : round(PREMIO * Math.max(...s.owned.map((id) => barrioById(id).mult)) * porRacha(rachaHoy(s, n)))
 export function terminarDesafio(s: Save, d: DailyResult): Partial<Save> {
   const paid = premio(s, d.n)
   return paid ? { daily: d, desafios: [d, ...s.desafios].slice(0, DESAFIOS), money: s.money + paid, total: s.total + paid } : {}
 }
 
-/** Why to come back: what waits now, or what waits tomorrow. */
 export function volver(s: Save, today: number): string | null {
   if (!s.visto || s.visto > today) return null
   if (s.visto < today) return `Te guardaron ${plata(caja(s, today).money! - s.money)}. Entrá a buscarlos.`

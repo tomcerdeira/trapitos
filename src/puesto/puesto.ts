@@ -77,7 +77,6 @@ class PuestoImpl implements Puesto {
   private perro = new Perro(this.lamina)
   private cucha = this.armarCucha()
   private piezas = new Map<Armado, Pieza>()
-  /** What is left to build and whether it pops in: one thing per frame so the game does not stutter. */
   private pendientes = new Map<Armado, boolean>()
   private sitio: Sitio | null = null
   private clave = ''

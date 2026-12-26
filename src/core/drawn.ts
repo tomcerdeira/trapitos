@@ -1,7 +1,6 @@
 import * as THREE from 'three'
 import { SMALL } from './device'
 
-/** Side of the large pictures the code draws. Phones get a quarter of the pixels. */
 export const SCALE = SMALL ? 0.5 : 1
 
 /** Frees the picture once the GPU has it. Only for a texture with one renderer that nobody draws or reads again. */
@@ -14,7 +13,6 @@ export function sent<T extends THREE.Texture>(t: T): T {
   return t
 }
 
-/** Draws, and once more only if a font was still on its way. `done` runs after the last time. */
 export function inked(fonts: readonly string[], draw: () => void, done: () => void) {
   const ready = fonts.every((f) => document.fonts.check(f))
   draw()

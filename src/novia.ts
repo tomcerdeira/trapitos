@@ -1,4 +1,4 @@
-// What Yamila asks and what each answer costs. No three or DOM.
+// No three or DOM.
 import type { NoviaClip } from './people/bake'
 import type { Gesture } from './people/types'
 import { type Rng, type Save, pick, plata, shuffled } from './rules'

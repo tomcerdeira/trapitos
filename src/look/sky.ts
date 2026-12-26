@@ -94,7 +94,6 @@ void main() {
 export class Sky {
   readonly dome: THREE.Mesh
   readonly clouds: Clouds
-  /** Uniforms needed by SKY_LOOKUP. */
   readonly shared
   readonly discColor = { value: new THREE.Color() }
   readonly bolt = { value: 0 }

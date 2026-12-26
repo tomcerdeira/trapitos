@@ -33,7 +33,6 @@ export interface World {
   openKiosk(): void
   slow(k: number, seconds: number): void
   chairAt(): { x: number; z: number; heading: number; y: number } | null
-  /** Go to that corner and fight for it. */
   fightFor(l: Lugar, defending: boolean): void
   bark(): void
   readonly save: Save

@@ -53,7 +53,6 @@ export function resolver(city: City, e: Edge, at: Vec2, slots: readonly Slot[]):
   ocupado.push([-JUGADOR, JUGADOR])
   const extremos = [ESQUINA - p.t, e.length - ESQUINA - p.t].map((t) => t * lado).sort((a, b) => a - b)
   const limites: Tramo = [Math.max(-ALCANCE, extremos[0]), Math.min(ALCANCE, extremos[1])]
-  /** The start stays clear if there is room elsewhere: what the player bought must always show. */
   const lugar = (largo: number, x: number) => buscar([...ocupado, ...llegada], limites, largo, x) ?? buscar(ocupado, limites, largo, x)
   const centro = {} as Record<Cosa, number | null>
   for (const c of ORDEN) {

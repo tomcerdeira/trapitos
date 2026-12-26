@@ -20,7 +20,6 @@ export interface Player extends System {
   readonly pos: THREE.Vector3
   heading: number
   readonly speed: number
-  /** 0 to 1 in every two steps. */
   readonly stride: number
   readonly sitting: boolean
   tired: boolean
@@ -52,7 +51,6 @@ export interface Crowd extends System {
   positions(): Vec2[]
   setFans(goal: FanGoal | null): void
   scene: Vec2 | null
-  /** While it is set nobody walks near it: the place where the player is about to land. */
   landing: Vec2 | null
   baked(name: FolkName): Baked | null
   mate(at: Vec2): Npc | null
@@ -79,7 +77,6 @@ export interface CameraRig {
   sky(center: Vec2, altitude: number): void
   dive(p: Player, seconds: number, via?: Vec2 & { y: number }): Promise<void>
   hurry(): void
-  /** Not flying to another view. */
   readonly still: boolean
   travel(p: Player, to: Vec2 & { heading: number }, mid: () => void): Promise<void>
   watch(seat: Seat): Promise<void>

@@ -28,7 +28,6 @@ export class Heat implements Trouble {
     if (this.stars > before) { this.hidden = 0; this.w.sound.play('sirena', this.patrol ?? undefined); this.w.sound.play('handy', this.patrol ?? undefined, undefined, 0.5); this.w.hud.say('Radio policial', 'Atención, móviles: trapito en actitud de laburo.', 3) }
   }
 
-  /** fleeing: you drive a stolen car, so the police follow you and do not lose you. */
   update(dt: number, fleeing = false): void {
     if (!this.stars) { this.value = Math.max(0, this.value - dt * 0.012); return }
     const p = this.w.player.pos
@@ -82,7 +81,6 @@ export class Heat implements Trouble {
     this.cops.forEach((c) => this.w.crowd.remove(c))
     this.cops = []
   }
-  /** The stolen car did not arrive: the police come to look for you again. */
   resume(): void {
     this.chase = 0
     if (this.patrol) this.w.traffic.dismiss(this.patrol)

@@ -19,7 +19,6 @@ export class Transa extends Visitante {
     if (car) w.sound.play('puerta', car)
     w.hud.say(FAFA, 'Psst. Eh, vos, el del trapo.', 3)
   }
-  /** Game time: it stops with the pause. */
   private wait(seconds: number) { return new Promise<void>((go) => { this.timer = { left: seconds, go } }) }
   update(dt: number, held = false): void {
     super.update(dt, held)

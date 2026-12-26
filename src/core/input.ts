@@ -199,7 +199,6 @@ class Controls implements Input {
   }
   private onWheel = (e: WheelEvent) => { e.preventDefault(); if (this._enabled || this._viewing) this.look.zoom += Math.max(-1, Math.min(1, e.deltaY * 0.004)) }
 
-  /** One read per frame: gamepad state does not notify with events. */
   private pollPad() {
     if (this.padAt || !navigator.getGamepads) return
     const now = performance.now()

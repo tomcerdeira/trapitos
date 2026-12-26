@@ -3,7 +3,6 @@ import { type Kit, type P2, type Pintura, V } from './kit'
 import type { Clave } from './materiales'
 import { HIERRO, MARCO, VIDRIO } from './paleta'
 
-/** Everything faces +z and rests on plane `z`. */
 interface Abertura { marco?: Pintura; vidrio?: Pintura; postigo?: Pintura; fronton?: 'recto' | 'arco' | 'triangulo'; reja?: Pintura; grueso?: number }
 
 export function ventana(k: Kit, x: number, y: number, z: number, w: number, h: number, o: Abertura = {}): void {

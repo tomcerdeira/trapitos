@@ -1,4 +1,3 @@
-// English for the menus. The key is the exact Spanish text.
 import { BARRIOS } from '../rules'
 
 const THINGS: [string, string][] = [

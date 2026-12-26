@@ -99,7 +99,6 @@ const standRoof = (far: boolean): Part[] => [
   ...[[0.735, 2.05, 0], [-0.635, 2.2, Math.PI]].flatMap(([z, y, turn]) => [box([2.2, 0.17, 0.02], [0, y, z], TRIM), plate(1.36, 0.16, [0, y, z + (turn ? -0.013 : 0.013)], printed('flores'), [0, turn, 0])]),
 ]
 const BLOOMS = [['#c9264e', '#8f1533'], ['#e39a26', '#a8601a'], ['#f3ead8', '#d9b84a'], ['#8450a6', '#54306e'], ['#dc4a2a', '#97290f'], ['#eccb39', '#8a5a1c'], ['#e08aa9', '#b2486e']] as const
-/** A bucket with cut flowers: open cups that lean outward over loose leaves. */
 function bunch([x, y, z]: readonly [number, number, number], petal: string, heart: string, seed: number, rng: () => number): Part[] {
   const cup = 0.036 + (seed % 3) * 0.006
   const pot = seed % 4 ? '#2b2f31' : '#5d6468'

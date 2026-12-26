@@ -1,4 +1,4 @@
-// How people talk and what happens in each barrio. No three or DOM.
+// No three or DOM.
 import type { BarrioId, CarKind, Card } from './rules'
 import type { CosaId } from './ventas'
 

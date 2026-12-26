@@ -171,7 +171,6 @@ for (const i of order) {
     }
   }
 }
-// ---------- File: Int16. Header [blocks, nodes, segments] ----------
 const R = Math.round
 const out = [blocks.length, nodeP.length, segs.length]
 for (const b of blocks) {

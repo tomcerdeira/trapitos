@@ -1,4 +1,4 @@
-// Game rules and data. No three or DOM.
+// No three or DOM.
 import type { HazanaId } from './hazanas'
 import type { Esquina } from './imperio'
 import type { Visita } from './novia'
@@ -223,7 +223,6 @@ export const goalsFor = (day: number): Goal[] => {
 const isOpen = (g: Goal, s: Stats): boolean => g.count(s) < g.of && !g.lost?.(s)
 export const goalBonus = (b: Barrio, day: number): number => (day <= FIRST_DAYS ? 6000 : 9000) * b.mult
 
-/** The goals of one day. They stay the same after a reload or a trip, and each one pays once. */
 export interface Metas { day: number; hoy: readonly GoalId[]; pagas: readonly GoalId[] }
 export const metasDe = (s: Save, rng: Rng, stats: Stats, sells: boolean): Metas => {
   if (s.metas?.day === s.day) return s.metas
@@ -275,9 +274,7 @@ export function dailyNumber(now: Date): number {
   return Math.max(1, Math.round((day - Date.UTC(2026, 11, 22)) / 86_400_000) + 1)
 }
 
-/** Double the best barrio, so the hot place is worth the trip even when it is a cheap one. */
 export const HOT_MULT = 2 * Math.max(...BARRIOS.map((b) => b.mult))
-/** After the last barrio, one is hot each week, from Monday to Sunday. The same one for everybody. */
 export function zonaCaliente(s: Save, now: Date): BarrioId | null {
   if (s.owned.length < BARRIOS.length) return null
   return BARRIOS[(Math.floor(dailyNumber(now) / 7) * 3) % BARRIOS.length].id
@@ -315,17 +312,17 @@ export interface Save {
   novia: Visita | null
   esquinas: readonly Esquina[]
   calma: number // days the police stay quiet
-  bronca: boolean // the police want their money and did not get it
+  bronca: boolean
   asado: number // last day with a barbecue
   suceso: number // last day with an attack or a police visit
   visto: number // last real day, for the money made while away
   racha: number // real days in a row
   rulo: 'mañana' | 'llega' | null // Rulo asked for work on day 1 and starts on day 2
   tutorial: Tutorial | null
-  fafafa: boolean // already had the free one
-  fafa: boolean // El Fafa came once
+  fafafa: boolean
+  fafa: boolean
   metas: Metas | null
-  media: Media | null // the day left half played
+  media: Media | null
 }
 
 export const NOVEDAD = 11
@@ -336,7 +333,6 @@ export const newSave = (): Save => ({
   owned: ['boca'], spots: {}, daily: null, desafios: [], hazanas: [], muted: false, ropa: [], puesta: {}, cosas: [], botin: [], novedad: NOVEDAD, conocidos: [], novia: null, esquinas: [], calma: 0, bronca: false, asado: 0, suceso: 0, visto: 0, racha: 0, rulo: null, fafafa: false, fafa: false, metas: null, tutorial: { autos: 0, vistas: [] }, media: null,
 })
 
-/** The first day is short and always starts again. */
 export const aMedias = (s: Save): Media | null => s.day > 1 && s.media?.day === s.day && s.owned.includes(s.media.barrio) ? s.media : null
 
 export const NO_SELF: Record<SelfUp, number> = { trapo: 0, llantas: 0, labia: 0, mate: 0, silbato: 0 }

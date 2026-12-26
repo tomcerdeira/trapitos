@@ -6,12 +6,10 @@ import { BARRIOS } from '../../rules'
 import type { City } from '../city'
 
 export const ROOM = 2.5
-/** From the player back to the camera at full arm. */
 const BACK = [0, 0.75, 1.5, 2.25, 3, 3.75, 4.6]
 const FAR = 14
 
 const paths = new WeakMap<City, Vec2[][]>()
-/** For each place, the points from where the day starts back to its first camera. */
 function startsOf(city: City): Vec2[][] {
   const known = paths.get(city)
   if (known) return known
