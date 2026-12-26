@@ -27,7 +27,7 @@ import { createPlayer } from './people/player'
 import { cuadraOf, doorstep } from './play/cuadra'
 import { bought, createDetalles } from './play/detalles'
 import { Daily } from './play/daily'
-import { loadSave, writeSave } from './play/save'
+import { loadSave, takenOver, writeSave } from './play/save'
 import { Shift } from './play/shift'
 import { pause } from './play/job'
 import { isNew, learn, practicing, skipped } from './play/tutorial'
@@ -457,7 +457,7 @@ async function leavePeek() {
 function loseImage() {
   if (lost) return
   const playing = !!shift
-  shift?.keep()
+  keepDay()
   lost = true
   mode = 'panel'
   input.enabled = false
@@ -487,6 +487,7 @@ function openPause() {
     },
     title() {
       hud.pause(null)
+      shift?.keep()
       shift?.quit()
       daily?.quit()
       shift = daily = null
@@ -594,7 +595,7 @@ function resize() { camera.aspect = innerWidth / innerHeight; camera.updateProje
 addEventListener('resize', resize)
 // Chrome uses the first Esc to release the mouse: that is also a pause.
 document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) interrupt() })
-const keepDay = () => shift?.keep()
+const keepDay = () => { if (!takenOver()) shift?.keep() }
 document.addEventListener('visibilitychange', () => { if (document.hidden) keepDay() })
 addEventListener('pagehide', keepDay)
 resize()
