@@ -6,7 +6,8 @@ import { calm, h, label, replay, show, text } from './dom'
 import { createGuide } from './guide'
 import { createMarkers } from './markers'
 import { createMinimap } from './minimap'
-import { type Prompts, createPrompts } from './prompts'
+import { createLlamada } from './llamada'
+import { KEY, type Prompts, createPrompts } from './prompts'
 import { createTrip } from './trip'
 import { createBladder } from './vejiga'
 import { createEnojo } from './enojo'
@@ -77,10 +78,11 @@ export function createPlay(city: City): Play {
   const trip = createTrip()
   const bladder = createBladder()
   const anger = createEnojo()
+  const call = createLlamada(KEY.usar)
   const count = counter(total)
   const el = h('div.juego.fuera', {},
     markers.el, h('div.plata', {}, total, aim.el, energy.el, today, streak, heat), top, trip.el, bladder.el, anger.el,
-    map.el, h('div.lugar', {}, clock, plaque.el), prompts.extras, prompts.pc, prompts.thumbs, guide.el)
+    map.el, h('div.lugar', {}, clock, plaque.el), prompts.extras, prompts.pc, prompts.thumbs, guide.el, call.el)
   let last: Partial<HudState> = {}
 
   const money = (s: HudState) => {
@@ -100,7 +102,7 @@ export function createPlay(city: City): Play {
     el,
     top,
     glow: prompts.glow,
-    bind(i) { prompts.bind(i); i.bind(map.el, 'mapa') },
+    bind(i) { prompts.bind(i); i.bind(map.el, 'mapa'); i.bind(call.el, 'usar') },
     markers: markers.set,
     minimap: map.draw,
     set(s) {
@@ -127,6 +129,7 @@ export function createPlay(city: City): Play {
       trip.set(s.trip)
       bladder.set(s.pee)
       anger.set(s.enojo ?? null)
+      call.set(s.call)
       last = s
     },
   }
