@@ -3,7 +3,7 @@ import { LENSES, type Lens, herds, layerOf } from '../../look/lens'
 
 interface Lod { geometry: number; until: number }
 export interface Item { kind: number; x: number; y: number; z: number; turn: number; sx: number; sy: number; tint: number }
-interface Live extends Item { id: number; level: number }
+interface Live extends Item { id: number; level: number; hidden: boolean }
 
 const REBASE = 1500
 const SLICE = 900
@@ -89,7 +89,7 @@ export class Pool {
     return items.flatMap((it) => {
       const id = this.free.pop()
       if (id === undefined) return []
-      const l: Live = { ...it, id, level: -1 }
+      const l: Live = { ...it, id, level: -1, hidden: false }
       this.place(l)
       this.tints[id] = it.tint
       this.live.push(l)
@@ -101,6 +101,10 @@ export class Pool {
     const gone = new Set(items)
     for (const l of items) { this.shown[l.id] = -1; this.free.push(l.id) }
     this.live = this.live.filter((l) => !gone.has(l))
+  }
+  hide(l: Live, hidden: boolean) {
+    l.hidden = hidden
+    l.level = this.shown[l.id] = -1
   }
   private place(l: Live) {
     const o = this.root.position
@@ -138,6 +142,7 @@ export class Pool {
     }
   }
   private refresh(l: Live, x: number, z: number) {
+    if (l.hidden) return
     const d = Math.hypot(l.x - x, l.z - z) / this.drawScale
     const { levels } = this.kinds[l.kind]
     let next = levels.findIndex((v, i) => d < v.until * (i === l.level ? 1.06 : 1))

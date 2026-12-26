@@ -227,3 +227,34 @@ export function buildHedge(cards: number, size: number): THREE.BufferGeometry {
   }
   return b.geometry()
 }
+
+const SOIL_Y = 0.55
+const SHRUBS: readonly { x: number; tall: number; art: readonly [Art, Art] }[] = [{ x: -0.42, tall: 0.44, art: ['tipaA', 'tipaB'] }, { x: 0.03, tall: 0.6, art: ['tipaB', 'borrachoB'] }, { x: 0.45, tall: 0.4, art: ['tipaA', 'tipaA'] }]
+/** A branch: the slice of the leaf cluster that goes from its center to the edge, bent by its weight. */
+function spray(b: Builder, from: THREE.Vector3, dir: THREE.Vector3, len: number, art: Art, shade: number) {
+  const side = dir.clone().cross(UP).normalize()
+  const up = side.clone().cross(dir)
+  const base = b.pos.length / 3
+  for (const [k, wide, drop] of [[0, 0.1, 0], [0.55, 0.32, 0], [1, 0.46, 0.2]]) for (const i of [-1, 1]) {
+    const p = from.clone().addScaledVector(dir, k * len).addScaledVector(side, i * wide * len).addScaledVector(UP, -drop * len)
+    const n = up.clone().multiplyScalar(0.6).addScaledVector(dir, 0.7).addScaledVector(UP, 0.4).normalize()
+    b.add(p, n, artUv(art, 0.5 + i * wide * 0.92, 0.5 + k * 0.48), shade * (0.4 + 0.6 * k), 1, 0.12 * k)
+  }
+  for (const a of [base, base + 2]) b.idx.push(a, a + 1, a + 2, a + 2, a + 1, a + 3)
+}
+/** Leaves of the sidewalk planter, near and far. The box is in details.ts. */
+export function buildPotted(): [THREE.BufferGeometry, THREE.BufferGeometry] {
+  const make = (each: number, grown: number) => {
+    const b = new Builder()
+    const rng = seeded(71)
+    for (const { x, tall, art } of SHRUBS) for (let i = 0; i < each; i++) {
+      const high = i / each
+      const [turn, rise] = [i * 2.4 + rng() * 0.6, 0.15 + high * 1.15 + rng() * 0.25]
+      const dir = new THREE.Vector3(Math.cos(turn) * Math.cos(rise), Math.sin(rise), Math.sin(turn) * Math.cos(rise))
+      const from = new THREE.Vector3(x + dir.x * 0.03, SOIL_Y + high * tall * 0.5, dir.z * 0.03)
+      spray(b, from, dir, (0.33 + rng() * 0.12) * grown * (0.8 + tall * 0.4), art[i % 3 ? 0 : 1], 0.78 + high * 0.3)
+    }
+    return b.geometry()
+  }
+  return [make(30, 1), make(8, 1.45)]
+}

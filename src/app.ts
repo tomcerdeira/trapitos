@@ -108,6 +108,7 @@ const world: World = {
   city, camera, look, traffic, player, crowd, rig, input, hud, sound, stadium,
   kiosks: streets.kiosks,
   streetName: (e) => streets.streetName(e),
+  makeRoom: (stage) => streets.makeRoom(stage),
   goHome: () => void fly(3.4),
   get flying() { return mode === 'vuelo' },
   peek: () => void peek(),
@@ -198,7 +199,10 @@ function toggleMute() { world.update({ muted: !save.muted }); sound.setMuted(sav
 async function fly(seconds: number, via?: (typeof ARRIVALS)[BarrioId]) {
   mode = 'vuelo'
   place(here)
+  const { x, z, heading } = pose(here)
+  crowd.landing = { x: x - Math.sin(heading) * 2, z: z - Math.cos(heading) * 2 }
   if (!quick) await rig.dive(player, seconds, via)
+  crowd.landing = null
   if (mode !== 'vuelo') return
   rig.follow(player)
   player.mode = 'libre'

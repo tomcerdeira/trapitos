@@ -1,7 +1,7 @@
 import type * as THREE from 'three'
 import type { City, Edge } from '../city/city'
 import type { Slot } from '../city/slots'
-import type { Car, Traffic } from '../cars/types'
+import type { Box, Car, Traffic } from '../cars/types'
 import type { Vec2 } from '../core/types'
 import type { Input } from '../core/inputTypes'
 import type { Blip, Hud, HudState } from '../hud/types'
@@ -26,6 +26,7 @@ export interface World {
   stadium: Stadium
   readonly kiosks: ReadonlySet<Vec2>
   streetName(e: Edge): string
+  makeRoom(stage: Box | null): void
   goHome(): void
   readonly flying: boolean
   peek(): void

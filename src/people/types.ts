@@ -52,6 +52,8 @@ export interface Crowd extends System {
   positions(): Vec2[]
   setFans(goal: FanGoal | null): void
   scene: Vec2 | null
+  /** While it is set nobody walks near it: the place where the player is about to land. */
+  landing: Vec2 | null
   baked(name: FolkName): Baked | null
   mate(at: Vec2): Npc | null
   spawn(role: NpcRole, x: number, z: number, look?: Look): Npc

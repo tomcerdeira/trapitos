@@ -30,6 +30,7 @@ const ROOM = 26
 export const CALM = 34
 const SLICE_MS = 2.2
 const STAGE = 3.4
+const LANDING = 8
 const SHARE: Record<Quality, number> = { alta: 1, media: 0.62, baja: 0.36, minima: 0.26 }
 const SHARP: Record<Quality, number> = { alta: 11, media: 7, baja: 4, minima: 3 }
 const BARE: Dress = { shirt: NO_DYE, pants: NO_DYE, hair: NO_DYE }
@@ -61,6 +62,7 @@ class Multitud implements Crowd {
   private neighbors = Infinity
   private fans: FanGoal | null = null
   scene: Vec2 | null = null
+  landing: Vec2 | null = null
   private near: NearBoxes = (x, z, r) => solids.near(x, z, r)
   private dt = 1 / 60
   private turn = 0
@@ -200,14 +202,14 @@ class Multitud implements Crowd {
     const want = Math.round(this.target * SHARE[f.quality])
     this.neighbors = this.fans ? Math.ceil(want * (1 - FAN_SHARE)) : Infinity
     let others = 0
-    this.walkers = this.walkers.filter((w) => { const d = Math.hypot(w.x - f.focus.x, w.z - f.focus.z); return d < REACH + 12 && !(d > 26 && w.leaving(f.focus) && !this.watched(w)) && (!!w.goal || ++others <= this.neighbors || this.watched(w)) })
+    this.walkers = this.walkers.filter((w) => { if (w.fade <= 0 && this.landsOn(w)) return false; const d = Math.hypot(w.x - f.focus.x, w.z - f.focus.z); return d < REACH + 12 && !(d > 26 && w.leaving(f.focus) && !this.watched(w)) && (!!w.goal || ++others <= this.neighbors || this.watched(w)) })
     if (this.walkers.length > want) this.walkers.length = want
     const empty = this.walkers.length < want * 0.4
     for (let n = 0; n < (empty ? 14 : 3) && this.walkers.length < want; n++) this.arrive(f, empty)
   }
 
   private nearby(blocks: Block[], p: Vec2, street: Edge) {
-    const along = (this.walkers.length < 2 ? 7 : 12) * (this.serial % 2 ? 1 : -1)
+    const along = (this.walkers.length < 2 ? 10 : 13) * (this.serial % 2 ? 1 : -1)
     const tx = p.x + along * street.dx, tz = p.z + along * street.dz
     let best = 10
     let spot: { b: Block; side: number; at: number } | null = null
@@ -220,7 +222,7 @@ class Multitud implements Crowd {
         const at = THREE.MathUtils.clamp(((tx - a.x) * dx + (tz - a.z) * dz) / (dx * dx + dz * dz || 1), 0, 1)
         const x = a.x + dx * at, z = a.z + dz * at
         const d = Math.hypot(x - tx, z - tz)
-        if (d < best && Math.hypot(x - p.x, z - p.z) > 4 && this.walkers.every(w => Math.hypot(w.x - x, w.z - z) > 2.5)) {
+        if (d < best && Math.hypot(x - p.x, z - p.z) > LANDING && this.walkers.every(w => Math.hypot(w.x - x, w.z - z) > 2.5)) {
           best = d
           spot = { b, side, at }
         }
@@ -230,6 +232,7 @@ class Multitud implements Crowd {
     return spot
   }
 
+  private landsOn(w: Vec2) { return !!this.landing && Math.hypot(w.x - this.landing.x, w.z - this.landing.z) < LANDING }
   private watched(w: Vec2) { this.sphere.center.set(w.x, 1, w.z); return this.frustum.intersectsSphere(this.sphere) }
   private arrive(f: Frame, anywhere: boolean) {
     const blocks = this.city.blocksNear(f.focus.x, f.focus.z, REACH - 8)
@@ -246,7 +249,7 @@ class Multitud implements Crowd {
     const d = Math.hypot(w.x - f.focus.x, w.z - f.focus.z)
     if (street && Math.random() < 0.8 && this.city.onEdge(street, w.x, w.z).dist > street.width / 2 + 1) return
     if (fan && w.leaving(f.focus)) return
-    if (d > REACH || d < 4 || (!anywhere && d < (fan ? 46 : 62) && this.watched(w))) return
+    if (d > REACH || d < LANDING || this.landsOn(w) || (!anywhere && d < (fan ? 46 : 62) && this.watched(w))) return
     this.walkers.push(w)
     if (!fan && !close && Math.random() < 0.24) this.linger(w, b, side)
   }
@@ -339,7 +342,7 @@ class Multitud implements Crowd {
     p.animate(batch, this.dt)
     const d = Math.hypot(p.x - f.camera.position.x, p.z - f.camera.position.z)
     this.sphere.center.set(p.x, p.y + 1, p.z)
-    const aside = !!this.scene && !(p instanceof Actor) && Math.hypot(p.x - this.scene.x, p.z - this.scene.z) < STAGE
+    const aside = !(p instanceof Actor) && (this.landsOn(p) || (!!this.scene && Math.hypot(p.x - this.scene.x, p.z - this.scene.z) < STAGE))
     p.fade = Math.min(1, Math.max(0, p.fade + this.dt * (aside ? -2.6 : 1.6)))
     const fade = Math.min(p.fade, (REACH + 10 - d) / 14)
     // Behind the camera and close it is still drawn: its shadow may enter the frame.

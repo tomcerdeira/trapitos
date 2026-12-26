@@ -3,7 +3,7 @@ import { type Furniture, MAKERS, RANGE } from './furniture'
 import { furnitureMaterial } from './furnitureMaterial'
 import { Pool } from './pool'
 import { treeMaterial, treeShadow } from './treeMaterial'
-import { buildHedge, buildTree, buildTuft } from './treeShape'
+import { buildHedge, buildPotted, buildTree, buildTuft } from './treeShape'
 import type { Species } from './zone'
 
 const SPECIES: Species[] = ['platano', 'jacaranda', 'tipa', 'borracho']
@@ -13,7 +13,7 @@ export const TREE_TO_KERB = 0.85
 const TREE_RANGE = [42, 125, 420]
 const TUFT_RANGE = 34
 
-export interface TreePool { pool: Pool; tree(species: Species, park: boolean, roll: number): number; tuft: number; hedge: number; trunk(kind: number): number }
+export interface TreePool { pool: Pool; tree(species: Species, park: boolean, roll: number): number; tuft: number; hedge: number; potted: number; trunk(kind: number): number }
 export function createTreePool(capacity: number): TreePool {
   const geometries: THREE.BufferGeometry[] = []
   const spots: { key: string; first: number }[] = []
@@ -25,12 +25,14 @@ export function createTreePool(capacity: number): TreePool {
   }
   const tuftAt = geometries.push(buildTuft()) - 1
   const hedgeAt = geometries.push(buildHedge(170, 0.4), buildHedge(30, 0.8)) - 2
+  const pottedAt = geometries.push(...buildPotted()) - 2
   const pool = new Pool(capacity, geometries, treeMaterial(), true, treeShadow())
   const kinds = new Map(spots.map(({ key, first }) => [key, pool.define(TREE_RANGE.map((until, i) => ({ geometry: first + i, until })))]))
   const radius = new Map(spots.map(({ key }, i) => [kinds.get(key)!, TRUNK[SPECIES[Math.floor(i / VARIANTS)]]]))
   const tuft = pool.define([{ geometry: tuftAt, until: TUFT_RANGE }])
   const hedge = pool.define([{ geometry: hedgeAt, until: 32 }, { geometry: hedgeAt + 1, until: 170 }])
-  return { pool, tuft, hedge, trunk: (kind) => radius.get(kind) ?? 0, tree: (s, park, roll) => kinds.get(`${s}${park ? VARIANTS - 1 : Math.floor(roll * (VARIANTS - 1))}`)! }
+  const potted = pool.define([{ geometry: pottedAt, until: 24 }, { geometry: pottedAt + 1, until: 90 }])
+  return { pool, tuft, hedge, potted, trunk: (kind) => radius.get(kind) ?? 0, tree: (s, park, roll) => kinds.get(`${s}${park ? VARIANTS - 1 : Math.floor(roll * (VARIANTS - 1))}`)! }
 }
 
 export interface FurniturePool { pool: Pool; kind: Record<Furniture, number> }

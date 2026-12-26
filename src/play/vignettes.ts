@@ -2,9 +2,11 @@ import * as THREE from 'three'
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import { model } from '../assets'
 import { Auto, openings } from '../cars/auto'
+import type { Slot } from '../city/slots'
 import { diques } from '../city/terrain/lugares'
 import { EN } from '../hud/en'
 import { attachment } from '../people/cartera'
+import { overlaps, solids } from '../people/solid'
 import { Person } from '../people/person'
 import { makeGoods, makeMate } from '../people/props'
 import type { Npc } from '../people/types'
@@ -42,17 +44,23 @@ const { sin, cos } = Math
 const FIST = new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, -1, 0)).multiply(new THREE.Matrix4().makeRotationX(-0.2))
 const GOWN = '#efe9de'
 
+const roomBeside = ({ city }: World, { edge }: Cuadra, { t, side }: Slot) => [-1.2, 0, 1.2].every(x => {
+  const p = city.pointOn(edge, t + x, side * (edge.road / 2 + 0.46))
+  return !solids.near(p.x, p.z, 1).some(b => !b.loose && overlaps(b, p.x, p.z, 0.3))
+})
+
 export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare) {
   const { city, crowd, traffic, player } = w
   const { edge } = home
   const collectorCar = kind === 'coleccionista' ? traffic.cars
-    .filter(c => c.state === 'estacionado' && c.slot?.edge === edge.id && near(c, player.pos) < 28)
+    .filter(c => c.state === 'estacionado' && c.slot?.edge === edge.id && near(c, player.pos) < 28 && roomBeside(w, home, c.slot))
     .sort((a, b) => near(a, player.pos) - near(b, player.pos))[0] : null
   const { center, side, walk } = collectorCar?.slot
     ? { center: collectorCar.slot.t, side: collectorCar.slot.side, walk: Math.min(1.65, (edge.width - edge.road) / 4) }
     : sceneSpot(w, home)
   const origin = city.pointOn(edge, center, side * (edge.road / 2 + walk))
   const heading = Math.atan2(side * edge.dz, -side * edge.dx)
+  w.makeRoom({ ...origin, heading, halfWidth: 5, halfLen: 1.4 })
   const stage = new THREE.Group()
   stage.rotation.y = heading
   stage.position.set(origin.x, city.groundAt(origin.x, origin.z), origin.z)
@@ -557,6 +565,7 @@ export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare) {
     },
     close() {
       for (const release of cleanup) release()
+      w.makeRoom(null)
       for (const a of actors) { dispose(a.root); crowd.remove(a) }
       dispose(stage)
       stage.removeFromParent()

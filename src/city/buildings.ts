@@ -4,7 +4,7 @@ import type { Frame, Glow, Quality, System } from '../core/types'
 import { U } from '../core/uniforms'
 import { farIndex } from './buildings/far'
 import { KIT_REACH, Kit, type KitBlock } from './buildings/kit'
-import type { ShopLight } from './buildings/kitplan'
+import { type KitType, STRIDE, type ShopLight } from './buildings/kitplan'
 import { type Lod, type Ring, farMaterial, hours, nearMaterial, ringDepth } from './buildings/material'
 import { ROLL_HOURS, SHOP_HOURS } from './buildings/styles'
 import type { MeshData } from './buildings/mesher'
@@ -12,6 +12,7 @@ import { Pool } from './buildings/pool'
 import type { Answer, BlockAnswer, CellAnswer, FarAnswer } from './buildings/protocol'
 import { artImages, blankSurfaces, packedSurfaces, surfaceImages } from './buildings/surfaces'
 import type { Block, City } from './city'
+import { atStart } from './streets/starts'
 
 interface Shop extends Glow { open: number; close: number; nx: number; nz: number }
 
@@ -36,6 +37,7 @@ const COARSE = 1900
 const ULTRA = 3800
 const LIGHTS = 26
 const AHEAD = 650
+const DOORSTEP: readonly KitType[] = ['pots', 'seat']
 const TONES = ['#ffb067', '#ffd9a8', '#cfe2ff', '#ffc98c']
 
 interface Near extends KitBlock { mesh: THREE.Mesh; lights: ShopLight[] }
@@ -118,8 +120,13 @@ class CityBuildings implements Buildings {
   private addNear(a: BlockAnswer) {
     const b = this.city.blocks[a.id]
     this.asked.delete(a.id)
-    this.near.set(a.id, { x: b.cx, z: b.cz, radius: b.radius, lists: new Map(a.kit), lights: a.lights, mesh: this.mesh(geometryOf(a.mesh), 'near', b.cx, b.cz) })
+    this.near.set(a.id, { x: b.cx, z: b.cz, radius: b.radius, lists: new Map(a.kit.map(([type, l]) => [type, DOORSTEP.includes(type) ? this.clearStart(b, l) : l])), lights: a.lights, mesh: this.mesh(geometryOf(a.mesh), 'near', b.cx, b.cz) })
     this.kitAt.x = 1e9
+  }
+  private clearStart(b: Block, list: Float32Array): Float32Array {
+    const out = list.slice()
+    for (let i = 0; i < out.length; i += STRIDE) if (out[i + 13] < 1 && atStart(this.city, { x: b.cx + out[i + 12], z: b.cz + out[i + 14] })) out.fill(0, i, i + 12)
+    return out
   }
   private addMid(a: CellAnswer) { const c = this.cells.get(a.key)!; c.asked = false; c.mesh = this.mesh(geometryOf(a.mesh), 'mid', a.x, a.z) }
   private addFar({ data, key, x, z }: FarAnswer) {

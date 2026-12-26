@@ -10,7 +10,7 @@ export function sceneSpot({ city, player, camera }: World, home: Cuadra) {
   const curb = Math.sign(Math.abs(at.side) > 1 ? at.side : city.onEdge(edge, door.x, door.z).side) || 1
   camera.updateMatrixWorld()
   const screen = new THREE.Vector3()
-  const boxes = solids.near(player.pos.x, player.pos.z, 36)
+  const boxes = solids.near(player.pos.x, player.pos.z, 36).filter(b => !b.loose)
   const margin = Math.min(9, edge.length / 2)
   const width = (edge.width - edge.road) / 2
   let best = Infinity
@@ -37,8 +37,8 @@ export function sceneSpot({ city, player, camera }: World, home: Cuadra) {
         const p = city.pointOn(edge, center + i, side * (edge.road / 2 + walk))
         const front = city.pointOn(edge, center + i, side * (edge.road / 2 + walk - 1.12))
         const middle = Math.abs(i) <= 2
-        if (insideBuilding(city, p.x, p.z, 0.55) || near(p, player.pos) < 1.2 || nearby.some(b => overlaps(b, p.x, p.z, 0.72))) score += middle ? 24 : 8
-        else if (nearby.some(b => !b.low && overlaps(b, front.x, front.z, 0.8))) score += middle ? 18 : 6
+        if (insideBuilding(city, p.x, p.z, 0.55) || near(p, player.pos) < 1.2 || nearby.some(b => overlaps(b, p.x, p.z, 0.72))) score += middle ? 90 : 30
+        else if (nearby.some(b => !b.low && overlaps(b, front.x, front.z, 0.8))) score += middle ? 60 : 20
         if (Math.abs(i) === 4 && !city.groundAt(p.x, p.z)) score += 55
       }
       if (score >= best) continue
