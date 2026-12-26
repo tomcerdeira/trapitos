@@ -33,7 +33,7 @@ export function createPrompts(): Prompts {
       for (const [a, el] of Object.entries(always)) input.bind(el, a as Action)
     },
     set(list) {
-      const key = list.map((p) => `${p.action}:${p.label}`).join('|')
+      const key = list.map((p) => `${p.action}:${p.label}:${p.thumb}`).join('|')
       if (key === last) return
       last = key
       const keys = list.filter((p) => !p.thumb)
