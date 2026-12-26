@@ -1,3 +1,4 @@
+import type { Autor } from '../autores'
 import type { Vec2 } from '../core/types'
 import type { Blip, HudState } from '../hud/types'
 import { type Esquina, type Lugar, type TrapitoId, animo, costoPaz, pagarPaz, regatea, trapito } from '../imperio'
@@ -132,7 +133,7 @@ function afar({ city, player: { pos } }: World): Vec2 {
 }
 
 /** Someone who walks up to you, asks one thing and leaves. */
-abstract class Visitante implements Trouble {
+export abstract class Visitante implements Trouble {
   over = false
   protected npc: Npc
   private phase: 'llega' | 'charla' | 'va' = 'llega'
@@ -143,8 +144,8 @@ abstract class Visitante implements Trouble {
   protected abstract talk(): Promise<void>
   protected abstract ignored(): void
 
-  constructor(protected w: World, role: NpcRole, look?: Look) {
-    this.exit = afar(w)
+  constructor(protected w: World, role: NpcRole, look?: Look, from: Vec2 = afar(w)) {
+    this.exit = from
     this.npc = w.crowd.spawn(role, this.exit.x, this.exit.z, look)
   }
   get active(): boolean { return !this.over && this.phase !== 'va' }
@@ -165,23 +166,28 @@ abstract class Visitante implements Trouble {
     }
     if (!held && (this.left -= dt) < 0) this.ignored()
   }
-  /** null: the shift closed while the question was open. */
-  protected async ask(who: string, line: string, options: string[]): Promise<number | null> {
-    const { w, npc } = this
+  protected start() {
     this.phase = 'charla'
-    w.player.mode = 'quieto'
-    w.player.face(npc)
-    const i = await w.hud.choice(who, line, options)
+    this.w.player.mode = 'quieto'
+    this.w.player.face(this.npc)
+  }
+  protected finish() {
+    this.w.player.face(null)
+    this.w.player.mode = 'libre'
+  }
+  /** null: the shift closed while the question was open. */
+  protected async ask(who: string, line: string, options: string[], by?: readonly Autor[]): Promise<number | null> {
+    this.start()
+    const i = await this.w.hud.choice(who, line, options, by)
     if (this.over) return null
-    w.player.face(null)
-    w.player.mode = 'libre'
+    this.finish()
     return i
   }
   protected leave() { this.phase = 'va'; this.left = LEAVE_SECONDS }
   close(): void {
     if (this.over) return
     this.over = true
-    if (this.phase === 'charla') { this.w.player.face(null); this.w.player.mode = 'libre'; this.w.hud.close() }
+    if (this.phase === 'charla') { this.finish(); this.w.hud.close() }
     this.w.crowd.remove(this.npc)
   }
   get blips(): Blip[] { return this.active ? [{ x: this.npc.x, z: this.npc.z, kind: this.kind }] : [] }

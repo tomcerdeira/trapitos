@@ -294,15 +294,16 @@ export interface Save {
   racha: number // real days in a row
   rulo: 'mañana' | 'llega' | null // Rulo asked for work on day 1 and starts on day 2
   tutorial: Tutorial | null
+  fafafa: boolean // already had the free one
   media: Media | null // the day left half played
 }
 
-export const NOVEDAD = 9
+export const NOVEDAD = 10
 
 export const newSave = (): Save => ({
   money: 0, total: 0, day: 1, best: null,
   self: { trapo: 0, llantas: 0, labia: 0, mate: 0, silbato: 0 },
-  owned: ['boca'], spots: {}, daily: null, muted: false, ropa: [], puesta: {}, cosas: [], botin: [], novedad: NOVEDAD, conocidos: [], novia: null, esquinas: [], calma: 0, bronca: false, asado: 0, suceso: 0, visto: 0, racha: 0, rulo: null, tutorial: { autos: 0, vistas: [] }, media: null,
+  owned: ['boca'], spots: {}, daily: null, muted: false, ropa: [], puesta: {}, cosas: [], botin: [], novedad: NOVEDAD, conocidos: [], novia: null, esquinas: [], calma: 0, bronca: false, asado: 0, suceso: 0, visto: 0, racha: 0, rulo: null, fafafa: false, tutorial: { autos: 0, vistas: [] }, media: null,
 })
 
 /** The first day is short and always starts again. */

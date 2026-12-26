@@ -7,6 +7,7 @@ interface Update { pic: string; name: string; what: readonly string[] }
 
 /** Newest first. Each update adds one entry here and its picture in src/hud/updates (640x300). */
 const UPDATES: readonly Update[] = [
+  { pic: 'fafafa', name: 'El Fafa anda por la cuadra', what: ['A veces pasa caminando. A veces para con el auto. La primera va de regalo.', 'Se te mueve todo y los autos no te entienden. No es buen negocio.', 'Idea de @fenixmultiverse y @fer.tora23, en los comentarios.'] },
   { pic: 'acostado', name: 'Acostá el celular', what: ['En el celular, Trapitos ahora se juega de costado. Ves más calle.', 'Un botón nuevo revolea el trapo cuando quieras, como en la compu.', 'También ves la hora y la barra de energía.'] },
   { pic: 'kiosco', name: 'Abrió el kiosco', what: ['Correr y estacionar autos cansa. Sin energía no corrés.', 'Buscá el kiosco de tu cuadra y comprá algo: Speed, fernandito, un sánguche de mortadela.', 'Lo pidieron ustedes en los comentarios. Sus nombres están en el kiosco.'] },
   { pic: 'volver', name: 'Volvé mañana', what: ['Cada día que volvés al juego, el barrio te guarda plata. Días seguidos, más plata.', 'Si cerrás el juego a mitad del día, seguís desde el último auto.', 'El desafío del día también se juega desde el cierre del día.', 'Los días dos y tres son más cortos.'] },

@@ -1,3 +1,4 @@
+import type { Autor } from '../autores'
 import type { Barrio, BarrioId, CarPlan, Leccion, Price, Save, SelfUp, SpotUp, Stats } from '../rules'
 import type { Lugar, Orden } from '../imperio'
 import type { Meta, RopaId } from '../ropa'
@@ -63,7 +64,7 @@ export interface Hud {
   offer(q: OfferAsk): Promise<number | null>
   say(who: string, text: string, seconds?: number): void
   shout(text: string, tone: 'bien' | 'mal' | 'plata' | 'neutro', sub?: string): void
-  choice(title: string, text: string, options: string[]): Promise<number>
+  choice(title: string, text: string, options: string[], by?: readonly Autor[]): Promise<number>
   phone(save: Save, barrio: Barrio, a: { buy(group: Compra, id: SelfUp | SpotUp | RopaId | CosaId): void; wear(id: RopaId): void; order(o: Orden): void; fight(l: Lugar): void; map(): void; photo(): void; close(): void }, open?: Compra): void
   kiosco(s: { money: number; energy: number; barrio: Barrio }, a: { buy(id: ProductoId): void; close(): void }): void
   dayEnd(r: { stats: Stats; day: number; money: number; night: { total: number; lines: string[] }; meta: Meta | null; known: boolean; rank: string; card: HTMLCanvasElement }, a: { share(): Promise<string>; tweet(): void; next(): void; daily?(): void }): void

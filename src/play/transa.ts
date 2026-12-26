@@ -1,0 +1,70 @@
+import { AUTORES } from '../autores'
+import type { Car } from '../cars/types'
+import type { Look } from '../people/wardrobe'
+import { type Barrio, plata } from '../rules'
+import { Visitante } from './gente'
+import { pause } from './job'
+import type { World } from './world'
+
+const FAFA = 'El Fafa'
+const COST = 4000
+const LOOK: Look = { model: 'm14', shirt: '#5b2a86', pants: '#e9e6de', tall: 1.02 }
+const door = (c: Car) => ({ x: c.x + Math.cos(c.heading) * 1.7, z: c.z - Math.sin(c.heading) * 1.7 })
+
+export class Transa extends Visitante {
+  protected readonly kind = 'mision'
+  protected readonly goal = 'Alguien raro quiere hablar con vos'
+  constructor(w: World, private barrio: Barrio, private taste: (cost: number) => void, private car: Car | null) {
+    super(w, 'peaton', LOOK, car ? door(car) : undefined)
+    if (car) w.sound.play('puerta', car)
+    w.hud.say(FAFA, 'Psst. Eh, vos, el del trapo.', 3)
+  }
+  protected async talk() {
+    const { w } = this
+    if (!w.save.fafafa) return this.gift()
+    const cost = Math.round((COST * this.barrio.mult) / 100) * 100
+    if (w.save.money < cost) return this.goodbye('Sin plata no hay fafafa, maestro.')
+    const i = await this.ask(FAFA, 'Volviste. Yo sabía. Te da toda la energía. Después te la saca.', [`Comprar por ${plata(cost)}`, 'No, gracias'], AUTORES.fafafa)
+    if (i === null) return
+    if (i) return this.goodbye('Bueno. Ya vas a volver.')
+    this.start()
+    await this.take(cost)
+  }
+  private async gift() {
+    const { hud } = this.w
+    this.start()
+    this.watch()
+    hud.say(FAFA, '¿Nunca probaste la fafafa? La primera va de regalo.', 3)
+    await pause(3000)
+    if (this.over) return
+    hud.say('Vos', 'Bueno. Una sola.', 1.6)
+    await pause(1300)
+    if (!this.over) await this.take(0)
+  }
+  private watch() {
+    const { crowd, rig, player: { pos } } = this.w
+    const tall = this.w.camera.aspect < 1
+    const at = { x: (pos.x + this.npc.x) / 2, z: (pos.z + this.npc.z) / 2 }
+    crowd.scene = at
+    rig.stage = { yaw: Math.atan2(this.npc.x - pos.x, this.npc.z - pos.z) + 0.75, pitch: 0.03, zoom: tall ? 0.9 : 0.7, low: 0.28, at }
+  }
+  private unwatch() { this.w.crowd.scene = this.w.rig.stage = null }
+  private async take(cost: number) {
+    const { w } = this
+    w.player.gesture('sudor')
+    w.sound.play('fafafa', w.player.pos)
+    await pause(1500)
+    if (this.over) return
+    this.taste(cost)
+    this.unwatch()
+    this.finish()
+    this.goodbye('Tranquilo. Eso se pasa. Creo.')
+  }
+  private goodbye(line: string) { this.w.hud.say(FAFA, line, 3); this.leave() }
+  protected ignored() { this.goodbye('Estás ocupado. Paso otro día.') }
+  close() {
+    if (this.car && !this.over) this.w.traffic.dismiss(this.car)
+    if (this.talking) this.unwatch()
+    super.close()
+  }
+}

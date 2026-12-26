@@ -104,12 +104,12 @@ export function createHud(root: HTMLElement, city: City, front: Front = createFr
     },
     say: speech.say,
     shout: speech.shout,
-    choice(title, text, options) {
+    choice(title, text, options, by) {
       cancelChoice?.()
       return new Promise<number>((ok) => {
         const pick = (i: number) => { cancelChoice = null; sheets.close(); ok(i) }
         cancelChoice = () => pick(options.length - 1)
-        showChoice(sheets, title, text, options, pick)
+        showChoice(sheets, title, text, options, pick, by)
       })
     },
     phone: createPhone(sheets),

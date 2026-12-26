@@ -223,7 +223,7 @@ class Trapito implements Player {
     const m = Math.min(1, Math.hypot(x, y))
     if (m < 0.08) return { x: 0, z: 0 }
     const v = (this.input.held('correr') && !this.tired ? SPRINT : m < 0.5 ? (WALK * m) / 0.5 : THREE.MathUtils.lerp(WALK, JOG, (m - 0.5) / 0.5)) * this.speedBonus
-    const a = this.yaw()
+    const a = this.yaw() + 0.7 * U.uMareo.value.x * Math.sin(U.uTime.value * 1.3)
     const [s, c] = [Math.sin(a), Math.cos(a)]
     return { x: ((s * y - c * x) / m) * v, z: ((c * y + s * x) / m) * v }
   }
@@ -307,7 +307,7 @@ class Trapito implements Player {
     for (let i = CH.hip; i < CH.L; i++) p[i] *= still
     const breath = Math.sin(t * 1.75) * (1 - loco.moving * 0.6)
     p[CH.spine] += this.lean.pitch + breath * 0.9
-    p[CH.spine + 2] += -this.lean.roll * 0.55
+    p[CH.spine + 2] += -this.lean.roll * 0.55 + 9 * U.uMareo.value.x * Math.sin(t * 1.9)
     p[CH.hip + 1] += this.sink + breath * 0.0025 - (loco.warp - 1) * 0.09 * loco.moving
     rig.fk()
     if (this.seated) p[CH.hip + 1] = this.seated.height - rig.pos[rig.id('Pelvis')].y

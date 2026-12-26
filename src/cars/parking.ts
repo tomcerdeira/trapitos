@@ -186,7 +186,7 @@ export class Parking {
     const max = 0.95
     const total = this.stray
     this.fix += clamp(-cmd.turn * this.f.kerb * 0.52 * scale * h, -max - total, max - total)
-    this.wheelTo(h)
+    this.wheelTo(h, cmd.wobble)
     const k = this.steer
     this.pose.phi += this.v * k * h
     this.pose.u += this.v * Math.cos(this.pose.phi) * h
@@ -206,13 +206,13 @@ export class Parking {
     const rate = this.pedal === 0 ? 4.2 : 1.9
     this.v += clamp(target - this.v, -rate * h, rate * h)
   }
-  private wheelTo(h: number) {
+  private wheelTo(h: number, wobble = 0) {
     const goal = this.at(this.trip)
     const e = (this.pose.w - goal.w) * Math.cos(goal.phi) + (this.pose.u - goal.u) * -Math.sin(goal.phi) - this.stray
     const trend = (this.sway(this.trip + 0.1) - this.sway(this.trip - 0.1)) / 0.2
     const psi = this.pose.phi - goal.phi + trend
     const gain = 1 + this.style.over
-    const wish = goal.curv + gain * (this.v > 0.01 ? -0.8 * e - 1.7 * psi : 1.7 * psi - 0.8 * e)
+    const wish = goal.curv + gain * (this.v > 0.01 ? -0.8 * e - 1.7 * psi : 1.7 * psi - 0.8 * e) + wobble
     const lim = MAX_STEER / this.d.wheelbase
     this.steer += (clamp(wish, -lim, lim) - this.steer) * Math.min(1, h / this.style.lag)
   }

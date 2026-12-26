@@ -4,6 +4,7 @@ import type { Vec2 } from '../core/types'
 import type { Blip, HudState } from '../hud/types'
 import { type Barrio, type Rng, pick, plata } from '../rules'
 import { SABOR, type Llamado } from '../sabor'
+import { drift } from './mareo'
 import { type Trouble, type World, near } from './world'
 
 const RING_SECONDS = 14
@@ -139,7 +140,7 @@ export class Encargo implements Trouble {
 
 export function driveCar(w: World, car: Car, dt: number): number {
   const { input, traffic, sound, player, rig } = w
-  const { hit } = traffic.drive(car, { throttle: input.move.y, steer: input.move.x, brake: input.held('ahi') }, dt)
+  const { hit } = traffic.drive(car, { throttle: input.move.y, steer: input.move.x + 0.7 * drift(1.3), brake: input.held('ahi') }, dt)
   player.pos.set(car.x, 0, car.z)
   sound.engine({ rpm: 900 + Math.abs(car.speed) * 190, load: Math.abs(input.move.y) })
   if (hit <= 1) return 0

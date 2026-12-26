@@ -13,7 +13,3 @@ export const PRODUCTOS: readonly Producto[] = [
 ]
 export const producto = (id: ProductoId): Producto => PRODUCTOS.find((p) => p.id === id)!
 export const precioKiosco = (p: Producto, b: Barrio): number => Math.round((p.cost * b.mult) / 100) * 100
-
-export interface Autor { red: 'instagram' | 'x'; user: string }
-export const PERFIL: Record<Autor['red'], { red: string; url: string }> = { instagram: { red: 'Instagram', url: 'https://www.instagram.com/' }, x: { red: 'X', url: 'https://x.com/' } }
-export const AUTORES: readonly Autor[] = ['kev_bentancur', 'alan_flores88', 'jereemias.nahuell', 'gabriel10barbieri', 'altomare.mauro', 'lea.torrez.g', 'fantaguzzi.oficial'].map((user) => ({ red: 'instagram', user }))

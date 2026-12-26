@@ -3,6 +3,7 @@ import type { Box, Car } from '../cars/types'
 import type { City } from '../city/city'
 import type { Slot } from '../city/slots'
 import type { Frame, Vec2 } from '../core/types'
+import { U } from '../core/uniforms'
 import { Arrival, type Via, arrive } from './arrival'
 import { Flight, type Ride, ascend, descend } from './flight'
 import { Framing } from './framing'
@@ -595,11 +596,13 @@ class Rig implements CameraRig {
     camera.lookAt(view.look)
     const calm = this.mode === 'cielo' || this.isFree ? 0.15 : 1
     const s = this.trauma * this.trauma
+    const dizzy = U.uMareo.value.y * calm
     camera.rotateZ(-this.jolt.x.dot(new THREE.Vector3(-Math.cos(this.yaw), 0, Math.sin(this.yaw))) * 0.14)
     camera.rotateX(hand(t, 1) * 0.0022 * calm + Math.sin(t * 61) * 0.028 * s)
     camera.rotateY(hand(t, 7) * 0.0026 * calm + Math.sin(t * 53 + 1) * 0.026 * s)
-    camera.rotateZ(view.roll + hand(t, 13) * 0.0016 * calm + Math.sin(t * 47 + 2) * 0.03 * s)
-    if (Math.abs(camera.fov - view.fov) > 0.01) { camera.fov = view.fov; camera.updateProjectionMatrix() }
+    camera.rotateZ(view.roll + 0.11 * dizzy * Math.sin(t * 0.8) + hand(t, 13) * 0.0016 * calm + Math.sin(t * 47 + 2) * 0.03 * s)
+    const fov = view.fov + 6 * dizzy * Math.sin(t * 1.1)
+    if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix() }
     camera.updateMatrixWorld()
   }
 }

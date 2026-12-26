@@ -65,7 +65,7 @@ export const RECETAS: readonly Receta[] = [
   cama('radio/cumbia', camas.radioCumbia, true), cama('radio/relator', () => camas.porParlante(voz.relator()), true),
   ...[2, 3, 4].flatMap((n) => varios(`trapazo/${n}/`, 2, (i) => manias.trapazo(n, i))), ...varios('pasoCharco', 4, manias.pasoCharco), ...varios('chillaSuela', 3, manias.chillaSuela),
   ...BRILLANTES.map((k) => uno(`cosa/${k}`, cosas[k])), ...opacos(...OPACAS.map((k) => uno(`cosa/${k}`, cosas[k]))),
-  ...varios('vueltaChori', 2, cosas.vueltaChori), ...varios('obturador', 2, escenas.obturador), uno('caja', escenas.caja), uno('aviso', escenas.aviso), ...varios('copas', 2, escenas.copas), cama('brasa', escenas.brasa, true), cama('jadeo', escenas.jadeo, true),
+  ...varios('vueltaChori', 2, cosas.vueltaChori), ...varios('obturador', 2, escenas.obturador), uno('caja', escenas.caja), uno('aviso', escenas.aviso), uno('fafafa', manias.fafafa), uno('mareo', manias.mareo), ...varios('copas', 2, escenas.copas), cama('brasa', escenas.brasa, true), cama('jadeo', escenas.jadeo, true),
   ...opacos(
     ...[1, 2, 3].map((n) => uno(`silba/${n}`, () => manias.silbato(n))), ...[1, 2, 3, 4].flatMap((n) => [uno(`mate/${n}`, () => manias.mate(n)), uno(`chamuyo/${n}`, () => voz.chamuyo(n))]), uno('cebar', manias.cebar),
     ...varios('cono', 2, cosas.cono), uno('parlante', cosas.parlante), uno('fuego', cosas.fuego), ...varios('silla', 2, cosas.silla), uno('objetivo', escenas.objetivo), uno('conquista', escenas.conquista), ...varios('corneta', 2, escenas.corneta), uno('bocinaLimo', escenas.bocinaLimo), uno('handy', escenas.handy),
