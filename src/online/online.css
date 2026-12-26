@@ -27,6 +27,7 @@ html[lang^='en'] :is(.online, #waitlist) [lang='es'], html[lang^='es'] :is(.onli
 .count b { color: #ffc944; font-weight: 800; font-variant-numeric: tabular-nums; }
 .count:not(.on) { visibility: hidden; }
 .count[hidden] { display: none; }
+#waitlist .note { font-size: 13px; line-height: 1.3; opacity: 0.7; }
 
 #waitlist { width: min(440px, 100vw - 32px); margin: auto; padding: 36px 32px 20px; border: 0; border-radius: 5px; background: #14121f; color: #f6eedd; font: 500 17px/1.5 'Archivo Variable', system-ui, sans-serif; text-align: center; }
 #waitlist::backdrop { background: rgba(8, 6, 14, 0.78); }
@@ -55,15 +56,14 @@ html[lang^='en'] :is(.online, #waitlist) [lang='es'], html[lang^='es'] :is(.onli
 }
 @media (max-height: 480px) {
   .online { position: relative; }
-  #waitlist { width: min(520px, 100vw - 32px); padding: 12px 32px 4px; }
+  #waitlist { width: min(520px, 100vw - 32px); padding: 12px 32px; }
   #waitlist .mark { margin-bottom: 10px; font-size: 30px; }
   #waitlist form { gap: 10px; }
-  #waitlist .close { margin-top: 4px; }
-  #waitlist:has(form[data-step='wants']:not([hidden])) { width: min(600px, 100vw - 32px); }
+  #waitlist .close { position: absolute; top: 8px; right: 16px; margin: 0; }
+  #waitlist:has(form[data-step='wants']:not([hidden])) { width: min(600px, 100vw - 32px); padding-bottom: 4px; }
   #waitlist:has(form[data-step='wants']:not([hidden])) .mark { display: none; }
   #waitlist form[data-step='wants'] { gap: 8px; }
   #waitlist fieldset { grid-template-columns: repeat(3, 1fr); }
   #waitlist textarea { height: 50px; }
   #waitlist form[data-step='wants'] .join { padding: 9px 20px 10px; }
-  #waitlist form[data-step='wants']:not([hidden]) ~ .close { position: absolute; top: 8px; right: 16px; margin: 0; }
 }
