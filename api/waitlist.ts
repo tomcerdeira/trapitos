@@ -3,7 +3,7 @@ import { neon } from '@neondatabase/serverless'
 const MAX_BODY = 4000
 const MAX_EMAIL = 254
 const MAX_IDEA = 300
-/** The options in src/online/online.html. */
+/** Must match the options in src/online/online.html. */
 const WANTS = ['escondite', 'peleas', 'bandas', 'barrios', 'policias', 'voz']
 const answer = (status: number) => new Response(null, { status })
 
@@ -23,8 +23,8 @@ function read(body: string): Entry | null {
 }
 
 /**
- * First the email, then maybe what the person wants. Only the first answers count, so nobody can change those of another person.
- * The answer is the same for an email already on the list, so nobody can ask who is on it. To read the list: scripts/waitlist.mjs.
+ * Only the first answers count, so nobody can change those of another person.
+ * The answer is the same for an email already on the list, so nobody can ask who is on it.
  */
 export async function POST(request: Request): Promise<Response> {
   const origin = request.headers.get('origin')

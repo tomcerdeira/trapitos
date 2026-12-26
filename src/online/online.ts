@@ -3,7 +3,6 @@ import './online.css'
 const page = document.documentElement
 export const banner = document.querySelector<HTMLButtonElement>('#online')!
 export const waitlist = document.querySelector<HTMLDialogElement>('#waitlist')!
-/** False after joining, and inside the game's own frame. */
 export const hasBanner = (): boolean => !page.classList.contains('no-online')
 
 const [join, tell] = waitlist.querySelectorAll('form')
@@ -15,7 +14,6 @@ function show(next: typeof step): void {
   waitlist.querySelector<HTMLElement>(next === 'wants' ? 'form .said' : '.said[data-step]')!.focus()
 }
 
-/** Sends one step of the dialog. The button waits, and an error stays below it. */
 async function send(form: HTMLFormElement, body: object): Promise<boolean> {
   const button = form.querySelector<HTMLButtonElement>('.join')!, failed = form.querySelector<HTMLElement>('.failed')!
   button.disabled = true

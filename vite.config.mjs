@@ -20,7 +20,6 @@ function only(lang, html) {
   }, page)
 }
 
-/** The banner and dialog of Trapitos ONLINE, the same on both pages. */
 const online = {
   name: 'online',
   transformIndexHtml: { order: 'pre', handler: (html) => html.replace('<!-- online -->', () => readFileSync(new URL('./src/online/online.html', import.meta.url), 'utf8')) },

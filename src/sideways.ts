@@ -17,7 +17,6 @@ function words() {
   try { return TEXT[localStorage.getItem('trapitos-idioma') === 'es' ? 'es' : 'en'] } catch { return TEXT.en }
 }
 
-/** The game in a frame below the banner of Trapitos ONLINE. Inside, all sizes and touches are those of the frame. */
 export function playInFrame(): void {
   const url = new URL(location.href)
   url.searchParams.set('marco', '1') // a browser does not load a page inside itself
