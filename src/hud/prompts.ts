@@ -36,13 +36,14 @@ export function createPrompts(): Prompts {
       const key = list.map((p) => `${p.action}:${p.label}`).join('|')
       if (key === last) return
       last = key
-      now.replaceChildren(...[...list].reverse().map((p) => h('div', { class: p === list[0] ? 'uno' : '' }, h('span', {}, p.label), h('kbd.tecla', {}, KEY[p.action]))))
+      const keys = list.filter((p) => !p.thumb)
+      now.replaceChildren(...[...keys].reverse().map((p) => h('div', { class: p === keys[0] ? 'uno' : '' }, h('span', {}, p.label), h('kbd.tecla', {}, KEY[p.action]))))
       const thumbList = list.filter((p) => !(p.action in always)).slice(0, 4)
       for (const [a, el] of buttons) {
         const i = thumbList.findIndex((p) => p.action === a)
         show(el, i >= 0)
         if (i < 0) continue
-        el.dataset.p = String(i)
+        el.dataset.p = String(thumbList[i].thumb ? Math.max(1, i) : i)
         text(el, thumbList[i].label)
       }
     },

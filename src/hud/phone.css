@@ -105,7 +105,7 @@
 .album .tira img { object-fit: cover; }
 .album .tira [aria-pressed=true] { outline: 3px solid var(--esmalte); outline-offset: 2px; }
 
-@media (max-width: 760px) {
+@media (max-width: 760px) and (min-height: 461px) {
   .hoja.celu { place-self: stretch; width: 100%; height: 100dvh; max-height: none; border-radius: 0; box-shadow: none; }
   .celu::before, .celu .estado { display: none; }
   .inicio { padding: max(34px, calc(env(safe-area-inset-top) + 14px)) 20px max(20px, env(safe-area-inset-bottom)); }
@@ -138,4 +138,10 @@
   .hud .probador .detalle { width: 88px; font-size: 12px; }
   .hoja.celu .producto h2 { margin-top: 0; font-size: 28px; }
   .celu .pie { padding: 6px 20px 16px; } .hud .celu .pie .compra { min-height: 48px; }
+}
+@media (max-height: 360px) and (min-width: 600px) {
+  .hoja.celu { height: calc(100dvh - 20px); }
+  .inicio { gap: 6px 20px; padding: 10px 20px; }
+  .inicio .reloj span { display: none; } .inicio .reloj b { font-size: 40px; }
+  .hud .celu .apps.muelle { grid-template-columns: repeat(4, 1fr); } .hud .celu .apps.muelle .icono { width: 44px; height: 44px; }
 }

@@ -64,6 +64,10 @@
   .precio.cuatro .cara span { font-size: 11px; }
 }
 @media (max-height: 460px) {
+  .grito { top: 20%; }
+  .grito b { font-size: 56px; }
+  .grito span { margin-top: 6px; font-size: 17px; }
+  .grito canvas { width: 220px; margin: -4px auto -6px; }
   .subtitulo p { font-size: 17px; }
   .apoyo { bottom: calc(var(--aba) + 4px); }
   .subtitulo { max-width: 40vw; }

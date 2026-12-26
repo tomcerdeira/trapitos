@@ -625,7 +625,11 @@ export class Shift {
     if (this.w.player.sitting) return [{ action: 'usar', label: 'Levantarse' }]
     if (this.ventas.busy) return this.ventas.prompts
     const nearby = this.chair() ? [{ action: 'usar' as const, label: 'Sentarse' }] : this.atKiosk ? [{ action: 'usar' as const, label: 'Kiosco' }] : !this.trouble && !this.busy && !this.gente.prompts.length ? this.ventas.prompts : []
-    return [...nearby, ...(slot ? [{ action: 'silbar' as const, label: 'Silbar' }] : []), ...(!this.trouble && !this.busy ? this.gente.prompts : []), ...(this.canPeek ? [{ action: 'mirar' as const, label: 'Mirar el partido' }] : []), ...(this.trouble?.prompts ?? [])]
+    return [...nearby, ...(slot ? [{ action: 'silbar' as const, label: 'Silbar' }] : []), ...(!this.trouble && !this.busy ? this.gente.prompts : []), ...(this.canPeek ? [{ action: 'mirar' as const, label: 'Mirar el partido' }] : []), ...(this.trouble?.prompts ?? []), ...this.freeWhip]
+  }
+  private get freeWhip(): HudState['prompts'] {
+    const free = !this.trouble && !this.busy && this.w.player.mode === 'libre' && !practicing(this.w.save)
+    return free ? [{ action: 'latigazo', label: 'Trapazo', thumb: true }] : []
   }
 
   hud(): HudState {

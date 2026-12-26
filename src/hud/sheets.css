@@ -94,7 +94,7 @@
 .foto .flash.on { animation: flash 0.45s; }
 @keyframes flash { from { opacity: 0.95; } }
 
-@media (max-width: 760px) {
+@media (max-width: 760px) and (min-height: 461px) {
   .fondo, .fondo.lado { padding: 0; }
   .hoja { place-self: end center; width: 100%; max-height: 92dvh; border-radius: 12px 12px 0 0; padding: 26px 20px 0; }
   .hoja h2 { font-size: 38px; }
