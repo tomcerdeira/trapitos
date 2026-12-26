@@ -4,7 +4,7 @@ import { type Barrio, type CarPlan, type Grade, type Price, type Rng, type Save,
 import type { PriceAsk } from '../hud/types'
 import { count } from '../stats'
 import { sweetTalk } from './detalles'
-import { confuse, stopDelay } from './mareo'
+import { confuse, stopDelaySeconds } from './mareo'
 import { type World, near } from './world'
 
 type Phase = 'llega' | 'espera' | 'guiar' | 'pausa' | 'cedido' | 'cobrar' | 'fin'
@@ -133,7 +133,7 @@ export class Job {
     if (back > 0 && g.progress > BEEP_FROM && this.t - this.lastBeep > 0.6 - 0.48 * close(g.progress)) { this.lastBeep = this.t; sound.play('sensor', undefined, close(g.progress)) }
     sound.engine({ rpm: 850 + Math.abs(this.car.speed) * 700, load: Math.abs(back) })
     if (g.bumped) { this.w.rig.shake(0.5); sound.play('toque', this.car); navigator.vibrate?.(60) }
-    if (!stopping && input.pressed('ahi') && g.progress > FAR_ENOUGH) this.stopAt = this.t + stopDelay()
+    if (!stopping && input.pressed('ahi') && g.progress > FAR_ENOUGH) this.stopAt = this.t + stopDelaySeconds()
     if (g.bumps >= 3 || this.t >= this.stopAt) this.finish(g)
   }
 

@@ -23,12 +23,10 @@ export class Mareo {
   stop(): void { this.left = 0; U.uMareo.value.set(0, 0) }
 }
 
-/** Seconds the driver needs to understand that you said stop. */
-export const stopDelay = (): number => 0.8 * U.uMareo.value.x
+export const stopDelaySeconds = (): number => 0.8 * U.uMareo.value.x
 
 export const drift = (speed: number): number => U.uMareo.value.x * Math.sin(U.uTime.value * speed)
 
-/** What the driver understands of your signals: sometimes the other side, sometimes late, sometimes nothing you said. */
 export function confuse({ back, turn }: TrapoCommand): TrapoCommand {
   const k = U.uMareo.value.x
   if (!k) return { back, turn }
