@@ -24,6 +24,6 @@ film.addEventListener('click', (event) => {
 
 film.addEventListener('close', () => {
   video.pause()
-  try { localStorage.setItem('trapitos-film', '1') } catch (e) { console.warn('The film comes back on the next visit', e) }
+  try { localStorage.setItem('trapitos-film-2', '1') } catch (e) { console.warn('The film comes back on the next visit', e) }
   if (film.returnValue === 'join') banner.click()
 })
