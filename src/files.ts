@@ -1,7 +1,7 @@
 import { SMALL } from './core/device'
 
 /** Commit that holds the current `public/a`. Update it whenever a file in there changes. */
-const COMMIT = '4b6a0fd184dbf81ef5ddd7129f07c077b66d0ed5'
+const COMMIT = '17ac241d3667b3eb81c0f54ec1061e1c9e0a8f08'
 const WHOLE = ['barolo.glb', 'perro.glb', 'clips.glb', 'gente-clips.glb', 'city.bin']
 
 const HOME = `${import.meta.env.BASE_URL}a/`
