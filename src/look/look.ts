@@ -57,7 +57,7 @@ class LookImpl implements Look, LookExtras {
   private grade = newGrade()
   private sky: Sky
   private around: Environment
-  private shadows = new Shadows()
+  private shadows = new Shadows(this.tier)
   private glows = new LightMap()
   private mirror = new Reflection()
   private rain = new Rain()
