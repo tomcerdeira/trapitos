@@ -82,7 +82,7 @@ export const costo = (quien: TrapitoId, barrio: Barrio): number => {
 }
 export const hayLugar = (s: Save): boolean => abreGente(s) && lugares(s).some((l) => !esquinaDe(s, l) && s.money >= costo('rulo', barrioById(l.barrio)))
 export const costoAsado = (s: Save): number => round(brutoTotal(s) * ASADO.cost)
-export const costoPaz = (s: Save): number => round(brutoTotal(s) * 0.35)
+export const costoPaz = (s: Save): number => round((brutoTotal(s) || NIGHT * Math.max(...s.owned.map((id) => barrioById(id).mult))) * 0.35)
 export const costoBanda = (e: Esquina): number => round((brutoDe(e) || NIGHT * barrioById(e.barrio).mult) * 1.2)
 
 export function candidatos(s: Save, l: Lugar): Trapito[] {
@@ -141,10 +141,11 @@ export function noche(s: Save, rng: Rng): Noche {
 
 export type Suceso = { que: 'comisario' } | { que: 'ataque'; en: Lugar }
 export function sucesoDe(s: Save, rng: Rng): Suceso | null {
-  const list = mias(s).filter((e) => !e.preso)
-  if (!list.length || s.suceso === s.day) return null
-  if (list.length > 1 && !s.calma && (!s.bronca || rng() < 0.4)) return { que: 'comisario' }
-  if (rng() > Math.min(0.7, 0.25 + 0.04 * list.length)) return null
+  const crew = mias(s)
+  const list = crew.filter((e) => !e.preso)
+  if (s.day < FIRST_DAY || s.suceso === s.day || (crew.length && !list.length)) return null
+  if (!s.calma && (!s.bronca || rng() < 0.4)) return { que: 'comisario' }
+  if (!list.length || rng() > Math.min(0.7, 0.25 + 0.04 * list.length)) return null
   const { barrio, n } = list[Math.floor(rng() * list.length)]
   return { que: 'ataque', en: { barrio, n } }
 }

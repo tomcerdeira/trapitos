@@ -1,6 +1,6 @@
 import type { Vec2 } from '../core/types'
 import type { Blip, HudState } from '../hud/types'
-import { type Esquina, type Lugar, type TrapitoId, animo, costoPaz, pagarPaz, regatea, trapito } from '../imperio'
+import { type Esquina, type Lugar, type TrapitoId, animo, costoPaz, mias, pagarPaz, regatea, trapito } from '../imperio'
 import type { Npc, NpcRole } from '../people/types'
 import type { Look } from '../people/wardrobe'
 import { type Rng, pick, plata } from '../rules'
@@ -213,18 +213,20 @@ export class Rulo extends Visitante {
 export class Comisario extends Visitante {
   protected readonly kind = 'policia'
   protected readonly goal = 'El comisario quiere hablar con vos'
+  private readonly alone: boolean
   constructor(w: World, private rng: Rng, private refused: () => void) {
     super(w, 'policia')
+    this.alone = !mias(w.save).length
     w.sound.play('sirena', this.npc, 0.4)
-    w.hud.say(COMISARIO, '¡Eh, vos! Me dijeron que ahora tenés empleados.', 4)
+    w.hud.say(COMISARIO, this.alone ? '¡Eh, vos! ¿Quién te dio permiso para trabajar acá?' : '¡Eh, vos! Me dijeron que ahora tenés empleados.', 4)
   }
-  protected ignored() { this.w.hud.say(COMISARIO, 'Corré, nomás. Yo sé dónde trabaja tu gente.', 4); this.refuse() }
+  protected ignored() { this.w.hud.say(COMISARIO, this.alone ? 'Corré, nomás. Yo sé dónde trabajás.' : 'Corré, nomás. Yo sé dónde trabaja tu gente.', 4); this.refuse() }
 
   protected async talk() {
     const { w } = this
     const cost = costoPaz(w.save)
     const rich = w.save.money >= cost
-    const i = await this.ask(COMISARIO, 'Tenés gente en la calle. Eso necesita protección. La protección soy yo.', [...(rich ? [`Pagar ${plata(cost)}`] : []), 'Regatear', 'No darle nada'])
+    const i = await this.ask(COMISARIO, this.alone ? 'Esta vereda necesita protección. La protección soy yo.' : 'Tenés gente en la calle. Eso necesita protección. La protección soy yo.', [...(rich ? [`Pagar ${plata(cost)}`] : []), 'Regatear', 'No darle nada'])
     if (i === null) return
     const what = rich ? i : i + 1
     if (what === 2) { w.hud.say(COMISARIO, 'Qué lástima. Con lo lindo que estaba todo.', 4); return this.refuse() }
@@ -238,7 +240,7 @@ export class Comisario extends Visitante {
   }
   private refuse() {
     this.w.update({ bronca: true })
-    this.w.hud.shout('Se fue enojado', 'mal', 'Se pueden llevar a tu gente')
+    this.w.hud.shout('Se fue enojado', 'mal', this.alone ? 'Te manda un patrullero' : 'Se pueden llevar a tu gente')
     this.refused()
     this.leave()
   }
