@@ -18,7 +18,7 @@ export interface Car {
   slot: Slot | null
 }
 /** Trapo signals, from -1 to 1. `back` 1 = "dale" (reverse). `turn` 1 = the car's tail goes to the car's right. */
-export interface TrapoCommand { back: number; turn: number }
+export interface TrapoCommand { back: number; turn: number; /** Curve the driver adds alone, 1/m. */ wobble?: number }
 export interface GuideState {
   progress: number
   kerb: number
@@ -59,5 +59,5 @@ export interface Traffic extends System {
   wash(car: Car): void
   damage(car: Car, what: 'rayado' | 'vidrio' | 'gomas' | null, from: Vec2, part?: number): void
   glows(): Glow[]
-  hail(kind: 'patrulla' | 'grua' | 'bondi', to: Vec2): Car
+  hail(kind: 'patrulla' | 'grua' | 'bondi' | 'transa', to: Vec2): Car
 }

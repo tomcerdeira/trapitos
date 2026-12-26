@@ -15,7 +15,7 @@ export const openings: Partial<Record<VehicleKey, [number, number, number, numbe
 }
 
 const FLAT = 0.065
-export type Hail = 'patrulla' | 'grua' | 'bondi'
+export type Hail = 'patrulla' | 'grua' | 'bondi' | 'transa'
 let ids = 0
 export class Auto implements Car {
   readonly id = ++ids

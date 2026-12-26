@@ -129,7 +129,7 @@ void main() {
 export const FINAL = /* glsl */ `
 varying vec2 vUv; uniform sampler2D uSrc, uDepth, uAo, uAir, uBloom, uExposure; uniform vec2 uPx, uRange;
 uniform float uAirOn, uBloomGain, uTime, uSharp, uHazeDensity;
-uniform vec3 uSlope, uShadowTint, uLightTint; uniform float uPower2, uSat;
+uniform vec3 uSlope, uShadowTint, uLightTint; uniform float uPower2, uSat; uniform vec2 uMareo;
 const mat3 TO2020 = mat3(vec3(0.6274, 0.0691, 0.0164), vec3(0.3293, 0.9195, 0.0880), vec3(0.0433, 0.0113, 0.8956));
 const mat3 FROM2020 = mat3(vec3(1.6605, -0.1246, -0.0182), vec3(-0.5876, 1.1329, -0.1006), vec3(-0.0728, -0.0083, 1.1187));
 const mat3 INSET = mat3(vec3(0.856627153, 0.137318973, 0.111898213), vec3(0.0951212405, 0.761241991, 0.0767994186), vec3(0.0482516061, 0.101439036, 0.811302368));
@@ -149,29 +149,39 @@ vec3 film(vec3 c) {
 // A head-on headlight can give infinity or negative in a pixel: without a cap a black dot remains at the center of the light.
 vec3 src(vec2 uv) { vec3 c = textureLod(uSrc, uv, 0.0).rgb; return any(isnan(c)) ? vec3(60.0) : clamp(c, 0.0, 60.0); }
 vec3 srgb(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
+vec3 trip(vec3 c, vec2 uv) {
+  float a = uMareo.x * (0.75 * sin(uTime * 0.5 + uv.x * 2.5) + 0.35), s = sin(a), k = cos(a);
+  vec3 g = vec3(0.57735), t = c * k + cross(g, c) * s + g * dot(g, c) * (1.0 - k);
+  float l = dot(t, vec3(0.2126, 0.7152, 0.0722));
+  return clamp(l + (t - l) * (1.0 + 0.55 * uMareo.x), 0.0, 1.0);
+}
 void main() {
   vec2 q = vUv - 0.5; float edge = dot(q, q);
-  vec2 ca = q * edge * 0.0022;
-  vec3 c = vec3(src(vUv - ca).r, src(vUv).g, src(vUv + ca).b);
+  vec2 uv = vUv;
+  if (uMareo.y > 0.0) uv += uMareo.y * (0.011 * vec2(sin(uTime * 1.1 + vUv.y * 9.0), cos(uTime * 0.9 + vUv.x * 7.0)) - q * 0.03);
+  vec2 ca = q * (edge * 0.0022 + uMareo.x * 0.012);
+  vec3 c = vec3(src(uv - ca).r, src(uv).g, src(uv + ca).b);
   float e = textureLod(uExposure, vec2(0.5), 0.0).r;
   if (uSharp > 0.0) {
-    vec3 a = src(vUv + vec2(uPx.x, 0.0)), b = src(vUv - vec2(uPx.x, 0.0)), d = src(vUv + vec2(0.0, uPx.y)), f = src(vUv - vec2(0.0, uPx.y));
+    vec3 a = src(uv + vec2(uPx.x, 0.0)), b = src(uv - vec2(uPx.x, 0.0)), d = src(uv + vec2(0.0, uPx.y)), f = src(uv - vec2(0.0, uPx.y));
     c = clamp(c + (c - (a + b + d + f) * 0.25) * uSharp, min(c, min(min(a, b), min(d, f))), max(c, max(max(a, b), max(d, f))));
   }
   {
-    float d = textureLod(uDepth, vUv, 0.0).r, z = uRange.x * uRange.y / (uRange.y - (uRange.y - uRange.x) * d);
-    float ao = textureLod(uAo, vUv, 0.0).r, l = dot(c, vec3(0.2126, 0.7152, 0.0722)) * e;
+    float d = textureLod(uDepth, uv, 0.0).r, z = uRange.x * uRange.y / (uRange.y - (uRange.y - uRange.x) * d);
+    float ao = textureLod(uAo, uv, 0.0).r, l = dot(c, vec3(0.2126, 0.7152, 0.0722)) * e;
     ao = mix(ao, 1.0, max(1.0 - exp(-z * uHazeDensity), max(smoothstep(0.9, 3.0, l), smoothstep(1500.0, 5000.0, z))));
     // Alpha below 1 = half-faded edge in front of the player (patch.ts): there depth mixes two objects and occlusion lies.
     vec2 w = uPx * 5.0;
-    float whole = min(min(textureLod(uSrc, vUv + w, 0.0).a, textureLod(uSrc, vUv - w, 0.0).a), min(min(textureLod(uSrc, vUv + vec2(w.x, -w.y), 0.0).a, textureLod(uSrc, vUv + vec2(-w.x, w.y), 0.0).a), textureLod(uSrc, vUv, 0.0).a));
+    float whole = min(min(textureLod(uSrc, uv + w, 0.0).a, textureLod(uSrc, uv - w, 0.0).a), min(min(textureLod(uSrc, uv + vec2(w.x, -w.y), 0.0).a, textureLod(uSrc, uv + vec2(-w.x, w.y), 0.0).a), textureLod(uSrc, uv, 0.0).a));
     ao = mix(1.0, ao, smoothstep(0.9, 0.99, whole));
     c *= mix(vec3(1.0), pow(vec3(ao), vec3(1.0, 1.06, 1.12) * 1.25), step(d, 0.999999));
   }
-  if (uAirOn > 0.5) c += textureLod(uAir, vUv, 0.0).rgb;
-  c = c * e + textureLod(uBloom, vUv, 0.0).rgb * uBloomGain;
+  if (uMareo.x > 0.0) c = mix(c, src(uv + 0.022 * uMareo.x * vec2(sin(uTime * 0.7), 0.5 * cos(uTime * 0.6))), 0.38 * uMareo.x);
+  if (uAirOn > 0.5) c += textureLod(uAir, uv, 0.0).rgb;
+  c = c * e + textureLod(uBloom, uv, 0.0).rgb * uBloomGain;
   c *= 1.0 - edge * 0.5;
   c = srgb(film(c));
+  if (uMareo.x > 0.0) c = trip(c, uv);
   float l = dot(c, vec3(0.3, 0.6, 0.1));
   float n = hash(gl_FragCoord.xy + fract(uTime) * 517.0) + hash(gl_FragCoord.xy * 1.7 + fract(uTime * 1.3) * 311.0) - 1.0;
   c += n * (0.018 * (1.0 - l) + 0.004);

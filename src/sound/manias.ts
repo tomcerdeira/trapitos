@@ -58,6 +58,24 @@ export function pasoCharco(i: number): Onda[] {
   for (let k = 0; k < 8; k++) sumar(o, charco(r), 0.02 + r() * 0.2, entre(r, 0.1, 0.4))
   return terminar([o])
 }
+export function fafafa(): Onda[] {
+  const r = azar(3390), o = vacia(1.1)
+  for (const [t0, d, a] of [[0.02, 0.17, 0.7], [0.27, 0.17, 0.8], [0.52, 0.42, 1]] as const) {
+    sumar(o, multiplicar(filtrar(blanco(largo(d), r), 'banda', (t) => mezclar(1500, 4200, suave(t / d)), 0.9), (t) => suave(t / 0.03) * (1 - suave((t - d + 0.06) / 0.06))), t0, a)
+  }
+  return terminar([o], 0.004, 0.05)
+}
+export function mareo(): Onda[] {
+  const d = 3.2
+  return terminar([1, -1].map((lado) => {
+    const o = vacia(d), fases = [0, 0, 0]
+    for (let n = 0; n < o.length; n++) {
+      const t = n / SR, baja = 2 ** (-t / 2.6 + lado * 0.035 * Math.sin(2 * Math.PI * 1.4 * t)), e = suave(t / 0.25) * (1 - suave((t - 1.2) / (d - 1.2)))
+      ;[220, 277, 415].forEach((f, i) => { fases[i] += (f * baja) / SR; o[n] += Math.sin(2 * Math.PI * fases[i]) * e / (i + 1.5) })
+    }
+    return o
+  }), 0.004, 0.1)
+}
 export function chillaSuela(i: number): Onda[] {
   const d = 0.13, o = vacia(d + 0.03), r = azar(3380 + i), f0 = [1150, 1320, 1010][i]
   let fase = 0
