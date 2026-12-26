@@ -56,10 +56,10 @@
   <body>
     <!-- online -->
     <dialog id="film" aria-label="Trapitos ONLINE">
-      <span lang="en"><video muted playsinline preload="none" width="1440" height="810" poster="/src/landing/online.webp">
+      <span lang="en"><video playsinline preload="none" width="1440" height="810" poster="/src/landing/online.webp">
         <source src="/src/landing/online-en-av1.mp4" type='video/mp4; codecs="av01.0.09M.10, mp4a.40.2"' />
         <source src="/src/landing/online-en.mp4" type='video/mp4; codecs="avc1.640020, mp4a.40.2"' />
-      </video></span><span lang="es"><video muted playsinline preload="none" width="1440" height="810" poster="/src/landing/online.webp">
+      </video></span><span lang="es"><video playsinline preload="none" width="1440" height="810" poster="/src/landing/online.webp">
         <source src="/src/landing/online-es-av1.mp4" type='video/mp4; codecs="av01.0.09M.10, mp4a.40.2"' />
         <source src="/src/landing/online-es.mp4" type='video/mp4; codecs="avc1.640020, mp4a.40.2"' />
       </video></span>
@@ -74,7 +74,13 @@
       try {
         if (!localStorage.getItem('trapitos-film') && !document.documentElement.classList.contains('no-online') && !(navigator.connection || {}).saveData && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
           document.querySelector('#film').showModal()
-          document.querySelector('#film video').play().catch(function () {}) // the still picture stays
+          var film = document.querySelector('#film video')
+          film.play().catch(function (e) {
+            if (e.name !== 'NotAllowedError') return // closed before it played
+            film.muted = true // the browser wants a click before any sound: src/landing/film.ts waits for it
+            film.dataset.blocked = ''
+            film.play().catch(function () {}) // the still picture stays
+          })
         }
       } catch (e) {}
     </script>
