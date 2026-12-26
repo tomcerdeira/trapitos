@@ -3,6 +3,7 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 import { clips, model } from '../assets'
 import type { City } from '../city/city'
 import type { Input } from '../core/inputTypes'
+import { spread } from '../core/spread'
 import type { Frame, Vec2 } from '../core/types'
 import type { Puesta } from '../ropa'
 import { robado, type VentaId } from '../ventas'
@@ -129,10 +130,11 @@ class Trapito implements Player {
   }
   face(p: Vec2 | null) { this.target = p }
   setObstacles(near: NearBoxes) { solids.near = near }
-  setGear(trapo: number, zapatillas: number, puesta: Puesta = {}) {
+  async setGear(trapo: number, zapatillas: number, puesta: Puesta = {}, slowly = false) {
     this.cloth.setLevel(trapo)
     const k = clamp(Math.round(zapatillas), 0, 4)
-    this.outfit.wear(puesta, k)
+    if (slowly) await spread(this.outfit.change(puesta, k))
+    else this.outfit.wear(puesta, k)
     this.accessories.pouch.visible = trapo >= 1 && puesta.torso !== 'saco' && puesta.torso !== 'luces'
     this.accessories.chain.visible = trapo >= 3 || puesta.torso === 'luces'
     this.hats.crest.visible = trapo >= 2 && !puesta.cabeza
@@ -143,6 +145,7 @@ class Trapito implements Player {
     this.hats.navidad.visible = puesta.cabeza === 'navidad'
     this.hats.anteojos.visible = puesta.cara === 'anteojos'
     this.speedBonus = 1 + k * 0.03
+    if (slowly) await this.accessories.updateSlowly()
   }
   teleport(x: number, z: number, heading: number) {
     this.seat(null)
