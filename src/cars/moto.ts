@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import { SCALE, sent } from '../core/drawn'
 import { lettering } from './fileteado'
 import { limbOf, loft, pillow, V } from './formas'
 import { at, fullFace, type Pose, rider } from './jinete'
@@ -82,10 +83,11 @@ function reflective(g: CanvasRenderingContext2D) {
 
 function boxArt(): { map: THREE.CanvasTexture; sample: (u: number, v: number) => [number, number, number] } {
   const c = document.createElement('canvas')
-  c.width = c.height = ROW * 4
+  c.width = c.height = ROW * 4 * SCALE
   const g = c.getContext('2d')!
+  g.scale(SCALE, SCALE)
   g.fillStyle = '#fff'
-  g.fillRect(0, 0, c.width, c.height)
+  g.fillRect(0, 0, ROW * 4, ROW * 4)
   for (const [i, [color, name, slogan]] of SHOPS.entries()) {
     g.save()
     g.translate(0, i * ROW)
@@ -106,7 +108,7 @@ function boxArt(): { map: THREE.CanvasTexture; sample: (u: number, v: number) =>
     reflective(g)
     g.restore()
   }
-  const map = new THREE.CanvasTexture(c)
+  const map = sent(new THREE.CanvasTexture(c))
   map.flipY = false
   map.colorSpace = THREE.SRGBColorSpace
   map.anisotropy = 8

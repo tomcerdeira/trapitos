@@ -1,3 +1,5 @@
+import { SCALE } from '../core/drawn'
+
 type G = CanvasRenderingContext2D
 interface Ink { base: string; light: string; dark: string }
 const GOLD: Ink = { base: '#e8b43a', light: '#fff0b0', dark: '#8a5a10' }
@@ -101,9 +103,10 @@ function bands(g: G, l: Line, x: number, w: number, y0: number) {
 
 export function liverySheet(): HTMLCanvasElement {
   const c = document.createElement('canvas')
-  c.width = SHEET.w
-  c.height = SHEET.row * 4
+  c.width = SHEET.w * SCALE
+  c.height = SHEET.row * 4 * SCALE
   const g = c.getContext('2d', { willReadFrequently: true })!
+  g.scale(SCALE, SCALE)
   LINES.forEach((l, i) => {
     const y0 = i * SHEET.row
     const at = (m: number) => y0 + SHEET.row - m * PX
@@ -132,7 +135,7 @@ export function liverySheet(): HTMLCanvasElement {
     g.restore()
   })
   g.fillStyle = '#fff'
-  g.fillRect(SHEET.w - 6, c.height - 6, 6, 6)
+  g.fillRect(SHEET.w - 6, SHEET.row * 4 - 6, 6, 6)
   return c
 }
 export function drawSign(g: G, l: Line, x: number, y: number, w: number, h: number) {
