@@ -1,0 +1,19 @@
+<script>
+  // Before the first paint: no banner after joining, nor inside the game's own frame (src/sideways.ts).
+  try { if (window.frameElement || localStorage.getItem('trapitos-online')) document.documentElement.classList.add('no-online') } catch (e) {}
+</script>
+<button class="online" id="online" type="button" aria-haspopup="dialog">
+  <b class="mark"><img src="/src/landing/logo.webp" width="1100" height="357" alt="Trapitos" /> <i>ONLINE</i></b>
+  <span lang="en">Join the waitlist</span><span lang="es">Sumate a la lista</span>
+</button>
+<dialog id="waitlist" aria-labelledby="waitlist-title" closedby="any">
+  <h2 class="mark" id="waitlist-title"><img src="/src/landing/logo.webp" width="1100" height="357" alt="Trapitos" /> <i>ONLINE</i></h2>
+  <form>
+    <label for="email"><span lang="en">Leave your email. We will write to you when it opens.</span><span lang="es">Dejá tu email. Te escribimos cuando abra.</span></label>
+    <input id="email" name="email" type="email" autocomplete="email" maxlength="254" pattern=".+@.+\..+" required autofocus />
+    <button class="join"><span lang="en">Join the waitlist</span><span lang="es">Sumarme</span></button>
+  </form>
+  <p id="joined" role="status" tabindex="-1" hidden><span lang="en">Done. You are on the list.</span><span lang="es">Listo. Ya estás en la lista.</span></p>
+  <p id="failed" role="alert" hidden><span lang="en">Your email was not saved. Try again.</span><span lang="es">Tu email no se guardó. Probá de nuevo.</span></p>
+  <button class="close" type="button"><span lang="en">Close</span><span lang="es">Cerrar</span></button>
+</dialog>
