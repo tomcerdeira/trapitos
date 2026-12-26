@@ -27,7 +27,7 @@ import type { Box, Car, DriveInput, GuideState, Reaction, Traffic, TrapoCommand 
 import type { VehicleKey } from './vehicles'
 
 const NEAR = { alta: 38, media: 26, baja: 17, minima: 13 }
-const HAIL: Record<Hail, { key: VehicleKey; name: string }> = { patrulla: { key: 'patrulla', name: 'Patrullero' }, grua: { key: 'tow', name: 'Grúa' }, bondi: { key: 'colectivo', name: 'Colectivo' } }
+const HAIL: Record<Hail, { key: VehicleKey; name: string; color?: string }> = { patrulla: { key: 'patrulla', name: 'Patrullero' }, grua: { key: 'tow', name: 'Grúa' }, bondi: { key: 'colectivo', name: 'Colectivo' }, transa: { key: 'coupe', name: 'Cupé', color: '#0d0e11' } }
 const reactionSeconds = { ask: 35, pay: 1.8, angry: 1.5, refuse: 1.28 }
 const JOIN = 12
 const RETRY = 0.35
@@ -331,7 +331,7 @@ class CityTraffic implements Traffic, TrafficSounds {
   private special(kind: Hail): Auto {
     const plan = planCar(this.rng, 0, 'sedan')
     const h = HAIL[kind]
-    const a = this.movers.make({ ...plan, spec: { ...plan.spec, name: h.name }, color: '#ffffff' }, h.key, this.focus)
+    const a = this.movers.make({ ...plan, spec: { ...plan.spec, name: h.name }, color: h.color ?? '#ffffff' }, h.key, this.focus)
     a.hail = kind
     return a
   }

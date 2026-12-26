@@ -1,0 +1,14 @@
+.autores { position: relative; margin-top: 6px; width: fit-content; font-size: 15px; }
+.autores summary { display: flex; align-items: center; min-height: 44px; font-weight: 650; cursor: pointer; list-style: none; }
+.autores summary::-webkit-details-marker { display: none; }
+.autores summary span { margin-left: 8px; text-decoration: underline; text-decoration-color: rgba(14, 16, 25, 0.35); text-underline-offset: 4px; }
+.autores img { flex: none; border-radius: 50%; }
+.autores summary img { border: 2px solid var(--papel); box-sizing: content-box; }
+.autores summary img + img { margin-left: -10px; }
+.autores ul { position: absolute; z-index: 2; top: 100%; left: 0; display: grid; grid-template-columns: repeat(2, auto); gap: 2px 18px; width: max-content; max-width: calc(100vw - 40px); padding: 10px 16px; border-radius: 6px; background: var(--papel); box-shadow: 0 8px 30px rgba(14, 16, 25, 0.3); }
+.autores:not([open]) ul { display: none; }
+.autores a { display: flex; align-items: center; gap: 10px; min-height: 52px; color: var(--tinta); text-decoration: none; }
+.autores a:hover b { text-decoration: underline; }
+.autores b { display: block; font-weight: 700; }
+.hud .autores small { display: block; margin: 0; color: #625e56; font-size: 13px; }
+.hoja:not(.kiosco) .autores ul { top: auto; bottom: 100%; }

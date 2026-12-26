@@ -4,6 +4,7 @@ import { type Barrio, type CarPlan, type Grade, type Price, type Rng, type Save,
 import type { PriceAsk } from '../hud/types'
 import { count } from '../stats'
 import { sweetTalk } from './detalles'
+import { confuse, stopDelaySeconds } from './mareo'
 import { type World, near } from './world'
 
 type Phase = 'llega' | 'espera' | 'guiar' | 'pausa' | 'cedido' | 'cobrar' | 'fin'
@@ -35,6 +36,7 @@ export class Job {
   private t = 0
   private lastCall = 0
   private lastBeep = 0
+  private stopAt = Infinity
   private pending: Omit<JobResult, 'price' | 'paid'> | null = null
   private spot = { x: 0, z: 0, heading: 0 }
 
@@ -66,6 +68,7 @@ export class Job {
     this.release()
     this.w.player.mode = 'quieto'
     this.phase = 'pausa'
+    this.stopAt = Infinity
   }
   resume(): void {
     const { player, rig } = this.w
@@ -119,9 +122,10 @@ export class Job {
     const m = input.move
     const right = -Math.cos(this.car.heading) * camera.matrixWorld.elements[0] + Math.sin(this.car.heading) * camera.matrixWorld.elements[2]
     const turn = m.x * (right >= 0 ? 1 : -1)
-    const back = Math.abs(m.y) > 0.25 ? -m.y : 0
+    const stopping = this.stopAt < Infinity
+    const back = stopping ? 0 : Math.abs(m.y) > 0.25 ? -m.y : 0
     const oneWay = this.w.city.edges[this.slot.edge].oneWay
-    const g = this.state = { ...traffic.guide(this.car, { back, turn }, dt), side: this.slot.side < 0 && !oneWay ? 1 : this.slot.side, view: right >= 0 ? 1 : -1 }
+    const g = this.state = { ...traffic.guide(this.car, confuse({ back: stopping ? 1 : back, turn }), dt), side: this.slot.side < 0 && !oneWay ? 1 : this.slot.side, view: right >= 0 ? 1 : -1 }
     player.face(this.car)
     if (Math.abs(m.x) > 0.35) player.gesture(m.x > 0 ? 'derecha' : 'izquierda')
     else if (back) player.gesture(back > 0 ? 'dale' : 'adelante')
@@ -129,7 +133,8 @@ export class Job {
     if (back > 0 && g.progress > BEEP_FROM && this.t - this.lastBeep > 0.6 - 0.48 * close(g.progress)) { this.lastBeep = this.t; sound.play('sensor', undefined, close(g.progress)) }
     sound.engine({ rpm: 850 + Math.abs(this.car.speed) * 700, load: Math.abs(back) })
     if (g.bumped) { this.w.rig.shake(0.5); sound.play('toque', this.car); navigator.vibrate?.(60) }
-    if (g.bumps >= 3 || (input.pressed('ahi') && g.progress > FAR_ENOUGH)) this.finish(g)
+    if (!stopping && input.pressed('ahi') && g.progress > FAR_ENOUGH) this.stopAt = this.t + stopDelaySeconds()
+    if (g.bumps >= 3 || this.t >= this.stopAt) this.finish(g)
   }
 
   private release() {

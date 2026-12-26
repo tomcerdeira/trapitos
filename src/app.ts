@@ -530,7 +530,7 @@ function step(real: number) {
   detalles.update(mode === 'juego' ? dt : 0, U.uPower.value > 0.5)
   streetLife.update(f, !!shift?.duel, !!shift?.heat.stars)
   look.setGlows([...streets.glows(), ...buildings.glows(), ...hitos.glows(), ...puesto.glows(), ...traffic.glows()])
-  sound.update(dt, { x: camera.position.x, z: camera.position.z, yaw: rig.yaw }, emitters(), { hours: look.env.hours, rain: look.env.weather === 'lluvia' ? look.env.wet : 0, altitude: f.altitude, crowd: crowd.positions().length / 45, tension: shift?.tension ?? 0, match: (shift?.matchday?.noise ?? 0) * (0.3 + 0.7 * Math.max(0, 1 - stadium.far(camera.position) / 260)), menu: mode === 'panel' && !resting && !shopping })
+  sound.update(dt, { x: camera.position.x, z: camera.position.z, yaw: rig.yaw }, emitters(), { hours: look.env.hours, rain: look.env.weather === 'lluvia' ? look.env.wet : 0, altitude: f.altitude, crowd: crowd.positions().length / 45, tension: shift?.tension ?? 0, match: (shift?.matchday?.noise ?? 0) * (0.3 + 0.7 * Math.max(0, 1 - stadium.far(camera.position) / 260)), menu: (mode === 'panel' && !resting && !shopping) || U.uMareo.value.x > 0.3 })
   const now = mood()
   if (now) sound.music(now)
   if (mode === 'juego') play()

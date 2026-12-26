@@ -1,4 +1,6 @@
 import { CREDITS, MIT } from '../credits'
+import type { Autor } from '../autores'
+import { authors } from './autores'
 import { dailyAverage, plata } from '../rules'
 import { animate, calm, h, text } from './dom'
 import { metaLine } from './meta'
@@ -67,8 +69,8 @@ export function showCredits(sheets: Sheets, back: () => void) {
     h('div.cola', {}, h('button.btn.lleno', { type: 'button', onclick: back }, 'Volver'))))
 }
 
-export function showChoice(sheets: Sheets, title: string, line: string, options: string[], pick: (i: number) => void) {
+export function showChoice(sheets: Sheets, title: string, line: string, options: string[], pick: (i: number) => void, by?: readonly Autor[]) {
   sheets.show({ kind: 'decision', label: title, onKey: (k) => { const i = Number(k) - 1; if (options[i] !== undefined) pick(i) } }, h('section.hoja', {},
-    h('h2.fina', {}, title), h('p', {}, line),
+    h('h2.fina', {}, title), h('p', {}, line), by ? authors(by) : null,
     h('div.cola', {}, ...options.map((o, i) => h(i ? 'button.btn' : 'button.btn.lleno', { type: 'button', onclick: () => pick(i) }, options.length > 1 && h('kbd.tecla', {}, String(i + 1)), o)))))
 }

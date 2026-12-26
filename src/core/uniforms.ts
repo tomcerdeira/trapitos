@@ -9,6 +9,8 @@ export const U = {
   uWind: { value: new THREE.Vector2(0.6, 0.2) },
   /** 1 with power, 0 in a blackout. */
   uPower: { value: 1 },
+  /** Dizzy player, 0 to 1. x = colors and wrong signals, y = movement of the picture. */
+  uMareo: { value: new THREE.Vector2() },
   uLightMap: { value: null as THREE.Texture | null },
   /** xy = minimum corner in meters, z = 1/size, w = intensity. */
   uLightRect: { value: new THREE.Vector4(0, 0, 1 / 256, 0) },

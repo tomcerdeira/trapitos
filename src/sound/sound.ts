@@ -54,6 +54,7 @@ const DEFS = {
   obturador: { gan: 0.6, cerca: 6, eco: 0.08, vaiven: 0.06, pausa: 0.06 }, caja: { gan: 0.42, bus: 'ui', eco: 0.08 }, objetivo: { gan: 0.5, bus: 'ui', eco: 0.12, agacha: [1, 5] }, conquista: { gan: 0.6, bus: 'ui', eco: 0.3, agacha: [2.4, 9] },
   corneta: { gan: 0.4, cerca: 9, eco: 0.35, vaiven: 0.06 }, bocinaLimo: { gan: 0.42, cerca: 9, eco: 0.35, vaiven: 0.02 }, handy: { gan: 0.42, cerca: 8, eco: 0.08, vaiven: 0.03 },
   aplauso: { gan: 0.42, cerca: 9, eco: 0.2, vaiven: 0.05 }, copas: { gan: 0.3, cerca: 6, eco: 0.14, vaiven: 0.1 }, martillo: { gan: 0.4, cerca: 9, eco: 0.35, vaiven: 0.06 }, maullido: { gan: 0.34, cerca: 6, eco: 0.14, vaiven: 0.12, pausa: 1 }, mueble: { gan: 0.42, cerca: 7, eco: 0.16, vaiven: 0.12 },
+  fafafa: { gan: 0.6, cerca: 6, eco: 0.06, vaiven: 0.04, agacha: [1.2, 5] }, mareo: { gan: 0.5, bus: 'ui', eco: 0.4, agacha: [2.5, 8] },
   noArranca: { gan: 0.4, cerca: 8, eco: 0.2, vaiven: 0.06 }, aviso: { gan: 0.34, bus: 'ui', eco: 0.2 }, aire: { gan: 0.44, cerca: 8, eco: 0.2, vaiven: 0.06 },
   cantito: { gan: 0.5, bus: 'voces', cerca: 10, eco: 0.3, vaiven: 0.03, pausa: 1 }, risas: { gan: 0.4, bus: 'voces', cerca: 8, eco: 0.2, vaiven: 0.06, pausa: 1 }, esfuerzo: { gan: 0.4, bus: 'voces', cerca: 7, eco: 0.12, vaiven: 0.1, pausa: 0.4 },
 } as const satisfies Record<string, Def>
