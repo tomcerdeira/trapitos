@@ -289,6 +289,10 @@ export const dailyAverage = (cms: (number | null)[]) =>
 export const dailyGrid = (cms: (number | null)[]) =>
   cms.map((c) => (c === null ? '💥' : c <= 28 ? '🟩' : c <= 80 ? '🟨' : '🟥')).join('')
 
+/** A call nobody answered today. You can call back from the phone. */
+export interface Perdida { day: number; call: Llamado }
+/** How each caller remembers the last car you brought. */
+export type Clientes = Readonly<Record<string, 'bien' | 'mal'>>
 /** A mission you said yes to. After a reload it goes on from the search for the car. */
 export interface Pendiente { call: Llamado; slot: string; to: { x: number; z: number } }
 export interface Media { day: number; barrio: BarrioId; t: number; stats: Stats; encargo?: Pendiente }
@@ -312,6 +316,8 @@ export interface Save {
   botin: readonly BotinId[]
   novedad: number
   conocidos: readonly Conocido[]
+  perdidas: readonly Perdida[]
+  clientes: Clientes
   novia: Visita | null
   esquinas: readonly Esquina[]
   calma: number // days the police stay quiet
@@ -333,7 +339,7 @@ export const NOVEDAD = 11
 export const newSave = (): Save => ({
   money: 0, total: 0, day: 1, best: null,
   self: NO_SELF,
-  owned: ['boca'], spots: {}, daily: null, desafios: [], hazanas: [], muted: false, ropa: [], puesta: {}, cosas: [], botin: [], novedad: NOVEDAD, conocidos: [], novia: null, esquinas: [], calma: 0, bronca: false, asado: 0, suceso: 0, visto: 0, racha: 0, rulo: null, fafafa: false, fafa: false, metas: null, tutorial: { autos: 0, vistas: [] }, media: null,
+  owned: ['boca'], spots: {}, daily: null, desafios: [], hazanas: [], muted: false, ropa: [], puesta: {}, cosas: [], botin: [], novedad: NOVEDAD, conocidos: [], perdidas: [], clientes: {}, novia: null, esquinas: [], calma: 0, bronca: false, asado: 0, suceso: 0, visto: 0, racha: 0, rulo: null, fafafa: false, fafa: false, metas: null, tutorial: { autos: 0, vistas: [] }, media: null,
 })
 
 export const aMedias = (s: Save): Media | null => s.day > 1 && s.media?.day === s.day && s.owned.includes(s.media.barrio) ? s.media : null

@@ -29,8 +29,8 @@ export interface HudState {
   pee?: { full: number; peeing: boolean; watched: boolean } | null
   enojo?: number | null
   energy?: number | null
-  /** What the phone shows right now: a call to answer, or a message when it says something. */
-  call?: { who: string; says?: string } | null
+  /** What the phone shows right now: a call to answer, or a message when it says something. note: how the caller feels about you. */
+  call?: { who: string; says?: string; note?: string } | null
 }
 export interface Marker {
   id: string
