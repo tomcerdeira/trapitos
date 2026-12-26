@@ -39,7 +39,7 @@ export class Matchday {
   }
   get rivalGoal(): string { return `Gol de ${this.venue.teams[1]}` }
   get objective(): string | null {
-    if (this.phase === 'previa') return 'Hay partido: cobrá precio de partido'
+    if (this.phase === 'previa') return 'Hay partido: podés cobrar más. Fijate quién maneja'
     return this.phase === 'juega' ? this.score : null
   }
 

@@ -29,6 +29,9 @@ export const reachOf = (b: Box, nx: number, nz: number): number => {
   return Math.abs(nx * c - nz * s) * b.halfWidth + Math.abs(nx * s + nz * c) * b.halfLen
 }
 
+/** Light things a street scene may push aside. The rest is bolted to the ground. */
+export const LOOSE: readonly Furniture[] = ['mesa', 'sombrilla', 'toldito', 'maceton', 'pizarra', 'parrilla', 'cajones', 'florista', 'bici', 'mateada', 'bolsas', 'banco', 'tacho']
+
 const CELL = 6
 const WIDEST = 3.9
 const key = (i: number, j: number) => i * 65536 + j

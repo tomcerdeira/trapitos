@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { SCALE, sent } from '../../core/drawn'
 import { type Rng, seeded } from '../../rules'
 
 type G = CanvasRenderingContext2D
@@ -198,22 +199,24 @@ function bleed(px: Uint8ClampedArray) {
 let tex: THREE.DataTexture | null = null
 export function treeAtlas(): THREE.DataTexture {
   if (tex) return tex
-  const size = CELL * GRID
+  const cell = CELL * SCALE
+  const size = cell * GRID
   const data = new Uint8Array(size * size * 4)
   const c = document.createElement('canvas')
-  c.width = c.height = CELL
+  c.width = c.height = cell
   const g = c.getContext('2d', { willReadFrequently: true })!
   for (const [i, art] of (Object.keys(ART) as Art[]).entries()) {
     g.clearRect(0, 0, CELL, CELL)
     g.save()
+    g.scale(SCALE, SCALE)
     PAINT[art](g, seeded(400 + i * 17))
     g.restore()
-    const px = g.getImageData(0, 0, CELL, CELL).data
+    const px = g.getImageData(0, 0, cell, cell).data
     bleed(px)
     const [col, row] = ART[art]
-    for (let y = 0; y < CELL; y++) data.set(px.subarray(y * CELL * 4, (y + 1) * CELL * 4), ((row * CELL + y) * size + col * CELL) * 4)
+    for (let y = 0; y < cell; y++) data.set(px.subarray(y * cell * 4, (y + 1) * cell * 4), ((row * cell + y) * size + col * cell) * 4)
   }
-  tex = new THREE.DataTexture(data, size, size, THREE.RGBAFormat)
+  tex = sent(new THREE.DataTexture(data, size, size, THREE.RGBAFormat))
   tex.colorSpace = THREE.SRGBColorSpace
   tex.magFilter = THREE.LinearFilter
   tex.minFilter = THREE.LinearMipmapLinearFilter

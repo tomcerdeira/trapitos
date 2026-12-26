@@ -17,7 +17,7 @@ const PLAQUE_MS = 3800
 const SETTLE_MS = 500
 const COUNT_MS = 700
 
-interface Play extends Pick<Hud, 'set' | 'minimap' | 'markers'> { el: HTMLElement; bind(i: Input): void; glow: Prompts['glow'] }
+interface Play extends Pick<Hud, 'set' | 'minimap' | 'markers'> { el: HTMLElement; top: HTMLElement; bind(i: Input): void; glow: Prompts['glow'] }
 
 function counter(el: HTMLElement) {
   let [from, to, t0, seen] = [0, 0, 0, false]
@@ -68,6 +68,7 @@ export function createPlay(city: City): Play {
   const heat = h('div.balizas', { hidden: true, role: 'status' }, h('span', {}, 'Te buscan'), ...lamps)
   const clock = h('time.fina')
   const goal = h('p.objetivo', { hidden: true })
+  const top = h('div.aviso', {}, goal)
   const plaque = createPlaque()
   const guide = createGuide()
   const prompts = createPrompts()
@@ -78,7 +79,7 @@ export function createPlay(city: City): Play {
   const anger = createEnojo()
   const count = counter(total)
   const el = h('div.juego.fuera', {},
-    markers.el, h('div.plata', {}, total, aim.el, energy.el, today, streak, heat), goal, trip.el, bladder.el, anger.el,
+    markers.el, h('div.plata', {}, total, aim.el, energy.el, today, streak, heat), top, trip.el, bladder.el, anger.el,
     map.el, h('div.lugar', {}, clock, plaque.el), prompts.extras, prompts.pc, prompts.thumbs, guide.el)
   let last: Partial<HudState> = {}
 
@@ -97,6 +98,7 @@ export function createPlay(city: City): Play {
 
   return {
     el,
+    top,
     glow: prompts.glow,
     bind(i) { prompts.bind(i); i.bind(map.el, 'mapa') },
     markers: markers.set,
@@ -110,7 +112,7 @@ export function createPlay(city: City): Play {
       }
       if (s.objective !== last.objective) {
         show(goal, s.objective !== null)
-        text(goal, s.objective ?? '')
+        goal.replaceChildren(...(s.objective ?? '').split('\n').map((line) => h('span', {}, line)))
         replay(goal, 'nuevo')
       }
       aim.set(s.meta ?? null)
@@ -119,6 +121,7 @@ export function createPlay(city: City): Play {
       map.hours(s.hours)
       plaque.set(s.street, s.barrio)
       prompts.set(s.prompts)
+      if (s.phoneless !== last.phoneless) prompts.phoneless(!!s.phoneless)
       if (s.news?.telefono !== last.news?.telefono || s.news?.mapa !== last.news?.mapa) prompts.news(s.news)
       guide.set(s.guide)
       trip.set(s.trip)

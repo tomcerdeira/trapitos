@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { inked, SCALE, sent } from '../../core/drawn'
 import { seeded, type Rng } from '../../rules'
 import { DECALS, RAIL, SIGNS } from './kitplan'
 import { ARTS, drawArt } from './murals'
@@ -33,17 +34,18 @@ export const DECAL_RECTS: Rect[] = [
 ]
 
 type Pen = CanvasRenderingContext2D
-function sheet(w: number, h: number, draw: (g: Pen) => void): { texture: THREE.CanvasTexture; redraw(): void } {
+function sheet(w: number, h: number, draw: (g: Pen) => void): THREE.CanvasTexture {
   const c = document.createElement('canvas')
-  c.width = w
-  c.height = h
+  c.width = w * SCALE
+  c.height = h * SCALE
   const g = c.getContext('2d')
   if (!g) throw new Error('Sin lienzo para los carteles')
-  draw(g)
+  g.scale(SCALE, SCALE)
   const texture = new THREE.CanvasTexture(c)
   texture.colorSpace = THREE.SRGBColorSpace
   texture.anisotropy = 8
-  return { texture, redraw: () => { g.clearRect(0, 0, w, h); draw(g); texture.needsUpdate = true } }
+  inked(["20px 'Archivo Variable'"], () => { g.clearRect(0, 0, w, h); draw(g); texture.needsUpdate = true }, () => sent(texture))
+  return texture
 }
 function fitText(g: Pen, text: string, x: number, y: number, max: number, px: number, font: string) {
   g.font = `800 ${px}px ${font}`
@@ -190,7 +192,6 @@ export function makeAtlas(): Atlas {
   const signs = sheet(SIZE, SIZE, drawSigns)
   const decals = sheet(SIZE, DECAL_H, drawDecals)
   const rails = sheet(RAIL_PX, RAIL_PX * 4, drawRails)
-  rails.texture.wrapS = THREE.RepeatWrapping
-  void Promise.all(['Archivo Variable'].map((f) => document.fonts.load(`20px '${f}'`))).then(() => { signs.redraw(); decals.redraw() })
-  return { signs: signs.texture, decals: decals.texture, rails: rails.texture }
+  rails.wrapS = THREE.RepeatWrapping
+  return { signs, decals, rails }
 }

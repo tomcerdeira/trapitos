@@ -42,22 +42,26 @@ const TOUCH: Record<LessonId, Hint> = {
   mapa: { text: 'Tocá Mapa y copá otro barrio. Ahí pagan más.', place: 'centro', draw: tap },
   ofrecer: { text: 'Escuchá qué necesita y ofrecele lo que le sirve.', place: 'junto-boton', draw: tap },
 }
+const IN_PHONE: Hint = { ...TOUCH.mapa, text: 'Tocá Celu, después Mapa, y copá otro barrio. Ahí pagan más.' }
 const BUTTON: Partial<Record<LessonId, Action>> = { silbar: 'silbar', frenar: 'ahi', ofrecer: 'usar', celu: 'telefono', ropa: 'telefono', mapa: 'mapa' }
 
-export function createLesson(host: HTMLElement, stack: HTMLElement, glow: (a: Action | null) => void) {
+export function createLesson(host: HTMLElement, stack: HTMLElement, top: HTMLElement, glow: (a: Action | null) => void) {
   let node: HTMLElement | null = null
   let shown = ''
   return (id: LessonId | null): void => {
     const tall = innerHeight > innerWidth && device.compact
-    const now = id ? `${id}|${device.touch}|${tall}` : ''
+    const phone = device.touch && device.compact
+    const now = id ? `${id}|${device.touch}|${phone}|${tall}` : ''
     if (now === shown) return
     shown = now
     node?.remove()
     node = null
-    glow(id ? BUTTON[id] ?? null : null)
+    const inPhone = phone && id === 'mapa'
+    glow(inPhone ? 'telefono' : id ? BUTTON[id] ?? null : null)
     if (!id) return
-    const hint = (device.touch ? TOUCH : PC)[id]
+    const hint = inPhone ? IN_PHONE : (device.touch ? TOUCH : PC)[id]
     node = h('div.leccion', { role: 'status' }, hint.draw(), h('p', {}, hint.text))
+    if (phone && !tall) { top.append(node); return }
     if (hint.place === 'centro' || tall) { stack.prepend(node); return }
     node.classList.add('suelta-aparte', hint.place)
     host.append(node)

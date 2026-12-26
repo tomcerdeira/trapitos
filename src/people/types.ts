@@ -40,7 +40,7 @@ export interface Player extends System {
 }
 
 export type NpcRole = 'peaton' | 'chorro' | 'rival' | 'policia' | 'conductor' | 'jefe' | 'novia' | 'mio' | 'traidor'
-export interface Npc { readonly id: number; role: NpcRole; x: number; z: number; heading: number; readonly root: THREE.Object3D; talk?: TalkClip; mood: 'camina' | 'corre' | 'quieto' | 'trabaja' | 'golpe' | 'festeja' | 'habla' | 'guardia' | 'trapazo' | 'cae' | 'dobla' | 'filma' | 'aplaude' | 'toma' | NoviaClip | SocialClip }
+export interface Npc { readonly id: number; role: NpcRole; x: number; z: number; heading: number; readonly root: THREE.Object3D; talk?: TalkClip; mood: 'camina' | 'corre' | 'quieto' | 'trabaja' | 'golpe' | 'festeja' | 'habla' | 'guardia' | 'cubre' | 'trapazo' | 'cae' | 'dobla' | 'filma' | 'aplaude' | 'toma' | NoviaClip | SocialClip }
 export type FanGoal = Vec2 & { away: boolean; shirts: readonly (readonly [Dye, number])[] }
 export type PhotoPartner = 'novia' | 'perro' | 'ayudante'
 export type GuestPose = Vec2 & { heading: number; side: number }
@@ -52,6 +52,8 @@ export interface Crowd extends System {
   positions(): Vec2[]
   setFans(goal: FanGoal | null): void
   scene: Vec2 | null
+  /** While it is set nobody walks near it: the place where the player is about to land. */
+  landing: Vec2 | null
   baked(name: FolkName): Baked | null
   mate(at: Vec2): Npc | null
   spawn(role: NpcRole, x: number, z: number, look?: Look): Npc
@@ -77,6 +79,8 @@ export interface CameraRig {
   sky(center: Vec2, altitude: number): void
   dive(p: Player, seconds: number, via?: Vec2 & { y: number }): Promise<void>
   hurry(): void
+  /** Not flying to another view. */
+  readonly still: boolean
   travel(p: Player, to: Vec2 & { heading: number }, mid: () => void): Promise<void>
   watch(seat: Seat): Promise<void>
   leave(p: Player): Promise<void>

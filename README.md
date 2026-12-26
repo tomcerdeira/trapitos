@@ -33,6 +33,8 @@ bun run dev
 
 Then open http://localhost:5188 for the landing page, or http://localhost:5188/play/ for the game. The game needs WebGL 2. It picks a graphics level for your machine when it loads.
 
+For automated checks, open http://localhost:5188/play/?rapido. It starts a day at once, with no warm-up and no flights, so the first frames can stutter. Do not use it to measure speed or memory. The game runs in an iframe. In there, `window.T` holds the world, and `T.mode === 'juego'` means it is ready. This works only with `bun run dev`.
+
 `bun run build` type-checks the code and writes the static site to `dist/`.
 
 ## Controls
@@ -67,6 +69,7 @@ TypeScript, [three.js](https://threejs.org) and Vite. There is no game engine an
 | `src/sound` | Music, voices and street noise, all synthesised in the browser |
 | `src/hud` | Menus and on-screen text |
 | `src/landing` | The landing page: styles, pictures and films |
+| `src/online` | The banner and waitlist of Trapitos ONLINE, on both pages |
 | `scripts` | Offline tools that turn the source models and city data into `public/a` |
 
 The scripts read from `assets-raw/`, which is not in the repo because it is over 1 GB. You only need it to rebuild the assets. The game runs with what is already in `public/`.

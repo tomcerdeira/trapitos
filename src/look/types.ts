@@ -1,7 +1,7 @@
 import type * as THREE from 'three'
 import type { Frame, Glow, Quality } from '../core/types'
 
-export type Weather = 'claro' | 'nublado' | 'lluvia'
+export type Weather = 'claro' | 'nublado' | 'mojado' | 'lluvia'
 export interface Env {
   hours: number
   weather: Weather

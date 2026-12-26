@@ -30,10 +30,11 @@ function merge(masses: Mass[], span: number, step: number): Mass[] {
   return out
 }
 
+/** Shared by all cells of a worker, which builds one at a time. */
+const [POS, WALL, ROOFS] = [new Int16Array(FAR_MAX * 32), new Uint8Array(FAR_MAX * 32), new Uint8Array(FAR_MAX * 32)]
+
 export class FarBuilder {
-  private pos: number[] = []
-  private wall: number[] = []
-  private roof: number[] = []
+  private at = 0
   boxes = 0
   private coarse = 0
   private ultra = 0
@@ -44,9 +45,11 @@ export class FarBuilder {
     this.boxes++
     const [mx, mz] = [(p[0] + p[2] + p[4] + p[6]) / 4, (p[1] + p[3] + p[5] + p[7]) / 4]
     for (const [y, k] of [[y0, 1], [y1, taper]]) for (let i = 0; i < 4; i++) {
-      this.pos.push((mx + (p[i * 2] - mx) * k) * 10, y * 10, (mz + (p[i * 2 + 1] - mz) * k) * 10, 1)
-      this.wall.push(wall >> 16, (wall >> 8) & 255, wall & 255, kind * 16 + (seed & 15))
-      this.roof.push(roof >> 16, (roof >> 8) & 255, roof & 255, Math.round((angle / Math.PI + 2) * 256) & 255)
+      const n = this.at
+      POS[n] = (mx + (p[i * 2] - mx) * k) * 10; POS[n + 1] = y * 10; POS[n + 2] = (mz + (p[i * 2 + 1] - mz) * k) * 10; POS[n + 3] = 1
+      WALL[n] = wall >> 16; WALL[n + 1] = wall >> 8; WALL[n + 2] = wall; WALL[n + 3] = kind * 16 + (seed & 15)
+      ROOFS[n] = roof >> 16; ROOFS[n + 1] = roof >> 8; ROOFS[n + 2] = roof; ROOFS[n + 3] = Math.round((angle / Math.PI + 2) * 256)
+      this.at += 4
     }
   }
   add(b: BlockPlan) {
@@ -81,10 +84,10 @@ export class FarBuilder {
     }
   }
   finish(): FarData {
-    const pos = Int16Array.from(this.pos)
+    const pos = POS.slice(0, this.at)
     let [r, y] = [0, 0]
     for (let i = 0; i < pos.length; i += 4) { r = Math.max(r, Math.hypot(pos[i], pos[i + 2])); y = Math.max(y, pos[i + 1]) }
-    return { pos, wall: Uint8Array.from(this.wall), roof: Uint8Array.from(this.roof), boxes: this.boxes - this.coarse - this.ultra, coarse: this.coarse, ultra: this.ultra, radius: r / 10, y: y / 10 }
+    return { pos, wall: WALL.slice(0, this.at), roof: ROOFS.slice(0, this.at), boxes: this.boxes - this.coarse - this.ultra, coarse: this.coarse, ultra: this.ultra, radius: r / 10, y: y / 10 }
   }
 }
 export function farIndex(): Uint32Array {

@@ -1,11 +1,12 @@
 import * as THREE from 'three'
+import { sent } from '../../core/drawn'
 import { seeded } from '../../rules'
 
 type G = CanvasRenderingContext2D
 const SIZE = 1024
 const SHEETS = {
   blanco: [0, 0, 16, 16], revistas: [0, 300, 512, 256], diarios: [512, 300, 512, 256], afiche1: [0, 560, 256, 384], afiche2: [256, 560, 256, 384], afiche3: [512, 560, 256, 384],
-  parada: [768, 560, 128, 256], chapa: [896, 560, 128, 128], toldo: [768, 820, 256, 64], tapa: [896, 690, 128, 128],
+  parada: [768, 560, 128, 256], chapa: [896, 560, 128, 128], toldo: [768, 820, 256, 64], tapa: [896, 690, 128, 128], flores: [0, 952, 512, 60],
 } as const
 export type Sheet = keyof typeof SHEETS
 export function sheetUv(s: Sheet, u: number, v: number): [number, number] {
@@ -83,6 +84,11 @@ function plates(g: G) {
   g.fillStyle = '#e9efe9'; g.font = '700 22px Arial'; g.fillText('RECICLÁ', 960, 740); g.fillText('BA', 960, 772)
 }
 
+function flowersSign(g: G) {
+  g.fillStyle = '#17442e'; g.fillRect(0, 952, 512, 60)
+  g.fillStyle = '#f1e9d2'; g.font = 'italic 700 46px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Flores y plantas', 256, 983, 470)
+}
+
 let tex: THREE.CanvasTexture | null = null
 export function signAtlas(): THREE.Texture {
   if (tex) return tex
@@ -101,7 +107,8 @@ export function signAtlas(): THREE.Texture {
   poster(g, 512, 560, ['#f59f00', '#b4430c'], 'FUGAZZETA|2 X 1', 'Lunes a jueves, con faina', '#2b0f04')
   busStop(g)
   plates(g)
-  tex = new THREE.CanvasTexture(c)
+  flowersSign(g)
+  tex = sent(new THREE.CanvasTexture(c))
   tex.colorSpace = THREE.SRGBColorSpace
   tex.anisotropy = 8
   return tex

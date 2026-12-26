@@ -14,7 +14,7 @@ import { type Look, casting } from './wardrobe'
 const TALK: Partial<Record<NpcRole, TalkClip>> = { policia: 'firme', mio: 'explica', chorro: 'duda', jefe: 'discute', traidor: 'discute' }
 export const CHAT: readonly TalkClip[] = ['habla', 'explica', 'discute', 'explica', 'habla']
 const HITS: readonly Npc['mood'][] = ['golpe', 'trapazo', 'cae', 'dobla']
-const BUSY: readonly Npc['mood'][] = [...HITS, 'apreton', 'chocaCinco', 'tango', 'correa', 'bandeja']
+const BUSY: readonly Npc['mood'][] = [...HITS, 'cubre', 'apreton', 'chocaCinco', 'tango', 'correa', 'bandeja']
 export const RADIUS = 0.32
 const ARRIVED = 0.6
 const REACH = [9, 17, 30]

@@ -3,14 +3,14 @@ import '@fontsource-variable/archivo/standard-italic.css'
 import './base.css'
 import './front.css'
 import { volver } from '../imperio'
-import { type Save, dailyNumber, rankOf } from '../rules'
+import { type Save, aMedias, dailyNumber, rankOf } from '../rules'
 import { h, show, sized, text } from './dom'
 import { LANG, switchLang } from './idioma'
 import { LOGO, paintLogo } from './logo'
 import type { Hud } from './types'
 import { updateList } from './updates'
 
-export interface Front extends Pick<Hud, 'loading' | 'loadFailed' | 'title'> { hide(): void; readonly shown: boolean }
+export interface Front extends Pick<Hud, 'loading' | 'loadFailed' | 'title'> { hide(): void; lost(again: () => void): void; readonly shown: boolean }
 
 function marca(): HTMLCanvasElement {
   const cv = h('canvas', { 'aria-hidden': 'true' })
@@ -31,8 +31,9 @@ function marca(): HTMLCanvasElement {
 export function createFront(root: HTMLElement): Front {
   const bar = h('i')
   const label = h('p', { role: 'status' })
-  const retry = h('button.btn.lleno', { type: 'button', hidden: true, onclick: () => location.reload() }, 'Probar de nuevo')
-  const carga = h('div.carga', {}, h('div.riel', {}, bar), label, retry)
+  const rail = h('div.riel', {}, bar)
+  const retry = h('button.btn.lleno', { type: 'button', hidden: true })
+  const carga = h('div.carga', {}, rail, label, retry)
   const menu = h('div.menu')
   const el = h('section.front', { 'aria-label': 'Trapitos' },
     h('div.telon'), h('div.sombra'),
@@ -57,6 +58,16 @@ export function createFront(root: HTMLElement): Front {
     el.classList.add('fuera')
   }
   const appear = () => { shown = true; el.classList.remove('fuera') }
+  const stop = (why: string, button: string, again: () => void) => {
+    appear()
+    failed = true
+    progress = 0
+    reveal()
+    text(label, why)
+    text(retry, button)
+    retry.onclick = again
+    show(retry, true)
+  }
 
   const api: Front = {
     get shown() { return shown },
@@ -72,12 +83,15 @@ export function createFront(root: HTMLElement): Front {
     },
     loadFailed(e) {
       console.error('Falló la carga', e)
-      appear()
-      failed = true
-      progress = 0
-      reveal()
-      text(label, 'No se pudo bajar el juego. Revisá la conexión.')
-      show(retry, true)
+      stop('No se pudo bajar el juego. Revisá la conexión.', 'Probar de nuevo', () => location.reload())
+    },
+    lost(again) {
+      keys?.abort()
+      host.style.zIndex = '40'
+      for (const other of root.children) if (other !== host) (other as HTMLElement).inert = true
+      show(rail, false)
+      stop('Se cortó la imagen. Tu partida está guardada.', 'Tocá para seguir', again)
+      retry.focus()
     },
     title(on, save, reto, a) {
       if (failed) return
@@ -107,7 +121,7 @@ function titleMenu(save: Save, reto: number | null, a: Parameters<Hud['title']>[
   const out = [
     ...(wait ? [h('p.reto', {}, wait)] : []),
     h('div.acciones', {},
-      h('button.btn.lleno.jugar', { type: 'button', onclick: a.play }, 'Jugar'),
+      h('button.btn.lleno.jugar', { type: 'button', onclick: a.play }, aMedias(save) ? 'Continuar' : 'Jugar'),
       h('button.btn.diario', { type: 'button', onclick: a.daily }, `Desafío del día ${dailyNumber(new Date())}`)),
     h('div.pie', {},
       h('button', { type: 'button', onclick: a.credits }, 'Créditos'), h('button.ver', { type: 'button', onclick: a.updates }, 'Novedades'), mute,

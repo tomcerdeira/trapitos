@@ -33,7 +33,7 @@ export function createHud(root: HTMLElement, city: City, front: Front = createFr
   const photo = createPhoto(el)
   const tele = createTele(el)
   const sheets = createSheets(over, () => mode())
-  const lesson = createLesson(play.el, stack, play.glow)
+  const lesson = createLesson(play.el, stack, play.top, play.glow)
   const pause = createPause(sheets)
   el.prepend(play.el, map.el, stack)
   let input: Input | null = null

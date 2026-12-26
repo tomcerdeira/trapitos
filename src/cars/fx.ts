@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { sent } from '../core/drawn'
 import { shareUniforms, U } from '../core/uniforms'
 import type { Auto } from './auto'
 import type { Catalog } from './catalog'
@@ -44,7 +45,7 @@ function plateSheet(): THREE.CanvasTexture {
     g.lineWidth = 3
     g.strokeRect(x + 1.5, y + 1.5, w - 3, h - 3)
   }
-  const t = new THREE.CanvasTexture(c)
+  const t = sent(new THREE.CanvasTexture(c))
   t.colorSpace = THREE.SRGBColorSpace
   t.anisotropy = 8
   return t
