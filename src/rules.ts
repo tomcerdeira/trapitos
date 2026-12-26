@@ -204,7 +204,7 @@ export const choriIncome = (barrio: Barrio, lvl: number) => 500 * lvl * barrio.m
 export interface Stats { parked: number; perfect: number; crashes: number; maxCombo: number; row: number; best: number; picantes: number; earned: number; sold: number }
 export const emptyStats = (): Stats => ({ parked: 0, perfect: 0, crashes: 0, maxCombo: 0, row: 0, best: Infinity, picantes: 0, earned: 0, sold: 0 })
 
-export type GoalId = 'clavados' | 'sanos' | 'cerca' | 'seguidos' | 'picantes' | 'autos' | 'ventas'
+type GoalId = 'clavados' | 'sanos' | 'cerca' | 'seguidos' | 'picantes' | 'autos' | 'ventas'
 export interface Goal { id: GoalId; text: string; of: number; count: (s: Stats) => number; lost?: (s: Stats) => boolean }
 const FIRST_DAYS = 3
 const GOALS_A_DAY = 3
@@ -233,7 +233,7 @@ export const metasDe = (s: Save, rng: Rng, stats: Stats, sells: boolean): Metas 
 
 export const matchDay = (day: number): boolean => day % 3 === 0
 
-export interface CardOutcome { text: string; money: number }
+interface CardOutcome { text: string; money: number }
 export interface Card { title: string; text: string; options: { label: string; roll: (r: Rng) => CardOutcome }[] }
 
 export const CARDS: Card[] = [

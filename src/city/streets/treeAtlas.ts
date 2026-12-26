@@ -5,7 +5,7 @@ import { type Rng, seeded } from '../../rules'
 type G = CanvasRenderingContext2D
 const CELL = 512
 const GRID = 4
-export const ART = {
+const ART = {
   platanoA: [0, 0], platanoB: [1, 0], tipaA: [2, 0], tipaB: [3, 0],
   jacaA: [0, 1], jacaB: [1, 1], borrachoA: [2, 1], borrachoB: [3, 1],
   cortezaPlatano: [0, 2], cortezaOscura: [1, 2], cortezaVerde: [2, 2], tierra: [3, 2],

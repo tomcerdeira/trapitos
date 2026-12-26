@@ -9,7 +9,7 @@ import { estorbosCerca } from './estorbos'
 const FRANJA = 0.7
 export const ARRIMO = 0.07
 const LARGO = { silla: 1.8, chori: 3.5, parlante: 1.9, perro: 1.5, conos: 3.2 } as const
-export type Cosa = keyof typeof LARGO
+type Cosa = keyof typeof LARGO
 const ALCANCE = 15
 const AIRE = 0.12
 const JUGADOR = 0.75

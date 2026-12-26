@@ -189,7 +189,7 @@ function fanStall(p: Parts) {
   }
 }
 
-export function chair(p: Parts, at: Place) {
+function chair(p: Parts, at: Place) {
   const wood = plank('#7a4e2e', 0.5), tube = stuff('#24272b', 0.45, 0.4)
   p.at(at, () => {
     p.sheet(wood, (u, v) => { const a = u * TAU, r = min(1, v * 1.12), q = (abs(cos(a)) ** 4 + abs(sin(a)) ** 4) ** 0.25, lip = v > 0.89 ? -(v - 0.89) * 0.2 : 0; return [sin(a) / q * 0.205 * r, 0.462 - 0.014 * (1 - r) * r * 4 * 0.6 + lip, cos(a) / q * 0.2 * r] }, 28, 8)

@@ -36,7 +36,7 @@ export const slat = (w: number, h: number, d: number): Geo => new THREE.BoxGeome
 export const rod = (r: number, h: number, sides = 16, top = r): Geo => new THREE.CylinderGeometry(top, r, h, sides)
 export const ball = (r: number, sides = 14): Geo => new THREE.SphereGeometry(r, sides, Math.ceil(sides * 0.6))
 export const lathe = (pts: readonly P2[], sides = 28): Geo => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(Math.max(x, 0.0001), y)), sides)
-export const curve = (pts: readonly P3[], closed = false) => new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), closed)
+const curve = (pts: readonly P3[], closed = false) => new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), closed)
 export const tube = (pts: readonly P3[], r: number, steps = 20, sides = 6, closed = false): Geo => new THREE.TubeGeometry(curve(pts, closed), steps, r, sides, closed)
 export const ring = (r: number, thick: number, sides = 24, arc = Math.PI * 2): Geo => new THREE.TorusGeometry(r, thick, 6, sides, arc)
 export const plate = (shape: THREE.Shape, depth: number, bevel = 0.003, curveSegments = 10, bevelSegments = 2): Geo =>

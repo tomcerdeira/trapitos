@@ -3,7 +3,7 @@ import { HAZANAS } from './hazanas'
 import { ESQUINAS, mias } from './imperio'
 import { BARRIOS, type BarrioId, type Save, barrioById, plata } from './rules'
 
-export type Zona = 'torso' | 'piernas' | 'pies' | 'cabeza' | 'cara'
+type Zona = 'torso' | 'piernas' | 'pies' | 'cabeza' | 'cara'
 export type RopaId = 'jean' | 'boina' | 'chaleco' | 'camisa' | 'anteojos' | 'camiseta' | 'gorra' | 'pantalon' | 'zapatos' | 'saco' | 'luces' | 'navidad'
 export type Puesta = Partial<Record<Zona, RopaId>>
 export interface Prenda { id: RopaId; zona: Zona; name: string; note: string; cost: number; regalo?: string }

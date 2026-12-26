@@ -86,7 +86,7 @@ export const EN: Record<string, string> = {
 
   'Te buscan': 'Wanted',
   'Celu': 'Phone', 'Mapa': 'Map', 'Foto': 'Photo', 'Pausa': 'Pause',
-  'm': 'm', 'km': 'km', ' La ropa se compra en el celu.': ' Clothes are sold on the phone.', 'W': 'W', 'A': 'A', 'S': 'S', 'D': 'D', 'Q': 'Q', 'E': 'E', 'F': 'F', 'M': 'M', 'P': 'P',
+  'm': 'm', 'km': 'km', 'W': 'W', 'A': 'A', 'S': 'S', 'D': 'D', 'Q': 'Q', 'E': 'E', 'F': 'F', 'M': 'M', 'P': 'P',
   'Espacio': 'Space', 'Tab': 'Tab', 'Shift': 'Shift', 'Esc': 'Esc', 'cm': 'cm',
   'Abrir el mapa': 'Open the map',
   'Silbar': 'Whistle', 'Trapazo': 'Rag whip', 'Atender': 'Answer', 'Subir': 'Get in', 'Freno de mano': 'Handbrake',

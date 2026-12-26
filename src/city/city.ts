@@ -3,7 +3,7 @@ import { insideKerb, narrowest } from './streets/kerb'
 
 // The real city in meters. x = east, z = south. No three.
 
-export type BlockKind = 0 | 1 | 2
+type BlockKind = 0 | 1 | 2
 export interface Block {
   id: number
   kind: BlockKind

@@ -5,8 +5,8 @@ import { cajon, mate, mesa } from './muebles'
 import type { Obra } from './obra'
 import { ACERO, CROMO, CRUDO, HIERRO, MADERA_OSCURA, NEGRO } from './paleta'
 
-export interface Bocina { x: number; y: number; z: number; r: number }
-export interface Faro { x: number; y: number; z: number; color: string }
+interface Bocina { x: number; y: number; z: number; r: number }
+interface Faro { x: number; y: number; z: number; color: string }
 export interface Sonido { bocinas: Bocina[]; faros: Faro[]; bola: { x: number; y: number; z: number } | null; dial: number | null }
 const SIN: Sonido = { bocinas: [], faros: [], bola: null, dial: 0 }
 const DIAL = pintura('#ffffff', 0.5, 0, '#ffd27a', 2.2)

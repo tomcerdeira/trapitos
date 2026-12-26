@@ -14,7 +14,7 @@ const SITES: readonly (readonly [EventName, RegExp, RegExp?])[] = [
 ]
 const OURS = /(^|\.)trapitos\.xyz$|^trapitos-ba\.vercel\.app$/
 
-export function source(from: string, search: string, own: string, agent: string): EventName {
+function source(from: string, search: string, own: string, agent: string): EventName {
   if (new URLSearchParams(search).has('reto')) return 'de-reto'
   if (from && from !== own && !OURS.test(from)) return SITES.find(([, host]) => host.test(from))?.[0] ?? 'de-otro'
   return SITES.find(([, , app]) => app?.test(agent))?.[0] ?? 'de-directo'
