@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { sent } from '../core/drawn'
 import { bust } from './bust'
 import { drawSign, LINES, liverySheet, SHEET } from './fileteado'
 import { type Cell, KIND, type Look, Soup } from './soup'
@@ -226,7 +227,7 @@ export function buildColectivo(): VehicleModel {
     const tris = Array.from({ length: n }, (_, i) => { const [a, b] = [h.s0 + ((h.s1 - h.s0) * i) / n, h.s0 + ((h.s1 - h.s0) * (i + 1)) / n]; return [{ s: a, y: h.y0 }, { s: b, y: h.y0 }, { s: b, y: h.y1 }, { s: a, y: h.y0 }, { s: b, y: h.y1 }, { s: a, y: h.y1 }] }).flat()
     glass.add(mesh(tris, -0.012, false))
   }
-  const map = new THREE.CanvasTexture(sheet)
+  const map = sent(new THREE.CanvasTexture(sheet))
   map.flipY = false
   map.colorSpace = THREE.SRGBColorSpace
   map.anisotropy = 8

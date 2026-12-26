@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { SMALL } from '../core/device'
+import { SCALE, sent } from '../core/drawn'
 import type { Cell } from './soup'
 
 const SIZES = [1024, 512, 512, 512, 256, 256, 256]
@@ -11,7 +11,7 @@ export class Atlas {
   private g: CanvasRenderingContext2D
   private cells = new Map<unknown, Cell>()
   private pixels: ImageData | null = null
-  private readonly k = SMALL ? 0.5 : 1
+  private readonly k = SCALE
 
   constructor() {
     this.canvas.width = 2048 * this.k
@@ -46,7 +46,7 @@ export class Atlas {
     return [0, 1, 2].map((k) => (data[i + k] / 255) ** 2.2) as [number, number, number]
   }
   texture(): THREE.CanvasTexture {
-    const t = new THREE.CanvasTexture(this.canvas)
+    const t = sent(new THREE.CanvasTexture(this.canvas))
     t.flipY = false
     t.colorSpace = THREE.SRGBColorSpace
     t.anisotropy = 8

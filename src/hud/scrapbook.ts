@@ -1,3 +1,5 @@
+import { HAZANAS } from '../hazanas'
+import type { Save } from '../rules'
 import { h } from './dom'
 import { LANG } from './idioma'
 import cover from './updates/selfie.webp'
@@ -40,8 +42,16 @@ export function keepPhoto(source: HTMLCanvasElement) {
   } catch { failed = true }
 }
 
-export function scrapbook(back: () => void, close: () => void) {
+const feats = ({ hazanas }: Save) => h('details.hazanas', {},
+  h('summary', {}, `Hazañas: ${hazanas.length} de ${HAZANAS.length}`),
+  h('ul', {}, ...HAZANAS.map((z) => {
+    const done = hazanas.includes(z.id)
+    return h(done ? 'li.on' : 'li', {}, h('span', {}, z.text), done && h('b', {}, 'Hecha'))
+  })))
+
+export function scrapbook(save: Save, back: () => void, close: () => void) {
   const body = h('div.lista.album', { 'data-scroll': true })
+  const goals = feats(save)
   const count = h('b.saldo', { 'aria-live': 'polite' })
   const root = h('div.adentro', {},
     h('div.barra', {},
@@ -53,7 +63,7 @@ export function scrapbook(back: () => void, close: () => void) {
   const date = new Intl.DateTimeFormat(es ? 'es-AR' : 'en', { dateStyle: 'medium', timeStyle: 'short' })
   const show = (at: number) => {
     count.textContent = list.length ? `${albumName} · ${at + 1} / ${list.length}` : albumName
-    body.replaceChildren()
+    body.replaceChildren(goals)
     if (failed) body.append(warning())
     if (!list.length) {
       body.append(h('div.vacio', {}, albumCover(), h('p', {}, es ? 'Sacá una foto con el celu o terminá un turno para empezar tu álbum.' : 'Take a photo with your phone or finish a shift to start your album.')))

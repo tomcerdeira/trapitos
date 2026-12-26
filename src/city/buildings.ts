@@ -218,6 +218,10 @@ class CityBuildings implements Buildings {
     for (const n of this.near.values()) n.mesh.visible = this.dist(n) - n.radius < near
     for (const c of this.mid) if (c.mesh) { const d = this.dist(c); c.mesh.visible = d - c.radius < mid && d + c.radius > near - BAND }
     for (const c of this.far) if (c.mesh) {
+      // With an empty range the GPU takes the data and draws nothing: then release() empties the copy here.
+      const fresh = c.mesh.geometry.getAttribute('position').array.length > 0
+      c.mesh.frustumCulled = !fresh
+      if (fresh) { c.mesh.visible = true; c.mesh.geometry.setDrawRange(0, 0); continue }
       const d = this.dist(c)
       c.mesh.visible = d + c.radius > outer - BAND && d - c.radius < horizon; c.mesh.castShadow = altitude > 120 && d < Math.max(1600, altitude * 2.2)
       const [fine, coarse, ultra] = c.boxes

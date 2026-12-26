@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { model } from '../../assets'
+import { release } from '../../core/device'
 import { seeded } from '../../rules'
 import type { City } from '../city'
 import { contorno, manzanaEn } from '../terrain/lugares'
@@ -83,7 +84,7 @@ export function barolo(city: City): Hito {
       o.position.set(pie.x, 0.1, pie.z)
       o.rotation.y = giro + Math.PI
       const compartida = o.getObjectByProperty('isMesh', true) as THREE.Mesh | undefined
-      if (compartida) { compartida.geometry = compartida.geometry.clone(); iluminar(compartida) }
+      if (compartida) { compartida.geometry = compartida.geometry.clone(); iluminar(compartida); release(compartida.geometry) }
       g.add(o)
       return () => {}
     },

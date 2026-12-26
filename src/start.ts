@@ -1,10 +1,11 @@
-import { isPhone, playSideways } from './sideways'
+import { hasBanner } from './online/online'
+import { isPhone, playInFrame } from './sideways'
 
 /**
  * Without a graphics card the browser draws the city on the processor, and the tab can hang or crash.
  * Google's crawler is such a browser, and its live test failed on this page. There, the text shows first and the game waits for a click.
  */
-const play = () => { if (isPhone()) playSideways(); else void import('./app') }
+const play = () => { if (isPhone() || hasBanner()) playInFrame(); else void import('./app') }
 
 const gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true })
 if (gl || window.frameElement) {

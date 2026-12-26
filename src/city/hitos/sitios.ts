@@ -77,6 +77,7 @@ export function createSitios(sitios: Sitio[], nombre: string): Sitios {
     return id
   })
   lejos.computeBoundingSphere()
+  release(lejos.geometry)
   root.add(lejos)
   const luces = sitios.flatMap((s) => s.luces ?? [])
   const vivos = new Map<Sitio, Detalle>()

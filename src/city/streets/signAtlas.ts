@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { sent } from '../../core/drawn'
 import { seeded } from '../../rules'
 
 type G = CanvasRenderingContext2D
@@ -107,7 +108,7 @@ export function signAtlas(): THREE.Texture {
   busStop(g)
   plates(g)
   flowersSign(g)
-  tex = new THREE.CanvasTexture(c)
+  tex = sent(new THREE.CanvasTexture(c))
   tex.colorSpace = THREE.SRGBColorSpace
   tex.anisotropy = 8
   return tex

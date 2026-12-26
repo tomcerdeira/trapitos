@@ -2,6 +2,7 @@ import type { Roads } from './lanes'
 import type { BotinId } from '../ventas'
 import type { CarPlan } from '../rules'
 import type { Glow, System, Vec2 } from '../core/types'
+import type { Edge } from '../city/city'
 import type { Slot } from '../city/slots'
 
 export type Reaction = 'ask' | 'angry' | 'pay' | 'refuse'
@@ -27,6 +28,10 @@ export interface GuideState {
   angle: number
   bumps: number
   bumped: boolean
+  /** The driver does not see the rag now. */
+  blind: boolean
+  /** The street is wet and the car still moves. */
+  sliding: boolean
   /** How far the driver is drifting from the ideal line, -1 to 1: the requested correction is the opposite. */
   drift: number
 }
@@ -42,6 +47,7 @@ export interface Traffic extends System {
   setPedestrians(list: readonly Vec2[]): void
   setDemand(x: number, z: number, n: number): void
   keepFree(slots: readonly Slot[]): void
+  prepare(edge: Edge, cars: readonly { plan: CarPlan; slot: Slot }[]): void
   fill(slots: readonly Slot[]): void
   setRush(k: number): void
   spawnSeeker(plan: CarPlan, slot: Slot): Car

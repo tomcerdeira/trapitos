@@ -49,26 +49,25 @@ export function resolver(city: City, e: Edge, at: Vec2, slots: readonly Slot[]):
   const fondo = (q: Vec2) => -(q.x - base.origen.x) * uz + (q.z - base.origen.z) * ux
   const pisa = (b: Box) => { const [z, r] = [fondo(b), reachOf(b, -uz, ux)]; return z + r > -0.1 && z - r < FRANJA }
   const ocupado: Tramo[] = estorbosCerca(city, at.x, at.z, ALCANCE + 4).filter(pisa).map((b) => { const [x, r] = [local(b), reachOf(b, ux, uz) + AIRE]; return [x - r, x + r] })
-  for (const q of startNear(city, base.origen)) {
-    const b = { ...q, heading: base.giro, halfWidth: ROOM, halfLen: ROOM }
-    if (pisa(b)) ocupado.push([local(b) - ROOM, local(b) + ROOM])
-  }
+  const llegada: Tramo[] = startNear(city, base.origen).map((q) => ({ ...q, heading: base.giro, halfWidth: ROOM, halfLen: ROOM })).filter(pisa).map((b) => [local(b) - ROOM, local(b) + ROOM])
   ocupado.push([-JUGADOR, JUGADOR])
   const extremos = [ESQUINA - p.t, e.length - ESQUINA - p.t].map((t) => t * lado).sort((a, b) => a - b)
   const limites: Tramo = [Math.max(-ALCANCE, extremos[0]), Math.min(ALCANCE, extremos[1])]
+  /** The start stays clear if there is room elsewhere: what the player bought must always show. */
+  const lugar = (largo: number, x: number) => buscar([...ocupado, ...llegada], limites, largo, x) ?? buscar(ocupado, limites, largo, x)
   const centro = {} as Record<Cosa, number | null>
   for (const c of ORDEN) {
-    const x = buscar(ocupado, limites, LARGO[c], c === 'perro' && centro.chori !== null ? centro.chori - Math.sign(centro.chori) * 2.2 : PREFERIDO[c])
+    const x = lugar(LARGO[c], c === 'perro' && centro.chori !== null ? centro.chori - Math.sign(centro.chori) * 2.2 : PREFERIDO[c])
     centro[c] = x
     if (x !== null) ocupado.push([x - LARGO[c] / 2 - 0.15, x + LARGO[c] / 2 + 0.15])
   }
   const mios = slots.filter((s) => s.edge === e.id && s.side === lado).map((s) => (s.t - p.t) * lado).filter((x) => Math.abs(x) < ALCANCE)
   const bordes = [...new Set(mios.flatMap((x) => [x - SLOT_LEN / 2, x + SLOT_LEN / 2]).map((x) => Math.round(x * 10) / 10))].sort((a, b) => Math.abs(a) - Math.abs(b))
   const conos: number[] = []
-  for (const x of bordes) { const q = buscar(ocupado, limites, CONO * 2, x); if (q !== null && Math.abs(q - x) < 1.4) { conos.push(q); ocupado.push([q - CONO, q + CONO]) } }
+  for (const x of bordes) { const q = lugar(CONO * 2, x); if (q !== null && Math.abs(q - x) < 1.4) { conos.push(q); ocupado.push([q - CONO, q + CONO]) } }
   for (const x of [-1, 1, -3, 3]) {
     if (conos.length >= 4) break
-    const q = buscar(ocupado, limites, CONO * 2, x)
+    const q = lugar(CONO * 2, x)
     if (q === null) continue
     conos.push(q)
     ocupado.push([q - CONO, q + CONO])

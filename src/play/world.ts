@@ -28,6 +28,7 @@ export interface World {
   streetName(e: Edge): string
   makeRoom(stage: Box | null): void
   goHome(): void
+  readonly flying: boolean
   peek(): void
   openKiosk(): void
   slow(k: number, seconds: number): void

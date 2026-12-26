@@ -7,6 +7,7 @@ import { sweetTalk } from './detalles'
 
 const WHIP = 2.8
 const WORK_SECONDS = 9
+const DOG_SLOWS = 2
 
 class Thief implements Trouble {
   over = false
@@ -14,7 +15,7 @@ class Thief implements Trouble {
   private hits = 0
   private stun = 0
   private flee = 12
-  constructor(private w: World, readonly npc: Npc, readonly target: Parked, private need: number, private settle: (money: number, saved: boolean) => void) { target.victim = true }
+  constructor(private w: World, readonly npc: Npc, readonly target: Parked, dog: boolean, private need: number, private settle: (money: number, saved: boolean) => void) { target.victim = true; if (dog) this.left *= DOG_SLOWS }
 
   update(dt: number, whipped: boolean) {
     const { npc, target, w } = this
@@ -105,20 +106,22 @@ export class Threats {
     if (busy || !parked.length || (this.next -= dt) > 0) return
     this.next = 50 + this.rng() * 45
     const crooked = parked.filter((p) => p.kerb > 0.6)
-    if (!this.barked && this.dog()) { this.barked = true; this.w.bark(); this.w.hud.say('Tu perro', '¡Guau! Un chorro cruzó de vereda.', 3); return }
-    this.now = crooked.length && this.rng() < 0.7 ? this.tow(pick(this.rng, crooked), fee) : this.thief(pick(this.rng, parked), fee)
+    if (crooked.length && this.rng() < 0.7) { this.now = this.tow(pick(this.rng, crooked), fee); return }
+    if (this.dog() && !this.barked) { this.barked = true; this.w.bark(); this.w.hud.say('Tu perro', '¡Guau! Un chorro cruzó de vereda.', 3); return }
+    this.now = this.thief(pick(this.rng, parked), fee, this.dog())
   }
   private tow(target: Parked, fee: number) {
     this.w.hud.say('Un remisero', '¡Ahí viene la grúa, pibe! ¡Por el que dejaste torcido!', 4)
     this.w.sound.play('bocinaBondi')
     return new Tow(this.w, target, this.settle(fee, '¡La grúa se fue sola!', '¡Se lo llevó la grúa!', 0.8, 2.2))
   }
-  private thief(target: Parked, fee: number) {
+  private thief(target: Parked, fee: number, dog: boolean) {
     const { car } = target
-    this.w.hud.say('Una vecina', pick(this.rng, WARN), 4)
+    const warn = pick(this.rng, WARN)
+    if (dog) { this.w.bark(); this.w.hud.say('Tu perro', '¡Grrr! Lo tengo del pantalón.', 4) } else this.w.hud.say('Una vecina', warn, 4)
     this.w.sound.play('alarma', car)
     const npc = this.w.crowd.spawn('chorro', car.x + Math.sin(car.heading) * 38, car.z + Math.cos(car.heading) * 38)
-    return new Thief(this.w, npc, target, Math.max(1, 3 - this.w.save.self.silbato), this.settle(fee, '¡Tomatelás!', '¡Se llevó la rueda!', 1.2, 1.8))
+    return new Thief(this.w, npc, target, dog, dog ? 1 : Math.max(1, 3 - this.w.save.self.silbato), this.settle(fee, '¡Tomatelás!', '¡Se llevó la rueda!', 1.2, 1.8))
   }
   private settle(fee: number, good: string, bad: string, win: number, lose: number) {
     return (sign: number, saved: boolean) => {
