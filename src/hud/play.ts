@@ -110,7 +110,7 @@ export function createPlay(city: City): Play {
       }
       if (s.objective !== last.objective) {
         show(goal, s.objective !== null)
-        text(goal, s.objective ?? '')
+        goal.replaceChildren(...(s.objective ?? '').split('\n').map((line) => h('span', {}, line)))
         replay(goal, 'nuevo')
       }
       aim.set(s.meta ?? null)

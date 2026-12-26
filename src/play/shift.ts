@@ -4,7 +4,7 @@ import type { Frame } from '../core/types'
 import { VENUES } from '../futbol/venues'
 import type { Blip, HudState, LessonId } from '../hud/types'
 import { planAt } from '../cars/flota'
-import { BARRIOS, CARDS, type Card, type CarPlan, type Conocido, GOALS, GOAL_VENTA, NO_SPOT, type Goal, type Media, type Rng, type Stats, aMedias, choriIncome, conHincha, crashCost, emptyStats, goalBonus, isOpen, pick, planCar, planVuelta, plata, priceFor, recordar, seeded, shuffled } from '../rules'
+import { BARRIOS, CARDS, type Card, type CarPlan, type Conocido, NO_SPOT, type Goal, type Media, type Rng, type Stats, aMedias, choriIncome, conHincha, crashCost, emptyStats, goalBonus, goalsFor, matchDay, metasDe, pick, planCar, planVuelta, plata, priceFor, recordar, seeded, shuffled } from '../rules'
 import { type Lugar, aguanta, costoBanda, defendida, esquinaDe, hayLugar, libre, mias, perdida, puedePedir, sucesoDe, trapito } from '../imperio'
 import { PRENDA_BONUS, falta, meta, puedeIr, prenda } from '../ropa'
 import { SABOR } from '../sabor'
@@ -66,15 +66,18 @@ const PEE_FIRST = [50, 190] as const
 const PEE_AGAIN = [190, 380] as const
 const PEE_CLEANING = 1500
 const PRACTICE_PRICE_SECONDS = 12
+const VISIT_FROM_DAY = 3
 const VISIT_FIRST = [60, 150] as const
 const VISIT_AGAIN = [70, 300] as const
 const VISIT_DAYS = 0.55
 const ALARM = [60, 200] as const
+const DEALER_FROM_DAY = 4
 const DEALER_FIRST = [70, 170] as const
 const DEALER_AGAIN = [80, 330] as const
 const DEALER_DAYS = 0.5
 const DEALER_BY_CAR = 0.5
 const RIDE_SECONDS = 25
+const DIZZY_PAY = 1.5
 const LOW = 0.2
 const BANDA_SECOND_LEVEL = 3
 const PARKING_EFFORT = 0.04
@@ -102,9 +105,9 @@ export class Shift {
   private fed = 0
   private urge: number
   private fear = 0
-  private ring = 70
+  private ring = 35
   private stories: Card[]
-  private telling = false
+  private telling = true
   readonly heat: Heat
   readonly energia: Energia
   private mareo = new Mareo()
@@ -120,9 +123,6 @@ export class Shift {
   private passers: (readonly [string, string])[]
   private parked: Parked[] = []
   private threats: Threats
-  private goal: Goal | null
-  private goals: Goal[]
-  private met = 0
   private row = 0
   private rng: Rng
   private t = 0
@@ -143,7 +143,6 @@ export class Shift {
     const half = carried ?? aMedias(w.save)
     this.stats = half ? { ...half.stats, best: half.stats.best || Infinity } : emptyStats() // JSON turns Infinity into null
     this.t = half?.t ?? 0
-    this.met = half?.met ?? 0
     this.seconds = FIRST_DAYS_SECONDS[w.save.day - 1] ?? DAY_SECONDS
     this.treat = firstDay && !carried ? 'espera' : null
     this.known = shuffled(Math.random, w.save.conocidos)
@@ -156,22 +155,22 @@ export class Shift {
     this.encounters = new Encounters(w, this.rng, level, firstDay, home)
     this.ventas = new Ventas(w, this.rng, home.barrio, () => this.boost(false), (paid) => { if (paid > 0) { this.stats.sold++; w.update(learn(w.save, 'ofrecer')) } this.earn(paid); this.reached() })
     const venue = VENUES[home.barrio.id]
-    this.matchday = venue && w.save.day > 1 ? new Matchday(w, this.rng, venue, home, () => { this.encounters.gol(); if (!this.busy && w.player.mode === 'libre') w.player.gesture('baile') }) : null
+    this.matchday = venue && matchDay(w.save.day) ? new Matchday(w, this.rng, venue, home, () => { this.encounters.gol(); if (!this.busy && w.player.mode === 'libre') w.player.gesture('baile') }) : null
     this.passers = shuffled(this.rng, SABOR[home.barrio.id].vereda)
-    const all = shuffled(this.rng, lleva(w.save).length ? [...GOALS, GOAL_VENTA] : GOALS)
-    this.goals = firstDay ? [GOALS[0], ...all] : all
-    this.goal = this.goals.find((g) => isOpen(g, this.stats)) ?? null
+    w.update({ metas: metasDe(w.save, this.rng, this.stats, lleva(w.save).length > 0) })
+    if (firstDay) { this.telling = false; this.ring = 70 }
     w.look.env.hours = this.hours
     this.stories = [...shuffled(this.rng, CARDS), SABOR[home.barrio.id].historia]
-    if (!firstDay && (!w.save.novia || this.rng() < VISIT_DAYS)) { const [a, b] = w.save.novia ? VISIT_AGAIN : VISIT_FIRST; this.visit = a + this.rng() * (b - a) }
-    if (!firstDay && (!w.save.fafafa || this.rng() < DEALER_DAYS)) { const [a, b] = w.save.fafafa ? DEALER_AGAIN : DEALER_FIRST; this.dealer = a + this.rng() * (b - a) }
+    if (w.save.novia ? !firstDay && this.rng() < VISIT_DAYS : w.save.day >= VISIT_FROM_DAY) { const [a, b] = w.save.novia ? VISIT_AGAIN : VISIT_FIRST; this.visit = a + this.rng() * (b - a) }
+    const met = w.save.fafafa || w.save.fafa
+    if (met ? !firstDay && this.rng() < DEALER_DAYS : w.save.day >= DEALER_FROM_DAY && w.save.novia) { const [a, b] = met ? DEALER_AGAIN : DEALER_FIRST; this.dealer = a + this.rng() * (b - a) }
     this.alarm = ALARM[0] + this.rng() * (ALARM[1] - ALARM[0])
     this.gente = new Gente(w, this.rng, home, (l) => this.takeOn(l, false))
     this.openSlots()
   }
 
   caughtOnCamera() {
-    if (this.novia || this.w.save.day < 2) return
+    if (this.novia || this.w.save.day < VISIT_FROM_DAY) return
     this.selfie = true
     this.visit = 0
   }
@@ -239,7 +238,7 @@ export class Shift {
     this.w.traffic.keepFree(mid.filter((_, i) => i < 3 || i % 3 === 0).slice(0, FREE_SLOTS + this.spot.conos))
   }
   private get hours() { return (DAY_START + Math.min(MIDNIGHT, this.t / this.seconds) * DAY_HOURS) % 24 }
-  get media(): Media { return { day: this.w.save.day, barrio: this.home.barrio.id, t: this.t, stats: { ...this.stats }, met: this.met } }
+  get media(): Media { return { day: this.w.save.day, barrio: this.home.barrio.id, t: this.t, stats: { ...this.stats } } }
   private get spot() { return { ...NO_SPOT, ...this.w.save.spots[this.home.barrio.id] } }
   private boost(perfect: boolean) { return (1 + this.spot.parlante * 0.15) * (1 + this.w.save.ropa.length * PRENDA_BONUS) * (this.matchday?.boost ?? 1) * (this.fed > 0 ? FED.pay : 1) * this.encounters.boost(perfect) }
 
@@ -273,7 +272,7 @@ export class Shift {
     const line = !special && !fan && !back && this.rng() < 0.55 ? pick(this.rng, SABOR[this.home.barrio.id].llegan) : undefined
     this.job = new Job(w, car, slot, {
       line, fear: this.fear + (mood?.fear ?? 0), match: () => !!this.matchday?.rush,
-      barrio: this.home.barrio, combo: this.combo, boost: (p) => this.boost(p) * (mood?.pay ?? 1), rng: this.rng, seconds: first ? PRACTICE_PRICE_SECONDS : undefined, gift: !!special && !!this.treat,
+      barrio: this.home.barrio, combo: this.combo, boost: (p) => this.boost(p) * (mood?.pay ?? 1) * (this.mareo.on ? DIZZY_PAY : 1), rng: this.rng, seconds: first ? PRACTICE_PRICE_SECONDS : undefined, gift: !!special && !!this.treat,
       keys: valet ? (c, s) => this.takeKeys(c, s) : undefined,
     }, (r) => this.settle(r))
     this.rival?.close()
@@ -379,12 +378,18 @@ export class Shift {
     if (this.ended || this.gone || !this.w.save.owned.includes(this.home.barrio.id)) return
     this.w.update({ media: this.media })
   }
+  private get starting() { return this.w.save.day === 1 && this.stats.parked < 2 }
+  private get goals(): Goal[] {
+    const { day, metas } = this.w.save
+    return goalsFor(day).filter((g) => metas?.hoy.includes(g.id) && !metas.pagas.includes(g.id) && !g.lost?.(this.stats))
+  }
   private reached() {
-    const { goal, stats } = this
-    if (!goal || isOpen(goal, stats)) return
-    this.goal = this.goals.find((g) => isOpen(g, stats)) ?? null
-    if (goal.lost?.(stats)) return
-    const bonus = goalBonus(this.home.barrio, this.met++)
+    const { w: { save }, stats } = this
+    if (this.starting) return
+    const done = this.goals.filter((g) => g.count(stats) >= g.of)
+    if (!done.length || !save.metas) return
+    this.w.update({ metas: { ...save.metas, pagas: [...save.metas.pagas, ...done.map((g) => g.id)] } })
+    const bonus = goalBonus(this.home.barrio, save.day) * done.length
     this.earn(bonus)
     this.w.hud.shout('¡Objetivo cumplido!', 'bien', `+${plata(bonus)}`)
     this.w.sound.play('objetivo', undefined, undefined, 0.5)
@@ -576,7 +581,7 @@ export class Shift {
     if (this.rng() < DEALER_BY_CAR) this.ride = { car: w.traffic.hail('transa', w.player.pos), left: RIDE_SECONDS }
     else this.offerDrugs(null)
   }
-  private offerDrugs(car: Car | null) { this.caller = new Transa(this.w, this.home.barrio, (cost) => this.trip(cost), car) }
+  private offerDrugs(car: Car | null) { this.w.update({ fafa: true }); this.caller = new Transa(this.w, this.home.barrio, (cost) => this.trip(cost), car) }
   private trip(cost: number) {
     const { w } = this
     this.earn(-cost)
@@ -584,7 +589,7 @@ export class Shift {
     this.energia.add(1)
     this.mareo.start()
     w.sound.play('mareo')
-    w.hud.shout('¿Qué tenía eso?', 'mal', 'Estás mareado. Los autos no te entienden')
+    w.hud.shout('¿Qué tenía eso?', 'mal', 'Los autos no te entienden, pero las propinas pagan 50% más')
   }
   private sober() {
     this.energia.spend(Math.max(0, this.energia.level - LOW))
@@ -664,9 +669,8 @@ export class Shift {
     if (this.job || this.ventas.busy || this.novia?.talking || this.caller?.talking) return null
     if (this.matchday?.objective) return this.matchday.objective
     if (this.treat === 'llega') return slot ? 'Silbale a la limusina' : 'Andá hasta un lugar libre'
-    if (this.stats.parked < 2) return slot ? 'Silbale a un auto' : 'Andá hasta un lugar libre'
-    const { goal } = this
-    return goal ? `${goal.text}${goal.of > 1 ? ` (${goal.count(this.stats)}/${goal.of})` : ''}: ${plata(goalBonus(this.home.barrio, this.met))}` : null
+    if (this.starting) return slot ? 'Silbale a un auto' : 'Andá hasta un lugar libre'
+    return this.goals.map((g) => `${g.text}${g.of > 1 ? ` (${g.count(this.stats)}/${g.of})` : ''}: ${plata(goalBonus(this.home.barrio, this.w.save.day))}`).join('\n') || null
   }
   private get news() {
     const { save } = this.w

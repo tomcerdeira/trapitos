@@ -33,7 +33,7 @@ export class Transa extends Visitante {
     if (!w.save.fafafa) return this.gift()
     const cost = Math.round((COST * this.barrio.mult) / 100) * 100
     if (w.save.money < cost) return this.goodbye('Sin plata no hay fafafa, maestro.')
-    const i = await this.ask(FAFA, 'Volviste. Yo sabía. Te da toda la energía. Después te la saca.', [`Comprar por ${plata(cost)}`, 'No, gracias'], AUTORES.fafafa)
+    const i = await this.ask(FAFA, 'Volviste. Yo sabía. Un minuto mareado, 50% más de propina. Después te saca la energía.', [`Comprar por ${plata(cost)}`, 'No, gracias'], AUTORES.fafafa)
     if (i === null) return
     if (i) return this.goodbye('Bueno. Ya vas a volver.')
     this.start()
@@ -41,11 +41,11 @@ export class Transa extends Visitante {
   }
   private async gift() {
     const { hud } = this.w
-    this.start()
     this.watch()
-    hud.say(FAFA, '¿Nunca probaste la fafafa? La primera va de regalo.', 3)
-    await this.wait(3)
-    if (this.over) return
+    const i = await this.ask(FAFA, '¿Nunca probaste la fafafa? La primera va de regalo. Un minuto mareado, 50% más de propina. Después te saca la energía.', ['Probar', 'No, gracias'], AUTORES.fafafa)
+    if (i === null) return
+    if (i) { this.unwatch(); return this.goodbye('Bueno. Yo ando siempre por acá.') }
+    this.start()
     hud.say('Vos', 'Bueno. Una sola.', 1.6)
     await this.wait(1.3)
     if (!this.over) await this.take(0)
