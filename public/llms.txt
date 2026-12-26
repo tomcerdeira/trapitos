@@ -22,7 +22,7 @@ Computer controls:
 - P: photo mode
 - Esc: pause
 
-On a phone, the left thumb walks, the right thumb looks around, and the actions are buttons on the screen. Gamepads work too.
+On a phone, turn it sideways: the left thumb walks, the right thumb looks around, and the actions are buttons on the screen. Gamepads work too.
 
 ## Links
 

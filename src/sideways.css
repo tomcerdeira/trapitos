@@ -1,0 +1,17 @@
+.marco { position: fixed; left: 0; top: 0; width: 100%; height: 100%; border: 0; }
+@media (orientation: portrait) {
+  .marco {
+    --arriba: env(safe-area-inset-top, 0px);
+    left: 100%; top: var(--arriba); height: 100vw; transform: rotate(90deg); transform-origin: 0 0;
+    width: calc(100vh - var(--arriba) - env(safe-area-inset-bottom, 0px));
+    width: calc(100dvh - var(--arriba) - env(safe-area-inset-bottom, 0px));
+  }
+}
+.gira { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; padding: 24px; background: #14121f; color: #f6eedd; font: 600 17px/1.4 system-ui, sans-serif; text-align: center; }
+.gira[hidden] { display: none; }
+.gira i { width: 64px; height: 116px; margin-bottom: 34px; border: 4px solid #ffc944; border-radius: 14px; animation: gira 2.6s ease-in-out infinite; }
+@keyframes gira { 0%, 20% { transform: none; } 55%, 90% { transform: rotate(-90deg); } 100% { transform: none; } }
+.gira h1 { margin: 0 0 6px; font-size: 30px; font-weight: 800; line-height: 1.1; }
+.gira p { margin: 0; }
+.gira button { min-height: 48px; margin-top: 40px; padding: 0 20px; border: 0; background: none; color: inherit; font: inherit; font-size: 15px; text-decoration: underline; text-underline-offset: 5px; }
+@media (prefers-reduced-motion: reduce) { .gira i { animation: none; transform: rotate(-90deg); } }
