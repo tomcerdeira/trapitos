@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import { atOnce, spread } from '../core/spread'
+import { atOnce } from '../core/spread'
 import { merged, sheet, tinted } from './malla'
 import type { Rig } from './rig'
 import { METER, Surface } from './superficie'
@@ -10,7 +10,7 @@ const NECKLACE = [[0.1, 0.915], [0.092, 0.84], [0.07, 0.755], [0.038, 0.685], [0
 const LINKS = 80
 const LINK = { long: 0.0051 * METER, wide: 0.003 * METER, wire: 0.0009 * METER }
 
-function chainLinks(on: Surface) {
+function chainLinks(on: Surface): THREE.BufferGeometry {
   const half = NECKLACE.map(([x, z]) => new THREE.Vector3(x, 0, z))
   const path = new THREE.CatmullRomCurve3([...half, ...half.slice(0, -1).reverse().map((p) => p.clone().setX(-p.x))])
   const at = path.getSpacedPoints(LINKS).map((p) => on.chest(p.x, p.z, LINK.wide * 0.55))
@@ -41,7 +41,7 @@ function chainLinks(on: Surface) {
   const basis = m.makeBasis(new THREE.Vector3().crossVectors(up, n), n, up.clone().negate()).setPosition(hang)
   for (const g of [face, relief]) add(g.applyMatrix4(basis), hang)
   add(new THREE.TorusGeometry(0.003 * METER, 0.0009 * METER, 5, 12).rotateY(Math.PI / 2).translate(0, (low.y + hang.y) / 2, (low.z + drop) / 2 + 0.0055 * METER), hang)
-  return on.dress(merged(parts), (i) => anchors[i])
+  return atOnce(on.dress(merged(parts), (i) => anchors[i]))
 }
 
 const WAIST = { height: 0.262, turns: 56 }
@@ -60,7 +60,7 @@ function waistline(on: Surface) {
   }
 }
 
-function pouchParts(on: Surface) {
+function pouchParts(on: Surface): THREE.BufferGeometry {
   const around = waistline(on)
   const center = 0.1
   const web = 0.018 * METER
@@ -96,7 +96,7 @@ function pouchParts(on: Surface) {
   const parts = [belt, bag, ...puller(0.52, 0.47), ...puller(-0.3, -0.2), ...buckle]
   const whole = merged(parts)
   const spine = new THREE.Vector3(0, -0.1, WAIST.height)
-  return on.dress(whole, () => spine)
+  return atOnce(on.dress(whole, () => spine))
 }
 
 function pouchPaint() {
@@ -154,20 +154,13 @@ export function accessories(_rig: Rig, body: THREE.Group) {
   const chain = hang(new THREE.MeshStandardMaterial({ color: '#dcae54', roughness: 0.3, metalness: 0.72 }))
   body.add(pouch, chain)
   const fitted = new Map<THREE.SkinnedMesh, THREE.BufferGeometry | string>()
-  let slowly = false
-  function* fit(o: THREE.SkinnedMesh, make: (on: Surface) => Generator<void, THREE.BufferGeometry>): Generator<void, void> {
+  const fit = (o: THREE.SkinnedMesh, make: (on: Surface) => THREE.BufferGeometry) => {
     const cloth = wearer.children.find((c): c is THREE.SkinnedMesh => c instanceof THREE.SkinnedMesh && c.visible)
     const now = cloth?.geometry ?? 'chaleco'
     if (!o.visible || fitted.get(o) === now) return
     fitted.set(o, now)
-    const made = yield* make(new Surface(wearer, cloth ? [cloth.geometry] : []))
     o.geometry.dispose()
-    o.geometry = made
+    o.geometry = make(new Surface(wearer, cloth ? [cloth.geometry] : []))
   }
-  function* both() { yield* fit(pouch, pouchParts); yield* fit(chain, chainLinks) }
-  return {
-    pouch, chain,
-    update() { if (!slowly) atOnce(both()) },
-    async updateSlowly() { slowly = true; await spread(both()); slowly = false },
-  }
+  return { pouch, chain, update() { fit(pouch, pouchParts); fit(chain, chainLinks) } }
 }

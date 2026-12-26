@@ -133,8 +133,8 @@ class Trapito implements Player {
   async setGear(trapo: number, zapatillas: number, puesta: Puesta = {}, slowly = false) {
     this.cloth.setLevel(trapo)
     const k = clamp(Math.round(zapatillas), 0, 4)
-    if (slowly) await spread(this.outfit.change(puesta, k))
-    else this.outfit.wear(puesta, k)
+    if (!slowly) this.outfit.wear(puesta, k)
+    else if (!(await spread(this.outfit.change(puesta, k)))) return
     this.accessories.pouch.visible = trapo >= 1 && puesta.torso !== 'saco' && puesta.torso !== 'luces'
     this.accessories.chain.visible = trapo >= 3 || puesta.torso === 'luces'
     this.hats.crest.visible = trapo >= 2 && !puesta.cabeza
@@ -145,7 +145,7 @@ class Trapito implements Player {
     this.hats.navidad.visible = puesta.cabeza === 'navidad'
     this.hats.anteojos.visible = puesta.cara === 'anteojos'
     this.speedBonus = 1 + k * 0.03
-    if (slowly) await this.accessories.updateSlowly()
+    if (slowly) this.accessories.update() // here and not in the next frame, which has work of its own
   }
   teleport(x: number, z: number, heading: number) {
     this.seat(null)

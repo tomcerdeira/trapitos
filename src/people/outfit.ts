@@ -99,6 +99,7 @@ export class Outfit {
   private rest: Float32Array
   private shape: THREE.BufferAttribute
   private last = ''
+  private job = 0
   private stains: THREE.BufferAttribute
   private lastWeather = -1
 
@@ -183,11 +184,16 @@ export class Outfit {
   }
 
   wear(p: Puesta, llantas: number) { atOnce(this.change(p, llantas)) }
-  /** The work of `wear`, in pieces. The new clothes show at the end, all together. */
-  *change(p: Puesta, llantas: number): Generator<void, void> {
+  /** The work of `wear`, in pieces. The new clothes show at the end, all together. False if newer clothes came first. */
+  *change(p: Puesta, llantas: number): Generator<void, boolean> {
     const key = JSON.stringify([p, llantas])
-    if (key === this.last) return
+    if (key === this.last) return true
     this.last = key
+    const job = ++this.job
+    for (const _ of this.make(p, llantas)) { yield; if (job !== this.job) return false }
+    return true
+  }
+  private *make(p: Puesta, llantas: number): Generator<void, void> {
     const k = lookOf(p, llantas)
     yield* this.paint(k)
     const g = this.g

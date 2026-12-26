@@ -221,7 +221,7 @@ class Rig implements CameraRig {
     if (!via) return this.fly(descendTo(this.city, from, end, seconds, heading))
     const landed = this.fly(null) // the view holds still until there is a path
     const mine = this.finish
-    const path = await spread(arrive(this.city, from, end, heading, via))
+    const path = await spread(arrive(this.city, from, end, heading, via)).catch((e) => { console.error('Sin camino', e); return null })
     if (this.finish === mine) this.flight = path ? new Arrival(from, end, seconds, heading, via, this.camera.aspect, path) : descendTo(this.city, from, end, seconds, heading)
     return landed
   }

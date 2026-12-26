@@ -197,7 +197,7 @@ function toggleMute() { world.update({ muted: !save.muted }); sound.setMuted(sav
 
 async function fly(seconds: number, via?: (typeof ARRIVALS)[BarrioId]) {
   mode = 'vuelo'
-  const dressed = place(here, true)
+  const dressed = place(here, true).catch((e) => console.error('Sin ropa', e))
   const { x, z, heading } = landing()
   crowd.landing = { x: x - Math.sin(heading) * 2, z: z - Math.cos(heading) * 2 }
   if (!quick) await rig.dive(player, seconds, shift?.wheel ? undefined : via)
