@@ -35,6 +35,7 @@ export function playSideways(): void {
   stuck.type = 'button'
   ask.append(phone, title, why, stuck)
 
+  // src/app.ts reads inert: then the day stops and nothing is drawn
   const asking = (on: boolean) => { ask.hidden = !on; frame.inert = on }
   stuck.onclick = () => { asking(false); frame.focus() }
   const turned = () => {
@@ -43,7 +44,6 @@ export function playSideways(): void {
     why.textContent = t.why
     stuck.textContent = t.stuck
     asking(upright.matches)
-    if (upright.matches) frame.contentWindow?.dispatchEvent(new Event('trapitos-pausa'))
   }
   upright.addEventListener('change', turned)
   document.body.replaceChildren(frame, ask)

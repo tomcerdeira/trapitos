@@ -9,6 +9,7 @@ export class Daily {
   private job: Job | null = null
   private rng: Rng
   private wait = 0.5
+  private gone = false
 
   constructor(private w: World, readonly n: number, readonly home: Cuadra, private over: () => void) {
     this.rng = seeded(n * 1337)
@@ -29,6 +30,7 @@ export class Daily {
     const car = this.w.traffic.spawnSeeker(planCar(this.rng, 2), slot)
     this.job = new Job(this.w, car, slot, { barrio: this.home.barrio, combo: 0, boost: () => 1, rng: this.rng, free: true }, (r) => {
       this.job = null
+      if (this.gone) return
       this.wait = 0.4
       this.cms.push(r && r.grade !== 'choque' ? Math.max(1, Math.round(r.kerb * 100)) : null)
       if (this.cms.length >= DAILY_CARS) this.over()
@@ -44,5 +46,5 @@ export class Daily {
       guide: g ? { ...g, perfect: perfectKerb(this.w.save.self.trapo) } : null,
     }
   }
-  quit(): void { this.job?.cancel() }
+  quit(): void { this.gone = true; this.job?.cancel() }
 }
