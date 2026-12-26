@@ -115,7 +115,7 @@
   .inicio { gap: 14px; }
   .inicio .reloj b { font-size: 52px; }
 }
-@media (max-height: 580px) and (min-width: 600px) {
+@media (max-height: 580px) and (min-width: 480px) {
   .hoja.celu { --redondo: 30px; width: min(640px, 100%); height: calc(100dvh - 34px); max-height: none; }
   .celu::before, .celu .estado { display: none; }
   .inicio { display: grid; grid-template: auto 1fr auto / 1fr 1.7fr; gap: 12px 20px; padding: 18px 20px; }
@@ -139,9 +139,13 @@
   .hoja.celu .producto h2 { margin-top: 0; font-size: 28px; }
   .celu .pie { padding: 6px 20px 16px; } .hud .celu .pie .compra { min-height: 48px; }
 }
-@media (max-height: 360px) and (min-width: 600px) {
+@media (max-height: 360px) and (min-width: 480px) {
   .hoja.celu { height: calc(100dvh - 20px); }
   .inicio { gap: 6px 20px; padding: 10px 20px; }
   .inicio .reloj span { display: none; } .inicio .reloj b { font-size: 40px; }
   .hud .celu .apps.muelle { grid-template-columns: repeat(4, 1fr); } .hud .celu .apps.muelle .icono { width: 44px; height: 44px; }
+}
+@media (max-width: 599px) and (min-width: 480px) and (max-height: 460px) {
+  .hud .celu .apps.muelle { grid-template-columns: repeat(4, 1fr); } .hud .celu .apps.muelle .icono { width: 40px; height: 40px; }
+  .inicio .apps:not(.muelle) .icono { width: 58px; height: 58px; }
 }
