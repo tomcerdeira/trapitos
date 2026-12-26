@@ -2,7 +2,7 @@ import type { Action, Input } from '../core/inputTypes'
 import { h, show, text } from './dom'
 import type { HudState } from './types'
 
-const KEY: Record<Action, string> = {
+export const KEY: Record<Action, string> = {
   silbar: 'Q', usar: 'E', ahi: 'Espacio', correr: 'Shift', latigazo: 'F', mapa: 'M', telefono: 'Tab',
   pausa: 'Esc', foto: 'P', precio1: '1', precio2: '2', precio3: '3', precio4: '4', mirar: 'V',
 }

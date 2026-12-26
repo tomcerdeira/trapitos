@@ -39,7 +39,6 @@ export class Encargo implements Trouble {
     this.call = stolen ?? pick(rng, [SABOR[barrio.id].llamado, ...CALLS])
     if (stolen) return
     w.sound.play('telefono')
-    w.hud.say('Tu celu', `Llama ${this.call.who}.`, 5)
   }
 
   static steal(w: World, rng: Rng, barrio: Barrio, car: Car, done: (paid: number, ok: boolean) => void): Encargo | null {
@@ -134,9 +133,10 @@ export class Encargo implements Trouble {
     const e = this.w.city.nearestEdge(this.to.x, this.to.z)
     return e ? `Llevalo a ${this.w.streetName(e)}` : 'Seguí el recorrido'
   }
+  get ringing(): string | null { return this.phase === 'suena' ? this.call.who : null }
   get prompts(): HudState['prompts'] {
-    if (this.phase === 'suena') return [{ action: 'usar', label: 'Atender' }]
     if (this.phase === 'buscar') return near(this.w.player.pos, this.car) < 3.4 ? [{ action: 'usar', label: 'Subir' }] : []
+    if (!this.driving) return []
     return [{ action: 'ahi', label: 'Freno de mano' }]
   }
 }
