@@ -30,7 +30,7 @@ export class Valet implements Trouble {
     const hurt = driveCar(this.w, this.car, dt)
     this.meters += Math.abs(this.car.speed) * dt
     if (hurt) { this.damage += hurt; this.noise(hurt * 0.85) }
-    if (this.meters > 260 && !this.warned) { this.warned = true; this.noise(0.6); this.w.hud.shout('¡Te fuiste de paseo!', 'neutro', 'La yuta ya sabe') }
+    if (this.meters > 260 && !this.warned) { this.warned = true; this.noise(1); this.w.hud.shout('¡Te fuiste de paseo!', 'neutro', 'La yuta ya sabe') }
     if (this.parked() && input.pressed('usar')) this.finish(false)
     else if (this.left < 0) this.finish(true)
   }
