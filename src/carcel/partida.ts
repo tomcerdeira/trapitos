@@ -54,6 +54,7 @@ export class Partida {
     this.said = null
     this.wait = THINKS
     this.laid = null
+    this.voice.say(true)
     this.m = repartir(Math.random, otro(this.m.mano))
     this.draw()
   }
