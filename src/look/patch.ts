@@ -128,6 +128,7 @@ const SHADOW_PARS = /* glsl */ `
 #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS == 3 && defined( SHADOWMAP_TYPE_PCF )
 uniform vec3 lkShadowTexel;
 float lookPcf(sampler2DShadow map, vec3 c, float radius) {
+  if (lkShade.x < 0.5) return texture(map, c);
   float phi = interleavedGradientNoise(gl_FragCoord.xy) * PI2;
   float s = 0.0;
   for (int i = 0; i < 10; i++) s += texture(map, vec3(c.xy + vogelDiskSample(i, 10, phi) * radius, c.z));
