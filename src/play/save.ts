@@ -19,7 +19,7 @@ export function loadSave(): Save {
     const base = newSave()
     if (!found) return base
     const { ayudantes = [], ...raw } = found
-    const save: Save = { ...base, esquinas: heredar(ayudantes), novedad: 0, tutorial: inherited(raw.total ?? 0, raw.owned?.length ?? 1), desafios: raw.daily ? [raw.daily] : [], ...raw, self: { ...base.self, ...raw.self } }
+    const save: Save = { ...base, esquinas: heredar(ayudantes), novedad: 0, tutorial: inherited(raw.total ?? 0, raw.owned?.length ?? 1), desafios: raw.daily ? [raw.daily] : [], ...raw, self: { ...base.self, ...raw.self }, volumen: { ...base.volumen, ...raw.volumen } }
     if (raw.ropa) return withFeats(save, !raw.hazanas)
     // Save from before the clothes: already has what its barrios require.
     const dressed = { ...save, ropa: [...new Set(save.owned.flatMap((b) => VESTIR[b]))] }

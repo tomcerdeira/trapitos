@@ -55,6 +55,7 @@ export const EN: Record<string, string> = {
   'Créditos': 'Credits',
   'Sonido: sí': 'Sound: on',
   'Sonido: no': 'Sound: off',
+  'Música': 'Music', 'Voces': 'Voices', 'Efectos': 'Effects', 'Calle': 'Street',
   'Te desafiaron: dejá un auto a menos de ': "You've been challenged: park a car closer than ",
 
   'No te pagó': "They didn't pay you",
