@@ -1,19 +1,24 @@
 import { type Rng, pick, seeded } from '../../rules'
-import type { City } from '../city'
+import type { Block, City } from '../city'
+import { columnsOf } from '../streets/kerb'
+import { outlineOf } from '../streets/outline'
 import { contorno, manzanaEn } from '../terrain/lugares'
+import { CASAS, casasFamosas, farola } from './caminitoCasas'
 import { encoger, lados } from './fachada'
 import { PELOS, PIEL, TELAS, figura } from './figuras'
-import { deUna, type Kit, type P2, type Pintura, V, pintura } from './kit'
+import { deUna, type Kit, type P2, type P3, type Pintura, V, pintura } from './kit'
 import { GRANITO, HIERRO, MADERA, vidrio } from './paleta'
 import { arboleda, copasLejos, dentro } from './parque'
 import type { Hito } from './sitios'
 
-const VIVOS = ['#1e63a8', '#e9ab22', '#bf3527', '#2d8354', '#df6f24', '#2a9b96', '#cf5f86', '#6b4c9a', '#e6d9b0', '#7fae3c'].map((c) => pintura(c, 0.85))
+const VIVOS = ['#1e63a8', '#e9ab22', '#bf3527', '#2d8354', '#df6f24', '#2a9b96', '#cf5f86', '#7fb0cc', '#e6d9b0', '#7fae3c'].map((c) => pintura(c, 0.85))
 const CLARO = pintura('#f3ead2', 0.8)
 const CINC = pintura('#b9b6ae', 0.7, 0.3)
 const TECHOS = ['#b9b6ae', '#a3a29c', '#9a6a52', '#8a5644', '#c4c1b8', '#7f8a86'].map((c) => pintura(c, 0.75, 0.2))
 const FONDOS = ['#b7ab97', '#a08f7c', '#8f9a94', '#c2b7a0', '#9b7560'].map((c) => pintura(c, 0.9))
 const PATIO = pintura('#9c8f7a', 1)
+const PIEDRA = pintura('#b9b0a2', 1)
+const PIEDRA_L = pintura('#8b857b', 1)
 const GUIRNALDA = pintura('#fff1cf', 0.4, 0, '#ffbf66', 7)
 const TIESTO = pintura('#9a4f33', 0.9)
 const HOJA = pintura('#3b5d27', 0.9)
@@ -97,6 +102,24 @@ const casaDe = (rng: Rng, w: number, fondo: number): Casa => {
   const muro = pick(rng, VIVOS)
   return { w, h: 5.7 + rng() * 1.5, fondo, muro, alto: otro(rng, muro), marco: rng() < 0.5 ? CLARO : otro(rng, muro), galeria: rng() < 0.55, escalera: w > 6.4 && rng() < 0.5, techo: pick(rng, TECHOS), fondoP: pick(rng, FONDOS) }
 }
+const O = { x: 6523, z: 2703 }
+/** The famous corner houses, a little bigger: no tin house goes there. */
+const TOMADO = [...CASAS, [[6547, 2719], [6581, 2722], [6573, 2725.7]] as const].map((c) => encoger(c.map(([x, z]): P2 => [x - O.x, z - O.z]), -1.2))
+/** Stone floor over the sidewalk, from the walls to the real kerb. It goes down with the kerb at the ramps. */
+function empedrado(k: Kit, city: City, b: Block, fino: boolean) {
+  const o = outlineOf(city, b)
+  const [dx, dz] = [b.cx - O.x, b.cz - O.z]
+  const linea = o.sides.flatMap((_, i) => columnsOf(o, i))
+  linea.forEach((p, i) => {
+    const q = linea[(i + 1) % linea.length]
+    const borde = (c: typeof p): P3 => [dx + c.x + c.nx * (c.walk - 0.22), 0.165 - c.low * 0.13, dz + c.z + c.nz * (c.walk - 0.22)]
+    k.quad(fino ? 'cobble' : 'liso', borde(q), borde(p), [dx + p.x, 0.165, dz + p.z], [dx + q.x, 0.165, dz + q.z], fino ? PIEDRA : PIEDRA_L)
+  })
+}
+const FAROLAS: readonly P2[] = [[-22, -1.5], [-3, 6], [13, 10.5], [28, 13.5], [45, 10.3], [58, 12.5]]
+/** The lamp posts stop the player and the cars. */
+export const solidosDeCaminito = () => FAROLAS.map(([x, z]) => ({ x: O.x + x, z: O.z + z, heading: 0, halfLen: 0.18, halfWidth: 0.18 }))
+
 function* borde(k: Kit, pts: readonly P2[], fondo: number, semilla: number, dibujar: (k: Kit, x: number, c: Casa, rng: Rng) => void): Generator<void> {
   const rng = seeded(semilla)
   for (const l of lados(pts)) {
@@ -104,7 +127,10 @@ function* borde(k: Kit, pts: readonly P2[], fondo: number, semilla: number, dibu
     const n = Math.max(1, Math.round(l.largo / 7))
     for (let i = 0; i < n; i++) {
       const c = casaDe(rng, l.largo / n - 0.04, Math.min(fondo, 9))
-      k.en(l.x, 0, l.z, l.giro, () => dibujar(k, -l.largo / 2 + (l.largo * (i + 0.5)) / n, c, rng))
+      const x = -l.largo / 2 + (l.largo * (i + 0.5)) / n
+      const [mx, mz] = [l.x + Math.cos(l.giro) * x - Math.sin(l.giro) * 2, l.z - Math.sin(l.giro) * x - Math.cos(l.giro) * 2]
+      if (TOMADO.some((t) => dentro(mx, mz, t))) continue
+      k.en(l.x, 0, l.z, l.giro, () => dibujar(k, x, c, rng))
       yield
     }
   }
@@ -150,21 +176,29 @@ function fondos(k: Kit, p: P2[], semilla: number, fino: boolean) {
 
 export function caminito(city: City): Hito {
   const [sur, norte] = [manzanaEn(city, -58.36288, -34.63942), manzanaEn(city, -58.36257, -34.63921)]
-  const o = { x: 6523, z: 2703 }
+  const o = O
   const local = (b: typeof sur): P2[] => contorno(b).map(([x, z]) => [x - o.x, z - o.z])
   const [ps, pn] = [local(sur), local(norte)]
   return {
     id: 'caminito', x: o.x, z: o.z, giro: 0, radio: 70, cercania: 0.35, manzanas: [sur, norte],
     luces: [[-28, -7], [-8, 2], [14, 12], [38, 14], [62, 14]].map(([x, z]) => ({ x: o.x + x, z: o.z + z, radius: 15, color: '#ffb861', power: 0.9 })),
     lejos(k) {
+      empedrado(k, city, sur, false)
+      empedrado(k, city, norte, false)
+      deUna(casasFamosas(k, o, false))
+      for (const [x, z] of FAROLAS) farola(k, x, z, false)
       for (const [p, s] of [[ps, 1880], [pn, 1959]] as const) {
-        k.piso('liso', p, 0.18, PATIO)
+        k.piso('liso', encoger(p, 4), 0.18, PATIO)
         fondos(k, p, s, false)
         deUna(borde(k, p, 9, s, (q, x, c) => q.tramo('liso', x - c.w / 2, x + c.w / 2, 0.1, 3.1, -c.fondo, 0, c.muro, 'XxZ').tramo('liso', x - c.w / 2, x + c.w / 2, 3.1, c.h, -c.fondo, 0, c.alto, 'XxZ').tramo('liso', x - c.w / 2, x + c.w / 2, 0.1, c.h, -c.fondo, 0, c.fondoP, 'z').quad('liso', [x - c.w / 2, c.h + 0.5, 0.4], [x + c.w / 2, c.h + 0.5, 0.4], [x + c.w / 2, c.h, -c.fondo], [x - c.w / 2, c.h, -c.fondo], c.techo)))
       }
     },
     *cerca(k) {
-      for (const [p, s] of [[ps, 1880], [pn, 1959]] as const) { k.piso('tiles', encoger(p, 0.1), 0.18, PATIO); yield* borde(k, p, 9, s, conventillo); fondos(k, p, s, true); yield }
+      empedrado(k, city, sur, true)
+      empedrado(k, city, norte, true)
+      yield* casasFamosas(k, o, true)
+      for (const [x, z] of FAROLAS) farola(k, x, z, true)
+      for (const [p, s] of [[ps, 1880], [pn, 1959]] as const) { k.piso('tiles', encoger(p, 4), 0.18, PATIO); yield* borde(k, p, 9, s, conventillo); fondos(k, p, s, true); yield }
       k.en(68, 0, 13, -0.5, () => tablado(k))
       yield
       for (const [a, b] of [[[-31, -13], [-30, -3]], [[-14, -7], [-12, 4]], [[2, 7], [6, 14]], [[20, 8], [22, 16]], [[40, 10], [42, 18]], [[58, 10], [60, 19]]] as [P2, P2][]) guirnalda(k, a, b, 5.4)

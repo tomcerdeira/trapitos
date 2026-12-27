@@ -5,7 +5,7 @@ import { columnas, puenteAvellaneda, rampaNorte, rampaSur } from './hitos/avella
 import { parqueDelBajo, solidosDelBajo } from './hitos/bajo'
 import { bombonera } from './hitos/bombonera'
 import { cabildo } from './hitos/cabildo'
-import { caminito } from './hitos/caminito'
+import { caminito, solidosDeCaminito } from './hitos/caminito'
 import { catedral } from './hitos/catedral'
 import { cementerio } from './hitos/cementerio'
 import { teatroColon } from './hitos/colon'
@@ -41,5 +41,5 @@ const TODOS = [
 export function createHitos(city: City): System & { skip: Set<number>; glows(): Glow[]; solids: Box[] } {
   const hitos = TODOS.flatMap((f) => f(city))
   const manzanas = [...hitos.flatMap((h) => h.manzanas), ...diques(city), ...playas(city), aeroparque(city)]
-  return Object.assign(createSitios(hitos, 'hitos'), { skip: new Set(manzanas.map((b) => b.id)), solids: [...columnas(city), ...monumentos(city), ...solidosDelBajo(), ...solidosDeMataderos()] })
+  return Object.assign(createSitios(hitos, 'hitos'), { skip: new Set(manzanas.map((b) => b.id)), solids: [...columnas(city), ...monumentos(city), ...solidosDelBajo(), ...solidosDeMataderos(), ...solidosDeCaminito()] })
 }
