@@ -728,7 +728,7 @@ if (!lost) look.renderer.setAnimationLoop((now) => {
   const slow = covered() || ((mode === 'titulo' || mode === 'mapa' || hud.open) && rig.still)
   if (slow && now - last < MENU_GAP) return
   if (slow) look.adaptive.hold(now) // these gaps do not mean a slow device
-  const dt = Math.min(0.05, (now - last) / 1000)
+  const dt = Math.min(0.05, Math.max(0, now - last) / 1000) // the first frame can carry a time from before `last`
   last = now
   step(dt)
   if (!covered()) look.render(f)
