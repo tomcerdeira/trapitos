@@ -74,6 +74,8 @@ const street = loadStreet((f) => { got.street = f; report() })
 const map = street.then(() => loadMap((f) => { got.map = f; report() }))
 map.catch(() => {})
 const look = createLook(canvas, scene, camera)
+let dropped = false // even if the image comes back at once, the clouds drawn at the start are gone
+canvas.addEventListener('webglcontextlost', () => { dropped = true }, { once: true })
 look.request(buildingSamples())
 const asked = <T extends { root: THREE.Object3D }>(part: T): T => { look.request(part.root); return part }
 const city = await cityFile.catch((e: unknown) => { front.loadFailed(e); throw e })
@@ -664,7 +666,7 @@ async function warm() {
   await look.prepare((k) => hud.loading(0.95 + k * 0.05, 'Prendiendo los faroles'))
 }
 canvas.addEventListener('webglcontextlost', loseImage)
-if (look.renderer.getContext().isContextLost()) loseImage() // while the files came
+if (dropped || look.renderer.getContext().isContextLost()) loseImage() // while the files came
 await warm()
 countVisit(save)
 hud.loading(1, '')
