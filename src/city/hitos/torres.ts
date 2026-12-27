@@ -13,9 +13,9 @@ import { vecinos } from './vecinos'
 
 const GRIS = pintura('#c9c4b8', 1)
 
-const REVOQUE = pintura('#968f87', 1)
-const REMATE = pintura('#aaa59f', 1)
-const MANSARDA = pintura('#2a7059', 0.9)
+const REVOQUE = pintura('#a2957e', 1)
+const REMATE = pintura('#b3a68e', 1)
+const MANSARDA = pintura('#3c5f50', 0.9)
 const LENTE = pintura('#a9bcc0', 0.15, 0.2, '#fff0cc', 9)
 const EJE = { x: 0.28, z: 16.52 }
 const NOCHE = new THREE.Color('#ffd3a0')
@@ -38,10 +38,16 @@ function volumenes(k: Kit) {
     .torno('liso', [[1.5, 81.35], [1.1, 82], [0.12, 83], [0.05, 86.4]], EJE.x, 0, EJE.z, REMATE, 8)
 }
 
+/** The photo texture of the model is blue-grey with bright green; the real stone is warm cream and the green is dark and dull. */
+const PINTURA = `#include <map_fragment>
+  float gris = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1));
+  float verde = smoothstep(0.015, 0.06, diffuseColor.g - max(diffuseColor.r, diffuseColor.b));
+  diffuseColor.rgb = mix(mix(vec3(gris), diffuseColor.rgb, 0.2) * vec3(1.1, 0.95, 0.7), mix(vec3(gris), diffuseColor.rgb, 0.6) * vec3(0.8, 0.86, 0.78), verde);`
+
 let piedra: THREE.MeshStandardMaterial | null = null
 function iluminar(o: THREE.Mesh) {
   piedra ??= conBrillo((o.material as THREE.MeshStandardMaterial).clone(), 'barolo', (s) => {
-    s.fragmentShader = s.fragmentShader.replace('+= vBrillo *', '+= diffuseColor.rgb * vBrillo *')
+    s.fragmentShader = s.fragmentShader.replace('+= vBrillo *', '+= diffuseColor.rgb * vBrillo *').replace('#include <map_fragment>', PINTURA)
   })
   o.updateMatrix()
   const [p, n] = [o.geometry.getAttribute('position'), o.geometry.getAttribute('normal')]

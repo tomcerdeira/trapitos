@@ -9,6 +9,7 @@ import { cementerio } from './hitos/cementerio'
 import { teatroColon } from './hitos/colon'
 import { congreso } from './hitos/congreso'
 import { floralis } from './hitos/floralis'
+import { inmobiliaria } from './hitos/inmobiliaria'
 import { kavanagh } from './hitos/kavanagh'
 import { docks } from './hitos/madero'
 import { mataderos, solidosDeMataderos } from './hitos/mataderos'
@@ -29,7 +30,7 @@ import { aeroparque, diques, playas } from './terrain/lugares'
 
 const TODOS = [
   obelisco, transbordador, puenteAvellaneda, rampaNorte, rampaSur, caminito, bombonera, mercadoSanTelmo, plazaDorrego, planetario, monumental, nunez, floralis, cementerio,
-  puenteDeLaMujer, ...docks, mataderos, teatroColon, congreso, casaRosada, plazaDeMayo, parqueColon, parqueDelBajo, barolo, kavanagh, torreMonumental,
+  puenteDeLaMujer, ...docks, mataderos, teatroColon, congreso, casaRosada, plazaDeMayo, parqueColon, parqueDelBajo, barolo, inmobiliaria, kavanagh, torreMonumental,
 ]
 
 export function createHitos(city: City): System & { skip: Set<number>; glows(): Glow[]; solids: Box[] } {
