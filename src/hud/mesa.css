@@ -1,0 +1,94 @@
+.hud:has(> .mesa) > .apoyo, .hud:has(> .mesa) > .juego > :not(:has(.siempre)):not(.extras) { visibility: hidden; }
+/* The table takes every touch, so the walking stick stays away. The pause button stays above it. */
+.hud:has(> .mesa) > .juego { z-index: 1; }
+.hud.tactil:has(> .mesa) .extras { top: var(--arr); }
+.mesa { pointer-events: auto; --carta: 100px; --vuelo: cubic-bezier(0.22, 0.9, 0.28, 1); position: absolute; inset: 0; overflow: hidden; background: radial-gradient(130% 80% at 50% 45%, transparent 45%, rgba(6, 7, 14, 0.7)); animation: mesa-entra 0.35s ease-out; }
+.mesa header { position: absolute; z-index: 30; top: var(--arr); left: var(--izq); padding: 10px 16px; border-radius: 4px; background: var(--velo); }
+.mesa header p { display: grid; grid-template-columns: auto auto minmax(46px, auto); align-items: center; gap: 4px 12px; font-weight: 700; }
+.mesa header b.fina { min-width: 0.7em; font-size: 28px; text-align: right; }
+.mesa header small { display: flex; gap: 12px; margin-top: 6px; font-size: 13px; font-weight: 600; }
+.mesa header small b { color: var(--oro); }
+
+.mesa .fosforos { display: flex; gap: 7px; height: 24px; }
+.mesa .fosforos span { position: relative; width: 24px; height: 24px; }
+.mesa .fosforos i { position: absolute; left: 0; top: 0; width: 24px; height: 3px; border-radius: 2px; background: linear-gradient(90deg, #d8382c 5px, #ecd2a0 5px); transform-origin: 1.5px 1.5px; }
+.mesa .fosforos i:nth-child(1) { transform: rotate(90deg) translateY(-3px); }
+.mesa .fosforos i:nth-child(2) { transform: none; }
+.mesa .fosforos i:nth-child(3) { transform: translateX(21px) rotate(90deg) translateY(-3px); }
+.mesa .fosforos i:nth-child(4) { transform: translateY(21px); }
+.mesa .fosforos i:nth-child(5) { width: 29px; transform: translate(2px, 1px) rotate(45deg); }
+.mesa .fosforos i.nuevo { animation: mesa-fosforo 0.5s 0.25s ease-out backwards; }
+
+.mesa .naipe, .mesa .mazo { position: absolute; left: 0; top: 0; width: var(--carta); aspect-ratio: 208 / 319; }
+.mesa .naipe { transition: transform 0.5s var(--vuelo); pointer-events: none; transform-style: preserve-3d; }
+.mesa.quieta .naipe, .mesa.quieta .cuerpo { transition: none; }
+.mesa .cuerpo { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform 0.42s var(--espera, 0ms) ease-in-out, translate 0.18s ease-out; }
+.mesa .tapada .cuerpo { transform: rotateY(180deg); }
+.mesa .cara { position: absolute; inset: 0; border-radius: 6%/4%; background: #fdfdfb 0 0 / 1000% 500%; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 7px 14px rgba(0, 0, 0, 0.35); backface-visibility: hidden; transition: filter 0.3s; }
+.mesa .dorso { background-position: 0 100%; transform: rotateY(180deg); }
+.mesa .cara b { position: absolute; left: 0; top: 0; min-width: 24%; padding: 5% 4% 4% 7%; border-radius: 12% 0 30% 0; background: #fdfdfb; color: #17181c; font-size: calc(var(--carta) * 0.24); text-align: center; }
+.mesa .mazo { border-radius: 6%/4%; background: #fdfdfb 0 100% / 1000% 500%; box-shadow: 0 2px 0 #e8e4d8, 0 4px 0 #b9b4a4, 0 6px 0 #e8e4d8, 0 8px 0 #b9b4a4, 0 12px 14px rgba(0, 0, 0, 0.55); }
+
+.mesa .mia:enabled { pointer-events: auto; }
+.mesa .mia:enabled:is(:hover, :focus-visible) .cuerpo { translate: 0 -14px; }
+.mesa .mia:enabled:active .cuerpo { translate: 0 -6px; }
+.mesa .mia .tecla { position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); transition: opacity 0.2s; }
+.mesa .mia:disabled { cursor: default; }
+.mesa .mia:disabled .tecla { opacity: 0; }
+.mesa .mia:disabled:not(.gana, .pierde) .cara { filter: brightness(0.82); }
+.mesa .pierde .cara { filter: brightness(0.62) !important; transition-delay: 0.35s; }
+.mesa .puesta .cuerpo { animation: mesa-cae 0.5s ease-in; }
+.mesa .puesta .cara { box-shadow: 0 2px 5px rgba(0, 0, 0, 0.55); }
+.mesa .gana .cara { box-shadow: 0 0 0 3px var(--oro), 0 2px 5px rgba(0, 0, 0, 0.55); transition: box-shadow 0.3s 0.4s; animation: mesa-gana 0.7s 0.4s ease-out; }
+
+.mesa .globo { position: absolute; z-index: 40; left: 50%; max-width: min(330px, 60vw); padding: 9px 16px 10px; border-radius: 14px; background: var(--papel); color: var(--tinta); font-size: 18px; font-weight: 750; line-height: 1.2; text-align: center; box-shadow: 0 5px 16px rgba(0, 0, 0, 0.45); }
+.mesa .globo::after { content: ''; position: absolute; width: 18px; height: 18px; background: inherit; clip-path: polygon(0 0, 100% 0, 0 100%); }
+.mesa .globo.suyo { top: 8%; margin-left: 72px; transform-origin: 0 60%; animation: mesa-globo 0.32s var(--vuelo); }
+.mesa .globo.suyo::after { left: -9px; top: 55%; transform: scaleX(-1); }
+.mesa .globo.mio { left: auto; right: calc(50% + var(--carta) * 1.85); bottom: calc(var(--carta) * 0.8 + 24px); transform-origin: 100% 50%; animation: mesa-globo 0.32s var(--vuelo), mesa-sale 0.3s 1.7s ease-in forwards; }
+.mesa .globo.mio::after { right: -9px; top: 55%; }
+.mesa .globo.fuerte { padding: 10px 20px 12px; background: var(--rojo); color: #fffaf0; font-size: 34px; font-stretch: 62%; font-weight: 900; line-height: 1; animation-name: mesa-grito; animation-duration: 0.5s; }
+.mesa .globo.mio.fuerte { animation: mesa-grito 0.5s var(--vuelo), mesa-sale 0.3s 1.7s ease-in forwards; }
+.mesa .anuncio { position: absolute; z-index: 45; left: 0; right: 0; top: 73%; text-align: center; font-size: clamp(38px, 6vw, 72px); font-stretch: 62%; font-weight: 900; line-height: 0.95; color: #ffe08a; text-shadow: 0 2px 0 rgba(14, 13, 22, 0.8), 0 0 30px rgba(8, 9, 18, 0.9), 0 0 8px rgba(8, 9, 18, 0.8); }
+.mesa .anuncio.arriba { top: 54%; }
+.mesa .anuncio.entra { animation: mesa-aviso 2.6s 0.45s ease-out both; }
+
+.mesa .cantos { position: absolute; z-index: 35; left: calc(50% + var(--carta) * 1.85); bottom: 24px; display: flex; flex-direction: column; gap: 8px; }
+.mesa .cantos .btn { justify-content: flex-start; padding: 0 18px 0 12px; background: rgba(12, 13, 22, 0.86); animation: mesa-entra 0.2s ease-out; }
+.mesa .cantos .btn.lleno { background: var(--rojo); }
+.mesa .cantos small { font-size: 13px; font-weight: 600; opacity: 0.85; }
+
+.mesa .orden { position: absolute; z-index: 50; left: var(--izq); bottom: var(--aba); display: flex; flex-direction: column-reverse; pointer-events: auto; }
+.mesa .orden summary { width: max-content; padding: 10px 0; font-size: 14px; font-weight: 700; cursor: pointer; text-shadow: var(--sombra); }
+.mesa .orden > div { width: min(350px, calc(100vw - 32px)); max-height: calc(100vh - 130px); overflow-y: auto; padding: 14px 16px; border-radius: 4px; background: var(--tinta); font-size: 14px; }
+.mesa .orden p + p { margin-top: 8px; }
+.mesa .orden ol { --carta: 38px; display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 8px 0 0; padding: 0; list-style: none; }
+.mesa .orden li { display: flex; gap: 2px; }
+.mesa .orden .cara { position: relative; inset: auto; width: var(--carta); aspect-ratio: 208 / 319; box-shadow: none; }
+
+@keyframes mesa-entra { from { opacity: 0; } }
+@keyframes mesa-sale { to { opacity: 0; visibility: hidden; } }
+@keyframes mesa-globo { from { opacity: 0; transform: scale(0.6); } }
+@keyframes mesa-grito { 0% { opacity: 0; transform: scale(2) rotate(-9deg); } 45% { opacity: 1; transform: scale(0.94) rotate(3deg); } 70% { transform: scale(1.05) rotate(-2deg); } 100% { transform: none; } }
+@keyframes mesa-aviso { 0% { opacity: 0; transform: scale(1.35); } 12%, 82% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-12px); } }
+@keyframes mesa-cae { 0%, 100% { scale: 1; } 45% { scale: 1.22; } }
+@keyframes mesa-gana { 35% { box-shadow: 0 0 0 3px var(--oro), 0 0 34px 6px rgba(255, 201, 68, 0.75); } }
+@keyframes mesa-fosforo { from { opacity: 0; translate: 0 -18px; } }
+
+@media (max-width: 700px) and (orientation: portrait) {
+  .mesa .cantos { left: 12px; right: 12px; bottom: calc(var(--carta) * 1.62 + 68px); flex-flow: row wrap; justify-content: flex-end; }
+  .mesa .globo.mio { right: auto; bottom: calc(var(--carta) * 1.62 + 196px); translate: -50% 0; left: 50%; transform-origin: 50% 100%; }
+  .mesa .globo.mio::after { right: auto; left: calc(50% - 9px); top: auto; bottom: -12px; }
+  .mesa .cantos .btn { min-height: 44px; padding: 0 14px; }
+  .mesa .cantos:has(.btn:nth-child(4)) { left: 34%; }
+  .mesa .globo { font-size: 16px; }
+  .mesa .globo.suyo { left: auto; right: 12px; margin: 0; top: 11%; max-width: 40vw; }
+  .mesa .globo.fuerte { font-size: 28px; }
+  .mesa .orden { left: 16px; }
+}
+@media (max-height: 460px) {
+  .mesa header { padding: 6px 12px; }
+  .mesa .cantos { bottom: 10px; gap: 6px; }
+  .mesa .cantos .btn { min-height: 44px; }
+  .mesa .globo.suyo { top: 5%; margin-left: 44px; max-width: calc(50vw - 140px); }
+}

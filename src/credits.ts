@@ -11,6 +11,7 @@ export const CREDITS: Credit[] = [
   { name: "UFO", author: "Duznot", license: "CC BY 4.0", url: "https://sketchfab.com/3d-models/ufo-f8a9a4260e2f4576a8214af5e7c64885" },
   { name: "Palacio Barolo", author: "generalista3D", license: "CC BY 4.0", url: "https://sketchfab.com/3d-models/palacio-barolo-134385552bd34ca78cf0412a1f5768c2" },
   { name: 'Rocketbox Avatar Library', author: 'Microsoft', license: 'MIT', url: 'https://github.com/microsoft/Microsoft-Rocketbox' },
+  { name: 'Baraja española', author: 'Basquetteur', license: 'CC BY-SA 3.0', url: 'https://commons.wikimedia.org/wiki/File:Baraja_espa%C3%B1ola_completa.png', note: 'recortada y achicada' },
   { name: 'Texturas', author: 'Poly Haven', license: 'CC0', url: 'https://polyhaven.com' },
   { name: 'Manzanas de la Ciudad', author: 'Buenos Aires Data, GCBA', license: 'CC BY 2.5 AR', url: 'https://data.buenosaires.gob.ar' },
 ]

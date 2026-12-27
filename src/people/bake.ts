@@ -36,7 +36,7 @@ const RECIPES: Record<Exclude<FolkClip, NoviaClip>, Recipe> = {
     const gait = pose === 'correa' || pose === 'bandeja'
     const greeting = pose === 'apreton' ? GESTURES.saludoMano : pose === 'chocaCinco' ? GESTURES.chocaCinco : null
     const frames = greeting || gait || pose === 'tango' || pose === 'fuelle' || pose === 'fuelleSentado' || pose === 'contrabajo' ? 16 : 12
-    return [pose, { clip: gait ? 'walk' : 'idle', pose, seconds: greeting?.dur ?? 2, once: !!greeting, frames, still: !gait, gait, hand: 'R' }]
+    return [pose, { clip: gait ? 'walk' : 'idle', pose, seconds: greeting?.dur ?? (pose === 'naipes' ? 5 : 2), once: !!greeting, frames, still: !gait, gait, hand: 'R' }]
   })) as Record<SocialClip, Recipe>,
   mayor: { clip: 'walk', frames: 20, pose: 'mayor', gait: true },
   apurado: { clip: 'walk', frames: 20, pose: 'apurado', gait: true },

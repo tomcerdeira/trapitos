@@ -12,7 +12,7 @@ import { type NearBoxes, angleTo, damp, duty, insideBuilding, nearest, overlaps,
 import type { CameraRig, GuestPose, PhotoPartner, Player, Stage } from './types'
 import { AIR, Glide, type View, freeArm, newView, sees } from './view'
 
-type Mode = 'seguir' | 'guiar' | 'manejar' | 'cielo' | 'vuelo' | 'palco' | 'selfie'
+type Mode = 'seguir' | 'guiar' | 'manejar' | 'cielo' | 'vuelo' | 'palco' | 'selfie' | 'cine'
 type Look = { dx: number; dy: number; zoom: number }
 
 const clamp = THREE.MathUtils.clamp
@@ -119,13 +119,22 @@ class Rig implements CameraRig {
   follow(p: Player) {
     if (this.mode === 'seguir' && this.player === p) return
     const landed = this.mode === 'vuelo'
-    if (this.mode === 'cielo') { this.yaw = p.heading; this.pitch = 0.05 }
+    const cut = this.mode === 'cine'
+    if (this.mode === 'cielo' || cut) { this.yaw = p.heading; this.pitch = 0.05 }
     else if (!landed) { const d = this.view.look.clone().sub(this.view.pos); this.yaw = Math.atan2(d.x, d.z); this.pitch = clamp(-Math.asin(clamp(d.y / (d.length() || 1), -1, 1)), -0.2, 0.5) }
     this.player = p
     this.enter('seguir')
     if (landed) this.blend = 1
     else this.fresh = true
+    if (cut) this.blend = 1
     this.pivot.set(p.pos)
+  }
+  private shot: ((out: View) => void) | null = null
+  film(shot: (out: View) => void) {
+    this.stage = this.foe = null
+    this.enter('cine')
+    this.shot = shot
+    this.blend = 1
   }
   guide(p: Player, car: Car, slot: Slot) {
     if (this.mode !== 'guiar' || this.slot?.id !== slot.id) { this.framing.reset(); this.orbit = { yaw: 0, pitch: 0 } }
@@ -317,6 +326,7 @@ class Rig implements CameraRig {
     else if (this.mode === 'cielo') this.drift(dt, goal)
     else if (this.mode === 'palco') this.sit(dt, goal)
     else if (this.mode === 'selfie') this.atArm(goal)
+    else if (this.mode === 'cine') { this.shot!(goal); this.yaw = Math.atan2(goal.look.x - goal.pos.x, goal.look.z - goal.pos.z) }
     else if (this.flight) this.flight.step(dt * this.pace, goal)
     else Object.assign(goal, this.snapshot())
     if (this.victory > 0) {
@@ -354,7 +364,7 @@ class Rig implements CameraRig {
       return
     }
     if (this.mode === 'cielo') { this.spin -= look.dx * 0.6; return }
-    if (this.mode === 'vuelo') return
+    if (this.mode === 'vuelo' || this.mode === 'cine') return
     if (this.mode === 'selfie') {
       this.player!.heading = angleTo(0, this.player!.heading - look.dx)
       this.pitch = clamp(this.pitch + look.dy, -0.35, 0.5)

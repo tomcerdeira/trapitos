@@ -6,6 +6,7 @@ import type { Meta, RopaId } from '../ropa'
 import type { ProductoId } from '../kiosco'
 import type { BotinId, CosaId } from '../ventas'
 import type { Vec2 } from '../core/types'
+import type { Carta, Jugada, Mano, Quien } from '../truco'
 import type { Input } from '../core/inputTypes'
 import type { PhotoPartner } from '../people/types'
 import type { GuideState } from '../cars/types'
@@ -51,6 +52,21 @@ export type LessonId = 'mover' | 'silbar' | 'guiar' | 'frenar' | 'precio' | Lecc
 export interface PriceAsk { plan: CarPlan; amounts: Record<Exclude<Price, 'partido'>, number> & { partido?: number }; seconds: number }
 export interface OfferAsk { title?: string; options: { name: string; price?: number; pic?: BotinId }[]; seconds: number; valid?: () => boolean }
 export type Compra = 'self' | 'spot' | 'ropa' | 'cosa' | 'gente'
+export interface Mesa {
+  puntos: readonly [number, number]
+  mano: string
+  ronda: number
+  reparte: Quien
+  vale: number
+  dadas: readonly Carta[]
+  mias: readonly Carta[]
+  mesa: Mano['mesa']
+  vueltas: readonly (Quien | null)[]
+  dice: { de: Quien; line: string; fuerte: boolean } | null
+  aviso: string | null
+  tiro: boolean
+  cantos: readonly { label: string; note?: string; jugada: Jugada }[]
+}
 export interface Hud {
   mount(input: Input): void
   set(s: HudState): void
@@ -77,6 +93,8 @@ export interface Hud {
   updates(): void
   news(a: { play(): void; close(): void }): void
   welcome(a: { start(): void; skip(): void }): void
+  cine: { open(on: boolean): void; film(on: boolean): void; dark(k: number): void; flash(): void; title(big: string | null, small?: string): void; say(who: string, line: string | null): void }
+  mesa(m: Mesa | null, pick?: (j: Jugada) => void): void
   tele(s: { score: string; inside: string; goal: string | null } | null, leave?: () => void): void
   photo(on: boolean, a: { shoot(): void; close(): void; selfie?(pose: SelfiePose | null, partner?: PhotoPartner | null): void }): void
   shot(card: HTMLCanvasElement, a: { share(): Promise<string>; tweet(): Promise<boolean>; save(): void; again(): void }): void

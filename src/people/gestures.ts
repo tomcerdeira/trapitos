@@ -380,6 +380,19 @@ export const GESTURES: Record<Gesture, GestureDef> = {
     spine: [11 + Math.sin(t * 2), 0, 0], head: [-6, Math.sin(t) * 17, 0],
     L: { at: [0.04, -0.65, 0.42], palm: [0, -1, 0], elbow: 33 }, R: { at: [0.21, -0.61, 0.39], elbow: 34 },
   }) },
+  manosArriba: { dur: 1, hold: true, pose: (t) => {
+    const shake = Math.sin(t * 17) * 0.012
+    const arm = (k: number): ArmPose => ({ at: [0.42 + shake * k, 0.62, 0.2], elbow: 78, fingers: [0.05, 1, 0.05], palm: [0, 0, 1], curl: OPEN })
+    return { spine: [-5, 0, 0], head: [-3, Math.sin(t * 1.6) * 9, 0], hip: [0, -0.03, -0.03], footL: [0.08, 0, 0], footR: [-0.08, 0, 0], L: arm(1), R: arm(-1) }
+  } },
+  esposado: { dur: 1, hold: true, pose: () => {
+    const arm: ArmPose = { at: [-0.16, -0.62, -0.42], elbow: 62, fingers: [-0.7, -0.5, -0.2], palm: [0, -0.2, -1], curl: FIST }
+    return { spine: [9, 0, 0], head: [13, 0, 0], L: arm, R: arm }
+  } },
+  cartel: { dur: 1, hold: true, pose: (t) => {
+    const arm: ArmPose = { at: [0.03, -0.36, 0.56], elbow: 48, fingers: [-0.8, 0.25, 0.45], palm: [-0.3, 0.6, -0.6], curl: [0.4, 0.5, 0.5, 0.5, 0.5] }
+    return { spine: [-2, 0, 0], head: [Math.sin(t * 1.3) * 1.5, 0, 0], L: arm, R: arm }
+  } },
   limpiaIzq: cleanGlass(1),
   limpiaDer: cleanGlass(-1),
   vender: { ...entrega('botin'), snap: () => 1.7, pose: (t) => GESTURES.regala.pose(t + 0.25) },

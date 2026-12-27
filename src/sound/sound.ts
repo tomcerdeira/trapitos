@@ -33,6 +33,8 @@ const DEFS = {
   freno: { gan: 0.16, cerca: 6, eco: 0.2, vaiven: 0.1, pausa: 0.3 }, chirrido: { gan: 0.34, cerca: 7, eco: 0.25, vaiven: 0.08, pausa: 0.25, fuerza: true },
   choque: { gan: 1, cerca: 9, eco: 0.3, vaiven: 0.06, agacha: [0.9, 6], fuerza: true }, toque: { gan: 0.6, cerca: 6, eco: 0.14, vaiven: 0.1, pausa: 0.12, fuerza: true },
   alarma: { gan: 0.26, cerca: 7, eco: 0.3 }, puerta: { gan: 0.5, cerca: 6, eco: 0.14, vaiven: 0.07 },
+  carta: { gan: 0.5, vaiven: 0.08, eco: 0.12 }, reparte: { gan: 0.4, eco: 0.12 }, mesazo: { gan: 0.6, vaiven: 0.05, eco: 0.3 },
+  reja: { gan: 0.7, cerca: 8, eco: 0.5, agacha: [1.2, 5] }, esposas: { gan: 0.5, cerca: 6, eco: 0.12 },
   moneda: { gan: 0.34, vaiven: 0.06, eco: 0.08 }, billete: { gan: 0.4, vaiven: 0.1, eco: 0.05 },
   clavado: { gan: 0.6, bus: 'ui', eco: 0.1, agacha: [0.9, 6], canta: true }, bien: { gan: 0.5, bus: 'ui', eco: 0.1, canta: true }, mal: { gan: 0.4, bus: 'ui', eco: 0.08, agacha: [0.7, 5] },
   latigo: { gan: 0.8, cerca: 6, eco: 0.3, vaiven: 0.08 }, golpe: { gan: 0.62, cerca: 6, eco: 0.14, vaiven: 0.12, fuerza: true },

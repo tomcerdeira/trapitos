@@ -10,7 +10,19 @@ const CATCH = 1.7
 const SIGHT = 42
 const LOSE_SECONDS = 9
 const CHASE_SECONDS = 4
+const DAZED = 1.8
+const JAIL_FROM_DAY = 2
+const BRIBE = 0.3
+const BEG_FAILS = 0.6
 const RUN = [0, 4.4, 5.3, 6.1] // the player jogs at 4.2 and sprints at 6.5
+
+export interface Ley {
+  cost(part: number): number
+  pay(cost: number): number
+  arrest(patrol: Car, cops: Npc[]): void
+  blame(): void
+  readonly canBlame: boolean
+}
 
 export class Heat implements Trouble {
   readonly over = false
@@ -21,7 +33,8 @@ export class Heat implements Trouble {
   private lastSeen: Vec2 | null = null
   private asking = false
   private chase = 0
-  constructor(private w: World, private fine: (part: number) => number) {}
+  private dazed = 0
+  constructor(private w: World, private law: Ley) {}
 
   get stars(): 0 | 1 | 2 | 3 { return Math.min(3, Math.floor(this.value)) as 0 | 1 | 2 | 3 }
 
@@ -47,10 +60,14 @@ export class Heat implements Trouble {
     if (this.patrol.state === 'listo' && !this.cops.length) this.deploy(this.patrol)
     const seen = [...this.cops, this.patrol].some((o) => near(o, p) < SIGHT && clearLine(this.w.city, o, p, 0))
     if (seen || !this.lastSeen) this.lastSeen = { x: p.x, z: p.z }
-    for (const c of this.cops) {
+    this.dazed -= dt
+    for (const c of this.dazed > 0 ? [] : this.cops) {
       c.mood = 'corre'
       this.w.crowd.goTo(c, this.lastSeen, RUN[this.stars])
-      if (near(c, p) < CATCH && !this.asking && this.w.player.mode === 'libre') void this.caught()
+      if (near(c, p) < CATCH && !this.asking && this.w.player.mode === 'libre') {
+        if (this.stars === 3 && this.hasJail) return this.jail()
+        void this.caught()
+      }
     }
     this.hidden = seen || !this.cops.length ? 0 : this.hidden + dt
     if (this.hidden < LOSE_SECONDS) return
@@ -71,15 +88,50 @@ export class Heat implements Trouble {
     const { w } = this
     w.player.mode = 'quieto'
     w.sound.play('silba', w.player.pos, 2)
-    const i = await w.hud.choice('Documentos, por favor', 'El oficial te mira el trapo. Después, el bolsillo.', ['Pagar la coima', 'Llorar la carta'])
+    const { law, hasJail } = this
+    const bribe = hasJail ? law.cost(BRIBE) : Math.min(w.save.money, law.cost(BRIBE))
+    // Any sheet that closes picks the last one.
+    const options = [
+      ...(bribe && w.save.money >= bribe ? [{ que: 'pagar', label: `Pagar ${plata(bribe)}` }] : []),
+      ...(law.canBlame ? [{ que: 'culpar', label: 'Culpar a otro trapito' }] : []),
+      { que: 'correr', label: 'Salir corriendo' },
+      { que: 'llorar', label: 'Llorar la carta' },
+    ]
+    const i = await w.hud.choice('Documentos, por favor', 'El oficial te mira el trapo. Después, el bolsillo.', options.map((o) => o.label))
     if (w.player.mode === 'quieto') w.player.mode = 'libre'
     if (!this.asking) return
-    const lucky = i === 1 && Math.random() < 0.45 + w.save.self.labia * 0.08
-    const paid = lucky ? 0 : this.fine(i === 0 ? 0.3 : 0.6)
+    this.asking = false
+    const { que } = options[i]
+    if (que === 'correr') return this.bolt()
+    if (que === 'culpar') {
+      law.blame()
+      w.hud.shout('Zafaste', 'bien', 'Se llevaron al de la otra cuadra. Se va a enterar')
+      w.sound.play('bien')
+      return this.close()
+    }
+    const lucky = que === 'llorar' && Math.random() < 0.45 + w.save.self.labia * 0.08
+    const cost = lucky ? 0 : que === 'pagar' ? bribe : law.cost(BEG_FAILS)
+    if (hasJail && cost > w.save.money) return this.jail()
+    const paid = law.pay(cost)
     w.hud.shout(lucky ? 'Zafaste' : 'Te vaciaron', lucky ? 'bien' : 'mal', lucky ? 'Tiene un primo trapito' : `-${plata(paid)}`)
     w.sound.play(lucky ? 'bien' : 'mal')
-    this.asking = false
     this.close()
+  }
+  private get hasJail() { return this.w.save.day >= JAIL_FROM_DAY }
+  private bolt() {
+    const { w } = this
+    this.dazed = DAZED
+    for (const c of this.cops) c.mood = 'habla'
+    this.add(1)
+    w.sound.play('whoosh', w.player.pos)
+    w.hud.shout('¡Rajá!', 'mal', 'Corré antes de que reaccionen')
+  }
+  private jail() {
+    const { cops, patrol } = this
+    this.cops = []
+    this.patrol = null
+    this.close()
+    this.law.arrest(patrol!, cops)
   }
 
   private board() {
@@ -98,7 +150,7 @@ export class Heat implements Trouble {
   get prompts() { return [] }
   close(): void {
     if (this.asking) { this.asking = false; this.w.hud.close() }
-    this.value = this.hidden = this.chase = 0
+    this.value = this.hidden = this.chase = this.dazed = 0
     this.board()
     if (this.patrol) this.w.traffic.dismiss(this.patrol)
     this.patrol = null

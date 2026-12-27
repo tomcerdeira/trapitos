@@ -57,6 +57,9 @@ const DESAFIOS = 7
 const STREAK_BONUS = 0.25
 const STREAK_DAYS = 5
 const DEFENDED = 12
+const BAIL = { part: 0.25, least: 12_000 }
+const FAVOR = 10
+const STOLE = 15
 
 const clamp = (v: number) => Math.min(100, Math.max(0, v))
 const round = (n: number) => Math.round(n / 100) * 100
@@ -154,6 +157,12 @@ export function sucesoDe(s: Save, rng: Rng): Suceso | null {
 export const aguanta = (e: Esquina & { quien: TrapitoId }, rng: Rng): boolean => rng() < 0.2 + 0.2 * trapito(e.quien).fuerza + e.leal / 500
 export const regatea = (labia: number, rng: Rng): boolean => rng() < 0.3 + 0.12 * labia
 export const pagarPaz = (s: Save, cost: number): Partial<Save> => ({ calma: CALM_DAYS, bronca: false, money: Math.max(0, s.money - cost) })
+
+export const fianza = (s: Save, barrio: Barrio): number => round(Math.max(s.money * BAIL.part, BAIL.least * barrio.mult))
+export const ayudaPara = (s: Save): (Esquina & { quien: TrapitoId }) | null => mias(s).filter((e) => !e.preso).sort((a, b) => b.leal - a.leal)[0] ?? null
+export const traeFianza = (leal: number, rng: Rng): boolean => rng() < leal / 100
+export const visito = (s: Save, l: Lugar): Partial<Save> => ({ esquinas: change(s, l, { leal: clamp((esquinaDe(s, l)?.leal ?? 0) - FAVOR) }) })
+export const traicionado = (s: Save, l: Lugar): Partial<Save> => ({ esquinas: change(s, l, { leal: clamp((esquinaDe(s, l)?.leal ?? 0) - STOLE) }) })
 
 export const defendida = (s: Save, l: Lugar): Partial<Save> => ({ esquinas: change(s, l, { leal: clamp((esquinaDe(s, l)?.leal ?? 0) + DEFENDED) }) })
 export const perdida = (s: Save, l: Lugar): Partial<Save> => ({ esquinas: change(s, l, { quien: null, contra: true }) })

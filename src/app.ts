@@ -17,6 +17,7 @@ import { challengeUrl, download, drawCard, drawShot, shareNative, shiftText, toP
 import { createFront } from './hud/front'
 import { createHud } from './hud/hud'
 import { keepPhoto } from './hud/scrapbook'
+import { Carcel } from './carcel/carcel'
 import { Stadium } from './futbol/stadium'
 import { VENUES } from './futbol/venues'
 import { createLook } from './look/look'
@@ -102,7 +103,8 @@ const puesto = createPuesto(city, crowd, player)
 const stadium = new Stadium(city, crowd)
 const systems = [terrain, hitos, streets, buildings, traffic, crowd, player, puesto, stadium, createElenco(crowd, sound)]
 for (const s of systems) scene.add(s.root)
-for (const s of [player, crowd, rig]) s.setObstacles((x, z, r) => [...traffic.boxesNear(x, z, r), ...streets.solids(x, z, r), ...puesto.boxes(x, z, r)])
+let carcel: Carcel | null = null
+for (const s of [player, crowd, rig]) s.setObstacles((x, z, r) => [...traffic.boxesNear(x, z, r), ...streets.solids(x, z, r), ...puesto.boxes(x, z, r), ...(carcel?.boxes(x, z, r) ?? [])])
 traffic.onHonk = (c) => sound.play(c.plan.spec.kind === 'bus' ? 'bocinaBondi' : 'bocina', c)
 traffic.onBump = (c, force) => {
   sound.play(force > 5 ? 'choque' : 'toque', c, Math.min(1, force / 10))
@@ -122,6 +124,12 @@ const world: World = {
   slow(k, seconds) { slowly = { k, left: seconds } },
   chairAt: () => puesto.chairAt(),
   bark() { puesto.bark(); sound.play('ladrido', puesto.dogAt() ?? player.pos) },
+  async jail(a) {
+    mode = 'preso'
+    const how = await carcel!.start(a)
+    mode = 'juego'
+    return how
+  },
   get save() { return save },
   update(patch) {
     const rank = rankOf(save.total)
@@ -138,11 +146,17 @@ const world: World = {
   },
 }
 
+carcel = new Carcel(world, {
+  build(root) { scene.add(root); void look.renderer.compileAsync(root, camera, scene) },
+  snap: () => look.snap(),
+  home() { const p = pose(here); player.teleport(p.x, p.z, p.heading) },
+})
+const jail = carcel
 const streetLife = createStreetLife(world, buildings, streets)
 scene.add(streetLife.root)
 const detalles = createDetalles(world, puesto)
 
-type Mode = 'titulo' | 'vuelo' | 'juego' | 'mapa' | 'panel' | 'cancha'
+type Mode = 'titulo' | 'vuelo' | 'juego' | 'mapa' | 'panel' | 'cancha' | 'preso'
 let mode: Mode = 'titulo'
 const base = (): BarrioId => aMedias(save)?.barrio ?? save.owned.at(-1) ?? 'boca'
 let here = base()
@@ -526,6 +540,7 @@ function loseImage() {
 }
 
 function openPause() {
+  const back = mode
   mode = 'panel'
   sound.play('uiAbrir')
   hud.pause({
@@ -538,8 +553,8 @@ function openPause() {
       if (g === 'efectos') sound.play('moneda')
     },
     muted: save.muted, credits: () => hud.credits(), mute() { toggleMute(); return save.muted },
-    resume() { sound.play('uiCerrar'); hud.pause(null); mode = 'juego' },
-    tutorial: daily ? undefined : {
+    resume() { sound.play('uiCerrar'); hud.pause(null); mode = back },
+    tutorial: daily || back === 'preso' ? undefined : {
       active: practicing(save),
       toggle() {
         const back = () => { mode = 'juego' }
@@ -554,6 +569,7 @@ function openPause() {
       shift?.keep()
       shift?.quit()
       daily?.quit()
+      jail.quit()
       hud.close()
       shift = daily = null
       here = base()
@@ -575,9 +591,10 @@ let slowly = { k: 1, left: 0 }
 function step(real: number) {
   const dt = slowly.left > 0 ? real * slowly.k : real
   slowly.left -= real
-  if (shown !== (mode === 'juego')) hud.visible((shown = mode === 'juego'))
+  const played = mode === 'juego' || mode === 'preso'
+  if (shown !== played) hud.visible((shown = played))
   input.viewing = mode === 'cancha' || (framing !== undefined && !hud.open)
-  input.enabled = mode === 'juego' && !hud.open
+  input.enabled = (mode === 'juego' || (mode === 'preso' && jail.playing)) && !hud.open
   if (framing) player.gesture(framing)
   f.dt = dt
   f.t += dt
@@ -595,6 +612,8 @@ function step(real: number) {
     }
     if (mode === 'juego' && !covered()) (shift ?? daily)?.update(f)
   }
+  if (mode === 'preso' && jail.playing && before === 'preso' && input.pressed('pausa')) openPause()
+  if (mode === 'preso' && !covered()) jail.update(f)
   if (peeking !== null) {
     peeking -= dt
     shift!.matchday!.update(dt)
@@ -616,14 +635,17 @@ function step(real: number) {
   traffic.setPedestrians([...crowd.positions(), player.pos])
   crowd.guestPose = rig.guestPose
   crowd.street(traffic.cars, rig.foe, !!framing, look.env.weather === 'lluvia', partner, save.total)
-  for (const s of systems) s.update(f)
-  detalles.update(mode === 'juego' ? dt : 0, U.uPower.value > 0.5)
-  streetLife.update(f, !!shift?.duel, !!shift?.heat.stars)
-  look.setGlows([...streets.glows(), ...buildings.glows(), ...hitos.glows(), ...puesto.glows(), ...traffic.glows()])
-  sound.update(dt, { x: camera.position.x, z: camera.position.z, yaw: rig.yaw }, emitters(), { hours: look.env.hours, rain: look.env.weather === 'lluvia' ? look.env.wet : 0, altitude: f.altitude, crowd: crowd.positions().length / 45, tension: shift?.tension ?? 0, match: (shift?.matchday?.noise ?? 0) * (0.3 + 0.7 * Math.max(0, 1 - stadium.far(camera.position) / 260)), menu: (mode === 'panel' && !resting && !shopping) || U.uMareo.value.x > 0.3 })
+  for (const s of jail.inside ? [crowd, player] : systems) s.update(f)
+  if (!jail.inside) {
+    detalles.update(mode === 'juego' ? dt : 0, U.uPower.value > 0.5)
+    streetLife.update(f, !!shift?.duel, !!shift?.heat.stars)
+  }
+  look.setGlows(jail.inside ? jail.glows : [...streets.glows(), ...buildings.glows(), ...hitos.glows(), ...puesto.glows(), ...traffic.glows()])
+  sound.update(dt, { x: camera.position.x, z: camera.position.z, yaw: rig.yaw }, jail.inside ? [] : emitters(), { indoors: jail.inside, hours: look.env.hours, rain: look.env.weather === 'lluvia' ? look.env.wet : 0, altitude: f.altitude, crowd: crowd.positions().length / 45, tension: shift?.tension ?? 0, match: (shift?.matchday?.noise ?? 0) * (0.3 + 0.7 * Math.max(0, 1 - stadium.far(camera.position) / 260)), menu: (mode === 'panel' && !resting && !shopping) || U.uMareo.value.x > 0.3 })
   const now = mood()
   if (now) sound.music(now)
   if (mode === 'juego') play()
+  else if (mode === 'preso') { hud.set(jail.hud()); hud.minimap(player.pos, 0, []); hud.markers([]) }
   if (mode === 'mapa') hud.placeBarrios((id) => { const c = cuadras.get(id)!; return toScreen(c.x, 40, c.z) })
   input.end()
   before = mode
@@ -632,6 +654,7 @@ function mood(): Animo | null {
   if (mode === 'titulo') return 'titulo'
   if (resting) return 'cierre'
   if (mode === 'mapa' || shopping) return 'mapa'
+  if (mode === 'preso') return jail.inside ? 'sigilo' : 'persecucion'
   if (mode !== 'juego') return null
   return shift?.mood ?? (look.env.night > 0.5 ? 'noche' : 'calle')
 }
@@ -648,12 +671,16 @@ const emitters = () => traffic.cars.filter((c) => !['estacionado', 'guiado', 'ma
 const unlock = () => sound.unlock()
 addEventListener('pointerdown', unlock, { capture: true })
 addEventListener('keydown', unlock, { capture: true })
-const hurry = (e: Event) => { if (mode === 'vuelo' && !(e as KeyboardEvent).repeat) rig.hurry() }
+const hurry = (e: Event) => {
+  if ((e as KeyboardEvent).repeat) return
+  if (mode === 'vuelo') rig.hurry()
+  if (mode === 'preso' && !hud.open) jail.skip()
+}
 addEventListener('pointerdown', hurry)
 addEventListener('keydown', hurry)
 const covered = () => !!(window.frameElement as HTMLElement | null)?.inert
 let late = false
-function interrupt() { if (mode === 'juego' && !hud.open) openPause() }
+function interrupt() { if ((mode === 'juego' || (mode === 'preso' && jail.playing)) && !hud.open) openPause() }
 function resize() {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); look.resize(innerWidth, innerHeight)
   if (mode === 'vuelo' && rig.still) look.render(f) // a new size clears the picture, and the loop does not draw now
