@@ -1,0 +1,20 @@
+.hud .cine { position: absolute; inset: 0; z-index: 20; }
+.hud:has(> .cine.rodando) > :not(.cine), .hud:has(> .cine:not([hidden])) :is(.mini, .actividad, .siempre, .extras) { visibility: hidden; }
+.hud .cine .banda { position: absolute; left: 0; right: 0; top: 0; height: 11%; background: #000; transform: translateY(-101%); transition: transform 0.45s ease-out; }
+.hud .cine .banda.abajo { top: auto; bottom: 0; transform: translateY(101%); }
+.hud .cine.rodando .banda { transform: none; }
+.hud .cine .negro, .hud .cine .flash { position: absolute; inset: 0; background: #000; opacity: 0; }
+.hud .cine .flash { background: #fff; }
+.hud .cine .flash.dispara { animation: cine-flash 0.7s ease-out; }
+.hud .cine .cartel { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 10px; text-align: center; text-shadow: var(--sombra); }
+.hud .cine .cartel strong { font-size: clamp(44px, 9vw, 104px); }
+.hud .cine .cartel span { font-size: 19px; font-weight: 700; color: var(--papel); }
+.hud .cine .cartel.entra { animation: cine-entra 0.3s ease-out; }
+.hud .cine .dicho { position: absolute; left: 50%; bottom: calc(11% + 18px); transform: translateX(-50%); width: min(560px, 88vw); text-align: center; text-shadow: var(--sombra); }
+.hud .cine .dicho header { font-size: 13px; font-weight: 700; color: var(--oro); }
+.hud .cine .dicho p { font-size: 21px; font-weight: 600; text-wrap: balance; }
+.hud .cine .saltar { position: absolute; right: var(--der); bottom: calc(5.5% - 9px); font-size: 13px; color: rgba(255, 255, 255, 0.72); opacity: 0; }
+.hud .cine.rodando .saltar { opacity: 1; transition: opacity 0.4s 1s; }
+@keyframes cine-flash { 0% { opacity: 0.95; } 100% { opacity: 0; } }
+@keyframes cine-entra { 0% { opacity: 0; transform: scale(1.12); } 100% { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .hud .cine .flash { background: #888; } }

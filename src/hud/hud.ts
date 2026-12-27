@@ -8,6 +8,7 @@ import { createLesson } from './lesson'
 import { askOffer } from './offer'
 import { createPause, creditsFrom } from './pause'
 import { createKiosk } from './kiosco'
+import { createCine } from './cine'
 import { createPhone } from './phone'
 import { createPhoto, showShot } from './photo'
 import { createPlay } from './play'
@@ -34,6 +35,7 @@ export function createHud(root: HTMLElement, city: City, front: Front = createFr
   const speech = createSpeech(el, stack)
   const photo = createPhoto(el)
   const tele = createTele(el)
+  const cine = createCine(el)
   const sheets = createSheets(over, () => mode())
   const lesson = createLesson(play.el, stack, play.top, play.glow)
   const pause = createPause(sheets)
@@ -123,6 +125,7 @@ export function createHud(root: HTMLElement, city: City, front: Front = createFr
     news: (a) => showNews(sheets, a),
     welcome: (a) => showWelcome(sheets, a),
     tele,
+    cine,
     photo(on, a) { shooting = on; photo.set(on, a); if (on) speech.hush(); mode() },
     shot: showShot(sheets),
     close() {

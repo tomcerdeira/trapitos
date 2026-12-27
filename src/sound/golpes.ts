@@ -130,6 +130,19 @@ export function puerta(i: number): Onda[] {
   for (const [t, a] of [[0.071, 0.55], [0.092, 0.8]] as const) material(o, r, t, 1700, 5200, 6, 0.011, a * 1.7)
   return terminar([saturar(o, 1.3)])
 }
+export function reja(): Onda[] {
+  const r = azar(790), o = vacia(2.2)
+  bombazo(o, 0.004, 150, 58, 0.09, 1.1, 0.03)
+  sumar(o, rafaga(r, 0.14, 900, 0.6, 0.0006, 0.03), 0.002, 2)
+  material(o, r, 0.002, 210, 2600, 22, 0.34, 2.2)
+  for (const t of [0.09, 0.16, 0.21]) material(o, r, t, 900, 4200, 7, 0.05, 0.6)
+  return terminar([saturar(o, 1.4)])
+}
+export function esposas(): Onda[] {
+  const r = azar(791), o = vacia(0.7)
+  for (let k = 0; k < 14; k++) material(o, r, 0.01 + (k % 7) * 0.024 + (k > 6 ? 0.3 : 0), 2300, 6200, 5, 0.012, 0.9 + (k % 7 === 6 ? 0.8 : 0))
+  return terminar([o])
+}
 export function persiana(i: number): Onda[] {
   const r = azar(780 + i), o = vacia(2.5), modos = Array.from({ length: 11 }, () => 210 * 16 ** r())
   let t = 0.02

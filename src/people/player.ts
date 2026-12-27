@@ -203,7 +203,7 @@ class Trapito implements Player {
     this.body.rotation.set(this.lean.pitch * 0.011, this.heading + this.acting.spin, 0, 'YXZ')
     this.body.updateMatrix()
     const action = this.acting.current
-    this.cloth.group.visible = action !== 'abrazo' && action !== 'saludoMano' && action !== 'chocaCinco' && (!action?.startsWith('selfie') || action === 'selfieTrapo')
+    this.cloth.group.visible = action !== 'abrazo' && action !== 'saludoMano' && action !== 'chocaCinco' && action !== 'manosArriba' && action !== 'esposado' && action !== 'cartel' && (!action?.startsWith('selfie') || action === 'selfieTrapo')
     if (!this.cloth.group.visible || this.acting.raisingRag) this.cloth.reset()
     if (this.cloth.group.visible) this.swingCloth(dt, f.t)
   }

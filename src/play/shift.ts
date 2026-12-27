@@ -1,4 +1,5 @@
 import type { Car } from '../cars/types'
+import type { Npc } from '../people/types'
 import type { Slot } from '../city/slots'
 import type { Frame } from '../core/types'
 import { VENUES } from '../futbol/venues'
@@ -6,7 +7,7 @@ import type { Blip, HudState, LessonId } from '../hud/types'
 import { planAt } from '../cars/flota'
 import { tipOf } from '../cars/personality'
 import { BARRIOS, CARDS, type Card, type CarPlan, type Conocido, HOT_MULT, NO_SPOT, type Goal, type Media, type Pendiente, type Rng, type Stats, aMedias, choriIncome, conHincha, crashCost, emptyStats, goalBonus, goalsFor, matchDay, metasDe, perdidasHoy, pick, planCar, planVuelta, plata, priceFor, recordar, seeded, shuffled, zonaCaliente } from '../rules'
-import { type Esquina, type Lugar, type TrapitoId, aguanta, costoBanda, defendida, esquinaDe, hayLugar, libre, mias, perdida, puedePedir, sucesoDe, trapito } from '../imperio'
+import { type Esquina, type Lugar, type TrapitoId, aguanta, costoBanda, fianza, defendida, esquinaDe, hayLugar, libre, mias, perdida, puedePedir, sucesoDe, trapito } from '../imperio'
 import { PRENDA_BONUS, falta, meta, puedeIr, prenda } from '../ropa'
 import { type Llamado, SABOR } from '../sabor'
 import { COSAS, abierta, lleva, precio } from '../ventas'
@@ -18,7 +19,7 @@ import { Encargo } from './encargo'
 import { Energia } from './energia'
 import { Encounters, thanks, wantsValet } from './encounters'
 import { Comisario, Gente, Rulo, contrincante } from './gente'
-import { Heat } from './heat'
+import { Heat, type Ley } from './heat'
 import { Mareo } from './mareo'
 import { Pedido } from './llamada'
 import { Job, type JobResult, perfectKerb } from './job'
@@ -86,6 +87,9 @@ const LOW = 0.2
 const BANDA_SECOND_LEVEL = 3
 const PARKING_EFFORT = 0.06
 const BEATEN = 0.2
+const IN_JAIL = { fianza: 45, visita: 75 }
+const GRUDGE = [40, 70] as const
+const GRUDGE_PART = 0.4
 const FED = { seconds: 90, pay: 1.2 }
 
 export class Shift {
@@ -139,6 +143,8 @@ export class Shift {
   private gone = false
   private whip = 0
   private lastWhip = -9
+  private jailed = false
+  private grudge = Infinity
   private whips = 0
   private clock = 0
   private savedFor = 0
@@ -163,7 +169,7 @@ export class Shift {
     this.greeted = !this.known.length
     this.rng = seeded(w.save.day * 977 + home.edge.id)
     this.threats = new Threats(w, this.rng, (d) => this.earn(d), () => this.spot.perro > 0)
-    this.heat = new Heat(w, (part) => { const cut = Math.min(w.save.money, Math.round((Math.max(FINE_LEAST * home.barrio.mult, this.stats.earned) * part) / 100) * 100); this.earn(-cut); return cut })
+    this.heat = new Heat(w, this.law)
     this.energia = new Energia(w)
     this.urge = PEE_FIRST[0] + this.rng() * (PEE_FIRST[1] - PEE_FIRST[0])
     this.encounters = new Encounters(w, this.rng, level, firstDay, home)
@@ -274,7 +280,7 @@ export class Shift {
     const s = this.free().sort((a, b) => near(a, p) - near(b, p))[0]
     return s && near(s, p) < CALL_RANGE ? s : null
   }
-  private get busy() { return !!this.job || !!this.valet || !!this.duel || !!this.encargo?.driving || !!this.desquite || !!this.meada?.peeing || !!this.novia?.talking || !!this.caller?.talking || this.asking || this.ventas.busy }
+  private get busy() { return this.jailed || !!this.job || !!this.valet || !!this.duel || !!this.encargo?.driving || !!this.desquite || !!this.meada?.peeing || !!this.novia?.talking || !!this.caller?.talking || this.asking || this.ventas.busy }
 
   private whistle(slot: Slot) {
     const { w } = this
@@ -590,6 +596,8 @@ export class Shift {
     this.girlfriend(f.dt, handsFull)
     this.business(f.dt, handsFull)
     this.drugs(f.dt, handsFull)
+    this.revenge(f.dt, handsFull)
+    if (this.duel) return
     this.passerby(f.dt, handsFull || !!this.job || !!this.trouble)
     this.encounters.update(f.dt, handsFull || !!this.matchday?.rush)
     this.threats.update(f.dt, this.parked, 2500 * this.home.barrio.mult, handsFull || this.heat.stars > 0 || this.closing, whipped)
@@ -673,6 +681,49 @@ export class Shift {
   private sober() {
     this.energia.spend(Math.max(0, this.energia.level - LOW))
     this.w.hud.say('Vos', 'Uf. Ya pasó. Qué bajón.', 3)
+  }
+
+  private get law(): Ley {
+    const shift = this
+    return {
+      cost: (part) => Math.round((Math.max(FINE_LEAST * this.home.barrio.mult, this.stats.earned) * part) / 100) * 100,
+      pay: (cost) => { const cut = Math.min(this.w.save.money, cost); this.earn(-cut); return cut },
+      arrest: (patrol, cops) => void this.arrested(patrol, cops),
+      blame: () => { this.grudge = GRUDGE[0] + this.rng() * (GRUDGE[1] - GRUDGE[0]) },
+      get canBlame() { return shift.grudge === Infinity },
+    }
+  }
+  /** The save loses the rest of the day at once, so a reload is not a way out. */
+  private async arrested(patrol: Car, cops: Npc[]) {
+    const { w, home: { barrio } } = this
+    const { t } = this
+    this.jailed = true
+    this.job?.cancel()
+    this.rival?.close()
+    this.desquite?.close()
+    this.meada?.clean()
+    this.threats.clear()
+    this.rival = this.desquite = this.meada = null
+    this.combo = 0
+    this.t = this.seconds + TREAT_WAIT + 1
+    this.keep()
+    const how = await w.jail({ patrol, cops, barrio: barrio.id, bail: fianza(w.save, barrio), pay: (money) => this.earn(-money) })
+    this.jailed = false
+    if (this.gone || how === 'noche') return
+    this.t = t + IN_JAIL[how]
+    this.keep()
+  }
+  private revenge(dt: number, handsFull: boolean) {
+    const { w } = this
+    if ((this.grudge -= dt) > 0) return
+    if (handsFull || this.job || this.trouble || this.closing || w.player.mode !== 'libre') return
+    this.grudge = Infinity
+    const at = this.ringside()
+    this.fight({ npc: w.crowd.spawn('rival', at.x, at.z), who: 'El de la otra cuadra', line: 'Así que el trapito era yo. Vení que te explico.', hp: 3 + Math.floor(this.level / 2), goal: 'Le echaste la culpa. Defendete', lost: 'Te la cobró' }, (won) => {
+      if (won) { w.hud.shout('Quedaron a mano', 'bien', 'No te vuelve a molestar'); w.sound.play('bien'); return }
+      const paid = this.law.pay(this.law.cost(GRUDGE_PART))
+      if (paid) w.hud.shout(`-${plata(paid)}`, 'mal', 'Se llevó lo suyo')
+    })
   }
 
   private mine(l: Lugar) { return mias(this.w.save).find((x) => x.barrio === l.barrio && x.n === l.n) }

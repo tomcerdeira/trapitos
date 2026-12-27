@@ -13,6 +13,7 @@ import type { Slot } from '../city/slots'
 export type Gesture = 'silbar' | 'dale' | 'adelante' | 'izquierda' | 'derecha' | 'ahi' | 'cobrar' | 'festejo' | 'bronca' | 'latigazo' | 'charla' | 'mate'
   | 'reves' | 'giro' | 'raya' | 'cascotazo' | 'manotea' | 'botin' | 'agacha' | 'tumba' | 'mear' | 'sacude' | 'aprieta' | 'perdon' | 'inocente' | 'hombros' | 'paga' | 'regala' | 'abrazo' | 'saludoMano' | 'chocaCinco' | 'entregarCelu' | 'selfieTrapo' | 'selfiePulgar' | 'selfieDedos'
   | 'selfieBeso' | 'selfieFuerza' | 'selfieSaludo' | 'recibir' | 'contar' | 'racha' | 'baile' | 'nervios'
+  | 'manosArriba' | 'esposado' | 'cartel'
   | 'vender' | 'limpiaIzq' | 'limpiaDer' | 'celular' | 'estira' | 'sudor' | 'rasca' | 'acomoda' | 'mira' | 'apoya' | 'truco' | 'sentado'
 export type PlayerMode = 'libre' | 'guiar' | 'quieto' | 'manejar'
 
@@ -80,6 +81,8 @@ export interface CameraRig {
   readonly still: boolean
   travel(p: Player, to: Vec2 & { heading: number }, mid: () => void): Promise<void>
   watch(seat: Seat): Promise<void>
+  /** The scene places the camera itself, with straight cuts, until the next `follow`. */
+  film(shot: Seat['view']): void
   leave(p: Player): Promise<void>
   readonly yaw: number
   foe: Vec2 | null

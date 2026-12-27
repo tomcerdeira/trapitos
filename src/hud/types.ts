@@ -77,6 +77,7 @@ export interface Hud {
   updates(): void
   news(a: { play(): void; close(): void }): void
   welcome(a: { start(): void; skip(): void }): void
+  cine: { open(on: boolean): void; film(on: boolean): void; dark(k: number): void; flash(): void; title(big: string | null, small?: string): void; say(who: string, line: string | null): void }
   tele(s: { score: string; inside: string; goal: string | null } | null, leave?: () => void): void
   photo(on: boolean, a: { shoot(): void; close(): void; selfie?(pose: SelfiePose | null, partner?: PhotoPartner | null): void }): void
   shot(card: HTMLCanvasElement, a: { share(): Promise<string>; tweet(): Promise<boolean>; save(): void; again(): void }): void

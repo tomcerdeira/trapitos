@@ -510,7 +510,20 @@ export const EN: Record<string, string> = {
   'La vedette te firmó el trapo.': 'The showgirl signed your rag.',
   'Documentos, por favor': 'Papers, please',
   'El oficial te mira el trapo. Después, el bolsillo.': 'The officer looks at your rag. Then at your pocket.',
-  'Pagar la coima': 'Pay the bribe', 'Llorar la carta': 'Cry your way out',
+  'Llorar la carta': 'Cry your way out', 'Salir corriendo': 'Run for it', 'Culpar a otro trapito': 'Blame another trapito',
+  'Se llevaron al de la otra cuadra. Se va a enterar': 'They took the guy from the next block. He will find out', '¡Rajá!': 'Run!', 'Corré antes de que reaccionen': 'Go before they react',
+  'El de la otra cuadra': 'The guy from the next block', 'Así que el trapito era yo. Vení que te explico.': 'So the trapito was me. Come here, let me explain.',
+  'Te la cobró': 'He got even', 'Quedaron a mano': 'Now you are even', 'No te vuelve a molestar': 'He will not bother you again', 'Se llevó lo suyo': 'He took what was his',
+  'Quedaste preso': 'You are under arrest', 'El oficial': 'The officer', '¿Este trapo es suyo? Queda secuestrado.': 'Is this your rag? It is evidence now.', 'Tocá para saltar': 'Tap to skip',
+  'Comisaría 24': 'Police station 24', 'El guardia': 'The guard', 'Mirá al frente. Sin sonreír.': 'Look ahead. No smiling.', 'Ahora de perfil. Ese es tu lado bueno.': 'Now sideways. That is your good side.',
+  'En cana': 'Locked up', 'Pagá la fianza o pasá la noche': 'Pay the bail or spend the night', 'Hablar con el guardia': 'Talk to the guard', 'Dormir': 'Sleep', 'Charlar': 'Chat',
+  'Hablá con el guardia en la reja, o dormí en la cama': 'Talk to the guard at the bars, or sleep in the bunk', 'Tu fianza': 'Your bail', 'Volver a la celda': 'Back to the cell',
+  'Un gusto hacer negocios.': 'A pleasure doing business.', 'Una hora después': 'One hour later', 'Jefe, junté entre todos. Vámonos, que la cuadra está sola.': 'Boss, we all chipped in. Let us go, nobody is on the block.',
+  'La cama de abajo': 'The bottom bunk', 'Si dormís acá, perdés lo que queda del día.': 'If you sleep here, you lose the rest of the day.', 'Dormir hasta mañana': 'Sleep until tomorrow', 'Todavía no': 'Not yet',
+  'Al otro día': 'The next day', 'La rata ronca': 'The rat snores', 'El Tuerto': 'One-Eye',
+  'Yo estoy por estacionar en doble fila. Hace seis años.': 'I am in for double parking. Six years ago.', '¿Un mate? Es de anteayer, pero está lindo.': 'Some mate? It is two days old, but still good.',
+  'La de arriba es mía. La de abajo es de la rata.': 'The top bunk is mine. The bottom one is for the rat.', 'El guardia tiene precio. Todos tienen precio. Yo no, porque no me quiere nadie.': 'The guard has a price. Everyone has a price. Not me, because nobody wants me.',
+  'Una vez me escapé. Volví porque afuera estaba caro.': 'I escaped once. I came back because it was expensive outside.',
 
   'Tomá. Es lo que hay.': "Here. It's all there is.", 'Son para vos.': 'These are for you.',
   'Yamila': 'Yamila',
@@ -785,6 +798,11 @@ const ITEM = `(?:${[...THINGS.map(([es]) => es.toLowerCase()), ...BARRIOS.map((b
 const dot = (n: string) => n.replace(',', '.')
 
 export const PATTERNS: [RegExp, (...groups: string[]) => string][] = [
+  [/^Son (\$[\d.]+)\. Sin recibo\.$/, (money) => `It is ${money}. No receipt.`],
+  [/^Son (\$[\d.]+)\. No te alcanza\.$/, (money) => `It is ${money}. You do not have enough.`],
+  [/^Llamar a (.+)$/, (who) => `Call ${who}`],
+  [/^(.+) pasó por tu casa, se llevó (\$[\d.]+) y no vino\.$/, (who, money) => `${who} went to your house, took ${money} and never came.`],
+  [/^(.+) dijo que no te conoce\.$/, (who) => `${who} says you never met.`],
   [new RegExp(`^(${ITEM}(?:, ${ITEM})*) y (${ITEM})$`), (a, b) => `${a} and ${b}`],
   [new RegExp(`^(${ITEM}), (${ITEM}(?:, ${ITEM})*)$`), (a, b) => `${a}, ${b}`],
 
@@ -865,6 +883,7 @@ export const PATTERNS: [RegExp, (...groups: string[]) => string][] = [
   [/^((?:Boca|River) \d+ - \d+ (?:Riachuelo|Bajo Belgrano)(?: · \d+')?)$/, (score) => score],
 
   [/^Defendé tu esquina\. Le quedan (\d+)$/, (n) => `Defend your corner. ${n} hits left`],
+  [/^Le echaste la culpa\. Defendete\. Le quedan (\d+)$/, (n) => `You blamed him. Defend yourself. ${n} hits left`],
   [/^Recuperá la esquina\. Le quedan (\d+)$/, (n) => `Take the corner back. ${n} hits left`],
   [/^Pagar (\$[\d.]+)$/, (money) => `Pay ${money}`],
   [/^Comprar por (\$[\d.]+)$/, (money) => `Buy for ${money}`],
