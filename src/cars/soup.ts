@@ -41,7 +41,7 @@ export class Soup {
     const flip = m.determinant() < 0
     const count = g.index ? g.index.count : p.count
     for (let i = 0; i < count; i += 3) {
-      const [a, b, d] = [0, 1, 2].map((k) => base + (g.index ? g.index.getX(i + k) : i + k))
+      const [a, b, d] = g.index ? [base + g.index.getX(i), base + g.index.getX(i + 1), base + g.index.getX(i + 2)] : [base + i, base + i + 1, base + i + 2]
       this.index.push(a, flip ? d : b, flip ? b : d)
     }
     return this
@@ -51,7 +51,8 @@ export class Soup {
   *join(o: Soup): Generator<void, this> {
     const base = this.pos.length / 3
     for (const k of ['pos', 'nor', 'uv', 'col', 'mat'] as const) {
-      for (const x of o[k]) this[k].push(x)
+      const [from, to] = [o[k], this[k]]
+      for (let i = 0; i < from.length; i++) to.push(from[i])
       yield
     }
     for (const i of o.index) this.index.push(i + base)
@@ -79,16 +80,17 @@ export class Soup {
       if (k === undefined) {
         k = out.pos.length / 3
         verts.set(key, k)
-        out.pos.push(...this.pos.slice(at[spot] * 3, at[spot] * 3 + 3))
-        out.nor.push(...this.nor.slice(i * 3, i * 3 + 3))
-        out.uv.push(...this.uv.slice(i * 2, i * 2 + 2))
-        out.col.push(...this.col.slice(i * 3, i * 3 + 3))
-        out.mat.push(...this.mat.slice(i * 4, i * 4 + 4))
+        const [s, j, q] = [at[spot] * 3, i * 3, i * 4]
+        out.pos.push(this.pos[s], this.pos[s + 1], this.pos[s + 2])
+        out.nor.push(this.nor[j], this.nor[j + 1], this.nor[j + 2])
+        out.uv.push(this.uv[i * 2], this.uv[i * 2 + 1])
+        out.col.push(this.col[j], this.col[j + 1], this.col[j + 2])
+        out.mat.push(this.mat[q], this.mat[q + 1], this.mat[q + 2], this.mat[q + 3])
       }
       to.push(k)
     }
     const seen = new Set<number>()
-    const same = (a: number, b: number) => [0, 1, 2].every((k) => out.pos[a * 3 + k] === out.pos[b * 3 + k])
+    const same = (a: number, b: number) => out.pos[a * 3] === out.pos[b * 3] && out.pos[a * 3 + 1] === out.pos[b * 3 + 1] && out.pos[a * 3 + 2] === out.pos[b * 3 + 2]
     for (let i = 0; i < this.index.length; i += 3) {
       if (i % (STEP * 3) === 0) yield
       const [a, b, c] = [to[this.index[i]], to[this.index[i + 1]], to[this.index[i + 2]]]
