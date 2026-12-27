@@ -50,6 +50,7 @@
 .mesa .globo.fuerte { padding: 10px 20px 12px; background: var(--rojo); color: #fffaf0; font-size: 34px; font-stretch: 62%; font-weight: 900; line-height: 1; animation-name: mesa-grito; animation-duration: 0.5s; }
 .mesa .globo.mio.fuerte { animation: mesa-grito 0.5s var(--vuelo), mesa-sale 0.3s 1.7s ease-in forwards; }
 .mesa .anuncio { position: absolute; z-index: 45; left: 0; right: 0; top: 73%; text-align: center; font-size: clamp(38px, 6vw, 72px); font-stretch: 62%; font-weight: 900; line-height: 0.95; color: #ffe08a; text-shadow: 0 2px 0 rgba(14, 13, 22, 0.8), 0 0 30px rgba(8, 9, 18, 0.9), 0 0 8px rgba(8, 9, 18, 0.8); }
+.mesa .anuncio.arriba { top: 54%; }
 .mesa .anuncio.entra { animation: mesa-aviso 2.6s 0.45s ease-out both; }
 
 .mesa .cantos { position: absolute; z-index: 35; left: calc(50% + var(--carta) * 1.85); bottom: 24px; display: flex; flex-direction: column; gap: 8px; }

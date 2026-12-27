@@ -159,7 +159,7 @@ export function createMesa(host: HTMLElement, covered: () => boolean): Hud['mesa
       bubble.hidden = !said
     }
     news.hidden = !m.aviso
-    if (m.aviso) { text(news, m.aviso); news.classList.remove('entra'); void news.offsetWidth; news.classList.add('entra') }
+    if (m.aviso) { news.classList.toggle('arriba', m.mias.length > 1); text(news, m.aviso); news.classList.remove('entra'); void news.offsetWidth; news.classList.add('entra') }
 
     if (dealt) {
       busy = true
