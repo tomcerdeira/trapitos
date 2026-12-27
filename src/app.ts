@@ -10,6 +10,7 @@ import { createStreets } from './city/streets'
 import { createStreetLife } from './city/streetLife'
 import { createTerrain } from './city/terrain'
 import { createInput } from './core/input'
+import { turn } from './core/spread'
 import type { Frame } from './core/types'
 import type { SelfiePose } from './hud/types'
 import { U } from './core/uniforms'
@@ -85,24 +86,25 @@ const look = createLook(canvas, scene, camera)
 let dropped = false // even if the image comes back at once, the clouds drawn at the start are gone
 canvas.addEventListener('webglcontextlost', () => { dropped = true }, { once: true })
 look.request(buildingSamples())
-const asked = <T extends { root: THREE.Object3D }>(part: T): T => { look.request(part.root); return part }
+/** The page answers after each part: on a weak PC the whole city in one go is a stop of many seconds. */
+const asked = async <T extends { root: THREE.Object3D }>(part: T): Promise<T> => { look.request(part.root); await turn(); return part }
 const city = await cityFile.catch((e: unknown) => { front.loadFailed(e); throw e })
 const hud = createHud(ui, city, front)
 hud.mount(input)
 await Promise.all([street, document.fonts.ready]).catch(hud.loadFailed) // the car signs are drawn with the font
-const traffic = asked(createTraffic(city))
+const traffic = await asked(createTraffic(city))
 await map.catch(hud.loadFailed)
 
-const hitos = asked(createHitos(city))
-const terrain = asked(createTerrain(city))
-const streets = asked(createStreets(city, hitos.skip))
-const buildings = asked(createBuildings(city, hitos.skip, look.quality))
+const hitos = await asked(createHitos(city))
+const terrain = await asked(createTerrain(city))
+const streets = await asked(createStreets(city, hitos.skip))
+const buildings = await asked(createBuildings(city, hitos.skip, look.quality))
 const rig = createCamera(camera, city)
 const player = createPlayer(city, input, () => rig.yaw)
-const crowd = asked(createCrowd(city, streets.shelters))
+const crowd = await asked(createCrowd(city, streets.shelters))
 traffic.dressWith((name) => crowd.baked(name))
-const puesto = asked(createPuesto(city, crowd, player))
-const stadium = asked(new Stadium(city, crowd))
+const puesto = await asked(createPuesto(city, crowd, player))
+const stadium = await asked(new Stadium(city, crowd))
 const systems = [terrain, hitos, streets, buildings, traffic, crowd, player, puesto, stadium, createElenco(crowd, sound)]
 for (const s of systems) scene.add(s.root)
 for (const s of [player, crowd, rig]) s.setObstacles((x, z, r) => [...traffic.boxesNear(x, z, r), ...streets.solids(x, z, r), ...puesto.boxes(x, z, r)])
@@ -141,7 +143,7 @@ const world: World = {
   },
 }
 
-const streetLife = asked(createStreetLife(world, buildings, streets))
+const streetLife = await asked(createStreetLife(world, buildings, streets))
 scene.add(streetLife.root)
 const detalles = createDetalles(world, puesto)
 
