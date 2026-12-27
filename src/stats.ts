@@ -19,7 +19,16 @@ function load(): Sent | null {
 }
 let sent = load()
 
-function send(events: readonly EventName[], keep: Sent) {
+/** Steps wait here, so several go in one request. They are saved only when sent: a page that dies counts them again. */
+const WAIT_MS = 30_000
+let waiting: EventName[] = []
+let timer = 0
+
+function send(more: readonly EventName[], keep: Sent) {
+  const events = [...waiting, ...more]
+  waiting = []
+  clearTimeout(timer)
+  timer = 0
   try { localStorage.setItem(KEY, JSON.stringify(keep)) } catch (e) { console.warn('No se cuenta nada', e); sent = null; return }
   sent = keep
   if (events.length && import.meta.env.PROD) navigator.sendBeacon('/api/stats', JSON.stringify(events))
@@ -74,5 +83,12 @@ export function countProgress(s: Save): void { count(...reached(s)) }
 export function count(...events: EventName[]): void {
   if (!sent) return
   const fresh = events.filter((e) => !sent!.events.includes(e))
-  if (fresh.length) send(fresh, { ...sent, events: [...sent.events, ...fresh] })
+  if (!fresh.length) return
+  sent = { ...sent, events: [...sent.events, ...fresh] }
+  waiting = [...waiting, ...fresh]
+  timer ||= setTimeout(flush, WAIT_MS)
 }
+
+function flush() { if (sent && waiting.length) send([], sent) }
+addEventListener('pagehide', flush)
+document.addEventListener('visibilitychange', () => { if (document.hidden) flush() })
