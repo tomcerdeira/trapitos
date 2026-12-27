@@ -3,9 +3,9 @@ import { SMALL } from './core/device'
 /**
  * Commit that holds the current `public/a`. Update it whenever a file in there changes.
  * It must stay under 50 MB, because jsDelivr refuses bigger ones: it holds only `public/a`, not the whole repo.
- * No branch has it. The tag assets-cdn-2026-12-27-b keeps it, so nobody may delete that tag.
+ * No branch has it. The tag assets-cdn-2026-12-27-c keeps it, so nobody may delete that tag.
  */
-const COMMIT = '436309a328cd5c4133804ef16fef141edf8e4c59'
+const COMMIT = 'd366606595ff17de094ba2dc35867a56f011fef1'
 const WHOLE = ['barolo.glb', 'perro.glb', 'clips.glb', 'gente-clips.glb', 'city.bin']
 
 const HOME = `${import.meta.env.BASE_URL}a/`
