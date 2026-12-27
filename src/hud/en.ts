@@ -175,7 +175,7 @@ export const EN: Record<string, string> = {
   'Empezó el partido': 'Kick-off', 'Terminó el partido': 'Full time', 'Silencio en el barrio': 'The barrio goes quiet',
   'Hay partido: podés cobrar más. Fijate quién maneja': 'Match day: you can charge more. Look who is driving', 'De partido': 'Match price', 'Mirar el partido': 'Watch the match',
   'Volver a la cuadra': 'Back to the block', 'V para volver': 'V to go back', 'Arrastrá para mirar': 'Drag to look around', 'Adentro de la Bombonera': 'Inside La Bombonera',
-  'Novedades': 'Updates', 'Cada barrio, su postal': 'Every barrio, its postcard',
+  'Actividad': 'Activity', 'Novedades': 'Updates', 'Cada barrio, su postal': 'Every barrio, its postcard',
   'Celu y mapa nuevos': 'New phone and map', 'El celu ahora tiene apps y fotos de todo lo que comprás.': 'The phone now has apps and pictures of everything you buy.',
   'El mapa muestra la foto de cada barrio y la ropa que pide.': 'The map shows a picture of each barrio and the clothes it asks for.', 'La ciudad se ve mucho mejor desde arriba.': 'The city looks much better from above.',
   'Pistas para tu primer auto, aunque saltees el tutorial.': 'Hints for your first car, even if you skip the tutorial.',

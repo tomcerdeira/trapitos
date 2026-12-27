@@ -3,7 +3,9 @@ import { h, sized } from './dom'
 import { garland } from './filete'
 import type { Hud } from './types'
 
-const SHOUT_MS = 700
+const SHOUT_MS = 1100
+const SHOUT_SUB_MS = 1600
+const SHOUT_LETTER_MS = 30
 
 export function createSpeech(host: HTMLElement, stack: HTMLElement): Pick<Hud, 'say' | 'shout'> & { hush(): void } {
   let bubble: HTMLElement | null = null
@@ -24,10 +26,12 @@ export function createSpeech(host: HTMLElement, stack: HTMLElement): Pick<Hud, '
       loud?.remove()
       const cv = h('canvas', { 'aria-hidden': 'true' })
       const el = h(`div.grito.${tone === 'plata' ? 'plata-t' : tone}`, { role: 'status' }, h('b', {}, line), tone === 'bien' && cv, sub ? h('span', {}, sub) : null)
+      const ms = sub ? SHOUT_SUB_MS + sub.length * SHOUT_LETTER_MS : SHOUT_MS
+      el.style.animationDuration = `${ms}ms`
       loud = el
       host.append(el)
       if (tone === 'bien') garland(sized(cv, cv.clientWidth, cv.clientHeight), cv.clientWidth / 2, cv.clientHeight / 2, cv.clientWidth / 2)
-      setTimeout(() => el.remove(), SHOUT_MS)
+      setTimeout(() => el.remove(), ms)
     },
   }
 }
