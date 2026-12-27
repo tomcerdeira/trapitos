@@ -119,9 +119,10 @@ class CityBuildings implements Buildings {
     m.visible = false
     if (level !== 'far') {
       const first = new THREE.Mesh(m.geometry, this.first[level])
-      first.renderOrder = HUNDIDO - 1
       first.layers.set(layerOf('view'))
-      m.add(first)
+      const before = new THREE.Group().add(first) // three sorts by group first: this goes before the sunken groups too
+      before.renderOrder = HUNDIDO - 1
+      m.add(before)
     }
     this.root.add(m)
     return m
