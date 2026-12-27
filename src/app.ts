@@ -640,7 +640,10 @@ addEventListener('keydown', hurry)
 const covered = () => !!(window.frameElement as HTMLElement | null)?.inert
 let late = false
 function interrupt() { if (mode === 'juego' && !hud.open) openPause() }
-function resize() { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); look.resize(innerWidth, innerHeight) }
+function resize() {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); look.resize(innerWidth, innerHeight)
+  if (mode === 'vuelo' && rig.still) look.render(f) // a new size clears the picture, and the loop does not draw now
+}
 addEventListener('resize', resize)
 // Chrome uses the first Esc to release the mouse: that is also a pause.
 document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) interrupt() })
