@@ -7,11 +7,8 @@ import type { VehicleModel } from './vehicles'
 // aMat = paint, roughness, metal, type. aLamp = high beams, brake, reverse, position. aMisc = left blinker, right blinker, grime, artwork offset on buses and bikes or window travel, 2 for open body, negative for swinging panel.
 
 export type Livery = '' | 'taxi' | 'patrulla' | 'dibujo'
-// A number and not other code: each different text is one more shader to compile, seconds of loading on a weak PC.
+// Numbers, not GLSL per livery: each different source is one more program, seconds of loading on a weak PC.
 const LIVERY: Record<Livery, number> = { '': 0, taxi: 1, patrulla: 2, dibujo: 3 }
-const PAINT = /* glsl */ `
-if (vMat.x > 0.5 && uLivery == 1) tint = vLocal.y > 0.98 ? vec3(0.8, 0.47, 0.008) : vec3(0.008);
-if (vMat.x > 0.5 && uLivery == 2) { float b = vLocal.y; tint = b > 0.55 && b < 0.77 ? vec3(0.008, 0.035, 0.2) : (b > 0.515 && b < 0.54 ? vec3(0.8, 0.47, 0.008) : vec3(0.78)); }`
 const DECL = /* glsl */ `
 uniform highp int uLivery;
 varying vec3 vLocal; varying vec3 vCol; varying vec4 vMat; varying vec3 vTint; varying vec4 vLamp; varying vec4 vMisc;`
@@ -32,7 +29,8 @@ float harmed = step(0.15, vLocal.x * sign(vMisc.z));`
 
 const COLOR = /* glsl */ `
 vec3 tint = vTint;
-${PAINT}
+if (vMat.x > 0.5 && uLivery == 1) tint = vLocal.y > 0.98 ? vec3(0.8, 0.47, 0.008) : vec3(0.008);
+if (vMat.x > 0.5 && uLivery == 2) { float b = vLocal.y; tint = b > 0.55 && b < 0.77 ? vec3(0.008, 0.035, 0.2) : (b > 0.515 && b < 0.54 ? vec3(0.8, 0.47, 0.008) : vec3(0.78)); }
 vec3 lens = diffuseColor.rgb;
 diffuseColor.rgb *= vCol * mix(vec3(1.0), tint, vMat.x);
 float low = 1.0 - smoothstep(0.1, 0.72, vLocal.y);

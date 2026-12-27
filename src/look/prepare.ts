@@ -23,7 +23,7 @@ function keyOf(o: Drawn): string {
   return [list(o.material).map((m) => m.uuid).join(), kind, tint, casts(o), o.customDepthMaterial?.uuid, shape, !!o.geometry?.index].join('|')
 }
 const known = new Set<string>()
-/** One object per draw state, without the states that an earlier call gave. They do not depend on the quality level (post.ts). */
+/** Skips what an earlier call gave: draw states do not depend on the quality level (post.ts). */
 export function samples(scene: THREE.Scene): Drawn[] {
   const found = new Map<string, Drawn>()
   const size = (o: Drawn) => (has(o, 'isInstancedMesh') ? (o as unknown as THREE.InstancedMesh).count : 1)
