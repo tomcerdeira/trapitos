@@ -44,7 +44,7 @@
 .pausa { width: min(660px, 100%); }
 .pausa .volumen { display: grid; grid-template-columns: 1fr 1fr; gap: 0 40px; margin-top: 18px; }
 .pausa .volumen label { display: grid; grid-template-columns: 72px 1fr; align-items: center; min-height: 44px; border-top: 1px solid rgba(14, 16, 25, 0.16); font-size: 15px; font-weight: 700; }
-.pausa .volumen input { width: 100%; min-height: 44px; margin: 0; accent-color: var(--esmalte); cursor: pointer; }
+.pausa .volumen input { width: 100%; min-height: 44px; margin: 0; accent-color: var(--tinta); cursor: pointer; }
 .pausa .volumen input:disabled { opacity: 0.4; cursor: default; }
 .pausa .volumen input:focus-visible { outline: 3px solid var(--esmalte); outline-offset: 0; border-radius: 4px; box-shadow: none; }
 .pausa .controles { display: grid; grid-template-columns: 1fr 1fr; gap: 0 40px; }
