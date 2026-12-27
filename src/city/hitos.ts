@@ -10,6 +10,7 @@ import { catedral } from './hitos/catedral'
 import { cementerio } from './hitos/cementerio'
 import { teatroColon } from './hitos/colon'
 import { congreso } from './hitos/congreso'
+import { constitucion } from './hitos/constitucion'
 import { floralis } from './hitos/floralis'
 import { inmobiliaria } from './hitos/inmobiliaria'
 import { kavanagh } from './hitos/kavanagh'
@@ -22,6 +23,8 @@ import { nunez } from './hitos/nunez'
 import { obelisco } from './hitos/obelisco'
 import { planetario } from './hitos/planetario'
 import { puenteDeLaMujer } from './hitos/puenteMujer'
+import { retiroMitre } from './hitos/retiro'
+import { retiroNorte } from './hitos/retiroNorte'
 import { casaRosada } from './hitos/rosada'
 import { plazaDorrego } from './hitos/santelmo'
 import { createSitios } from './hitos/sitios'
@@ -32,7 +35,7 @@ import { aeroparque, diques, playas } from './terrain/lugares'
 
 const TODOS = [
   obelisco, transbordador, puenteAvellaneda, rampaNorte, rampaSur, caminito, bombonera, mercadoSanTelmo, plazaDorrego, planetario, monumental, nunez, floralis, cementerio,
-  puenteDeLaMujer, ...docks, mataderos, teatroColon, congreso, casaRosada, plazaDeMayo, cabildo, catedral, parqueColon, parqueDelBajo, barolo, inmobiliaria, kavanagh, torreMonumental,
+  puenteDeLaMujer, ...docks, mataderos, teatroColon, congreso, casaRosada, plazaDeMayo, cabildo, catedral, parqueColon, parqueDelBajo, barolo, inmobiliaria, kavanagh, torreMonumental, constitucion, retiroMitre, retiroNorte,
 ]
 
 export function createHitos(city: City): System & { skip: Set<number>; glows(): Glow[]; solids: Box[] } {
