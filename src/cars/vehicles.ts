@@ -6,6 +6,7 @@ import { Atlas } from './atlas'
 import type { Livery } from './material'
 import type { Dims } from './parking'
 import { KIND, type Look, Soup } from './soup'
+import { atOnce } from '../core/spread'
 
 export type VehicleKey = ModelName | 'taxi' | 'patrulla' | 'colectivo' | 'moto' | 'bici'
 type P3 = [number, number, number]
@@ -65,7 +66,8 @@ function addMesh(soup: Soup, o: THREE.Mesh, m: THREE.Matrix4, atlas: Atlas, g: T
   soup.add(g, { color: mat.color, ...lookOf(mat.name) }, m.multiply(o.matrixWorld), image ? atlas.cell(image, /^material/.test(mat.name)) : undefined)
 }
 
-export function buildVehicle(key: VehicleKey, r: Recipe): VehicleModel {
+/** In steps, so that a car can also be built while the game runs. */
+export function* buildVehicle(key: VehicleKey, r: Recipe): Generator<void, VehicleModel> {
   const scene = model(r.file)
   scene.updateMatrixWorld(true)
   const atlas = new Atlas()
@@ -79,6 +81,7 @@ export function buildVehicle(key: VehicleKey, r: Recipe): VehicleModel {
     const name = (o.material as THREE.Material).name
     if (r.panes?.test(name)) splitPanes(o, turn.clone().multiply(o.matrixWorld), body, glass, clean!.outside)
     else addMesh(name === 'glass' ? glass : body, o, turn.clone(), atlas, clean?.part(o, name))
+    yield
   }
   const box = bounds(body)
   const k = r.len / (box.max.z - box.min.z)
@@ -91,7 +94,8 @@ export function buildVehicle(key: VehicleKey, r: Recipe): VehicleModel {
   const wheels = readSpots(scene, turn, (p) => p.set((p.x - cx) * k, p.y * k, (p.z - mid) * k))
   const wheel = wheels.length ? readWheel(r.file, atlas) : null
   r.extra?.(body, atlas)
-  return finish(key, { body: r.cell ? body.coarse(r.cell, true) : body, glass, atlas, height, len: r.len, wheels, wheel, livery: r.livery ?? '', tint: r.tint ?? '#0a0d0e', alpha: r.alpha ?? 0.72, shell: r.shell })
+  yield
+  return yield* assemble(key, { body: r.cell ? body.coarse(r.cell, true) : body, glass, atlas, height, len: r.len, wheels, wheel, livery: r.livery ?? '', tint: r.tint ?? '#0a0d0e', alpha: r.alpha ?? 0.72, shell: r.shell })
 }
 
 const TRUCK_SEAT: P3 = [0.505, 1.708, 1.49]
@@ -169,7 +173,9 @@ function girth(s: Soup, height: number): number {
 
 interface Parts { body: Soup; glass: Soup; atlas: Atlas | null; map?: THREE.Texture | null; sample?: (u: number, v: number) => [number, number, number]; height: number; len: number; wheels: WheelSpot[]; wheel: { soup: Soup; r: number } | null; livery: Livery; tint: string; alpha: number; seat?: P3 | null; width?: number; farCell?: number; shell?: (s: Soup) => void }
 
-export function finish(key: VehicleKey, p: Parts): VehicleModel {
+export const finish = (key: VehicleKey, p: Parts): VehicleModel => atOnce(assemble(key, p))
+function* assemble(key: VehicleKey, p: Parts): Generator<void, VehicleModel> {
+  yield
   const { body, height, len, wheels } = p
   const width = p.width ?? girth(body, height)
   const front = wheels.find((w) => w.steer)?.z ?? len * 0.3
@@ -179,15 +185,21 @@ export function finish(key: VehicleKey, p: Parts): VehicleModel {
   if (p.glass.triangles) all.append(new Soup().add(p.glass.build(), { color: '#0a0d10', rough: 0.08 }))
   if (p.wheel) for (const w of wheels) all.append(new Soup().append(p.wheel.soup).move((x, y, z) => { const k = (w.r / p.wheel!.r) * (w.x < 0 ? -1 : 1); return [x * k + w.x, y * Math.abs(k) + w.y, z * k + w.z] }))
   p.shell?.(all)
+  yield
   const place: P3 | null = p.seat !== undefined ? p.seat : key === 'truck' ? TRUCK_SEAT : key === 'campeones' ? BUS_SEAT : [Math.min(0.42, width * 0.21), Math.min(height - 0.27, 2.1), SEAT_Z[key] ?? len * (key === 'tow' ? 0.3 : key === 'limo' ? 0.24 : 0.03)]
   if (place && key !== 'ufo' && key !== 'colectivo' && key !== 'campeones') cabin(body, key, place, key === 'limo' ? 1.73 : width)
   const light = (k: number) => (p.livery === 'dibujo' ? all.coarse(k, true) : all.coarse(k, false).bake(p.sample ?? p.atlas!.sample)).build()
   const wheelGeo = p.wheel ? p.wheel.soup.coarse(p.wheel.r * 0.035, true).build() : null
   if (wheelGeo) wheelGeo.scale(1 / p.wheel!.r, 1 / p.wheel!.r, 1 / p.wheel!.r)
+  yield
+  const mid = light(cell)
+  yield
+  const far = light(cell * 2)
+  yield
   return {
     key, height, livery: p.livery, map: p.map ?? p.atlas?.texture() ?? null, glassTint: p.tint, glassAlpha: p.alpha,
     dims: { len, width, wheelbase: front - rear, axle: -rear },
-    body: body.build(), glass: p.glass.triangles ? p.glass.build() : null, wheel: wheelGeo, wheels, mid: light(cell), far: light(cell * 2),
+    body: body.build(), glass: p.glass.triangles ? p.glass.build() : null, wheel: wheelGeo, wheels, mid, far,
     ...lamps(body, len, width, height), plates: [tip(body, 1, len), tip(body, -1, len)],
     seat: place,
   }

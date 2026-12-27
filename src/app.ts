@@ -674,6 +674,8 @@ async function warm() {
 await warm()
 countVisit(save)
 hud.loading(1, '')
+line.heard = () => {} // what comes from here on has no loading bar
+void traffic.loadLate()
 if (goOn || quick) go()
 else if (save.total > 0 && save.novedad < NOVEDAD) {
   hud.news({ play() { hud.close(); begin() }, close: () => hud.close() })

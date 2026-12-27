@@ -31,6 +31,7 @@ export class Encounters {
   private rareLeft = 0
   private readonly wet: boolean
   special: CarKind | null = null
+  private here(k: Kind): boolean { const { car } = this.info(k); return !car || this.w.traffic.has(car) }
   private info(k: Kind): Encounter { return k === 'barrio' ? this.local : ALL[k] }
 
   constructor(private w: World, private rng: Rng, level: number, firstDay: boolean, private home: Cuadra) {
@@ -59,11 +60,13 @@ export class Encounters {
       return
     }
     if (this.rareLeft > 0) { this.next -= dt; return }
-    if (!this.night && this.w.look.env.hours > 21.5) { this.night = true; this.start('ufo'); return }
+    if (!this.night && this.here('ufo') && this.w.look.env.hours > 21.5) { this.night = true; this.start('ufo'); return }
     if ((this.next -= dt) > 0) return
     this.next = 55 + this.rng() * 30
-    const k = this.bag.shift()
-    if (k) this.start(k)
+    const k = this.bag.find((k) => this.here(k))
+    if (!k) return
+    this.bag = this.bag.filter((other) => other !== k)
+    this.start(k)
   }
   private startRare(kind: Rare) {
     this.closeScene()

@@ -74,25 +74,28 @@ const partsOf = (b: Bank) => [b.body, b.mid, b.far, b.glass, b.wheel, b.inside?.
 export class Fleet {
   readonly root = new THREE.Group()
   private banks = new Map<VehicleKey, Bank>()
+  private readonly far = new Map<Livery, THREE.Material>()
   private lamps = [0, 0, 0, 0]
   private misc = [0, 0, 0, 0]
 
   constructor(readonly catalog: Catalog) {
-    const far = new Map<Livery, THREE.Material>()
-    for (const model of catalog.values()) {
-      if (!far.has(model.livery)) far.set(model.livery, farMaterial(model.livery, model.livery === 'dibujo' ? model.map : null))
-      const paint = carMaterial(model.map, model.livery, model)
-      const rare = ['limo', 'tow', 'campeones', 'ufo', 'patrulla'].includes(model.key)
-      const copies = rare ? 6 : NEAR_COPIES
-      const bank: Bank = {
-        model, inside: null, body: new Batch(model.body, paint, copies + 1, true, true, !!model.seat), mid: new Batch(model.mid, far.get(model.livery)!, rare ? 8 : MID_COPIES, true, true), far: new Batch(model.far, far.get(model.livery)!, rare ? 8 : FAR_COPIES, true, false),
-        glass: model.glass && new Batch(model.glass, glassMaterial(model), copies, true, false),
-        wheel: model.wheel && new Batch(model.wheel, carMaterial(model.map, ''), copies * 4, true, true),
-      }
-      if (bank.glass) bank.glass.mesh.renderOrder = 2
-      this.banks.set(model.key, bank)
-      for (const b of partsOf(bank)) if (b) this.root.add(b.mesh)
+    for (const model of catalog.values()) this.stock(model)
+  }
+
+  stock(model: VehicleModel) {
+    const { far } = this
+    if (!far.has(model.livery)) far.set(model.livery, farMaterial(model.livery, model.livery === 'dibujo' ? model.map : null))
+    const paint = carMaterial(model.map, model.livery, model)
+    const rare = ['limo', 'tow', 'campeones', 'ufo', 'patrulla'].includes(model.key)
+    const copies = rare ? 6 : NEAR_COPIES
+    const bank: Bank = {
+      model, inside: null, body: new Batch(model.body, paint, copies + 1, true, true, !!model.seat), mid: new Batch(model.mid, far.get(model.livery)!, rare ? 8 : MID_COPIES, true, true), far: new Batch(model.far, far.get(model.livery)!, rare ? 8 : FAR_COPIES, true, false),
+      glass: model.glass && new Batch(model.glass, glassMaterial(model), copies, true, false),
+      wheel: model.wheel && new Batch(model.wheel, carMaterial(model.map, ''), copies * 4, true, true),
     }
+    if (bank.glass) bank.glass.mesh.renderOrder = 2
+    this.banks.set(model.key, bank)
+    for (const b of partsOf(bank)) if (b) this.root.add(b.mesh)
   }
 
   begin() { for (const b of this.banks.values()) for (const x of partsOf(b)) if (x) x.mesh.count = 0 }
