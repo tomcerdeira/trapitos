@@ -79,8 +79,19 @@ The scripts read from `assets-raw/`, which is not in the repo because it is over
 The site is static. The live game loads the big files in `public/a` from [jsDelivr](https://www.jsdelivr.com), at the commit written in `COMMIT` in [src/files.ts](src/files.ts). If that fails, it loads them from its own domain. When you change a file in `public/a`:
 
 1. Run `node scripts/build-small.mjs` to make the half-size copies for phones.
-2. Commit and push the files.
-3. Put the full hash of that commit in `COMMIT`, then deploy.
+2. Commit the files.
+3. Make a second commit that holds only `public/a`, and push it as a tag. jsDelivr refuses a commit over 50 MB, and a normal commit of this repo is bigger:
+
+   ```sh
+   export GIT_INDEX_FILE=$(mktemp -d)/index
+   git read-tree --prefix=public/a/ HEAD:public/a
+   commit=$(git commit-tree "$(git write-tree)" -m "chore: game files for the CDN")
+   unset GIT_INDEX_FILE
+   git tag "assets-cdn-$(date +%F)" "$commit" && git push origin "assets-cdn-$(date +%F)"
+   echo "$commit"
+   ```
+
+4. Put that hash in `COMMIT`, then deploy. Never delete these tags: the live game and old tabs load their files from them.
 
 ## License
 
