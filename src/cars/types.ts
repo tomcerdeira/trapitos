@@ -62,7 +62,7 @@ export interface Traffic extends System {
   loot(car: Car, items: readonly BotinId[]): void
   leave(car: Car): void
   dismiss(car: Car): void
-  /** Puts a called car on the lane next to that point, already stopped. */
+  /** Puts a called car on the lane next to that point, already stopped. With no room it stays where it is. */
   bring(car: Car, to: Vec2): void
   drive(car: Car, input: DriveInput, dt: number): { hit: number }
   headlights(car: Car): void

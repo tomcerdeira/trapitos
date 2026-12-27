@@ -709,7 +709,14 @@ export class Shift {
     this.keep()
     const how = await w.jail({ patrol, cops, barrio: barrio.id, bail: fianza(w.save, barrio), pay: (money) => this.earn(-money) })
     this.jailed = false
-    if (this.gone || how === 'noche') return
+    if (this.gone) return
+    if (how === 'noche') {
+      this.encargo?.close()
+      this.caller?.close()
+      this.novia?.close()
+      this.encargo = this.caller = this.novia = null
+      return
+    }
     this.t = t + IN_JAIL[how]
     this.keep()
   }

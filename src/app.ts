@@ -540,6 +540,7 @@ function loseImage() {
 }
 
 function openPause() {
+  const back = mode
   mode = 'panel'
   sound.play('uiAbrir')
   hud.pause({
@@ -552,8 +553,8 @@ function openPause() {
       if (g === 'efectos') sound.play('moneda')
     },
     muted: save.muted, credits: () => hud.credits(), mute() { toggleMute(); return save.muted },
-    resume() { sound.play('uiCerrar'); hud.pause(null); mode = 'juego' },
-    tutorial: daily ? undefined : {
+    resume() { sound.play('uiCerrar'); hud.pause(null); mode = back },
+    tutorial: daily || back === 'preso' ? undefined : {
       active: practicing(save),
       toggle() {
         const back = () => { mode = 'juego' }
@@ -568,6 +569,7 @@ function openPause() {
       shift?.keep()
       shift?.quit()
       daily?.quit()
+      jail.quit()
       hud.close()
       shift = daily = null
       here = base()
@@ -610,6 +612,7 @@ function step(real: number) {
     }
     if (mode === 'juego' && !covered()) (shift ?? daily)?.update(f)
   }
+  if (mode === 'preso' && jail.playing && before === 'preso' && input.pressed('pausa')) openPause()
   if (mode === 'preso' && !covered()) jail.update(f)
   if (peeking !== null) {
     peeking -= dt
@@ -677,7 +680,7 @@ addEventListener('pointerdown', hurry)
 addEventListener('keydown', hurry)
 const covered = () => !!(window.frameElement as HTMLElement | null)?.inert
 let late = false
-function interrupt() { if (mode === 'juego' && !hud.open) openPause() }
+function interrupt() { if ((mode === 'juego' || (mode === 'preso' && jail.playing)) && !hud.open) openPause() }
 function resize() {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); look.resize(innerWidth, innerHeight)
   if (mode === 'vuelo' && rig.still) look.render(f) // a new size clears the picture, and the loop does not draw now

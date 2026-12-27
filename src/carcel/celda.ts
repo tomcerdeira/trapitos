@@ -19,7 +19,7 @@ export const at = (x: number, z: number): Vec2 => ({ x: AT.x + x, z: AT.z + z })
 export const point = (x: number, y: number, z: number): THREE.Vector3 => new THREE.Vector3(AT.x + x, y, AT.z + z)
 export const SPOTS = {
   photo: at(-12, -0.85), door: at(1.28, 3.3), outside: at(1.28, 4.1), inside: at(1.28, 0.9),
-  bed: at(-1.55, -0.6), mate: at(1.85, -0.35), guard: at(2.75, 3.4), visit: at(0.2, 3.5), away: at(6, 4),
+  bed: at(-1.55, -0.6), mate: at(1.85, -0.35), guard: at(2.75, 3.4), visit: at(0.2, 3.5),
 } as const
 
 type Paint = (g: CanvasRenderingContext2D, w: number, h: number) => void
@@ -206,7 +206,7 @@ export class Celda {
   boxes(x: number, z: number, r: number): Box[] {
     if (Math.abs(x - AT.x) > 40 || Math.abs(z - AT.z) > 40) return []
     const all: [number, number, number, number][] = [
-      [CELL.x0 - 0.1, 0, 0.1, 4], [CELL.x1 + 0.1, 0, 0.1, 4], [0, CELL.z0 - 0.1, 8, 0.1], [0, HALL.z1, 8, 0.06],
+      [CELL.x0 - 0.1, -0.1, 0.1, 2.3], [CELL.x1 + 0.1, -0.1, 0.1, 2.3], [0, CELL.z0 - 0.1, 8, 0.1], [0, HALL.z1, 8, 0.06],
       [(CELL.x0 + GATE.x0) / 2, CELL.z1, (GATE.x0 - CELL.x0) / 2, 0.06], [(GATE.x1 + CELL.x1) / 2, CELL.z1, (CELL.x1 - GATE.x1) / 2, 0.06],
       ...(this.gate < 0.5 ? [[(GATE.x0 + GATE.x1) / 2, CELL.z1, (GATE.x1 - GATE.x0) / 2, 0.08] as [number, number, number, number]] : []),
       [CELL.x0 + 0.48, CELL.z0 + 1.05, 0.46, 1], [0.55, CELL.z0 + 0.26, 0.2, 0.26], [-0.35, CELL.z0 + 0.2, 0.23, 0.18], [CELL.x1 - 0.26, -0.7, 0.21, 0.9],

@@ -31,7 +31,7 @@ const NEAR = { alta: 38, media: 26, baja: 17, minima: 13 }
 const HAIL: Record<Hail, { key: VehicleKey; name: string; color?: string }> = { patrulla: { key: 'patrulla', name: 'Patrullero' }, grua: { key: 'tow', name: 'Grúa' }, bondi: { key: 'colectivo', name: 'Colectivo' }, transa: { key: 'coupe', name: 'Cupé', color: '#0d0e11' } }
 const reactionSeconds = { ask: 35, pay: 1.8, angry: 1.5, refuse: 1.28 }
 const JOIN = 12
-const BESIDE = 6
+const BESIDE = [6, 0, 12, -6, 18, -12, 24]
 const RETRY = 0.35
 const SETTLE = 1.6
 const SHORT = 8.5
@@ -305,11 +305,14 @@ class CityTraffic implements Traffic, TrafficSounds {
     const a = car as Auto
     const near = nearestLane(this.roads, to)
     if (!near) return
-    const p = near.lane.at(Math.min(near.lane.len - 1, near.s + BESIDE))
+    const heading = near.lane.way.heading
+    const p = BESIDE.map((d) => near.lane.at(Math.min(near.lane.len - 1, Math.max(1, near.s + d))))
+      .find((q) => !this.movers.list.some((o) => o !== a && overlap({ ...a.box(0.4), x: q.x, z: q.z, heading }, o.box())))
+    if (!p) return
     a.goal = a.lane = a.turn = a.next = a.move = null
     a.route = []
     a.speed = 0
-    a.place(p.x, p.z, near.lane.way.heading)
+    a.place(p.x, p.z, heading)
     a.state = 'listo'
   }
   private goOff(a: Auto) {

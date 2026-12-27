@@ -4,7 +4,7 @@ import type { Frame, Glow, Vec2 } from '../core/types'
 import { U } from '../core/uniforms'
 import type { HudState } from '../hud/types'
 import { ayudaPara, traeFianza, trapito, traicionado, visito } from '../imperio'
-import { clearLine, overlaps } from '../people/solid'
+import { angleTo, clearLine, damp, overlaps } from '../people/solid'
 import type { Gesture, Npc } from '../people/types'
 import { barrioById, plata, type BarrioId } from '../rules'
 import { type World, near } from '../play/world'
@@ -50,6 +50,7 @@ export class Carcel {
   private arriving = false
   private rush = false
   private age = 0
+  private dt = 0
   inside = false
 
   constructor(private w: World, private stage: Stage) {}
@@ -73,7 +74,7 @@ export class Carcel {
     return new Promise((r) => { this.done = r })
   }
   private run(beats: Beat[]) { this.beats = beats; this.t = this.age = 0; this.started = this.rush = false }
-  /** The way in goes straight to the cell, and any other film to its end. */
+  /** The way in goes straight to the cell. Any other film goes to its next shot, so what they say is always seen. */
   skip() {
     if (this.free || !this.beats.length || this.age < SKIP_AFTER) return
     if (!this.arriving) { this.rush = true; return }
@@ -84,15 +85,17 @@ export class Carcel {
   update(f: Frame) {
     const { w } = this
     this.age += f.dt
+    this.dt = f.dt
     let left = f.dt
     while (this.beats.length) {
       const [b] = this.beats
       if (!this.started) { this.started = true; b.on?.() }
       if (this.beats[0] !== b) continue
-      this.t += this.rush ? b.seconds : left
+      this.t = this.rush ? b.seconds : this.t + left
       b.go?.(Math.min(this.t, b.seconds), clamp(this.t / b.seconds, 0, 1))
       if (this.t < b.seconds) break
       left = this.t - b.seconds
+      if (this.rush) { this.rush = false; this.age = 0 }
       this.beats.shift()
       this.t = 0
       this.started = false
@@ -160,7 +163,7 @@ export class Carcel {
     const { w, shot } = this
     let heading = patrol.heading
     const follow = (x: number, y: number, z: number, high = 0.9) => {
-      heading += Math.atan2(Math.sin(patrol.heading - heading), Math.cos(patrol.heading - heading)) * 0.08
+      heading += damp(0, angleTo(heading, patrol.heading), 5, this.dt)
       const [s, c] = [Math.sin(heading), Math.cos(heading)]
       w.player.pos.set(patrol.x, 0, patrol.z)
       shot.pos.set(patrol.x + c * x + s * z, y, patrol.z - s * x + c * z)
@@ -286,7 +289,7 @@ export class Carcel {
     look.x += w.camera.aspect < 1 ? clamp(p.x - look.x, -1.6, 2) : 0.55 + clamp(p.x - look.x, -2, 2) * 0.35
     look.z += 1.1
     const from = point(-0.75, 2.5, -2.2)
-    if (now) { shot.pos.copy(from); shot.look.copy(look) } else { shot.pos.lerp(from, 0.06); shot.look.lerp(look, 0.06) }
+    if (now) { shot.pos.copy(from); shot.look.copy(look) } else { const k = damp(0, 1, 3.7, this.dt); shot.pos.lerp(from, k); shot.look.lerp(look, k) }
     shot.fov = 66
   }
   private get spot(): 'reja' | 'cama' | 'mate' | null {
@@ -390,6 +393,14 @@ export class Carcel {
     this.stage.home()
     this.stage.snap()
     w.rig.follow(w.player)
+  }
+  /** Back to the title: nobody waits for the way out any more. */
+  quit() {
+    if (!this.inside) return
+    this.beats = []
+    this.free = false
+    this.goHome()
+    this.w.hud.cine.open(false)
   }
   private finish(how: Salida) {
     const { w, done } = this
