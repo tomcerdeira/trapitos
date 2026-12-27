@@ -58,7 +58,7 @@ function createPlaque() {
   }
 }
 
-export function createPlay(city: City): Play {
+export function createPlay(city: City, feed: HTMLElement): Play {
   const total = h('b.total.fina')
   const aim = metaLine()
   const energy = metaLine()
@@ -81,7 +81,7 @@ export function createPlay(city: City): Play {
   const call = createLlamada(KEY.usar)
   const count = counter(total)
   const el = h('div.juego.fuera', {},
-    markers.el, h('div.plata', {}, total, aim.el, energy.el, today, streak, heat), top, trip.el, bladder.el, anger.el,
+    markers.el, h('div.plata', {}, total, aim.el, energy.el, today, streak, heat, feed), top, trip.el, bladder.el, anger.el,
     map.el, h('div.lugar', {}, clock, plaque.el), prompts.extras, prompts.pc, prompts.thumbs, guide.el, call.el)
   let last: Partial<HudState> = {}
 

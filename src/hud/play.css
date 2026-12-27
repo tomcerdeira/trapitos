@@ -32,6 +32,15 @@
 .balizas i.on:nth-of-type(2) { animation-delay: -0.35s; }
 @keyframes baliza { 50% { background: #ff3b30; box-shadow: inset 0 3px 3px rgba(255, 255, 255, 0.6), 0 0 16px 3px rgba(255, 59, 48, 0.8); } }
 
+.actividad { position: absolute; top: 100%; right: 0; display: grid; gap: 9px; width: 270px; margin-top: 14px; padding: 10px 14px 11px; border-radius: 6px; background: rgba(12, 13, 22, 0.6); text-align: left; text-shadow: none; }
+.actividad:empty { display: none; }
+.actividad li { font-size: 14px; font-weight: 550; line-height: 1.3; animation: entra-der 0.35s cubic-bezier(0.2, 0.9, 0.3, 1); }
+.actividad li + li { opacity: 0.78; }
+.actividad b { display: block; font-weight: 750; }
+.actividad .voz b { color: var(--oro); }
+.actividad .bien b { color: #ffe08a; } .actividad .mal b { color: #ff8475; } .actividad .plata-t b { color: #a5f3c3; }
+@keyframes entra-der { from { opacity: 0; transform: translateX(18px); } }
+
 .aviso { display: contents; }
 .objetivo { position: absolute; top: var(--arr); left: var(--izq); max-width: min(400px, 44vw); font-size: 17px; font-weight: 650; line-height: 1.3; text-shadow: var(--sombra); }
 .objetivo span { display: block; position: relative; padding-left: 20px; }
@@ -167,6 +176,13 @@
 .hud.chico .viaje .estado-auto { font-size: 12px; }
 .hud.chico .viaje u { margin-top: 3px; }
 .hud.chico .juego:has(.viaje:not([hidden])) .racha { visibility: hidden; }
+.juego:has(.llamada:not([hidden])) .actividad li:nth-child(n + 3) { display: none; }
+.hud.chico .actividad { gap: 4px; margin-top: 5px; padding: 5px 10px 6px; }
+.hud.chico .actividad li { font-size: 13px; line-height: 1.2; }
+.hud.chico .actividad li:nth-child(n + 3) { display: none; }
+.hud.chico .actividad b { display: inline; }
+.hud.tactil:not(.chico) .actividad { top: 186px; margin: 0; }
+.hud.chico:is(:has(.grito), [data-abajo='guia'], [data-abajo='precio'], [data-abajo='oferta']) .actividad, .hud.chico .juego:has(.viaje:not([hidden])) .actividad { visibility: hidden; }
 .hud.tactil .balizas { position: absolute; top: 158px; white-space: nowrap; }
 .hud.tactil.chico .juego:has(.viaje:not([hidden])) .balizas { top: 184px; }
 
@@ -179,6 +195,7 @@
 .hud.chico[data-abajo='guia'] :is(.mini, .lugar, .hoy, .meta, .racha, .balizas, .prescinde) { visibility: hidden; }
 .hud.chico[data-abajo='precio'] :is(.mini, .lugar, .extras) { visibility: hidden; }
 @media (max-width: 700px) and (orientation: portrait) {
+  .hud .actividad { display: none; }
   .hud .llamada, .hud.tactil .llamada { right: var(--der); bottom: calc(var(--aba) + 212px); }
   .juego:has(.llamada:not([hidden])) .acciones-pc { right: var(--der); }
   .hud.tactil:not([data-abajo='precio'], [data-abajo='oferta']):has(.llamada:not([hidden])) .apoyo { right: 0; bottom: calc(var(--aba) + 484px); }
@@ -223,6 +240,7 @@
   .hud.tactil.chico .plata .hoy { grid-area: auto / 1; margin: 1px 0 0; }
   .hud.tactil.chico .plata .hoy:has(+ .racha[hidden]) { grid-column: 1 / 3; }
   .hud.tactil.chico .plata .racha { position: static; grid-column: 2; align-self: end; font-size: 18px; }
+  .hud.tactil.chico .actividad { right: -142px; width: 310px; }
   .hud.tactil.chico .lugar { flex-direction: column; align-items: flex-start; gap: 2px; }
   .hud.tactil.chico .lugar time { margin-left: 4px; font-size: 18px; }
   .hud.tactil.chico .plata .balizas, .hud.tactil.chico .juego:has(.viaje:not([hidden])) .balizas { top: 48px; right: -142px; gap: 3px; }
@@ -240,6 +258,9 @@
   .hud.tactil.chico[data-abajo='precio'] .aviso { left: var(--izq); right: auto; width: calc(30vw - var(--izq) - 10px); }
   .hud.tactil.chico[data-abajo='precio'] .plata { right: var(--der); }
 }
+@media (max-height: 355px) {
+  .hud.chico .actividad li + li { display: none; }
+}
 @media (max-height: 300px) {
   .hud.tactil.chico[data-abajo='guia'] .aviso { right: calc(var(--der) + 124px); }
 }
@@ -251,6 +272,13 @@
   .plata, .objetivo, .viaje, .vejiga, .enojo, .llamada, .mini, .lugar, .acciones-pc, .guia, .apoyo > *, .suelta-aparte, .precio, .front .zona, .pie-mapa, .foto .abajo, .arriba, .etiqueta > *, .hoja { zoom: 1.3; }
   .hud .hoja { max-height: calc((100dvh - 48px) / 1.3); }
   .hud .celu { height: min(780px, calc((100dvh - 48px) / 1.3)); }
+}
+@media (max-height: 720px) {
+  .actividad li:nth-child(n + 4) { display: none; }
+}
+@media (max-height: 620px) {
+  .actividad li:nth-child(n + 3) { display: none; }
+  .juego:has(.llamada:not([hidden])) .actividad { visibility: hidden; }
 }
 @media (max-width: 1150px) {
   .hud:not(.chico)[data-abajo='guia'] .lugar { visibility: hidden; }

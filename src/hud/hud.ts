@@ -1,5 +1,6 @@
 import type { City } from '../city/city'
 import type { Input } from '../core/inputTypes'
+import { createActividad } from './actividad'
 import { createBarrioMap } from './barrios'
 import { device, h } from './dom'
 import { type Front, createFront } from './front'
@@ -27,7 +28,8 @@ export function createHud(root: HTMLElement, city: City, front: Front = createFr
   root.append(el, over)
 
   const stack = h('div.apoyo')
-  const play = createPlay(city)
+  const feed = createActividad()
+  const play = createPlay(city, feed.el)
   const map = createBarrioMap()
   const speech = createSpeech(el, stack)
   const photo = createPhoto(el)
@@ -78,7 +80,7 @@ export function createHud(root: HTMLElement, city: City, front: Front = createFr
     lesson,
     loading: front.loading,
     loadFailed: front.loadFailed,
-    title(on, save, reto, a) { front.title(on, save, reto, a); mode() },
+    title(on, save, reto, a) { if (on) feed.clear(); front.title(on, save, reto, a); mode() },
     cityMap(save, a) {
       if (a) map.open(save, a)
       else map.el.hidden = true
@@ -102,8 +104,8 @@ export function createHud(root: HTMLElement, city: City, front: Front = createFr
       if (tray === mine) tray = null
       return picked
     },
-    say: speech.say,
-    shout: speech.shout,
+    say(who, line, seconds) { feed.add(who, line); speech.say(who, line, seconds) },
+    shout(line, tone, sub) { feed.add(line, sub, tone); speech.shout(line, tone, sub) },
     choice(title, text, options, by) {
       cancelChoice?.()
       return new Promise<number>((ok) => {
