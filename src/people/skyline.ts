@@ -5,15 +5,17 @@ import { type BlockPlan, planBlock } from '../city/buildings/plan'
 const AVENUE = 23
 const plans = new Map<number, BlockPlan>()
 
-export function roofAt(city: City, x: number, z: number, margin: number, open: ReadonlySet<number>): number {
+export function roofAt(city: City, x: number, z: number, margin: number, open: ReadonlySet<number>, enough = Infinity): number {
   let top = 0
   for (const b of city.blocksNear(x, z, margin)) {
     if (b.kind === 1 || open.has(b.id) || city.toBlock(b, x, z).dist > margin) continue
     const p = planOf(city, b)
     for (const v of p.volumes) {
       if (v.top <= top) continue
-      const near = [[0, 0], [margin, 0], [-margin, 0], [0, margin], [0, -margin]].some(([dx, dz]) => inside(v.poly, x + dx - p.cx, z + dz - p.cz))
+      const px = x - p.cx, pz = z - p.cz
+      const near = inside(v.poly, px, pz) || inside(v.poly, px + margin, pz) || inside(v.poly, px - margin, pz) || inside(v.poly, px, pz + margin) || inside(v.poly, px, pz - margin)
       if (near) top = v.top + v.parapet
+      if (top > enough) return top
     }
   }
   return top

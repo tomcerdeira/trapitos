@@ -1,6 +1,6 @@
 import { Document, NodeIO } from '@gltf-transform/core'
 import { ALL_EXTENSIONS, EXTTextureWebP } from '@gltf-transform/extensions'
-import { dedup, join, meshopt, prune, resample, simplify, textureCompress, weld } from '@gltf-transform/functions'
+import { compressTexture, dedup, join, meshopt, prune, resample, simplify, textureCompress, weld } from '@gltf-transform/functions'
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer'
 import { existsSync, readdirSync, statSync } from 'node:fs'
 import sharp from 'sharp'
@@ -10,11 +10,11 @@ const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies(
 const only = process.argv.slice(2)
 const RAW = 'assets-raw'
 
-// len in meters. still: wheels do not spin (they share material with weatherstrips). flip: the front ended up toward +x. paint/glass/drop: expressions on the material name.
+// len in meters. still: wheels do not spin (they share material with weatherstrips). flip: the front ended up toward +x. paint/glass/drop: expressions on the material name. plain: the game gives it one color. large: its stripes blur in a smaller picture. whole: not drawn on a car sheet, so it keeps every picture at full size.
 const CARS = {
   fiat147: { flip: true, len: 3.64, paint: /^body$/, glass: /glass/, tris: 34000 },
-  p405: { flip: true, len: 4.4, paint: /_Body/, glass: /^$/, drop: /Collision|Shadow/ },
-  limo: { flip: true, file: 'p405', len: 7.8, stretch: true, paint: /_Body/, glass: /^$/, drop: /Collision|Shadow/ },
+  p405: { flip: true, len: 4.4, paint: /_Body/, glass: /^$/, plain: /Plastic/, drop: /Collision|Shadow/ },
+  limo: { flip: true, file: 'p405', len: 7.8, stretch: true, paint: /_Body/, glass: /^$/, plain: /Plastic/, drop: /Collision|Shadow/ },
   p504b: { len: 4.8, paint: /^metal$/, glass: /^glass$/ },
   coupe: { file: 'pack', node: /^Coupe Body/, wheels: true, len: 4.4, paint: /^Body/, glass: /^Glass/ },
   hatch: { flip: true, file: 'pack', node: /^Hatchback Body/, wheels: true, len: 3.9, paint: /^Body/, glass: /^Glass/ },
@@ -24,12 +24,12 @@ const CARS = {
   sedan: { file: 'pack', node: /^Sedan Body/, wheels: true, len: 4.5, paint: /^Body/, glass: /^Glass/ },
   sport: { flip: true, file: 'pack', node: /^Sport body/, wheels: true, len: 4.3, paint: /^Body/, glass: /^Glass/ },
   truck: { flip: true, len: 5.9, paint: /bodycolor/, glass: /GLASS/ },
-  tow: { file: 'civil', node: /^towtruck/, len: 6.4, paint: /^$/, glass: /glass/ },
+  tow: { file: 'civil', node: /^towtruck/, len: 6.4, large: true, paint: /^$/, glass: /glass/ },
   bus: { flip: true, still: true, len: 10.4, paint: /^$/, glass: /^glass$/, tris: 40000 },
   campeones: { flip: true, still: true, file: 'bus', hue: 195, len: 9, paint: /^$/, glass: /^glass$/, tris: 40000 },
   ufo: { len: 5, paint: /^$/, glass: /Glass/, spin: true },
-  barolo: { len: 30, paint: /^$/, glass: /^$/, spin: true, tris: 14000 },
-  dumpster: { node: /^4Y/, len: 1.9, paint: /^$/, glass: /^$/ },
+  barolo: { len: 30, paint: /^$/, glass: /^$/, spin: true, tris: 14000, whole: true },
+  dumpster: { node: /^4Y/, len: 1.9, paint: /^$/, glass: /^$/, whole: true },
 }
 
 const pathOf = (n) => { const o = []; for (let p = n; p; p = p.getParentNode()) o.push(p.getName()); return o }
@@ -125,10 +125,9 @@ async function buildCar(name, c) {
     if (cache.has(role)) return cache.get(role)
     const m = doc.createMaterial(role).setBaseColorFactor(mat?.getBaseColorFactor() ?? [1, 1, 1, 1]).setRoughnessFactor(mat?.getRoughnessFactor() ?? 0.7).setMetallicFactor(mat?.getMetallicFactor() ?? 0).setAlphaMode(mat?.getAlphaMode() ?? 'OPAQUE').setDoubleSided(true)
     const copy = async (t, fn) => t && doc.createTexture(role).setImage(fn ? new Uint8Array(await fn(t.getImage())) : t.getImage()).setMimeType(fn ? 'image/png' : t.getMimeType())
-    if (role !== 'glass') {
+    if (role !== 'glass' && !c.plain?.test(role)) {
       m.setBaseColorTexture(await copy(mat?.getBaseColorTexture(), role === 'paint' ? neutral : null))
-      m.setNormalTexture(role === 'paint' ? null : await copy(mat?.getNormalTexture()))
-      if (role !== 'paint') m.setMetallicRoughnessTexture(await copy(mat?.getMetallicRoughnessTexture()))
+      if (c.whole) m.setNormalTexture(await copy(mat?.getNormalTexture())).setMetallicRoughnessTexture(await copy(mat?.getMetallicRoughnessTexture()))
     }
     if (c.hue) {
       const [r, g, bl, al] = m.getBaseColorFactor()
@@ -174,13 +173,23 @@ async function buildCar(name, c) {
   const total = parts.reduce((a, p) => a + p.g.p.length / 9, 0)
   const steps = [weld()]
   if (c.tris && total > c.tris) steps.push(simplify({ simplifier: MeshoptSimplifier, ratio: c.tris / total, error: 0.004 }))
-  await finish(doc, `public/a/${name}.glb`, 1024, [...steps, join({ keepNamed: true })])
+  await finish(doc, `public/a/${name}.glb`, c.whole ? 1024 : (d) => fitCells(d, c.large), [...steps, join({ keepNamed: true })])
   return `${Math.round(total)} tri, ancho ${((b.max[2] - b.min[2]) * 1).toFixed(2)}, alto ${b.max[1].toFixed(2)}, ruedas ${nodes.size - 1}`
+}
+
+/** The game copies the pictures of a car to one sheet: same cells and same order as src/cars/atlas.ts and buildVehicle. */
+const CELLS = [1024, 512, 512, 512, 256, 256, 256]
+async function fitCells(doc, large) {
+  const rank = (p) => { const n = p.getMaterial().getName(); return n === 'paint' ? 9 : /light|optics/i.test(n) ? 8 : p.getIndices().getCount() / 1e6 }
+  const prims = (part) => doc.getRoot().listNodes().find((n) => n.getName() === part)?.getMesh().listPrimitives() ?? []
+  const pictures = new Set([...prims('body').sort((a, b) => rank(b) - rank(a)), ...prims('wheel1')].map((p) => p.getMaterial().getBaseColorTexture()).filter(Boolean))
+  await Promise.all([...pictures].map((t, i) => { const size = large ? 1024 : CELLS[i]; return compressTexture(t, { encoder: sharp, targetFormat: 'webp', resize: [size, size], quality: 82 }) }))
 }
 
 async function finish(doc, out, size, steps = []) {
   doc.createExtension(EXTTextureWebP).setRequired(true)
-  await doc.transform(...steps, dedup(), prune({ keepAttributes: false }), textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [size, size], quality: 82, slots: /baseColor/ }), textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [512, 512], quality: 80, slots: /^(?!baseColor)/ }), meshopt({ encoder: MeshoptEncoder, level: 'medium' }))
+  const pictures = typeof size === 'function' ? [size] : [textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [size, size], quality: 82, slots: /baseColor/ }), textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [512, 512], quality: 80, slots: /^(?!baseColor)/ })]
+  await doc.transform(...steps, dedup(), prune({ keepAttributes: false }), ...pictures, meshopt({ encoder: MeshoptEncoder, level: 'medium' }))
   await io.write(out, doc)
 }
 

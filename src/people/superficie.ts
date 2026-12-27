@@ -137,7 +137,7 @@ export class Surface {
     return out
   }
 
-  dress(g: THREE.BufferGeometry, part?: (i: number) => THREE.Vector3): THREE.BufferGeometry {
+  *dress(g: THREE.BufferGeometry, part?: (i: number) => THREE.Vector3): Generator<void, THREE.BufferGeometry> {
     const src = this.body.geometry
     const { skinIndex, skinWeight } = src.attributes
     const morphs = src.morphAttributes.position ?? []
@@ -147,6 +147,7 @@ export class Surface {
     const v = new THREE.Vector3()
     let last: THREE.Vector3 | null = null
     for (let i = 0; i < p.count; i++) {
+      if (i % 50 === 0) yield
       const anchor = part?.(i)
       if (anchor && anchor === last) {
         joints.copyWithin(i * 4, i * 4 - 4, i * 4)
