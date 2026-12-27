@@ -38,7 +38,34 @@ const languages = {
   },
 }
 
-export default {
-  build: { rolldownOptions: { input: ['index.html', 'play/index.html'] } },
-  plugins: [online, languages],
+/** The small script and style of a page go inside its HTML: fewer requests. Before `languages`, which copies the page. */
+const inline = {
+  name: 'inline',
+  generateBundle: {
+    order: 'post',
+    handler(_, bundle) {
+      const page = Object.values(bundle).find((f) => f.fileName.endsWith('.html'))
+      const put = (tag, file, html) => {
+        const parts = page.source.split(tag)
+        if (parts.length !== 2) throw new Error(`${page.fileName} has no single tag for ${file}`)
+        page.source = parts.join(html)
+        delete bundle[file]
+      }
+      const entry = Object.values(bundle).find((f) => f.isEntry)
+      if (entry.imports.length || Object.values(bundle).some((f) => f.imports?.includes(entry.fileName))) throw new Error(`${entry.fileName} shares code with another file, so it cannot go inside the page`)
+      const code = entry.dynamicImports.reduce((text, file) => text.replaceAll(`./${file.split('/').pop()}`, `/${file}`), entry.code)
+      put(`<script type="module" crossorigin src="/${entry.fileName}"></script>`, entry.fileName, `<script type="module">${code.replaceAll('</script', '<\\/script')}</script>`)
+      for (const file of entry.viteMetadata.importedCss) put(`<link rel="stylesheet" crossorigin href="/${file}">`, file, `<style>${bundle[file].source}</style>`)
+    },
+  },
+}
+
+/** One build per page (see package.json), so the pages share no script. */
+export default ({ command, mode }) => {
+  const play = mode === 'play'
+  const input = command === 'serve' ? ['index.html', 'play/index.html'] : play ? 'play/index.html' : 'index.html'
+  return {
+    build: { emptyOutDir: !play, rolldownOptions: { input } },
+    plugins: [online, inline, ...(play ? [] : [languages])],
+  }
 }
