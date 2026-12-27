@@ -43,7 +43,7 @@ class Radio {
     this.pan = ctx.createStereoPanner()
     this.pan.connect(m.bus.ambiente)
     this.g = ganancia(ctx, 0, this.pan)
-    this.g.connect(ganancia(ctx, 0.5, m.eco))
+    this.g.connect(ganancia(ctx, 0.5, m.ecos.ambiente))
     this.filtro = ctx.createBiquadFilter()
     this.filtro.type = 'lowpass'
     this.filtro.connect(this.g)

@@ -1,5 +1,5 @@
 import type { Autor } from '../autores'
-import type { Barrio, BarrioId, CarPlan, DailyResult, Leccion, Price, Save, SelfUp, SpotUp, Stats } from '../rules'
+import type { Barrio, BarrioId, CarPlan, DailyResult, Grupo, Leccion, Price, Save, SelfUp, SpotUp, Stats, Volumen } from '../rules'
 import type { Lugar, Orden } from '../imperio'
 import type { Llamado } from '../sabor'
 import type { Meta, RopaId } from '../ropa'
@@ -46,7 +46,7 @@ export interface Marker {
 }
 export type SelfiePose = 'selfieBeso' | 'selfieFuerza' | 'selfieSaludo' | 'selfieTrapo' | 'selfiePulgar' | 'selfieDedos'
 export type Controls = 'teclado' | 'tactil'
-export interface PauseActions { resume(): void; mute(): boolean; title(): void; credits(): void; muted?: boolean; tutorial?: { active: boolean; toggle(): void } }
+export interface PauseActions { resume(): void; mute(): boolean; title(): void; credits(): void; volume: Volumen; tune(g: Grupo, v: number, done: boolean): void; muted?: boolean; tutorial?: { active: boolean; toggle(): void } }
 export type LessonId = 'mover' | 'silbar' | 'guiar' | 'frenar' | 'precio' | Leccion
 export interface PriceAsk { plan: CarPlan; amounts: Record<Exclude<Price, 'partido'>, number> & { partido?: number }; seconds: number }
 export interface OfferAsk { title?: string; options: { name: string; price?: number; pic?: BotinId }[]; seconds: number; valid?: () => boolean }

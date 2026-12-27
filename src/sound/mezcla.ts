@@ -1,7 +1,10 @@
+import type { Grupo } from '../rules'
 import type { Banco } from './banco'
 
-export type Bus = 'musica' | 'voces' | 'efectos' | 'motores' | 'ambiente' | 'ui'
-const NIVEL: Record<Bus, number> = { musica: 0.95, voces: 1.6, efectos: 1.5, motores: 0.95, ambiente: 1.2, ui: 1.25 }
+export type Bus = 'musica' | 'voces' | 'efectos' | 'motores' | 'ambiente' | 'ui' | 'banda'
+const NIVEL: Record<Bus, number> = { musica: 0.95, voces: 1.6, efectos: 1.5, motores: 0.95, ambiente: 1.2, ui: 1.25, banda: 1.2 }
+/** The slider of each bus. The street bands are music, but they duck with the street. */
+export const GRUPO: Record<Bus, Grupo> = { musica: 'musica', banda: 'musica', voces: 'voces', efectos: 'efectos', ui: 'efectos', motores: 'calle', ambiente: 'calle' }
 type Espacio = 'calle' | 'abierto' | 'sala'
 const ABIERTA = 20000
 const ESPACIOS: readonly Espacio[] = ['calle', 'abierto', 'sala']
@@ -45,9 +48,13 @@ function techo(ctx: BaseAudioContext, a: AudioNode) {
 export interface Mezcla {
   readonly ctx: BaseAudioContext
   readonly bus: Record<Bus, GainNode>
+  /** What already went through a bus. */
   readonly eco: GainNode
+  /** What skips its bus: these follow the volume of the group. */
+  readonly ecos: Record<Bus, GainNode>
   readonly sala: GainNode
   silenciar(m: boolean): void
+  volumen(g: Grupo, v: number): void
   agachar(segundos: number, db: number, cuando: number): void
   fondo(nivel: number, tapado: boolean): void
   lugar(pesos: Record<Espacio, number>): void
@@ -63,8 +70,9 @@ export function crearMezcla(ctx: BaseAudioContext, banco: Banco): Mezcla {
   tapa.frequency.value = ABIERTA
   tapa.connect(fondo)
   const kTapa = new Perilla(tapa.frequency, 0.12), kFondo = new Perilla(fondo.gain, 0.35)
-  const bus = Object.fromEntries((Object.keys(NIVEL) as Bus[]).map((k) => [k, ganancia(ctx, NIVEL[k], k === 'musica' ? tapa : k === 'ambiente' ? agacheAmbiente : k === 'motores' ? agacheMotores : suma)])) as Record<Bus, GainNode>
+  const bus = Object.fromEntries((Object.keys(NIVEL) as Bus[]).map((k) => [k, ganancia(ctx, NIVEL[k], k === 'musica' ? tapa : k === 'ambiente' || k === 'banda' ? agacheAmbiente : k === 'motores' ? agacheMotores : suma)])) as Record<Bus, GainNode>
   const eco = ganancia(ctx, 1), sala = ganancia(ctx, 1)
+  const ecos = Object.fromEntries((Object.keys(NIVEL) as Bus[]).map((k) => [k, ganancia(ctx, 1, eco)])) as Record<Bus, GainNode>
   const vueltas = ESPACIOS.map((k) => ({ k, conv: ctx.createConvolver(), g: ganancia(ctx, k === 'calle' ? 1 : 0, suma) }))
   const salaMusica = ctx.createConvolver()
   for (const v of vueltas) v.conv.connect(v.g)
@@ -87,8 +95,16 @@ export function crearMezcla(ctx: BaseAudioContext, banco: Banco): Mezcla {
     }
   }
   return {
-    ctx, bus, eco, sala,
+    ctx, bus, eco, ecos, sala,
     silenciar: (m) => llave.gain.setTargetAtTime(m ? 0 : 1, ctx.currentTime, 0.025),
+    volumen(g, v) {
+      const k = v * v // the ear hears half the slider as half the volume
+      for (const b of Object.keys(NIVEL) as Bus[]) {
+        if (GRUPO[b] !== g) continue
+        bus[b].gain.setTargetAtTime(NIVEL[b] * k, ctx.currentTime, 0.025)
+        ecos[b].gain.setTargetAtTime(k, ctx.currentTime, 0.025)
+      }
+    },
     agachar,
     fondo(nivel, tapado) { kTapa.a(tapado ? 850 : ABIERTA, ctx.currentTime); kFondo.a(nivel * (tapado ? 0.75 : 1), ctx.currentTime) },
     lugar: (pesos) => perillas.forEach((p, i) => p.a(pesos[ESPACIOS[i]], ctx.currentTime)),

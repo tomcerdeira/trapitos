@@ -40,7 +40,7 @@ import { type Lugar, type Novedad, type Orden, caja, mias, noche, ordenar, porNo
 import { precioKiosco, producto } from './kiosco'
 import { type RopaId, meta, prenda, puedeIr, regaloDeNavidad, traba, vestirPara } from './ropa'
 import {
-  BARRIOS, type BarrioId, NO_SELF, NO_SPOT, SELF_UPS, SPOT_UPS, type SelfUp, type SpotUp,
+  BARRIOS, type BarrioId, type Grupo, NO_SELF, NO_SPOT, SELF_UPS, SPOT_UPS, type SelfUp, type SpotUp,
   type Media, aMedias, barrioById, dailyAverage, dailyGrid, dailyNumber, matchDay, plata, rankOf, spotOf, upCost, zonaCaliente, NOVEDAD,
 } from './rules'
 import { type CosaId, abierta, cosa } from './ventas'
@@ -529,6 +529,14 @@ function openPause() {
   mode = 'panel'
   sound.play('uiAbrir')
   hud.pause({
+    get volume() { return save.volumen },
+    tune(g, v, done) {
+      sound.setVolume(g, v)
+      if (!done) return
+      world.update({ volumen: { ...save.volumen, [g]: v } })
+      if (g === 'voces') sound.play('dale') // the pause has no voices or effects of its own
+      if (g === 'efectos') sound.play('moneda')
+    },
     muted: save.muted, credits: () => hud.credits(), mute() { toggleMute(); return save.muted },
     resume() { sound.play('uiCerrar'); hud.pause(null); mode = 'juego' },
     tutorial: daily ? undefined : {
@@ -658,6 +666,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) keepD
 addEventListener('pagehide', keepDay)
 resize()
 sound.setMuted(save.muted)
+for (const g of Object.keys(save.volumen) as Grupo[]) sound.setVolume(g, save.volumen[g])
 place(here)
 /** With the player's street and the sky already in the scene all shaders get built: afterwards nothing stutters. */
 async function warm() {

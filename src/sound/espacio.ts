@@ -26,7 +26,7 @@ export class Pileta {
   constructor(private readonly m: Mezcla, bus: Bus, n: number) {
     const { ctx } = m
     this.canales = Array.from({ length: n }, () => {
-      const pan = ctx.createStereoPanner(), filtro = ctx.createBiquadFilter(), entrada = ganancia(ctx, 0, filtro), eco = ganancia(ctx, 0, m.eco)
+      const pan = ctx.createStereoPanner(), filtro = ctx.createBiquadFilter(), entrada = ganancia(ctx, 0, filtro), eco = ganancia(ctx, 0, m.ecos[bus])
       filtro.type = 'lowpass'
       filtro.Q.value = 0.5
       filtro.connect(pan).connect(m.bus[bus])

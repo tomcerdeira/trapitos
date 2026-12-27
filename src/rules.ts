@@ -300,6 +300,9 @@ export interface Volante { x: number; z: number; heading: number; total: number;
 export interface Pendiente { call: Llamado; slot: string; to: { x: number; z: number }; left?: number; volante?: Volante }
 /** treat: the limo of day 1, null once it came. pitched: Rulo already got an answer. ataque: a corner that waits for your help. */
 export interface Media { day: number; barrio: BarrioId; t: number; stats: Stats; encargo?: Pendiente; ataque?: Lugar; treat?: 'espera' | 'llega' | null; pitched?: boolean }
+export type Grupo = 'musica' | 'voces' | 'efectos' | 'calle'
+export type Volumen = Readonly<Record<Grupo, number>> // 0 to 1
+export const VOLUMEN: Volumen = { musica: 1, voces: 1, efectos: 1, calle: 1 }
 export type Leccion = 'guardado' | 'celu' | 'ofrecer' | 'ropa' | 'mapa'
 export interface Tutorial { autos: number; vistas: readonly Leccion[] }
 export interface Save {
@@ -314,6 +317,7 @@ export interface Save {
   desafios: readonly DailyResult[] // the last ones, newest first
   hazanas: readonly HazanaId[]
   muted: boolean
+  volumen: Volumen
   ropa: RopaId[]
   puesta: Puesta
   cosas: CosaId[]
@@ -343,7 +347,7 @@ export const NOVEDAD = 12
 export const newSave = (): Save => ({
   money: 0, total: 0, day: 1, best: null,
   self: NO_SELF,
-  owned: ['boca'], spots: {}, daily: null, desafios: [], hazanas: [], muted: false, ropa: [], puesta: {}, cosas: [], botin: [], novedad: NOVEDAD, conocidos: [], perdidas: [], clientes: {}, novia: null, esquinas: [], calma: 0, bronca: false, asado: 0, suceso: 0, visto: 0, racha: 0, rulo: null, fafafa: false, fafa: false, metas: null, tutorial: { autos: 0, vistas: [] }, media: null,
+  owned: ['boca'], spots: {}, daily: null, desafios: [], hazanas: [], muted: false, volumen: VOLUMEN, ropa: [], puesta: {}, cosas: [], botin: [], novedad: NOVEDAD, conocidos: [], perdidas: [], clientes: {}, novia: null, esquinas: [], calma: 0, bronca: false, asado: 0, suceso: 0, visto: 0, racha: 0, rulo: null, fafafa: false, fafa: false, metas: null, tutorial: { autos: 0, vistas: [] }, media: null,
 })
 
 /** On day 1 nothing has started until the first car: a new player who reloads gets the normal start. */
