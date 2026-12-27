@@ -176,7 +176,7 @@
 .hud.chico .viaje .estado-auto { font-size: 12px; }
 .hud.chico .viaje u { margin-top: 3px; }
 .hud.chico .juego:has(.viaje:not([hidden])) .racha { visibility: hidden; }
-.juego:has(.llamada:not([hidden])) .actividad li:nth-child(n + 3) { display: none; }
+.juego:has(.llamada:not([hidden]), .junto-boton) .actividad li:nth-child(n + 3) { display: none; }
 .hud.chico .actividad { gap: 4px; margin-top: 5px; padding: 5px 10px 6px; }
 .hud.chico .actividad li { font-size: 13px; line-height: 1.2; }
 .hud.chico .actividad li:nth-child(n + 3) { display: none; }
@@ -278,6 +278,7 @@
 }
 @media (max-height: 620px) {
   .actividad li:nth-child(n + 3) { display: none; }
+  .juego:has(.junto-boton) .actividad li + li { display: none; }
   .juego:has(.llamada:not([hidden])) .actividad { visibility: hidden; }
 }
 @media (max-width: 1150px) {
