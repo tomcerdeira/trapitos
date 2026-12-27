@@ -32,7 +32,8 @@ export const LATEST = UPDATES[0]
 export const updatePic = (u: Update): string => PICS[`./updates/${u.pic}.webp`]
 
 export const updateList = (): HTMLElement => h('ul.cambios', {}, ...UPDATES.map((u) => h('li', {},
-  h('img', { src: updatePic(u), alt: '', width: 640, height: 300 }),
+  // lazy before src, or the browser starts the download
+  h('img', { loading: 'lazy', src: updatePic(u), alt: '', width: 640, height: 300 }),
   h('h3.fina', {}, u.name),
   ...u.what.map((w) => h('p', {}, w)))))
 
