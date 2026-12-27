@@ -1,4 +1,5 @@
 import type { City, Edge } from '../city'
+import { bajoRampa } from '../hitos/traza'
 import { lanesOf } from './lanes'
 import { hash } from './noise'
 import { atStart } from './starts'
@@ -11,6 +12,8 @@ interface Pole { t: number; x: number; z: number }
 
 const hasPoles = (city: City, e: Edge): boolean => {
   const p = city.nodes[e.a]
+  const mid = city.pointOn(e, e.length / 2)
+  if (bajoRampa(mid.x, mid.z) !== null) return false
   const zone = barrioAt(p.x, p.z)
   if (isAvenue(e) || e.width < 11 || zone === 'madero' || zone === 'obelisco' || zone === 'recoleta') return false
   return hash(e.street + 19) < (zone === 'boca' || zone === 'mataderos' ? 0.75 : 0.42)
