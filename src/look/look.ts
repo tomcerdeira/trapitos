@@ -42,7 +42,7 @@ async function pace(draw: () => void): Promise<number> {
     const now = await Promise.race([new Promise<number>(requestAnimationFrame), new Promise<null>((r) => setTimeout(r, document.hidden ? 1000 : 5000, null))]) // a hidden tab has no frames
     if (now === null) return 0
     if (i > TRIAL.skip) { gaps.push(now - last); spent += now - last }
-    if (gaps.length > 2 && spent > TRIAL.ms) break
+    if (gaps.length > 2 && spent > TRIAL.ms && Math.min(...gaps) > 50) break
     last = now
     draw()
   }

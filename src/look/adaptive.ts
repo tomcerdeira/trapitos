@@ -68,7 +68,7 @@ export class Adaptive {
     if (floor && now - start.at < this.wait) { this.start = { ...start, ms: Math.min(start.ms, ms) }; return null }
     if (floor) { this.wait = Math.min(300_000, this.wait * 2); this.patience = PATIENCE }
     if (!floor && ms < start.ms * 0.93) { this.start = here; return null }
-    this.goal = Math.min(start.ms, ms)
+    this.goal = floor ? Math.min(start.ms, ms) : ms
     this.scale = floor ? 1 : start.scale
     this.start = null
     this.mark(now)
