@@ -108,7 +108,7 @@ function belgrano(k: Kit, fino: boolean): void {
   k.en(x, 5.1, z, Math.PI / 2, () => k.con(new THREE.Matrix4().makeScale(1.75, 1.75, 1.75), () => {
     if (!fino) { bulto(k, 0, 1.15, 0, 0.32, 0.4, 0.9, PATINA); bulto(k, 0, 1.75, 0.95, 0.16, 0.4, 0.3, PATINA, 0.2); bulto(k, 0, 1.9, -0.05, 0.28, 0.6, 0.24, PATINA); for (const a of [-0.2, 0.2]) for (const b of [-0.6, 0.6]) k.barra('liso', V(a, 0, b), V(a, 1, b), 0.13, PATINA); return }
     caballo(k, PATINA, PATINA, false, 1)
-    jinete(k, { poncho: PATINA, bombacha: PATINA, bota: PATINA, piel: PATINA, sombrero: PATINA, cuero: PATINA }, false)
+    jinete(k, { poncho: PATINA, bombacha: PATINA, bota: PATINA, piel: PATINA, cuero: PATINA }, false)
   }))
   k.barra('liso', V(x + 0.4, 7.4, z + 0.9), V(x + 0.1, 11.6, z + 1.1), 0.09, PATINA)
   k.quad('liso', [x + 0.1, 11.5, z + 1.1], [x - 1.7, 10.9, z + 1.2], [x - 1.5, 9.5, z + 1.2], [x + 0.2, 10, z + 1.1], PATINA).quad('liso', [x + 0.2, 10, z + 1.1], [x - 1.5, 9.5, z + 1.2], [x - 1.7, 10.9, z + 1.2], [x + 0.1, 11.5, z + 1.1], PATINA)

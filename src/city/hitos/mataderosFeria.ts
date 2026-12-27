@@ -20,7 +20,7 @@ function recado(k: Kit, manta: Pintura, cojinillo: Pintura, bronce: boolean): vo
   tela(k, [0.05, 0.1].map((z) => Array.from({ length: 21 }, (_, j): P3 => { const t = ((j % 20) / 20) * Math.PI * 2; return [Math.cos(t) * 0.3, 1.12 + Math.sin(t) * 0.342, z] })), cincha)
   tela(k, [-0.3, -0.12, 0.08, 0.22].map((z, i) => Array.from({ length: 9 }, (_, j): P3 => { const t = (j / 4 - 1) * 1.1; return [Math.sin(t) * 0.2, 1.17 + Math.cos(t) * [0.4, 0.352, 0.36, 0.41][i], -z - 0.06] })), bronce ? manta : tono(MANEADOR, 1.6))
 }
-interface Gaucho { poncho: Pintura; bombacha: Pintura; bota: Pintura; piel: Pintura; sombrero: Pintura; cuero: Pintura }
+interface Gaucho { poncho: Pintura; bombacha: Pintura; bota: Pintura; piel: Pintura; sombrero?: Pintura; cuero: Pintura }
 const ESTRIBO = new THREE.TorusGeometry(0.062, 0.008, 5, 14)
 const LAZO = new THREE.TorusGeometry(0.17, 0.012, 5, 18)
 function montadas(k: Kit, g: Gaucho): void {
