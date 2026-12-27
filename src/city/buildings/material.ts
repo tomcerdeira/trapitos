@@ -115,7 +115,9 @@ export function ringDepth(lod: Lod, ring: Ring): THREE.MeshDepthMaterial {
  * It may leave pixels out, never add one that the wall does not paint: no leaves, no hole around the player, nothing as low as the lids of tapa.ts, and a ring 1 cm smaller.
  */
 export function wallDepth(lod: Lod, ring: Ring): THREE.MeshBasicMaterial {
-  const m = new THREE.MeshBasicMaterial({ colorWrite: false, fog: false })
+  // A hair farther than the wall: Direct3D in Chrome drops `invariant`, and a rounding difference would open holes.
+  // 64 units cover the rounding of a block's vertices from 1.2 m on (72 / meters², near plane at 0.12). Closer than that this is not drawn on foot.
+  const m = new THREE.MeshBasicMaterial({ colorWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 64 })
   m.onBeforeCompile = (s) => {
     shareUniforms(s)
     Object.assign(s.uniforms, { uLod: lod.uLod, uRing: ring })
