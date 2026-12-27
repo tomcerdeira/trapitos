@@ -65,6 +65,8 @@ class LookImpl implements Look, LookExtras {
   private rain = new Rain()
   private post: Post
   private work: Preparer
+  /** Without it the page itself compiles: to ask early only makes one long stop. */
+  private early: boolean
   private veil: Veil
   private fog = new THREE.FogExp2('#fff', 0.0003)
   private wet = 0
@@ -90,6 +92,7 @@ class LookImpl implements Look, LookExtras {
     this.around = new Environment(this.sky)
     this.post = new Post(r)
     this.work = new Preparer(r)
+    this.early = r.extensions.has('KHR_parallel_shader_compile')
     this.veil = new Veil(r)
     scene.background = null
     scene.fog = this.fog
@@ -100,7 +103,7 @@ class LookImpl implements Look, LookExtras {
     this.env = this.buildEnv()
     this.resize(canvas.clientWidth || 1, canvas.clientHeight || 1)
     this.request(scene)
-    this.post.request()
+    if (this.early) this.post.request()
   }
   private buildEnv(): Env {
     const self = this
@@ -145,7 +148,7 @@ class LookImpl implements Look, LookExtras {
   }
 
   /** The sooner a program is asked for, the less prepare() waits: the browser compiles it while the city is built. */
-  request(root: THREE.Object3D) { this.work.ask(this.scene, this.camera, samples(root), this.shadows.lights, this.post.scene) }
+  request(root: THREE.Object3D) { if (this.early) this.work.ask(this.scene, this.camera, samples(root), this.shadows.lights, this.post.scene) }
 
   async prepare(onProgress: (f: number) => void = () => {}) {
     const { renderer: r, scene, camera, post, shadows, adaptive, env, work } = this
