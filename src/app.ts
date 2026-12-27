@@ -662,7 +662,6 @@ addEventListener('pagehide', keepDay)
 resize()
 sound.setMuted(save.muted)
 place(here)
-look.request(player.root) // only now it has all its clothes
 /** With the player's street and the sky already in the scene all shaders get built: afterwards nothing stutters. */
 async function warm() {
   const soon = () => new Promise((r) => setTimeout(r))
