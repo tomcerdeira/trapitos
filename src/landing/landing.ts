@@ -1,6 +1,7 @@
 import { film } from './film'
 
 const urls = import.meta.glob<string>('./*.mp4', { eager: true, query: '?url', import: 'default' })
+const posters = import.meta.glob<string>('./{guide,price,steal,fight}.webp', { eager: true, query: '?url', import: 'default' })
 
 const SHOTS = [
   ['16:36', 'La Boca'], ['17:12', 'Mataderos'], ['17:42', 'San Telmo'], ['18:18', 'Palermo'],
@@ -22,6 +23,16 @@ function load(film: HTMLVideoElement): void {
   }
   film.load()
 }
+
+const near = new IntersectionObserver((entries) => {
+  for (const { target, isIntersecting } of entries) {
+    if (!isIntersecting) continue
+    const video = target as HTMLVideoElement
+    video.poster = posters[`./${video.dataset.film}.webp`]
+    near.unobserve(video)
+  }
+}, { rootMargin: '600px' })
+document.querySelectorAll('.job video').forEach((video) => near.observe(video))
 
 if (!still) {
   const seen = new IntersectionObserver((entries) => {
