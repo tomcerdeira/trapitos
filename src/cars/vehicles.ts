@@ -66,7 +66,6 @@ function addMesh(soup: Soup, o: THREE.Mesh, m: THREE.Matrix4, atlas: Atlas, g: T
   soup.add(g, { color: mat.color, ...lookOf(mat.name) }, m.multiply(o.matrixWorld), image ? atlas.cell(image, /^material/.test(mat.name)) : undefined)
 }
 
-/** In steps, so that a car can also be built while the game runs. */
 export function* buildVehicle(key: VehicleKey, r: Recipe): Generator<void, VehicleModel> {
   const scene = model(r.file)
   scene.updateMatrixWorld(true)

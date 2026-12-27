@@ -50,8 +50,8 @@ export interface Traffic extends System {
   prepare(edge: Edge, cars: readonly { plan: CarPlan; slot: Slot }[]): void
   fill(slots: readonly Slot[]): void
   setRush(k: number): void
-  /** Brings the cars of events. Until one is here, no event may ask for it. */
   loadLate(): Promise<void>
+  /** An event must ask this before it calls a late car: without its model, the car throws. */
   has(what: CarKind | 'grua'): boolean
   spawnSeeker(plan: CarPlan, slot: Slot): Car
   call(car: Car, slot: Slot): void

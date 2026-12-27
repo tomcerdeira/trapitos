@@ -674,7 +674,7 @@ async function warm() {
 await warm()
 countVisit(save)
 hud.loading(1, '')
-line.heard = () => {} // what comes from here on has no loading bar
+line.heard = () => {} // or a late file brings the loading screen back
 void traffic.loadLate()
 if (goOn || quick) go()
 else if (save.total > 0 && save.novedad < NOVEDAD) {

@@ -10,7 +10,7 @@ const WHITE: Cell = [0.9985, 0.9985, 0, 0]
 const m3 = new THREE.Matrix3()
 const v = new THREE.Vector3()
 
-const STEP = 1500 // items between two pauses: under 2 ms on a slow computer
+const STEP = 1500
 
 export class Soup {
   private pos: number[] = []

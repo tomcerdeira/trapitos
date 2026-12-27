@@ -44,7 +44,7 @@ const DOORSTEP: readonly KitType[] = ['pots', 'seat']
 const TONES = ['#ffb067', '#ffd9a8', '#cfe2ff', '#ffc98c']
 
 interface Near extends KitBlock { mesh: THREE.Mesh; lights: ShopLight[] }
-interface Cell { key: string; x: number; z: number; radius: number; ids: number[]; mesh: THREE.Mesh | null; asked: boolean; /** Of the two simple shapes: all, and the first one. */ boxes: [number, number]; fine: THREE.Mesh | null; fineBoxes: number }
+interface Cell { key: string; x: number; z: number; radius: number; ids: number[]; mesh: THREE.Mesh | null; asked: boolean; boxes: [all: number, coarse: number]; fine: THREE.Mesh | null; fineBoxes: number }
 
 const geometryOf = (d: MeshData): THREE.BufferGeometry => {
   const g = new THREE.BufferGeometry()
@@ -166,7 +166,7 @@ class CityBuildings implements Buildings {
   private unpack() {
     let cost = 0
     while (this.inbox.length && cost < 1) {
-      const [a] = this.inbox.splice(Math.max(0, this.inbox.findIndex((x) => x.type === 'fine')), 1) // small, and seen from far in a flight
+      const [a] = this.inbox.splice(Math.max(0, this.inbox.findIndex((x) => x.type === 'fine')), 1)
       cost += a.type === 'block' ? 0.5 : a.type === 'far' || a.type === 'fine' ? 0.25 : 1
       this.receive(a)
     }
@@ -207,12 +207,11 @@ class CityBuildings implements Buildings {
   }
 
   private away(c: Cell, eye: THREE.Vector3, altitude: number) { return Math.hypot(c.x - eye.x, c.z - eye.z, altitude) }
-  /** Above COARSE no fine shape shows, but they stay: the map often closes over the same place. */
   private streamFine(eye: THREE.Vector3, altitude: number) {
     for (const c of this.far) {
       if (c.fine && altitude < COARSE && this.away(c, eye, 0) > COARSE + FINE_AHEAD * 2) {
         this.root.remove(c.fine)
-        c.fine.geometry.setIndex(null).dispose() // dispose() would also delete the index, which all the cells share
+        c.fine.geometry.setIndex(null).dispose() // or dispose() also deletes the index, which all the cells share
         c.fine = null
       } else if (!c.fine && !c.asked && this.away(c, eye, altitude) < COARSE + FINE_AHEAD) {
         c.asked = true
@@ -252,11 +251,12 @@ class CityBuildings implements Buildings {
       const seen = d + c.radius > outer - BAND && d - c.radius < horizon
       const shadow = altitude > 120 && d < Math.max(1600, altitude * 2.2)
       const away = this.away(c, eye, altitude)
-      const [boxes, coarse] = c.boxes
-      const fine = !!c.fine && this.sent(c.fine) && away <= COARSE
-      if (c.fine && this.sent(c.fine)) this.put(c.fine, seen && fine, shadow, 0, c.fineBoxes)
+      const [all, coarse] = c.boxes
+      const ready = c.fine && this.sent(c.fine) ? c.fine : null
+      const fine = !!ready && away <= COARSE
+      if (ready) this.put(ready, seen && fine, shadow, 0, c.fineBoxes)
       if (!c.mesh || !this.sent(c.mesh)) continue
-      if (away > ULTRA) this.put(c.mesh, seen, shadow, coarse, boxes - coarse)
+      if (away > ULTRA) this.put(c.mesh, seen, shadow, coarse, all - coarse)
       else this.put(c.mesh, seen && !fine, shadow, 0, coarse)
     }
   }

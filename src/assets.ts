@@ -8,7 +8,7 @@ const MODELS = [
   'fiat147', 'p405', 'sedan', 'hatch', 'coupe', 'minivan', 'offroad', 'pickup', 'sport', 'truck',
   'trapito', 'perro', 'clips',
 ] as const
-/** Cars of events only. They come after the title, in this order. */
+/** The limo goes first: day 1 needs it. */
 export const LATE = ['limo', 'tow', 'campeones', 'ufo'] as const
 export type ModelName = (typeof MODELS)[number] | (typeof LATE)[number] | 'barolo'
 
@@ -96,7 +96,6 @@ export async function loadStreet(onProgress: (f: number) => void): Promise<void>
   if (performance.now() < FAST_LINE) for (const go of waiting.splice(0)) { busy++; go() }
 }
 
-/** Never gives up: the game goes on without this file, and each new try waits for the line. */
 export async function loadLate(name: ModelName): Promise<void> {
   for (;;) try { return await insist(() => loadModel(name)) } catch (e) { console.warn(`Falta ${name}`, e); await pause(GIVE_UP) }
 }
