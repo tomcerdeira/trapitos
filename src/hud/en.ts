@@ -45,6 +45,7 @@ export const EN: Record<string, string> = {
   'Estacionando los autos': 'Parking the cars',
   'Barriendo la vereda': 'Sweeping the sidewalk',
   'Prendiendo los faroles': 'Lighting the streetlamps',
+  'Un archivo no llegó. Probamos de nuevo': 'A file did not arrive. Trying again', 'La conexión está muy lenta. Seguimos esperando': 'The connection is very slow. Still waiting',
   'Probar de nuevo': 'Try again',
   'No se pudo bajar el juego. Revisá la conexión.': "The game didn't download. Check your connection.",
   'Se cortó la imagen. Tu partida está guardada.': 'The picture stopped. Your game is saved.', 'Tocá para seguir': 'Tap to continue',
