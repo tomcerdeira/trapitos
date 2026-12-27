@@ -108,9 +108,13 @@ const hold = (t: number, a: number, b: number) => { const soft = (x: number) => 
 const near = (turn: number, last: number) => (Number.isNaN(last) ? turn : turn + Math.round((last - turn) / (Math.PI * 2)) * Math.PI * 2)
 
 function sample(path: THREE.Vector3[], n: number): THREE.Vector3[] {
+  const at = curveOf(path)
+  return Array.from({ length: n + 1 }, (_, i) => at(i / n))
+}
+function curveOf(path: THREE.Vector3[]) {
   const curve = new THREE.CatmullRomCurve3(path, false, 'centripetal')
   curve.arcLengthDivisions = 800
-  return Array.from({ length: n + 1 }, (_, i) => curve.getPointAt(1 - (1 - i / n) ** 2.4))
+  return (k: number) => curve.getPointAt(1 - (1 - k) ** 2.4)
 }
 
 function monotone(m: [number, number][]): number[] {
@@ -126,7 +130,7 @@ function hermite(m: [number, number][], s: number[], t: number): number {
   return m[i][1] * (2 * u3 - 3 * u2 + 1) + s[i] * h * (u3 - 2 * u2 + u) + m[i + 1][1] * (3 * u2 - 2 * u3) + s[i + 1] * h * (u3 - u2)
 }
 
-export function arrive(city: City, start: View, end: View, yawEnd: number, via: Via): THREE.Vector3[] | null {
+export function* arrive(city: City, start: View, end: View, yawEnd: number, via: Via): Generator<void, THREE.Vector3[] | null> {
   const e = city.nearestEdge(end.pos.x, end.pos.z)
   if (!e) return null
   const q = city.onEdge(e, end.pos.x, end.pos.z)
@@ -139,14 +143,17 @@ export function arrive(city: City, start: View, end: View, yawEnd: number, via: 
     const same: Plan[] = []
     for (const far of [62, 85, 112]) for (let k = 0; k < 20; k++) for (const spin of [1, -1]) same.push(pass(start.pos, street, yawStart, yawEnd, via, far, (k * Math.PI) / 10, spin, more / 200))
     plans.push(...same.sort((a, b) => a.cost - b.cost).slice(0, EACH))
+    yield
   }
   plans.sort((a, b) => a.cost - b.cost)
   const open = new Set(city.blocksNear(via.x, via.z, 5).filter((b) => city.toBlock(b, via.x, via.z).dist < 5).map((b) => b.id))
   let [best, least] = [plans[0].points, Infinity]
+  const order = Array.from({ length: 171 }, (_, i) => i)
   for (const p of plans) {
-    const hit = clash(city, p.points, open, least)
+    const hit = clash(city, p.points, open, least, order)
     if (hit < least) { least = hit; best = p.points }
     if (!hit) break
+    yield
   }
   return best
 }
@@ -179,12 +186,16 @@ function pass(start: THREE.Vector3, street: THREE.Vector3[], yawStart: number, y
   return { points, cost }
 }
 
-function clash(city: City, path: THREE.Vector3[], open: ReadonlySet<number>, most: number): number {
-  let bad = 0
-  for (const p of sample(path, 170)) {
-    if (bad >= most) break
+/** How many points of the path hit something, up to `most`. The points that hit in the path before go first: a bad path stops soon. */
+function clash(city: City, path: THREE.Vector3[], open: ReadonlySet<number>, most: number, order: number[]): number {
+  const at = curveOf(path), hits: number[] = []
+  for (const i of order) {
+    if (hits.length >= most) break
+    const p = at(i / 170)
     if (p.y > 130) continue
-    if (p.y < 14 ? airAt(city, p.x, p.z) < 1.3 : roofAt(city, p.x, p.z, 5, open) + 4 > p.y) bad++
+    if (p.y < 14 ? airAt(city, p.x, p.z) < 1.3 : roofAt(city, p.x, p.z, 5, open, p.y - 4) > p.y - 4) hits.push(i)
   }
-  return bad
+  const hit = new Set(hits)
+  order.splice(0, order.length, ...hits, ...order.filter((i) => !hit.has(i)))
+  return hits.length
 }

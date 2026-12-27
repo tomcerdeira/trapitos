@@ -3,6 +3,9 @@ import * as THREE from 'three'
 const W = 9
 const H = 14
 const N = W * H
+/** Kinds of link: columns and rows it spans, and how stiff it is. Each end moves half of the pull. */
+const KINDS = [[1, 0, 1], [0, 1, 1], [1, 1, 0.45], [-1, 1, 0.45], [2, 0, 0.16], [0, 2, 0.16]] as const
+const PULL = KINDS.map((k) => 0.5 * k[2])
 const STEP = 1 / 120
 const LEVELS = [
   { base: '#8f8268', stripe: '#a5583a', shine: 0 },
@@ -65,7 +68,8 @@ export class Cloth {
   private trail: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>
   private p = new Float64Array(N * 3)
   private o = new Float64Array(N * 3)
-  private links: { a: number; b: number; lx: number; ly: number; soft: number }[] = []
+  /** Three numbers per link: where its two points start in p, and its kind. */
+  private links: Uint16Array
   private left = 0
   private fresh = true
   private size: [number, number] = [0.44, 0.74]
@@ -82,16 +86,16 @@ export class Cloth {
     this.trail.frustumCulled = false
     this.trail.visible = false
     this.group.add(this.mesh, this.trail)
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const i = y * W + x
-      const link = (dx: number, dy: number, soft: number) => { if (x + dx < W && x + dx >= 0 && y + dy < H) this.links.push({ a: i, b: i + dy * W + dx, lx: Math.abs(dx), ly: dy, soft }) }
-      link(1, 0, 1)
-      link(0, 1, 1)
-      link(1, 1, 0.45)
-      link(-1, 1, 0.45)
-      link(2, 0, 0.16)
-      link(0, 2, 0.16)
-    }
+    const links: number[][] = []
+    const wave = new Uint16Array(N)
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) KINDS.forEach(([dx, dy], kind) => {
+      if (x + dx >= W || x + dx < 0 || y + dy >= H) return
+      const a = y * W + x, b = a + dy * W + dx
+      wave[a] = wave[b] = Math.max(wave[a], wave[b]) + 1
+      links.push([wave[a], a * 3, b * 3, kind])
+    })
+    // Links of one wave share no point, so the CPU can overlap them. The result is the same as in grid order.
+    this.links = Uint16Array.from(links.sort((a, b) => a[0] - b[0]).flatMap((l) => l.slice(1)))
     this.setLevel(0)
   }
 
@@ -147,29 +151,35 @@ export class Cloth {
       const k = i * 3
       const gust = 1 + 0.8 * Math.sin(t * 2.7 + p[k] * 3 + i * 0.05)
       const flap = Math.sin(t * 9 + (i % W) * 0.9 + Math.floor(i / W) * 0.6) * 0.7
-      const acc = [wind.x * 1.6 * gust + flap * wind.y, -9.8 + flap * 0.4, wind.y * 1.6 * gust + flap * wind.x]
-      for (let a = 0; a < 3; a++) {
-        const v = Math.max(-0.17, Math.min(0.17, p[k + a] - o[k + a])) * drag
-        o[k + a] = p[k + a]
-        p[k + a] += v + acc[a] * STEP * STEP
-      }
+      const vx = Math.max(-0.17, Math.min(0.17, p[k] - o[k])) * drag
+      const vy = Math.max(-0.17, Math.min(0.17, p[k + 1] - o[k + 1])) * drag
+      const vz = Math.max(-0.17, Math.min(0.17, p[k + 2] - o[k + 2])) * drag
+      o[k] = p[k]; o[k + 1] = p[k + 1]; o[k + 2] = p[k + 2]
+      p[k] += vx + (wind.x * 1.6 * gust + flap * wind.y) * STEP * STEP
+      p[k + 1] += vy + (-9.8 + flap * 0.4) * STEP * STEP
+      p[k + 2] += vz + (wind.y * 1.6 * gust + flap * wind.x) * STEP * STEP
     }
     const rx = (this.size[0] / (W - 1)) * (1 - whip * 0.62)
     const ry = (this.size[1] / (H - 1)) * (1 + whip * 0.36)
+    const rest = KINDS.map(([dx, dy]) => Math.hypot(dx * rx, dy * ry))
     for (let it = 0; it < 7; it++) {
-      for (const l of this.links) this.solve(l.a * 3, l.b * 3, Math.hypot(l.lx * rx, l.ly * ry), l.soft)
+      this.solve(rest)
       this.pin(hand, down)
     }
     this.avoid(body, floor)
   }
 
-  private solve(a: number, b: number, rest: number, soft: number) {
-    const { p } = this
-    const [dx, dy, dz] = [p[b] - p[a], p[b + 1] - p[a + 1], p[b + 2] - p[a + 2]]
-    const d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6
-    const k = ((d - rest) / d) * 0.5 * soft
-    p[a] += dx * k; p[a + 1] += dy * k; p[a + 2] += dz * k
-    p[b] -= dx * k; p[b + 1] -= dy * k; p[b + 2] -= dz * k
+  private solve(rest: readonly number[]) {
+    const { p, links } = this
+    for (let l = 0; l < links.length; l += 3) {
+      const a = links[l], b = links[l + 1], kind = links[l + 2]
+      const ax = p[a], ay = p[a + 1], az = p[a + 2], bx = p[b], by = p[b + 1], bz = p[b + 2]
+      const dx = bx - ax, dy = by - ay, dz = bz - az
+      const d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6
+      const k = ((d - rest[kind]) / d) * PULL[kind]
+      p[a] = ax + dx * k; p[a + 1] = ay + dy * k; p[a + 2] = az + dz * k
+      p[b] = bx - dx * k; p[b + 1] = by - dy * k; p[b + 2] = bz - dz * k
+    }
   }
 
   private pin(hand: THREE.Vector3, down: THREE.Vector3) {
@@ -188,9 +198,9 @@ export class Cloth {
     for (let i = W * 2; i < N; i++) {
       const k = i * 3
       for (const c of body) {
-        const [ax, ay, az] = [c.b.x - c.a.x, c.b.y - c.a.y, c.b.z - c.a.z]
+        const ax = c.b.x - c.a.x, ay = c.b.y - c.a.y, az = c.b.z - c.a.z
         const u = Math.min(1, Math.max(0, ((p[k] - c.a.x) * ax + (p[k + 1] - c.a.y) * ay + (p[k + 2] - c.a.z) * az) / (ax * ax + ay * ay + az * az || 1)))
-        const [dx, dy, dz] = [p[k] - c.a.x - ax * u, p[k + 1] - c.a.y - ay * u, p[k + 2] - c.a.z - az * u]
+        const dx = p[k] - c.a.x - ax * u, dy = p[k + 1] - c.a.y - ay * u, dz = p[k + 2] - c.a.z - az * u
         const d = Math.sqrt(dx * dx + dy * dy + dz * dz)
         if (d >= c.r || d < 1e-6) continue
         const f = (c.r - d) / d

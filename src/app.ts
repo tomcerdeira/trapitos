@@ -1,6 +1,6 @@
 import './look/patch'
 import * as THREE from 'three'
-import { loadCity, loadMap, loadStreet } from './assets'
+import { line, loadCity, loadMap, loadStreet } from './assets'
 import { createTraffic } from './cars/traffic'
 import { createBuildings } from './city/buildings'
 import { toMeters } from './city/city'
@@ -68,16 +68,22 @@ const ui = document.querySelector<HTMLElement>('#ui')!
 const front = createFront(ui)
 const sound = createSound()
 const got = { map: 0, street: 0 }
-let report = () => {}
+let silence = 0
+const say = (text: string) => front.loading((got.map + got.street) * 0.3, text)
+const report = (cut = false) => {
+  clearTimeout(silence)
+  if (got.map + got.street < 2) silence = window.setTimeout(say, 20_000, 'La conexión está muy lenta. Seguimos esperando')
+  say(cut ? 'Un archivo no llegó. Probamos de nuevo' : got.street < 1 ? 'Estacionando los autos' : 'Despertando a Buenos Aires')
+}
+line.heard = report
+report()
 const cityFile = loadCity()
 const street = loadStreet((f) => { got.street = f; report() })
-const map = street.then(() => loadMap((f) => { got.map = f; report() }))
+const map = loadMap((f) => { got.map = f; report() })
 map.catch(() => {})
 const city = await cityFile.catch((e: unknown) => { front.loadFailed(e); throw e })
 const hud = createHud(ui, city, front)
 hud.mount(input)
-report = () => hud.loading((got.map + got.street) * 0.3, got.street < 1 ? 'Estacionando los autos' : 'Despertando a Buenos Aires')
-report()
 await Promise.all([street, document.fonts.ready]).catch(hud.loadFailed) // the car signs are drawn with the font
 const traffic = createTraffic(city)
 await map.catch(hud.loadFailed)
@@ -157,8 +163,8 @@ function furnish() {
   puesto.set(c.edge, { x: p.x + Math.sin(p.heading) * AHEAD, z: p.z + Math.cos(p.heading) * AHEAD }, spotOf(save, here) as Niveles, c.slots, { save, here })
 }
 const landing = () => shift?.wheel ?? pose(here)
-function place(id: BarrioId) { sound.place(id); furnish(); const p = landing(); player.teleport(p.x, p.z, p.heading); dress() }
-const dress = () => { const { trapo, llantas } = daily ? NO_SELF : save.self; player.setGear(trapo, llantas, save.puesta) }
+function place(id: BarrioId, slowly = false) { sound.place(id); furnish(); const p = landing(); player.teleport(p.x, p.z, p.heading); return dress(slowly) }
+const dress = (slowly = false) => { const { trapo, llantas } = daily ? NO_SELF : save.self; return player.setGear(trapo, llantas, save.puesta, slowly) }
 
 function showTitle() {
   mode = 'titulo'
@@ -197,10 +203,11 @@ function toggleMute() { world.update({ muted: !save.muted }); sound.setMuted(sav
 
 async function fly(seconds: number, via?: (typeof ARRIVALS)[BarrioId]) {
   mode = 'vuelo'
-  place(here)
+  const dressed = place(here, true).catch((e) => console.error('Sin ropa', e))
   const { x, z, heading } = landing()
   crowd.landing = { x: x - Math.sin(heading) * 2, z: z - Math.cos(heading) * 2 }
   if (!quick) await rig.dive(player, seconds, shift?.wheel ? undefined : via)
+  await dressed
   crowd.landing = null
   if (mode !== 'vuelo') return
   rig.follow(player)
@@ -639,7 +646,10 @@ addEventListener('keydown', hurry)
 const covered = () => !!(window.frameElement as HTMLElement | null)?.inert
 let late = false
 function interrupt() { if (mode === 'juego' && !hud.open) openPause() }
-function resize() { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); look.resize(innerWidth, innerHeight) }
+function resize() {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); look.resize(innerWidth, innerHeight)
+  if (mode === 'vuelo' && rig.still) look.render(f) // a new size clears the picture, and the loop does not draw now
+}
 addEventListener('resize', resize)
 // Chrome uses the first Esc to release the mouse: that is also a pause.
 document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) interrupt() })
@@ -676,6 +686,7 @@ const MENU_GAP = 1000 / 30 - 4 // ms, a bit less than a frame at 30 so that 60 a
 let last = performance.now()
 if (!lost) look.renderer.setAnimationLoop((now) => {
   if (elsewhere) return
+  if (mode === 'vuelo' && rig.still) return // the search for the path gets all the time, and the last picture stays
   const slow = covered() || ((mode === 'titulo' || mode === 'mapa' || hud.open) && rig.still)
   if (slow && now - last < MENU_GAP) return
   if (slow) look.adaptive.hold(now) // these gaps do not mean a slow device

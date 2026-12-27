@@ -220,4 +220,4 @@ function neck(t: Tailor, color: string) {
     [[0, null, 0.768], [0.05, null, 0.826], [0.095, null, 0.887], [0.12, -0.012, 0.94], [0.124, 0.045, 0.963], [0.113, 0.1, 0.975], [0.066, 0.14, 0.978], [0, 0.152, 0.98]],
     { cloth: 'rib', color, long: 28, wide: 2, lift: 0.0035, mirror: true, joined: true })
 }
-export const cut = (on: Surface, id: Dressed): THREE.BufferGeometry => { const t = new Tailor(on); CUTS[id](t); return t.done() }
+export function* cut(on: Surface, id: Dressed) { yield; const t = new Tailor(on); CUTS[id](t); return yield* t.done() }
