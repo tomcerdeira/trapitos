@@ -72,7 +72,6 @@ async function inTurn<T>(job: () => Promise<T>): Promise<T> {
   try { return await job() } finally { const next = waiting.shift(); if (next) next(); else busy-- }
 }
 const pause = (ms: number) => new Promise<void>((go) => { setTimeout(go, ms); addEventListener('online', () => go(), { once: true }) })
-/** Tries again until no file has arrived for GIVE_UP ms since the first failure. */
 async function insist<T>(job: () => Promise<T>): Promise<T> {
   for (let wait = 500; ; wait *= 2) {
     try { const out = await inTurn(job); cutAt = 0; return out } catch (e) {
