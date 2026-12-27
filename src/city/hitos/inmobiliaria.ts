@@ -6,7 +6,7 @@ import { arqueria, balaustrada, balcon, columna, cornisa, lados } from './fachad
 import { type Kit, type P2, deUna, pintura } from './kit'
 import { BALDOSA, HIERRO, PIZARRA, VIDRIO, vidrio } from './paleta'
 import type { Hito } from './sitios'
-import { vecinos } from './vecinos'
+import { vecinos, vecinosLejos } from './vecinos'
 
 // La Inmobiliaria (1910), next to the Barolo: one long front on Av. de Mayo and a tower with a red dome on each corner.
 const MURO = pintura('#cbc2ae', 1)
@@ -140,7 +140,7 @@ export function inmobiliaria(city: City): Hito {
   return {
     id: 'inmobiliaria', x: m.cx, z: m.cz, giro: 0, radio: 50, manzanas: [m],
     lejos(k) {
-      k.prisma('liso', resto, 0.1, 15, pintura('#c2b7a4', 1), 'liso', PIZARRA)
+      vecinosLejos(k, resto, 4)
       k.en(l.x, 0, l.z, l.giro, () => deUna(edificio(k, W, false)))
       k.bano(new Map(), LUZ, foco)
     },

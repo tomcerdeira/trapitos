@@ -29,7 +29,7 @@ const VIDRIO = pintura('#39474d', 0.1, 0.35)
 const circulo = (cx: number, cz: number, r: number, n = 48): P2[] => Array.from({ length: n }, (_, i): P2 => { const a = (i / n) * Math.PI * 2; return [cx + Math.cos(a) * r, cz + Math.sin(a) * r] })
 
 const barrote = (k: Kit, x: number, z: number, y0: number, y1: number, w: number) => k.caja('liso', x, (y0 + y1) / 2, z, w, y1 - y0, w, HIERRO, 'XxZz')
-function reja(k: Kit, pts: readonly P2[], alto: number, fino: boolean, paso = 0.32): void {
+export function reja(k: Kit, pts: readonly P2[], alto: number, fino: boolean, paso = 0.32): void {
   for (let i = 0; i < pts.length - 1; i++) {
     const [a, b] = [pts[i], pts[i + 1]]
     const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / (fino ? paso : 6)))

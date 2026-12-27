@@ -1,7 +1,7 @@
 import type { Rng } from '../../rules'
 import { balcon, cornisa, lados, ventana } from './fachada'
 import { type Kit, type P2, type Pintura, V, pintura } from './kit'
-import { HIERRO, vidrio } from './paleta'
+import { HIERRO, PIZARRA, VIDRIO, vidrio } from './paleta'
 
 const MUROS = ['#cfc4ae', '#d9d0c0', '#bfb4a2', '#c9b79c', '#b8aca0', '#ded8cc', '#c4a98c', '#a9a49b'].map((c) => pintura(c, 1))
 const MOLDURA = pintura('#e6dfd0', 0.8)
@@ -22,6 +22,15 @@ export function* vecinos(k: Kit, pts: readonly P2[], rng: Rng, o: Vecinos): Gene
       yield
     }
   }
+}
+
+/** The same houses seen from far: one block with rows of windows. */
+export function vecinosLejos(k: Kit, pts: readonly P2[], pisos: number, muro: Pintura = MUROS[2]): void {
+  k.prisma('liso', pts, 0.1, 4.5 + pisos * 3.25, muro, 'liso', PIZARRA)
+  for (const l of lados(pts)) k.en(l.x, 0, l.z, l.giro, () => {
+    const n = Math.floor(l.largo / 4)
+    for (let i = 0; i < n; i++) for (let p = 0; p < pisos; p++) { const [x, y] = [(i + 0.5 - n / 2) * 4, 4.9 + p * 3.25]; k.quad('liso', [x - 0.75, y, 0.05], [x + 0.75, y, 0.05], [x + 0.75, y + 2, 0.05], [x - 0.75, y + 2, 0.05], VIDRIO) }
+  })
 }
 
 function casa(k: Kit, x: number, w: number, fondo: number, pisos: number, muro: Pintura, estilo: number, rng: Rng) {
