@@ -61,7 +61,7 @@ export function sendero(k: Kit, pts: readonly P2[], ancho: number, y = 0.19): vo
   }
 }
 
-export function camino(k: Kit, clave: 'tiles' | 'cobble' | 'concrete', pts: readonly P2[], anchos: readonly number[], p: Pintura, y = 0.2): void {
+export function camino(k: Kit, clave: 'tiles' | 'cobble' | 'concrete' | 'liso', pts: readonly P2[], anchos: readonly number[], p: Pintura, y = 0.2): void {
   const lado = pts.map((q, i): [P2, P2] => {
     const [a, b] = [pts[Math.max(0, i - 1)], pts[Math.min(pts.length - 1, i + 1)]]
     const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
