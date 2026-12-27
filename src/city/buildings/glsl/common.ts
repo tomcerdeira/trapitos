@@ -1,11 +1,11 @@
 import { LAYER, LAYERS } from '../styles'
 
 export const LOD_CUT = /* glsl */ `
-void lodCut(vec3 wp){
+void lodCut(vec3 wp, vec2 ring){
   float d=distance(wp.xz,uLod.xy);
   float n=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
   float band=uLod.z;
-  if(d+n*band<uRing.x || d+n*band>=uRing.y) discard;
+  if(d+n*band<ring.x || d+n*band>=ring.y) discard;
 }
 `
 export const COMMON = /* glsl */ `

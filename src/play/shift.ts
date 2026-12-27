@@ -157,7 +157,7 @@ export class Shift {
     this.pitched = !!half?.pitched
     this.hot = zonaCaliente(w.save, new Date()) === home.barrio.id
     this.seconds = FIRST_DAYS_SECONDS[w.save.day - 1] ?? DAY_SECONDS
-    this.treat = !firstDay ? null : half?.treat === undefined ? 'espera' : half.treat
+    this.treat = !firstDay ? null : half?.treat === undefined || (half.treat && !w.traffic.has('limo')) ? 'espera' : half.treat
     this.known = shuffled(Math.random, w.save.conocidos)
     this.greeted = !this.known.length
     this.rng = seeded(w.save.day * 977 + home.edge.id)
@@ -604,7 +604,7 @@ export class Shift {
     const { w, stats: { parked } } = this
     const late = parked > 0 && this.t > TREAT_AT
     if (this.treat !== 'llega' && !this.pitched && puedePedir(w.save) && w.player.mode === 'libre' && (parked >= RULO_CARS || late)) { this.pitched = true; this.caller = new Rulo(w) }
-    else if (this.treat === 'llega' ? !this.encounters.special : this.treat === 'espera' && (parked >= TREAT_CARS || late)) { this.treat = 'llega'; this.encounters.limo() }
+    else if (this.treat === 'llega' ? !this.encounters.special : this.treat === 'espera' && w.traffic.has('limo') && (parked >= TREAT_CARS || late)) { this.treat = 'llega'; this.encounters.limo() }
   }
 
   private nature(dt: number, handsFull: boolean) {

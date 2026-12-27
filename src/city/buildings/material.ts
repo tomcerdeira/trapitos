@@ -31,11 +31,11 @@ function hook(s: Shader, vertexPars: string, vertexMain: string, pars: string, m
 
 /** The far mesh carries no normals and the shadow needs some. */
 const NORMAL_GUARD = '#ifdef FLAT_SHADED\nobjectNormal=vec3(0.,1.,0.);\n#endif'
-const NEAR_VERTEX = `attribute vec2 aFuv; attribute vec4 aDim; attribute vec4 aSty; attribute vec4 aCol; attribute vec4 aTrim; attribute vec4 aExt;
+const NEAR_VERTEX = `invariant gl_Position; attribute vec2 aFuv; attribute vec4 aDim; attribute vec4 aSty; attribute vec4 aCol; attribute vec4 aTrim; attribute vec4 aExt;
 varying vec2 vFuv; varying vec4 vDim; varying vec4 vSty; varying vec4 vCol; varying vec4 vTrim; varying vec4 vExt; varying vec3 vWp; varying vec3 vWn;`
 const NEAR_VARYINGS = 'varying vec2 vFuv; varying vec4 vDim; varying vec4 vSty; varying vec4 vCol; varying vec4 vTrim; varying vec4 vExt; varying vec3 vWp; varying vec3 vWn;'
 const NEAR_MAIN = /* glsl */ `
-lodCut(vWp);
+lodCut(vWp,uRing);
 Surf sf=Surf(vec3(.5),.9,0.,vec3(0.,0.,1.),vec3(0.),1.,1.);
 vec3 sfN=normalize(vWn);
 {
@@ -67,7 +67,7 @@ export const nearMaterial = (lod: Lod, ring: Ring): THREE.MeshStandardMaterial =
 
 // The normal comes from the camera-relative position: with world meters, rounding fills it with noise up close.
 const FAR_MAIN = /* glsl */ `
-lodCut(vWp);
+lodCut(vWp,uRing);
 Surf sf=Surf(vec3(.5),.9,0.,vec3(0.,0.,1.),vec3(0.),1.,1.);
 vec3 sfN=normalize(cross(dFdx(vRel),dFdy(vRel)));
 {
@@ -104,8 +104,29 @@ export function ringDepth(lod: Lod, ring: Ring): THREE.MeshDepthMaterial {
     shareUniforms(s)
     Object.assign(s.uniforms, { uLod: lod.uLod, uRing: ring })
     s.vertexShader = after(after(s.vertexShader, '#include <common>', 'varying vec3 vWp;'), '#include <begin_vertex>', 'vWp=(modelMatrix*vec4(transformed,1.)).xyz;')
-    s.fragmentShader = after(after(s.fragmentShader, '#include <common>', `varying vec3 vWp; uniform vec4 uLod; uniform vec2 uRing;\n${LOD_CUT}`), '#include <clipping_planes_fragment>', 'lodCut(vWp);')
+    s.fragmentShader = after(after(s.fragmentShader, '#include <common>', `varying vec3 vWp; uniform vec4 uLod; uniform vec2 uRing;\n${LOD_CUT}`), '#include <clipping_planes_fragment>', 'lodCut(vWp,uRing);')
   }
   m.customProgramCacheKey = () => 'edificios-sombra'
+  return m
+}
+
+/**
+ * Only the depth of the walls, before all the rest: the GPU then skips what they hide. gl_Position is exactly the one of nearMaterial.
+ * It may leave pixels out, never add one that the wall does not paint: no leaves, no hole around the player, nothing as low as the lids of tapa.ts, and a ring 1 cm smaller.
+ */
+export function wallDepth(lod: Lod, ring: Ring): THREE.MeshBasicMaterial {
+  // A hair farther than the wall: Direct3D in Chrome drops `invariant`, and a rounding difference would open holes.
+  // 64 units cover the rounding of a block's vertices from 1.2 m on (72 / meters², near plane at 0.12). Closer than that this is not drawn on foot.
+  const m = new THREE.MeshBasicMaterial({ colorWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 64 })
+  m.onBeforeCompile = (s) => {
+    shareUniforms(s)
+    Object.assign(s.uniforms, { uLod: lod.uLod, uRing: ring })
+    s.vertexShader = after(after(s.vertexShader, '#include <common>', 'invariant gl_Position; attribute vec4 aSty; varying float vFace; varying vec3 vWp;'), '#include <begin_vertex>', 'vFace=aSty.w; vWp=(modelMatrix*vec4(transformed,1.)).xyz;')
+    s.fragmentShader = after(after(s.fragmentShader, '#include <common>', `varying float vFace; varying vec3 vWp; uniform vec4 uLod; uniform vec2 uRing; uniform vec4 lkReveal;\n${LOD_CUT}`), '#include <clipping_planes_fragment>', `
+vec3 q=vWp-cameraPosition;
+if(vWp.y<.2||int(vFace+.5)==${FACE.leaf}||(lkReveal.w>=.5&&(length(q)<1.2||length(cross(q,normalize(lkReveal.xyz-cameraPosition)))<2.))) discard;
+lodCut(vWp,uRing+vec2(.01,-.01));`)
+  }
+  m.customProgramCacheKey = () => 'edificios-antes'
   return m
 }

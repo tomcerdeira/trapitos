@@ -1,6 +1,6 @@
 import type { Roads } from './lanes'
 import type { BotinId } from '../ventas'
-import type { CarPlan } from '../rules'
+import type { CarKind, CarPlan } from '../rules'
 import type { Glow, System, Vec2 } from '../core/types'
 import type { Edge } from '../city/city'
 import type { Slot } from '../city/slots'
@@ -50,6 +50,9 @@ export interface Traffic extends System {
   prepare(edge: Edge, cars: readonly { plan: CarPlan; slot: Slot }[]): void
   fill(slots: readonly Slot[]): void
   setRush(k: number): void
+  loadLate(): Promise<void>
+  /** An event must ask this before it calls a late car: without its model, the car throws. */
+  has(what: CarKind | 'grua'): boolean
   spawnSeeker(plan: CarPlan, slot: Slot): Car
   call(car: Car, slot: Slot): void
   startGuide(car: Car): void
