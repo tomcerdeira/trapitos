@@ -66,7 +66,7 @@ export interface Hud {
   placeBarrios(at: (id: BarrioId) => { x: number; y: number; visible: boolean }): void
   askPrice(q: PriceAsk): Promise<Price>
   offer(q: OfferAsk): Promise<number | null>
-  say(who: string, text: string, seconds?: number): void
+  say(who: string, text: string, seconds?: number, smallTalk?: boolean): void
   shout(text: string, tone: 'bien' | 'mal' | 'plata' | 'neutro', sub?: string): void
   choice(title: string, text: string, options: string[], by?: readonly Autor[]): Promise<number>
   phone(save: Save, barrio: Barrio, a: { buy(group: Compra, id: SelfUp | SpotUp | RopaId | CosaId): void; wear(id: RopaId): void; order(o: Orden): void; fight(l: Lugar): void; call(c: Llamado): void; map(): void; photo(): void; close(): void }, open?: Compra): void

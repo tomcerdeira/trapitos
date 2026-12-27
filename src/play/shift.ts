@@ -716,7 +716,7 @@ export class Shift {
     const next = this.passers.shift()
     if (!next) return
     this.passers.push(next)
-    this.w.hud.say(next[0], next[1], 3.5)
+    this.w.hud.say(next[0], next[1], 3.5, true)
     this.w.sound.play('pregon', { x: this.w.player.pos.x + 6, z: this.w.player.pos.z + 4 })
   }
 

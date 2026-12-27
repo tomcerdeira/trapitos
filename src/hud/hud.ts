@@ -104,7 +104,7 @@ export function createHud(root: HTMLElement, city: City, front: Front = createFr
       if (tray === mine) tray = null
       return picked
     },
-    say(who, line, seconds) { feed.add(who, line); speech.say(who, line, seconds) },
+    say(who, line, seconds, smallTalk) { if (!smallTalk) feed.add(who, line); speech.say(who, line, seconds) },
     shout(line, tone, sub) { feed.add(line, sub, tone); speech.shout(line, tone, sub) },
     choice(title, text, options, by) {
       cancelChoice?.()
