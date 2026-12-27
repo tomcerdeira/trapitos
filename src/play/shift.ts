@@ -690,7 +690,7 @@ export class Shift {
       pay: (cost) => { const cut = Math.min(this.w.save.money, cost); this.earn(-cut); return cut },
       arrest: (patrol, cops) => void this.arrested(patrol, cops),
       blame: () => { this.grudge = GRUDGE[0] + this.rng() * (GRUDGE[1] - GRUDGE[0]) },
-      get canBlame() { return shift.grudge === Infinity },
+      get canBlame() { return shift.grudge === Infinity && shift.t + GRUDGE[1] < shift.seconds }, // he needs time to come back
     }
   }
   /** The save loses the rest of the day at once, so a reload is not a way out. */
