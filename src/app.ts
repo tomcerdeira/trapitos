@@ -157,8 +157,8 @@ function furnish() {
   puesto.set(c.edge, { x: p.x + Math.sin(p.heading) * AHEAD, z: p.z + Math.cos(p.heading) * AHEAD }, spotOf(save, here) as Niveles, c.slots, { save, here })
 }
 const landing = () => shift?.wheel ?? pose(here)
-function place(id: BarrioId) { sound.place(id); furnish(); const p = landing(); player.teleport(p.x, p.z, p.heading); dress() }
-const dress = () => { const { trapo, llantas } = daily ? NO_SELF : save.self; player.setGear(trapo, llantas, save.puesta) }
+function place(id: BarrioId, slowly = false) { sound.place(id); furnish(); const p = landing(); player.teleport(p.x, p.z, p.heading); return dress(slowly) }
+const dress = (slowly = false) => { const { trapo, llantas } = daily ? NO_SELF : save.self; return player.setGear(trapo, llantas, save.puesta, slowly) }
 
 function showTitle() {
   mode = 'titulo'
@@ -197,10 +197,11 @@ function toggleMute() { world.update({ muted: !save.muted }); sound.setMuted(sav
 
 async function fly(seconds: number, via?: (typeof ARRIVALS)[BarrioId]) {
   mode = 'vuelo'
-  place(here)
+  const dressed = place(here, true).catch((e) => console.error('Sin ropa', e))
   const { x, z, heading } = landing()
   crowd.landing = { x: x - Math.sin(heading) * 2, z: z - Math.cos(heading) * 2 }
   if (!quick) await rig.dive(player, seconds, shift?.wheel ? undefined : via)
+  await dressed
   crowd.landing = null
   if (mode !== 'vuelo') return
   rig.follow(player)
@@ -639,7 +640,10 @@ addEventListener('keydown', hurry)
 const covered = () => !!(window.frameElement as HTMLElement | null)?.inert
 let late = false
 function interrupt() { if (mode === 'juego' && !hud.open) openPause() }
-function resize() { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); look.resize(innerWidth, innerHeight) }
+function resize() {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); look.resize(innerWidth, innerHeight)
+  if (mode === 'vuelo' && rig.still) look.render(f) // a new size clears the picture, and the loop does not draw now
+}
 addEventListener('resize', resize)
 // Chrome uses the first Esc to release the mouse: that is also a pause.
 document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) interrupt() })
@@ -676,6 +680,7 @@ const MENU_GAP = 1000 / 30 - 4 // ms, a bit less than a frame at 30 so that 60 a
 let last = performance.now()
 if (!lost) look.renderer.setAnimationLoop((now) => {
   if (elsewhere) return
+  if (mode === 'vuelo' && rig.still) return // the search for the path gets all the time, and the last picture stays
   const slow = covered() || ((mode === 'titulo' || mode === 'mapa' || hud.open) && rig.still)
   if (slow && now - last < MENU_GAP) return
   if (slow) look.adaptive.hold(now) // these gaps do not mean a slow device

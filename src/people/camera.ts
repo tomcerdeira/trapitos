@@ -3,6 +3,7 @@ import type { Box, Car } from '../cars/types'
 import type { City } from '../city/city'
 import type { Slot } from '../city/slots'
 import type { Frame, Vec2 } from '../core/types'
+import { spread } from '../core/spread'
 import { U } from '../core/uniforms'
 import { Arrival, type Via, arrive } from './arrival'
 import { Flight, type Ride, ascend, descend } from './flight'
@@ -213,11 +214,16 @@ class Rig implements CameraRig {
     if (first) this.blend = 1
   }
 
-  dive(p: Player, seconds: number, via?: Via): Promise<void> {
+  async dive(p: Player, seconds: number, via?: Via): Promise<void> {
     this.player = p
-    const [from, end] = [this.snapshot(), this.landing(p.pos, p.heading)]
-    const path = via && arrive(this.city, from, end, p.heading, via)
-    return this.fly(path ? new Arrival(from, end, seconds, p.heading, via, this.camera.aspect, path) : descendTo(this.city, from, end, seconds, p.heading))
+    const { heading } = p
+    const [from, end] = [this.snapshot(), this.landing(p.pos, heading)]
+    if (!via) return this.fly(descendTo(this.city, from, end, seconds, heading))
+    const landed = this.fly(null) // the view holds still until there is a path
+    const mine = this.finish
+    const path = await spread(arrive(this.city, from, end, heading, via)).catch((e) => { console.error('Sin camino', e); return null })
+    if (this.finish === mine) this.flight = path ? new Arrival(from, end, seconds, heading, via, this.camera.aspect, path) : descendTo(this.city, from, end, seconds, heading)
+    return landed
   }
   async travel(p: Player, to: Vec2 & { heading: number }, mid: () => void): Promise<void> {
     this.player = p
@@ -261,7 +267,7 @@ class Rig implements CameraRig {
   hurry() { this.pace = HURRY }
   get still() { return !this.flight && this.blend >= 1 }
   private pace = 1
-  private fly(f: Ride): Promise<void> {
+  private fly(f: Ride | null): Promise<void> {
     this.pace = 1
     this.endFlight()
     this.victory = 0

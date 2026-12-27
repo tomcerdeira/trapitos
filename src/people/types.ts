@@ -34,7 +34,7 @@ export interface Player extends System {
   guard(on: boolean): void
   lunge(at: Vec2): void
   teleport(x: number, z: number, heading: number): void
-  setGear(trapo: number, zapatillas: number, puesta?: Puesta): void
+  setGear(trapo: number, zapatillas: number, puesta?: Puesta, slowly?: boolean): Promise<void>
   setObstacles(near: (x: number, z: number, r: number) => Box[]): void
 }
 
