@@ -534,7 +534,7 @@ function openPause() {
       sound.setVolume(g, v)
       if (!done) return
       world.update({ volumen: { ...save.volumen, [g]: v } })
-      if (g === 'voces') sound.play('dale') // the pause has no voices or effects of its own
+      if (g === 'voces') sound.play('dale')
       if (g === 'efectos') sound.play('moneda')
     },
     muted: save.muted, credits: () => hud.credits(), mute() { toggleMute(); return save.muted },
