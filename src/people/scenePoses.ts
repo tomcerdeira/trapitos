@@ -76,6 +76,10 @@ export const SCENE_POSES = {
   fuelleSentado(k: number): Pose {
     return { ...fuelle(k), hip: [0, -0.43, 0], spine: [5 + 3 * wave(k), 0, 0], footL: [0.03, 0.02 * Math.max(0, wave(k * 2)), 0.42], footR: [-0.03, 0, 0.36] }
   },
+  naipes(k: number): Pose {
+    const hand = grip(-0.13, -0.24 + 0.012 * wave(k), 0.4)
+    return { hip: [0, -0.43, 0], spine: [4 + wave(k), 0, 0], head: [9 + 5 * wave(k), 4 * wave(k), 0], R: hand, L: hand, footL: [0.03, 0, 0.42], footR: [-0.03, 0, 0.36] }
+  },
   contrabajo(k: number): Pose {
     const pluck = wave(k * 4), slide = wave(k)
     return {

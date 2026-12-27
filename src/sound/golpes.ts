@@ -138,6 +138,25 @@ export function reja(): Onda[] {
   for (const t of [0.09, 0.16, 0.21]) material(o, r, t, 900, 4200, 7, 0.05, 0.6)
   return terminar([saturar(o, 1.4)])
 }
+export function carta(i: number): Onda[] {
+  const r = azar(800 + i), o = vacia(0.24)
+  sumar(o, rafaga(r, 0.07, entre(r, 3200, 4400), 0.7, 0.012, 0.02), 0, 0.5)
+  sumar(o, rafaga(r, 0.04, entre(r, 1900, 2600), 0.7, 0.0004, 0.006), 0.055, 2.2)
+  bombazo(o, 0.055, 230, 120, 0.014, 0.4)
+  return terminar([o])
+}
+export function reparte(): Onda[] {
+  const r = azar(806), o = vacia(1.2)
+  for (let k = 0; k < 6; k++) { sumar(o, rafaga(r, 0.07, entre(r, 3000, 4800), 0.8, 0.014, 0.018), 0.04 + k * 0.12, 0.8); sumar(o, rafaga(r, 0.03, 2300, 0.7, 0.0004, 0.005), 0.11 + k * 0.12, 1) }
+  return terminar([o])
+}
+export function mesazo(): Onda[] {
+  const r = azar(808), o = vacia(0.6)
+  bombazo(o, 0.002, 210, 74, 0.05, 1.1)
+  sumar(o, rafaga(r, 0.12, 620, 0.7, 0.0008, 0.024), 0.002, 2)
+  material(o, r, 0.003, 170, 1200, 12, 0.055, 1.6)
+  return terminar([saturar(o, 1.4)])
+}
 export function esposas(): Onda[] {
   const r = azar(791), o = vacia(0.7)
   for (let k = 0; k < 14; k++) material(o, r, 0.01 + (k % 7) * 0.024 + (k > 6 ? 0.3 : 0), 2300, 6200, 5, 0.012, 0.9 + (k % 7 === 6 ? 0.8 : 0))

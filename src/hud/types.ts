@@ -55,13 +55,15 @@ export type Compra = 'self' | 'spot' | 'ropa' | 'cosa' | 'gente'
 export interface Mesa {
   puntos: readonly [number, number]
   mano: string
+  /** Changes with each deal. */
+  ronda: number
+  reparte: Quien
+  vale: number
+  dadas: readonly Carta[]
   mias: readonly Carta[]
-  suyas: number
   mesa: Mano['mesa']
-  /** Who put down the last card, just now. */
-  recien: Quien | null
   vueltas: readonly (Quien | null)[]
-  dice: { de: Quien; line: string } | null
+  dice: { de: Quien; line: string; fuerte: boolean } | null
   aviso: string | null
   tiro: boolean
   cantos: readonly { label: string; note?: string; jugada: Jugada }[]

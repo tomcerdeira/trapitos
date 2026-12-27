@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import type { Car } from '../cars/types'
 import type { Frame, Glow, Vec2 } from '../core/types'
 import { U } from '../core/uniforms'
+import deck from '../hud/baraja.webp?url'
 import type { HudState } from '../hud/types'
 import { ayudaPara, traeFianza, trapito, traicionado, visito } from '../imperio'
 import { angleTo, clearLine, damp, overlaps } from '../people/solid'
@@ -218,6 +219,7 @@ export class Carcel {
     this.mate.heading = -0.9
     this.mate.mood = 'toma'
     this.set!.gate = 1
+    new Image().src = deck
   }
   private stand(p: Vec2, heading: number) { const { player } = this.w; player.stand(null); player.teleport(p.x, p.z, heading); player.pos.x = p.x; player.pos.z = p.z }
 
@@ -307,7 +309,7 @@ export class Carcel {
   hud(): HudState {
     const { save } = this.w
     const label = { reja: 'Hablar con el guardia', cama: 'Dormir', mate: this.played ? 'Charlar' : 'Jugar al truco' }
-    const here = this.game ? null : this.spot
+    const here = this.free && !this.game ? this.spot : null
     return {
       money: save.money, today: 0, hours: this.before.hours, heat: 0, street: 'Comisaría 24', barrio: barrioById(this.a!.barrio).name, combo: 0, guide: null, phoneless: true,
       prompts: here ? [{ action: 'usar', label: label[here] }] : [], objective: this.game ? null : this.played ? 'Hablá con el guardia en la reja, o dormí en la cama' : 'Hablá con el guardia, jugá al truco con El Tuerto o dormí',
@@ -379,26 +381,49 @@ export class Carcel {
     this.played = true
     w.player.mode = 'quieto'
     const mate = this.mate!
-    mate.mood = 'habla'
-    const { shot } = this
-    const tall = w.camera.aspect < 1
-    this.stand(at3(mate, -0.9, 0, 1.8), 2.7)
-    shot.fov = 40
-    shot.pos.copy(at3(mate, -0.6, 1.6, 1.45))
-    shot.look.set(mate.x, tall ? 1.12 : 1.25, mate.z)
-    this.game = new Partida(w.hud.mesa, {
-      say: (his) => { if (his) mate.mood = 'habla' },
-      card: () => w.sound.play('billete'),
-      point: (won) => { mate.mood = won ? 'habla' : 'festeja'; w.sound.play(won ? 'bien' : 'mal') },
+    this.cut(() => {
+      const { shot } = this
+      const tall = w.camera.aspect < 1
+      this.set!.table.visible = true
+      mate.mood = 'naipes'
+      mate.heading = 0
+      this.stand(at3(mate, -0.9, 0, 1.8), 2.7)
+      shot.fov = tall ? 42 : 52
+      shot.pos.copy(at3(mate, -0.12, 1.62, 2.15))
+      shot.look.copy(at3(mate, -0.05, tall ? 0.73 : 0.64, 0.3))
+    }, () => { this.game = this.match(more) })
+  }
+  /** Black for a moment, so nobody sees them sit down or stand up. */
+  private cut(behind: () => void, then: () => void) {
+    const { cine } = this.w.hud
+    this.free = false
+    this.run([
+      { seconds: 0.2, go: (_, k) => cine.dark(k) }, { seconds: 0.5, on: behind },
+      { seconds: 0.35, on: () => { this.free = true; then() }, go: (_, k) => cine.dark(1 - k) },
+    ])
+  }
+  private match(more: number): Partida {
+    const { w } = this
+    return new Partida(w.hud.mesa, {
+      deal: () => w.sound.play('reparte'),
+      say: (_, loud) => { if (loud) { w.sound.play('mesazo'); w.rig.shake(0.35) } },
+      card: () => w.sound.play('carta'),
+      point: (won) => w.sound.play(won ? 'bien' : 'mal'),
     }, (won) => {
-      this.game = null
-      w.player.face(null)
-      if (won) return this.release('truco', MATE, 'Bien jugado. Abrile, que me debés una.')
+      if (won) { this.leaveTable(); return this.release('truco', MATE, 'Bien jugado. Abrile, que me debés una.') }
       this.a = { ...this.a!, bail: more }
-      mate.mood = 'toma'
-      w.player.mode = 'libre'
-      w.hud.say(MATE, `Perdiste, pibe. Ahora tu fianza es de ${plata(more)}.`, 5)
+      this.cut(() => { this.leaveTable(); this.watch(true) }, () => {
+        w.player.mode = 'libre'
+        w.hud.say(MATE, `Perdiste, pibe. Ahora tu fianza es de ${plata(more)}.`, 5)
+      })
     })
+  }
+
+  private leaveTable() {
+    this.game = null
+    this.w.player.face(null)
+    this.set!.table.visible = false
+    if (this.mate) { this.mate.mood = 'toma'; this.mate.heading = -0.9 }
   }
 
   private async sleep() {
@@ -426,7 +451,7 @@ export class Carcel {
   private goHome() {
     const { w } = this
     this.game?.close()
-    this.game = null
+    this.leaveTable()
     const { env } = w.look
     for (const n of [this.guard, this.mate, this.visitor]) if (n) w.crowd.remove(n)
     this.guard = this.mate = this.visitor = null
