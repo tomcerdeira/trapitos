@@ -1,6 +1,6 @@
 const SLICE = 16 // ms
 /** Lets the page work. A message comes back at once, but nested timers wait 4 ms each. */
-const turn = () => new Promise<void>((r) => { const { port1, port2 } = new MessageChannel(); port1.onmessage = () => { port1.close(); r() }; port2.postMessage(0) })
+export const turn = () => new Promise<void>((r) => { const { port1, port2 } = new MessageChannel(); port1.onmessage = () => { port1.close(); r() }; port2.postMessage(0) })
 
 export async function spread<T>(work: Generator<void, T>): Promise<T> {
   for (;;) {
