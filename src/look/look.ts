@@ -25,7 +25,7 @@ const AIR: Record<Weather, { cover: number; storm: number; rain: number; wet: nu
 }
 const LIGHT_CANVAS = 1_300_000
 const PIXELS: Record<Quality, number> = { alta: 2_600_000, media: 1_300_000, baja: 620_000, minima: 420_000 }
-const TRIAL = { frames: 16, skip: 5, ms: 400, limit: 5000 }
+const TRIAL = { frames: 16, skip: 5, ms: 400 }
 const { damp, smoothstep, clamp } = THREE.MathUtils
 
 interface LookExtras {
@@ -36,22 +36,17 @@ interface LookExtras {
 }
 
 async function pace(draw: () => void): Promise<number> {
-  const gaps: number[] = [], from = performance.now()
+  const gaps: number[] = []
   let [last, spent] = [0, 0]
   for (let i = 0; i < TRIAL.frames + TRIAL.skip; i++) {
     const now = await Promise.race([new Promise<number>(requestAnimationFrame), new Promise<null>((r) => setTimeout(r, 1000, null))])
-    if (now === null) {
-      if (document.hidden) return 0
-      if (performance.now() - from >= TRIAL.limit) break
-      last = 0 // a stop, for example a shader that compiles, is not the pace of the device
-      continue
-    }
-    if (last && i > TRIAL.skip) { gaps.push(now - last); spent += now - last }
+    if (now === null) return 0
+    if (i > TRIAL.skip) { gaps.push(now - last); spent += now - last }
     if (gaps.length > 2 && spent > TRIAL.ms && Math.min(...gaps) > 50) break
     last = now
     draw()
   }
-  return gaps.sort((a, b) => a - b)[gaps.length >> 1] ?? NaN // too slow to measure: tune() goes down and does not come back
+  return gaps.sort((a, b) => a - b)[gaps.length >> 1]
 }
 
 class LookImpl implements Look, LookExtras {
