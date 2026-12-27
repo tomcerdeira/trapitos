@@ -73,7 +73,7 @@ const say = (text: string) => front.loading((got.map + got.street) * 0.3, text)
 const report = (cut = false) => {
   clearTimeout(silence)
   if (got.map + got.street < 2) silence = window.setTimeout(say, 20_000, 'La conexión está muy lenta. Seguimos esperando')
-  say(cut ? 'Sin conexión. Probamos de nuevo' : got.street < 1 ? 'Estacionando los autos' : 'Despertando a Buenos Aires')
+  say(cut ? 'Un archivo no llegó. Probamos de nuevo' : got.street < 1 ? 'Estacionando los autos' : 'Despertando a Buenos Aires')
 }
 line.heard = report
 report()
