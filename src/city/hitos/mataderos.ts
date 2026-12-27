@@ -1,35 +1,39 @@
 import * as THREE from 'three'
 import { seeded } from '../../rules'
-import type { City } from '../city'
+import type { Box } from '../../cars/types'
+import type { Block, City } from '../city'
 import { contorno, manzanaEn } from '../terrain/lugares'
 import { convocar, presentar } from './elenco'
-import { arqueria, balaustrada, cornisa, encoger, lados, ventana } from './fachada'
+import { arqueria, balaustrada, cornisa, encoger, ventana } from './fachada'
 import { deUna, type Kit, type P2, type Pintura, V, pintura } from './kit'
-import { caballo, vaca } from './animales'
-import { MANTELES, PUESTOS, TECHOS, adentro, banderines, feria, jinete } from './mataderosFeria'
+import { caballo } from './animales'
+import { MANTELES, PUESTOS, TECHOS, banderines, feria, jinete } from './mataderosFeria'
 import { HIERRO, HIERRO_VERDE, MADERA, MARCO, vidrio } from './paleta'
-import { banco } from './parque'
+import { predio } from './mataderosPredio'
+import { copasLejos } from './parque'
 import { cartel, colgante, farolDoble, medioDisco } from './santelmoCalle'
-import type { Hito } from './sitios'
+import { type Hito, alMundo } from './sitios'
 
 const ROSA = pintura('#edb9ad', 1)
 const JUNTA = pintura('#94665a', 1)
 const CREMA = pintura('#e9e2d3', 0.95)
+const BLANCO = pintura('#ebe5da', 1)
+const TEJA = pintura('#9c4a34', 1)
 const MURO = pintura('#f0dcb6', 1)
 const PISO = pintura('#8f5f4c', 0.85)
 const PUERTA = pintura('#4a2c1b', 0.7)
 const PERSIANA = pintura('#7a5230', 0.8)
-const BRETE = pintura('#e4dfd3', 0.9)
-const CHAPA = pintura('#a8a49a', 0.7, 0.3)
 const ESFERA = pintura('#f3eedd', 0.5, 0, '#fff0cc', 2)
-const TIERRA = pintura('#a08a6c', 1, 0.35)
-const ADOQUIN = pintura('#9b968d', 1)
 const CEMENTO = pintura('#b5afa3', 1)
 const PLINTO = pintura('#cfc9bb', 0.9)
 const PATINA = pintura('#56635a', 0.5, 0.55)
 const MATAS = ['#4c6b33', '#3b5729', '#648044'].map((c) => pintura(c, 0.95))
 const CELESTE = pintura('#7db4dc', 0.85)
-const [RETIRO, SAL, AP, ALA, PASO, VANOS, PB, ALTO, ALTO_C] = [24, 3.5, 11.2, 46.4, 4.4, 8, 5.7, 10.4, 11.8]
+const [SAL, AP, PASO, PB, ALTO, ALTO_C] = [3.5, 11.2, 4.4, 5.7, 10.4, 11.8]
+// Plan of the real place: two wings with arcades on both sides of the square, and the building with the tower at the back.
+const [PATIO, ANCHO, LARGO] = [34.8, 6 * PASO, 9 * PASO]
+const CENTRO = { x: 1, z: -28.6 }
+const ESTATUA: P2 = [0, -7.4]
 const FONDO_T = -3
 
 const juntas = (k: Kit, x0: number, x1: number, y0: number, y1: number, z: number) => { for (let y = y0; y < y1; y += 0.46) k.quad('liso', [x0, y, z + 0.012], [x1, y, z + 0.012], [x1, y + 0.06, z + 0.012], [x0, y + 0.06, z + 0.012], JUNTA) }
@@ -60,38 +64,59 @@ const antepecho = (k: Kit, x0: number, x1: number, y: number, z: number) => {
 }
 const mensulas = (k: Kit, x0: number, x1: number, y: number, z: number, paso = 0.9) => { for (let x = x0 + paso / 2; x < x1; x += paso) k.caja('liso', x, y, z + 0.14, 0.16, 0.24, 0.28, CREMA, 'XxZy') }
 
-function* ala(k: Kit, s: number): Generator<void> {
-  const rng = seeded(1900 + s)
-  const cx = (s * (AP + ALA)) / 2
-  const [x0, x1] = [cx - (VANOS * PASO) / 2, cx + (VANOS * PASO) / 2]
-  const arcos = arqueria(k, 'plaster', cx, 0.1, 0, VANOS, PASO, PB, 3, 0.62, ROSA, 3.45)
+/** One arcade that faces +z. `esq` is the end that turns the corner into the other arcade of the same wing. */
+function* arcada(k: Kit, n: number, esq: number): Generator<void> {
+  const rng = seeded(1900 + n + esq)
+  const m = (n * PASO) / 2
+  const [x0, x1] = [-m, m]
+  const [a0, a1] = [esq < 0 ? x0 + 1.5 : x0, esq > 0 ? x1 - 1.5 : x1]
+  const [g0, g1] = [esq < 0 ? x0 + 4.4 : x0, esq > 0 ? x1 - 4.4 : x1]
+  const arcos = arqueria(k, 'plaster', 0, 0.1, 0, n, PASO, PB, 3, 0.62, BLANCO, 3.45)
   yield
-  k.tramo('plaster', x0, x1, 0.1, PB, -14, -4.4, MURO, 'Z').tramo('plaster', x0, x1, 0.1, ALTO, -14, -13.9, ROSA, 'z').tramo('plaster', x0, x1, PB, ALTO, -14, -1.5, ROSA, 'Z')
-  const lado = s > 0 ? x1 : x0
-  k.tramo('plaster', lado - 0.3, lado + 0.3, 0.1, ALTO, -14, -4.4, ROSA, 'XxZ').tramo('plaster', lado - 0.3, lado + 0.3, PB, ALTO, -4.4, -1.5, ROSA, 'XxZ')
-  k.tramo('liso', x0, x1, 5, 5.05, -4.4, -0.6, CREMA, 'y').tramo('concrete', x0, x1, PB, PB + 0.12, -1.5, 0.2, CEMENTO, 'Y').tramo('concrete', x0, x1, ALTO, ALTO + 0.05, -14, -1.5, CEMENTO, 'Y')
-  juntas(k, x0, x1, PB + 0.35, ALTO - 0.7, -1.5)
-  k.quad('liso', [x0, 0.2, -4.385], [x1, 0.2, -4.385], [x1, 1.3, -4.385], [x0, 1.3, -4.385], ROSA)
+  k.tramo('liso', x0, x1, 5, 5.05, -4.4, -0.6, CREMA, 'y').tramo('concrete', x0, x1, PB, PB + 0.12, -1.5, 0.2, CEMENTO, 'Y').tramo('tiles', x0, x1, 0.18, 0.24, -4.4, 0.6, PISO, 'YZ')
+  juntas(k, a0, a1, PB + 0.35, ALTO - 0.7, -1.5)
+  k.quad('liso', [g0, 0.2, -4.385], [g1, 0.2, -4.385], [g1, 1.3, -4.385], [g0, 1.3, -4.385], ROSA)
   yield
   for (const [i, x] of arcos.entries()) {
     arquivolta(k, x, 3.55, 0, 1.5)
     for (const [a, b] of [[x - PASO / 2, x - 1.5], [x + 1.5, x + PASO / 2]]) juntas(k, a, b, 0.75, 3.4, 0)
     juntas(k, x - PASO / 2, x + PASO / 2, 5.4, 5.6, 0)
-    abertura(k, x, i % 3 === 1 ? 0.2 : 1.05, -4.37, i % 3 === 1 ? 1.7 : 1.35, i % 3 === 1 ? 2.7 : 1.9, i % 3 !== 1, vidrio(rng, 0.8))
-    arquivolta(k, x, i % 3 === 1 ? 2.9 : 2.95, -4.37, i % 3 === 1 ? 0.85 : 0.675, 0.2, 8)
+    if (i % 2) yield
+    if (x < a0 + 1 || x > a1 - 1) continue
+    const puerta = i % 3 === 1
+    abertura(k, x, puerta ? 0.2 : 1.05, -4.37, puerta ? 1.7 : 1.35, puerta ? 2.7 : 1.9, !puerta, vidrio(rng, 0.8))
+    arquivolta(k, x, puerta ? 2.9 : 2.95, -4.37, puerta ? 0.85 : 0.675, 0.2, 8)
     ventanaAlta(k, x, PB + 0.95, -1.5, i, rng)
     if (i % 2 === 0) colgante(k, x, 5, -2.4, 3.7, 0.2)
-    if (i % 2) yield
   }
-  for (let i = 0; i <= VANOS; i++) { const x = x0 + i * PASO; const [a, b] = [Math.max(x0, x - 0.7), Math.min(x1, x + 0.7)]; k.tramo('liso', a - 0.04, b + 0.04, 3.4, 3.58, -0.66, 0.1, CREMA).tramo('liso', a - 0.05, b + 0.05, 0.1, 0.62, -0.68, 0.06, CEMENTO) }
+  for (let i = 0; i <= n; i++) { const x = x0 + i * PASO; const [a, b] = [Math.max(x0, x - 0.7), Math.min(x1, x + 0.7)]; k.tramo('liso', a - 0.04, b + 0.04, 3.4, 3.58, -0.66, 0.1, CREMA).tramo('liso', a - 0.05, b + 0.05, 0.1, 0.62, -0.68, 0.06, CEMENTO) }
   yield
   k.tramo('liso', x0, x1, PB - 0.05, PB + 0.1, -0.3, 0.16, CREMA).tramo('liso', x0, x1, PB + 0.1, PB + 0.26, -0.3, 0.34, CREMA)
   mensulas(k, x0, x1, PB - 0.14, 0, 1.1)
   balaustrada(k, x0, x1, PB + 0.26, 0.08, CREMA, 0.95)
-  cornisa(k, x0, x1, ALTO - 0.5, -1.5, 0.55, 0.55, CREMA)
-  mensulas(k, x0, x1, ALTO - 0.62, -1.5)
-  antepecho(k, x0, x1, ALTO + 0.05, -1.4)
+  cornisa(k, a0, a1, ALTO - 0.5, -1.5, 0.55, 0.55, CREMA)
+  mensulas(k, a0, a1, ALTO - 0.62, -1.5)
+  antepecho(k, a0, a1, ALTO + 0.05, -1.4)
   yield
+}
+/** Where the two arcades of a wing go: center, turn, number of arches and corner end. */
+const arcadas = (s: number) => [[s * PATIO, -LARGO / 2, (-s * Math.PI) / 2, 9, s], [s * (PATIO + ANCHO / 2), 0, 0, 6, -s]] as const
+/** The body of a wing behind its arcades, with the two courts on the roof. */
+function cuerpo(k: Kit, s: number, fino: boolean): void {
+  const [muro, plano, techo, bajo, alto] = fino ? ['plaster', 'plaster', 'concrete', MURO, ROSA] as const : ['liso', 'liso', 'liso', SOMBRA, ROSA_L] as const
+  const x = (d0: number, d1: number): [number, number] => (s > 0 ? [PATIO + d0, PATIO + d1] : [-PATIO - d1, -PATIO - d0])
+  k.tramo(muro, ...x(4.4, ANCHO), 0.1, PB, -LARGO, -4.4, bajo, s > 0 ? 'xZ' : 'XZ')
+  k.tramo(plano, ...x(1.5, ANCHO), PB, ALTO, -LARGO, -1.5, alto, s > 0 ? 'xZ' : 'XZ')
+  k.tramo(plano, ...x(ANCHO - 0.3, ANCHO), 0.1, ALTO, -LARGO, -1.5, alto, 'Xx').tramo(plano, ...x(1.5, ANCHO), 0.1, ALTO, -LARGO, -LARGO + 0.3, alto, 'Zz')
+  // The two open ends of the galleries.
+  k.tramo(plano, ...x(0.3, 4.4), 0.1, PB, -LARGO, -LARGO + 0.4, alto).tramo(plano, ...x(ANCHO - 0.4, ANCHO), 0.1, PB, -4.4, -0.3, alto)
+  k.tramo(techo, ...x(1.5, ANCHO), ALTO, ALTO + 0.05, -LARGO, -1.5, CEMENTO, 'Y')
+  k.tramo('liso', ...x(ANCHO - 0.35, ANCHO + 0.05), ALTO, ALTO + 0.75, -LARGO, -1.5, alto).tramo('liso', ...x(1.5, ANCHO), ALTO, ALTO + 0.75, -LARGO - 0.05, -LARGO + 0.3, alto)
+  for (const z of [-13.5, -27.5]) k.tramo('liso', ...x(9.5, 20.5), ALTO, ALTO + 0.5, z - 2.7, z + 2.7, CREMA_L).tramo('liso', ...x(9.9, 20.1), ALTO, ALTO + 0.55, z - 2.3, z + 2.3, SOMBRA, 'Y').tramo('liso', ...x(9.5, 20.5), ALTO, ALTO + 0.3, z - 7, z - 3, TEJA, 'Y')
+  k.en(s * (PATIO + ANCHO), 0, -LARGO / 2, (s * Math.PI) / 2, () => {
+    const rng = seeded(1904 + s)
+    for (let i = 0; i < 7; i++) if (fino) ventanaAlta(k, (i - 3) * 5.2, PB + 0.95, 0.02, i, rng); else k.caja('liso', (i - 3) * 5.2, PB + 2.1, 0, 1.5, 2.4, 0.08, VIDRIO_L, 'Z')
+  })
 }
 
 const pilastra = (k: Kit, x: number, z: number, y0: number, y1: number, w = 0.62) => k.tramo('liso', x - w / 2, x + w / 2, y0, y1, z, z + 0.16, CREMA, 'XxZ').tramo('liso', x - w / 2 - 0.08, x + w / 2 + 0.08, y0, y0 + 0.35, z, z + 0.24, CREMA).tramo('liso', x - w / 2 - 0.1, x + w / 2 + 0.1, y1 - 0.34, y1 - 0.08, z, z + 0.28, CREMA)
@@ -101,7 +126,7 @@ function* pabellon(k: Kit): Generator<void> {
   const rng = seeded(1899)
   const forma = new THREE.Shape([[-AP, 0], [AP, 0], [AP, PB], [-AP, PB]].map(([a, b]) => new THREE.Vector2(a, b)))
   for (const [c, w, a, b] of HUECOS) { const h = new THREE.Path(); h.moveTo(c - w / 2, a).lineTo(c - w / 2, b).absarc(c, b, w / 2, Math.PI, 0, true).lineTo(c + w / 2, a).closePath(); forma.holes.push(h) }
-  k.recorte('plaster', forma, 0.6, 0, 0.1, SAL - 0.6, ROSA, 12)
+  k.recorte('plaster', forma, 0.6, 0, 0.1, SAL - 0.6, BLANCO, 12)
   k.tramo('plaster', -AP, AP, 0.1, ALTO_C, -14, SAL - 0.6, ROSA, 'Xxz').tramo('plaster', -AP, AP, PB, ALTO_C, 0, SAL, ROSA, 'XxZ').tramo('concrete', -AP, AP, ALTO_C, ALTO_C + 0.05, -14, SAL, CEMENTO, 'Y')
   for (const [i, [c, w, a, b]] of HUECOS.entries()) { abertura(k, c, 0.1 + a, SAL - 0.5, w, b - a, i > 0, vidrio(rng, 0.7)); arquivolta(k, c, b + 0.1, SAL, w / 2, 0.3, 12) }
   yield
@@ -162,26 +187,49 @@ function rueda(k: Kit, x: number, z: number, r: number, giro: number) {
   })
 }
 function museo(k: Kit) {
-  const x = AP + PASO * 1.5
+  const x = 0
   k.caja('liso', x, 4.55, 0.3, 4.4, 1.2, 0.08, HIERRO).caja('liso', x, 4.55, 0.33, 4.3, 1.1, 0.06, CREMA, 'Z')
   cartel(k, 'MUSEO CRIOLLO', x, 4.62, 0.37, 0.34, HIERRO)
   cartel(k, 'DE LOS CORRALES', x, 4.13, 0.37, 0.29, HIERRO)
   rueda(k, x - 5.2, -4.1, 0.75, 0); rueda(k, x + 4.6, -4.1, 0.62, 0)
   k.en(x + 6.4, 0.24, -3.2, 0.5, () => { for (const y of [0.12, 0.6, 1.08]) k.caja('liso', 0, y, 0, 1.7, 0.09, 0.05, HIERRO_VERDE); for (const s of [-0.82, 0, 0.82]) k.caja('liso', s, 0.6, 0, 0.09, 1.2, 0.06, HIERRO_VERDE); k.barra('liso', V(-0.8, 0.14, 0), V(0, 1.06, 0), 0.06, HIERRO_VERDE).barra('liso', V(0.8, 0.14, 0), V(0, 1.06, 0), 0.06, HIERRO_VERDE) })
-  mastil(k, AP + PASO * 2.5 - 0.1, PB + 0.3, 0.5, 5)
+  mastil(k, PASO * 1.5, PB + 0.3, 0.5, 5)
 }
-function* recova(k: Kit): Generator<void> { yield* ala(k, -1); yield* ala(k, 1); yield* pabellon(k); torre(k); yield; museo(k) }
+function* recova(k: Kit): Generator<void> {
+  for (const s of [-1, 1]) {
+    cuerpo(k, s, true)
+    yield
+    for (const [x, z, g, n, esq] of arcadas(s)) yield* k.enPartes(x, 0, z, g, arcada(k, n, esq))
+  }
+  yield* k.enPartes(CENTRO.x, 0, CENTRO.z, 0, pabellon(k))
+  k.en(CENTRO.x, 0, CENTRO.z, 0, () => torre(k))
+  yield
+  const [x, z, g] = arcadas(1)[0]
+  k.en(x, 0, z, g, () => museo(k))
+}
 
 const [ROSA_L, SOMBRA, VIDRIO_L] = ['#ba8e82', '#4c3a33', '#54433a'].map((c) => pintura(c, 1))
 const CREMA_L = pintura('#dcd4c5', 1)
+const BLANCO_L = pintura('#d8d1c4', 1)
 function recovaLejos(k: Kit) {
   const q = (x: number, y: number, z: number, w: number, h: number, p: Pintura) => k.quad('liso', [x - w / 2, y, z], [x + w / 2, y, z], [x + w / 2, y + h, z], [x - w / 2, y + h, z], p)
   for (const s of [-1, 1]) {
-    const cx = (s * (AP + ALA)) / 2
-    k.tramo('liso', cx - 17.6, cx + 17.6, 0.1, PB, -14, 0, ROSA_L).tramo('liso', cx - 17.6, cx + 17.6, PB, ALTO + 0.6, -14, -1.5, ROSA_L).tramo('liso', cx - 17.6, cx + 17.6, PB, PB + 0.26, -1.5, 0.34, CREMA_L).tramo('liso', cx - 17.6, cx + 17.6, PB + 0.4, PB + 1.2, 0, 0.1, CREMA_L, 'ZzY').tramo('liso', cx - 17.6, cx + 17.6, ALTO - 0.4, ALTO, -1.5, -1, CREMA_L)
-    for (let i = 0; i < VANOS; i++) { const x = cx + (i - 3.5) * PASO; q(x, 0.2, 0.03, 3, 3.35, SOMBRA); medioDisco(k, x, 3.55, 0.02, 1.8, 1.8, CREMA_L, 8); medioDisco(k, x, 3.55, 0.03, 1.5, 1.5, SOMBRA, 8); q(x, PB + 0.95, -1.47, 1.7, 2.5, CREMA_L); q(x, PB + 0.95, -1.45, 1.3, 2.3, VIDRIO_L) }
+    cuerpo(k, s, false)
+    for (const [ax, az, g, n, esq] of arcadas(s)) k.en(ax, 0, az, g, () => {
+      const m = (n * PASO) / 2
+      const [a0, a1] = [esq < 0 ? -m + 1.5 : -m, esq > 0 ? m - 1.5 : m]
+      k.tramo('liso', -m, m, 0.1, PB, -0.6, 0, BLANCO_L).tramo('liso', -m, m, PB, PB + 0.26, -1.5, 0.34, CREMA_L).tramo('liso', -m, m, PB + 0.4, PB + 1.2, 0, 0.1, CREMA_L, 'ZzY').tramo('liso', a0, a1, ALTO - 0.4, ALTO, -1.6, -1, CREMA_L).tramo('liso', a0, a1, ALTO, ALTO + 0.75, -1.8, -1.4, ROSA_L)
+      for (let i = 0; i < n; i++) {
+        const x = (i - (n - 1) / 2) * PASO
+        q(x, 0.2, 0.03, 3, 3.35, SOMBRA); medioDisco(k, x, 3.55, 0.03, 1.5, 1.5, SOMBRA, 8)
+        if (x > a0 + 1 && x < a1 - 1) { q(x, PB + 0.95, -1.47, 1.7, 2.5, CREMA_L); q(x, PB + 0.95, -1.45, 1.3, 2.3, VIDRIO_L) }
+      }
+    })
   }
-  k.tramo('liso', -AP, AP, 0.1, ALTO_C + 0.6, -14, SAL, ROSA_L).tramo('liso', -AP - 0.5, AP + 0.5, ALTO_C - 0.5, ALTO_C, SAL - 0.3, SAL + 0.6, CREMA_L).tramo('liso', -6.4, 6.4, PB, PB + 1.2, SAL, SAL + 0.95, CREMA_L)
+  k.en(CENTRO.x, 0, CENTRO.z, 0, () => pabellonLejos(k, q))
+}
+function pabellonLejos(k: Kit, q: (x: number, y: number, z: number, w: number, h: number, p: Pintura) => void) {
+  k.tramo('liso', -AP, AP, 0.1, PB, SAL - 0.1, SAL + 0.01, BLANCO_L, 'Z').tramo('liso', -AP, AP, 0.1, ALTO_C + 0.6, -14, SAL, ROSA_L).tramo('liso', -AP - 0.5, AP + 0.5, ALTO_C - 0.5, ALTO_C, SAL - 0.3, SAL + 0.6, CREMA_L).tramo('liso', -6.4, 6.4, PB, PB + 1.2, SAL, SAL + 0.95, CREMA_L)
   for (const [c, w, a, b] of HUECOS) { q(c, a + 0.1, SAL + 0.02, w, b - a, SOMBRA); medioDisco(k, c, b + 0.1, SAL + 0.01, w / 2 + 0.3, w / 2 + 0.3, CREMA_L, 8); medioDisco(k, c, b + 0.1, SAL + 0.02, w / 2, w / 2, SOMBRA, 8) }
   for (const x of [-8.5, -4.6, 0, 4.6, 8.5]) { q(x, PB + 0.7, SAL + 0.02, 1.85, 2.95, CREMA_L); q(x, PB + 0.7, SAL + 0.04, 1.45, 2.75, VIDRIO_L) }
   for (const x of [-10.75, -6.55, -2.2, 2.2, 6.55, 10.75]) q(x, PB + 0.3, SAL + 0.03, Math.abs(x) < 3 ? 1.4 : 0.62, 5, CREMA_L)
@@ -206,72 +254,67 @@ function resero(k: Kit) {
 }
 const GRIS = pintura('#8f897c', 1)
 
-function* corrales(k: Kit, pts: readonly P2[], fino: boolean): Generator<void> {
-  const rng = seeded(1901)
-  const [xs, zs] = [pts.map((p) => p[0]), pts.map((p) => p[1])]
-  const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)]
-  for (let x = x0; x < x1; x += 16) for (let z = z0; z < z1; z += 16) {
-    if (![[0, 0], [15, 0], [0, 15], [15, 15]].every(([a, b]) => adentro(pts, x + a, z + b, 11))) continue
-    if (Math.round((x - x0) / 16) % 4 === 1) { k.tramo(fino ? 'chapa' : 'liso', x + 1, x + 15, 5, 5.25, z, z + 16, CHAPA); if (fino) for (const [a, b] of [[1.5, 0.5], [14.5, 0.5]]) k.caja('liso', x + a, 2.6, z + b, 0.22, 5, 0.22, BRETE); continue }
-    if (!fino) continue
-    for (const y of [0.6, 1, 1.4]) k.caja('liso', x + 8, y, z, 16, 0.14, 0.06, BRETE).caja('liso', x, y, z + 8, 0.06, 0.14, 16, BRETE)
-    for (let i = 0; i < 4; i++) k.caja('liso', x + i * 4, 0.9, z, 0.16, 1.7, 0.16, BRETE).caja('liso', x, 0.9, z + i * 4, 0.16, 1.7, 0.16, BRETE)
-    if (rng() < 0.22) for (let i = 0; i < 5; i++) vaca(k, rng, x + 3 + (i % 3) * 4.6 + rng() * 1.5, z + 4 + Math.floor(i / 3) * 6 + rng() * 2)
-    yield
-  }
-}
-
-const FAROLES: readonly P2[] = [[-36, -18], [-12, -18], [12, -18], [36, -18]]
-const ARBOLES: readonly P2[] = [[-33, -10], [-16.5, -14], [16.5, -14], [33, -10]]
-function* plaza(k: Kit, libre: (x: number, z: number) => boolean): Generator<void> {
-  k.en(0, 0, -9, 0, () => resero(k))
-  yield
-  for (const [x, z] of FAROLES) farolDoble(k, x, z, 0.2)
-  for (const [x, z] of ARBOLES) { k.torno('concrete', [[1.55, 0.2], [1.55, 0.72], [1.3, 0.72], [1.3, 0.6], [0.01, 0.6]], x, 0, z, CEMENTO, 20).arbol(x, z, 9, 'tipa'); banco(k, x + 3.4, z - 0.5, 0, 0.2) }
-  for (let x = -45; x <= 45; x += 3) if (libre(x, -1)) k.torno('liso', [[0.2, 0], [0.24, 0.22], [0.2, 0.42], [0.09, 0.58], [0.001, 0.62]], x, 0.18, -1, HIERRO, 8, true)
-  yield
+const FAROLES: readonly P2[] = [[-19, -3], [19, -3], [-14, -23], [16, -23]]
+const TIPAS: readonly (readonly [number, number, number])[] = [
+  [-30.5, -4, 13], [-30, -13, 14], [-30.5, -22, 12], [-29.5, -31, 14], [30.5, -5, 14], [30, -14, 12], [30.5, -23, 14], [29.5, -31, 13],
+  [-19, -33, 13], [20, -33, 13], [-7.5, -11.5, 11], [7.5, -11.5, 12],
+]
+function* plaza(k: Kit, isla: readonly P2[]): Generator<void> {
   const desde = k.marca()
-  const palos: readonly P2[] = [[-31, -2], [-16, -2], [16, -2], [31, -2]]
-  for (const [x, z] of palos) k.tubo('liso', V(x, 0.2, z), V(x, 4.6, z), 0.05, HIERRO_VERDE, 6)
-  const p = ([x, z]: P2, y: number) => V(x, y, z)
-  for (const [a, b] of [[palos[0], palos[1]], [palos[2], palos[3]]]) banderines(k, p(a, 4.5), p(b, 4.5), 0.7)
-  for (const [i, f] of FAROLES.entries()) banderines(k, p(palos[i], 4.5), p(f, 3.6), 0.6)
+  k.piso('tiles', isla, 0.2, CEMENTO)
+  k.en(...enEstatua, () => resero(k))
   yield
-  yield* feria(k, seeded(1986), 0.2, libre)
+  for (const [x, z] of FAROLES) farolDoble(k, x, z, 0)
+  for (const [x, z, h] of TIPAS) k.torno('concrete', [[1.2, 0], [1.2, 0.3], [1, 0.3], [1, 0.24], [0.01, 0.24]], x, 0, z, CEMENTO, 16).arbol(x, z, h, 'tipa')
+  const bolardo = (x: number, z: number) => k.torno('liso', [[0.2, 0], [0.24, 0.22], [0.2, 0.42], [0.09, 0.58], [0.001, 0.62]], x, 0.12, z, HIERRO, 8, true)
+  for (let z = -1; z > -37; z -= 3) for (const s of [-1, 1]) bolardo(s * 32, z)
+  for (const [x, z] of encoger(isla, 0.6)) bolardo(x, z)
+  yield
+  const p = ([x, z]: P2) => V(x, 3.6, z)
+  for (const [a, b] of [[0, 2], [2, 3], [3, 1]]) banderines(k, p(FAROLES[a]), p(FAROLES[b]), 0.7)
+  yield
+  yield* feria(k, seeded(1986), 0.02)
   yield* k.banoPartes(desde, '#ffb878', (_, y) => 0.22 * Math.exp(-Math.abs(y - 1.5) / 3))
+}
+const enEstatua = [ESTATUA[0], 0, ESTATUA[1], 0] as const
+
+// The middle of the front line between the two wings, on Av. Lisandro de la Torre. The avenue runs at 45 degrees.
+const O = { x: -6052.5, z: 5284.5, giro: -Math.PI / 4 }
+/** What a person cannot walk through in the square: the statue, the trunks, the stalls and the horses. */
+export const solidosDeMataderos = (): Box[] => {
+  const caja = (x: number, z: number, halfWidth: number, halfLen: number, giro = 0): Box => ({ ...alMundo(O, x, z), heading: O.giro + giro, halfWidth, halfLen })
+  return [caja(...ESTATUA, 3.4, 2.1), ...TIPAS.map(([x, z]) => caja(x, z, 0.4, 0.4)), ...PUESTOS.map(([x, z, g]) => caja(x, z, 1.45, 0.9, g)), caja(-13.4, -4.8, 0.5, 1.3, 0.7), caja(-18.9, -8.9, 0.5, 1.3, -0.5)]
 }
 
 export function mataderos(city: City): Hito {
-  const m = manzanaEn(city, -58.503, -34.6585)
-  const mundo = contorno(m)
-  const frente = lados(mundo).map((l) => ({ l, d: Math.hypot(l.x + 6330, l.z - 4770) })).sort((a, b) => a.d - b.d)[0].l
-  const o = { x: frente.x - Math.cos(frente.giro) * 55, z: frente.z + Math.sin(frente.giro) * 55, giro: frente.giro }
-  const [c, s] = [Math.cos(o.giro), Math.sin(o.giro)]
-  const borde = mundo.map(([x, z]): P2 => { const [dx, dz] = [x - o.x, z - o.z]; return [c * dx - s * dz, s * dx + c * dz] })
-  const atras: P2[] = encoger(borde, 0.5).map(([x, z]) => [x, Math.min(z, -RETIRO - 26)])
-  const noche = (x: number, y: number, z: number) => Math.abs(x) > ALA + 1 || z < -RETIRO - 6 ? 0 : 0.36 * Math.exp(-Math.max(0, y - 2.5) / 5) + (Math.abs(x) < 3.4 && y > ALTO_C ? 0.32 * Math.exp(-(y - ALTO_C) / 14) : 0)
+  const [m, isla] = [manzanaEn(city, -58.497, -34.6625), manzanaEn(city, -58.50001, -34.66243)]
+  const [c, s] = [Math.cos(O.giro), Math.sin(O.giro)]
+  const local = (b: Block) => contorno(b).map(([x, z]): P2 => { const [dx, dz] = [x - O.x, z - O.z]; return [c * dx - s * dz, s * dx + c * dz] })
+  const [borde, ovalo] = [local(m), local(isla)]
+  const noche = (x: number, y: number, z: number) => Math.abs(x) > PATIO + ANCHO + 1 || z < -LARGO - 4 ? 0 : 0.36 * Math.exp(-Math.max(0, y - 2.5) / 5) + (Math.abs(x - CENTRO.x) < 3.4 && y > ALTO_C ? 0.32 * Math.exp(-(y - ALTO_C) / 14) : 0)
   return {
-    id: 'mataderos', ...o, radio: 190, manzanas: [m],
-    luces: [...FAROLES, [0, -8] as const].map(([x, z]) => ({ x: o.x + c * x + s * z, z: o.z - s * x + c * z, radius: 15, color: '#ffc48a', power: 0.9 })),
+    id: 'mataderos', ...O, radio: 100, cercania: 0.6, manzanas: [m, isla],
+    luces: [...FAROLES, ESTATUA].map(([x, z]) => ({ ...alMundo(O, x, z), radius: 15, color: '#ffc48a', power: 0.9 })),
     lejos(k) {
-      k.piso('liso', borde, 0.18, pintura('#9a8a70', 1)).tramo('liso', -60, 60, 0.18, 0.2, -RETIRO, -1, pintura('#77736c', 1), 'Y')
+      deUna(predio(k, borde, false))
       const desde = k.marca()
-      k.en(0, 0, -RETIRO, 0, () => recovaLejos(k))
+      recovaLejos(k)
       k.bano(desde, '#ffb878', noche)
-      deUna(corrales(k, atras, false))
-      k.caja('liso', 0, 1.45, -9, 5.2, 2.5, 2.5, pintura('#a9a397', 1)).caja('liso', -0.4, 4.3, -9, 2.3, 0.9, 0.75, PATINA).caja('liso', -0.4, 5.3, -9, 0.9, 1.3, 0.8, PATINA).caja('liso', 1.1, 4.5, -9, 1.2, 0.5, 0.35, PATINA)
-      for (const [i, x] of PUESTOS.entries()) if (adentro(borde, x, -3, 0.6)) k.caja('liso', x, 2.45, -4.5, 2.9, 0.35, 2.1, TECHOS[i % 4]).caja('liso', x, 0.55, -4.2, 2.7, 0.75, 0.7, MANTELES[i % 4], 'XxZz')
-      for (const x of [-1.2, 0.4]) k.caja('liso', x, 3.3, -9, 0.3, 1.2, 0.5, PATINA, 'XxZz')
+      k.piso('liso', ovalo, 0.2, pintura('#a9a397', 1))
+      k.en(...enEstatua, () => {
+        k.caja('liso', 0, 1.45, 0, 5.2, 2.5, 2.5, pintura('#a9a397', 1)).caja('liso', -0.4, 4.3, 0, 2.3, 0.9, 0.75, PATINA).caja('liso', -0.4, 5.3, 0, 0.9, 1.3, 0.8, PATINA).caja('liso', 1.1, 4.5, 0, 1.2, 0.5, 0.35, PATINA)
+        for (const x of [-1.2, 0.4]) k.caja('liso', x, 3.3, 0, 0.3, 1.2, 0.5, PATINA, 'XxZz')
+      })
+      for (const [i, [x, z, g]] of PUESTOS.entries()) k.en(x, 0, z, g, () => k.caja('liso', 0, 2.45, 0, 2.9, 0.35, 2.1, TECHOS[i % 4]).caja('liso', 0, 0.55, 0.3, 2.7, 0.75, 0.7, MANTELES[i % 4], 'XxZz'))
+      for (const [i, [x, z]] of TIPAS.entries()) copasLejos(k, [[x - 1, z - 1], [x + 1, z - 1], [x + 1, z + 1], [x - 1, z + 1]], 1, [], seeded(300 + i))
     },
     *cerca(k) {
       convocar(k, 'mataderos')
-      const libre = (x: number, z: number) => adentro(borde, x, z, 0.6)
-      k.piso('campo', borde, 0.17, TIERRA).tramo('cobble', -60, 60, 0.16, 0.2, -RETIRO + 0.2, 0, ADOQUIN, 'Y').tramo('tiles', -47, 47, 0.18, 0.24, -RETIRO - 4.4, -RETIRO + 1.2, PISO, 'YZ')
+      yield* predio(k, borde, true)
       const desde = k.marca()
-      yield* k.enPartes(0, 0, -RETIRO, 0, recova(k))
+      yield* recova(k)
       yield* k.banoPartes(desde, '#ffb878', noche)
-      yield* plaza(k, libre)
-      yield* corrales(k, atras, true)
+      yield* plaza(k, ovalo)
     },
     vivo: presentar,
   }

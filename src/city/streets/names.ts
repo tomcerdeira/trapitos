@@ -14,7 +14,7 @@ const REAL: Record<string, readonly number[]> = {
   'Av. Las Heras': [564], 'Av. Pueyrredón': [549, 1076], 'Av. Callao': [788], 'Av. Alvear': [633], 'Av. Pres. Quintana': [735], Guido: [3470], Posadas: [417], 'Vicente López': [397], 'Junín': [470, 936],
   Ayacucho: [3494], 'Rodríguez Peña': [3418], 'J. E. Uriburu': [3011], 'Azcuénaga': [3374, 1982],
   'Av. Udaondo': [147, 148], 'Av. Moreau de Justo': [445, 1013], 'Pierina Dealessi': [3616, 3401], 'Olga Cossettini': [1704, 1485], 'Juana Manso': [247, 471], 'Aimé Painé': [951, 1217], 'Av. Belgrano': [219], 'Azucena Villaflor': [19],
-  'Av. Hernán Giralt': [1115], 'Av. T. Achával Rodríguez': [223], 'Av. Juan B. Alberdi': [188], 'Av. L. de la Torre': [563], 'Av. de los Corrales': [600],
+  'Av. Hernán Giralt': [1115], 'Av. T. Achával Rodríguez': [223], 'Av. Juan B. Alberdi': [188], 'Av. L. de la Torre': [563], 'Av. de los Corrales': [600, 694],
 }
 const SPLIT: Record<number, readonly [string, string]> = {
   860: ['Defensa', 'Reconquista'], 1132: ['Bolívar', 'San Martín'], 2506: ['Perú', 'Florida'], 3506: ['Chacabuco', 'Maipú'], 3769: ['Chacabuco', 'Maipú'], 2770: ['Piedras', 'Esmeralda'], 3857: ['Piedras', 'Esmeralda'], 4514: ['Piedras', 'Esmeralda'],

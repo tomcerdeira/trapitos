@@ -2,6 +2,7 @@ import type { Box } from '../cars/types'
 import type { Glow, System } from '../core/types'
 import type { City } from './city'
 import { columnas, puenteAvellaneda, rampaNorte, rampaSur } from './hitos/avellaneda'
+import { parqueDelBajo, solidosDelBajo } from './hitos/bajo'
 import { bombonera } from './hitos/bombonera'
 import { caminito } from './hitos/caminito'
 import { cementerio } from './hitos/cementerio'
@@ -10,7 +11,7 @@ import { congreso } from './hitos/congreso'
 import { floralis } from './hitos/floralis'
 import { kavanagh } from './hitos/kavanagh'
 import { docks } from './hitos/madero'
-import { mataderos } from './hitos/mataderos'
+import { mataderos, solidosDeMataderos } from './hitos/mataderos'
 import { monumentos, parqueColon, plazaDeMayo } from './hitos/mayo'
 import { mercadoSanTelmo } from './hitos/mercado'
 import { monumental } from './hitos/monumental'
@@ -27,11 +28,11 @@ import { aeroparque, diques, playas } from './terrain/lugares'
 
 const TODOS = [
   obelisco, transbordador, puenteAvellaneda, rampaNorte, rampaSur, caminito, bombonera, mercadoSanTelmo, plazaDorrego, planetario, monumental, floralis, cementerio,
-  puenteDeLaMujer, ...docks, mataderos, teatroColon, congreso, casaRosada, plazaDeMayo, parqueColon, barolo, kavanagh, torreMonumental,
+  puenteDeLaMujer, ...docks, mataderos, teatroColon, congreso, casaRosada, plazaDeMayo, parqueColon, parqueDelBajo, barolo, kavanagh, torreMonumental,
 ]
 
 export function createHitos(city: City): System & { skip: Set<number>; glows(): Glow[]; solids: Box[] } {
   const hitos = TODOS.map((f) => f(city))
   const manzanas = [...hitos.flatMap((h) => h.manzanas), ...diques(city), ...playas(city), aeroparque(city)]
-  return Object.assign(createSitios(hitos, 'hitos'), { skip: new Set(manzanas.map((b) => b.id)), solids: [...columnas(city), ...monumentos(city)] })
+  return Object.assign(createSitios(hitos, 'hitos'), { skip: new Set(manzanas.map((b) => b.id)), solids: [...columnas(city), ...monumentos(city), ...solidosDelBajo(), ...solidosDeMataderos()] })
 }

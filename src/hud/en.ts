@@ -419,7 +419,7 @@ export const EN: Record<string, string> = {
 
   'Modelos, texturas y datos hechos por otras personas. Achicamos los modelos y cambiamos algunos colores.': 'Models, textures and data made by other people. We shrank the models and changed some colors.',
   'Licencia MIT de Microsoft Rocketbox': 'Microsoft Rocketbox MIT license',
-  'Texturas': 'Textures', 'Manzanas de la Ciudad': 'City blocks', 'Puentes de La Boca y Plaza de Mayo': 'La Boca bridges and Plaza de Mayo', 'medidas y trazado': 'sizes and road line',
+  'Texturas': 'Textures', 'Manzanas de la Ciudad': 'City blocks', 'Puentes de La Boca, Plaza de Mayo y Mataderos': 'La Boca bridges, Plaza de Mayo and Mataderos', 'medidas y trazado': 'sizes and road line',
   'también estirado para hacer la limusina': 'also stretched to make the limo',
   'también en celeste para los campeones': 'also in light blue for the champions',
 
