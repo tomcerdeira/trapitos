@@ -9,8 +9,9 @@ import type { Gesture, Npc } from '../people/types'
 import { barrioById, plata, type BarrioId } from '../rules'
 import { type World, near } from '../play/world'
 import { Celda, SPOTS, at, point } from './celda'
+import { Partida } from './partida'
 
-export type Salida = 'fianza' | 'visita' | 'noche'
+export type Salida = 'fianza' | 'visita' | 'truco' | 'noche'
 export interface Arresto { patrol: Car; cops: Npc[]; bail: number; barrio: BarrioId; pay(money: number): void }
 interface Stage { build(root: THREE.Object3D): void; snap(): void; home(): void }
 interface Beat { seconds: number; on?(): void; go?(t: number, k: number): void }
@@ -21,6 +22,7 @@ const REACH = 1.15
 const SKIP_AFTER = 0.8
 const FAR = 14
 const OVER_CARS = 2.5
+const LOST = 1.5
 const GUARD = 'El guardia'
 const MATE = 'El Tuerto'
 const LINES = [
@@ -29,6 +31,7 @@ const LINES = [
 ]
 const smooth = (k: number) => k * k * (3 - 2 * k)
 const clamp = THREE.MathUtils.clamp
+const at3 = (o: Vec2, x: number, y: number, z: number) => new THREE.Vector3(o.x + x, y, o.z + z)
 
 /** From the handcuffs to the way out. While it runs, the day stands still. */
 export class Carcel {
@@ -44,6 +47,8 @@ export class Carcel {
   private mate: Npc | null = null
   private visitor: Npc | null = null
   private called = false
+  private played = false
+  private game: Partida | null = null
   private line = 0
   private before = { hours: 0, weather: 'claro' as World['look']['env']['weather'], power: 1 }
   private free = false
@@ -63,7 +68,7 @@ export class Carcel {
   start(a: Arresto): Promise<Salida> {
     const { w } = this
     this.a = a
-    this.called = this.free = this.inside = false
+    this.called = this.played = this.free = this.inside = false
     this.arriving = true
     if (!this.set) { this.set = new Celda(); this.stage.build(this.set.root) }
     w.player.mode = 'quieto'
@@ -104,6 +109,7 @@ export class Carcel {
     if (!this.inside) return
     this.set!.update(f.dt)
     if (!this.free) return
+    if (this.game) return this.game.update(f.dt)
     this.watch()
     if (w.hud.open) return
     const here = this.spot
@@ -111,7 +117,7 @@ export class Carcel {
     if (!w.input.pressed('usar')) return
     if (here === 'reja') void this.bargain()
     else if (here === 'cama') void this.sleep()
-    else if (here === 'mate') { w.hud.say(MATE, LINES[this.line++ % LINES.length], 4.5); w.player.face(this.mate); w.sound.play('mate', this.mate!, 1) }
+    else if (here === 'mate') void (this.played ? this.chat() : this.invite())
   }
 
   // --- The street ---
@@ -300,11 +306,11 @@ export class Carcel {
   }
   hud(): HudState {
     const { save } = this.w
-    const label = { reja: 'Hablar con el guardia', cama: 'Dormir', mate: 'Charlar' }
-    const here = this.spot
+    const label = { reja: 'Hablar con el guardia', cama: 'Dormir', mate: this.played ? 'Charlar' : 'Jugar al truco' }
+    const here = this.game ? null : this.spot
     return {
       money: save.money, today: 0, hours: this.before.hours, heat: 0, street: 'Comisaría 24', barrio: barrioById(this.a!.barrio).name, combo: 0, guide: null, phoneless: true,
-      prompts: here ? [{ action: 'usar', label: label[here] }] : [], objective: 'Hablá con el guardia en la reja, o dormí en la cama',
+      prompts: here ? [{ action: 'usar', label: label[here] }] : [], objective: this.game ? null : this.played ? 'Hablá con el guardia en la reja, o dormí en la cama' : 'Hablá con el guardia, jugá al truco con El Tuerto o dormí',
     }
   }
 
@@ -355,6 +361,46 @@ export class Carcel {
     } }, { seconds: 0.01, on: () => this.release('visita') }])
   }
 
+  private chat() {
+    const { w } = this
+    w.hud.say(MATE, LINES[this.line++ % LINES.length], 4.5)
+    w.player.face(this.mate)
+    w.sound.play('mate', this.mate!, 1)
+  }
+  private async invite() {
+    const { w } = this
+    const { bail } = this.a!
+    const more = Math.round((bail * LOST) / 100) * 100
+    w.player.face(this.mate)
+    const i = await w.hud.choice('Un truco con El Tuerto', `A dos manos. Si ganás, el guardia le debe un favor y salís gratis. Si perdés, tu fianza sube a ${plata(more)}.`, ['Jugar al truco', 'Charlar', 'Ahora no'])
+    if (!this.free) return
+    if (i === 1) return this.chat()
+    if (i) return w.player.face(null)
+    this.played = true
+    w.player.mode = 'quieto'
+    const mate = this.mate!
+    mate.mood = 'habla'
+    const { shot } = this
+    const tall = w.camera.aspect < 1
+    this.stand(at3(mate, -0.9, 0, 1.8), 2.7)
+    shot.fov = 40
+    shot.pos.copy(at3(mate, -0.6, 1.6, 1.45))
+    shot.look.set(mate.x, tall ? 1.12 : 1.25, mate.z)
+    this.game = new Partida(w.hud.mesa, {
+      say: (his) => { if (his) mate.mood = 'habla' },
+      card: () => w.sound.play('billete'),
+      point: (won) => { mate.mood = won ? 'habla' : 'festeja'; w.sound.play(won ? 'bien' : 'mal') },
+    }, (won) => {
+      this.game = null
+      w.player.face(null)
+      if (won) return this.release('truco', MATE, 'Bien jugado. Abrile, que me debés una.')
+      this.a = { ...this.a!, bail: more }
+      mate.mood = 'toma'
+      w.player.mode = 'libre'
+      w.hud.say(MATE, `Perdiste, pibe. Ahora tu fianza es de ${plata(more)}.`, 5)
+    })
+  }
+
   private async sleep() {
     const { w } = this
     const i = await w.hud.choice('La cama de abajo', 'Si dormís acá, perdés lo que queda del día.', ['Dormir hasta mañana', 'Todavía no'])
@@ -379,6 +425,8 @@ export class Carcel {
   }
   private goHome() {
     const { w } = this
+    this.game?.close()
+    this.game = null
     const { env } = w.look
     for (const n of [this.guard, this.mate, this.visitor]) if (n) w.crowd.remove(n)
     this.guard = this.mate = this.visitor = null

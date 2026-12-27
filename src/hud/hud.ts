@@ -18,6 +18,7 @@ import { showUpdates } from './updates'
 import { showChoice, showDaily, showDayEnd } from './results'
 import { createSheets } from './sheet'
 import { createSpeech } from './speech'
+import { createMesa } from './mesa'
 import { createTele } from './tele'
 import type { Hud } from './types'
 import { showWelcome } from './welcome'
@@ -37,6 +38,7 @@ export function createHud(root: HTMLElement, city: City, front: Front = createFr
   const tele = createTele(el)
   const cine = createCine(el)
   const sheets = createSheets(over, () => mode())
+  const mesa = createMesa(el, () => sheets.open)
   const lesson = createLesson(play.el, stack, play.top, play.glow)
   const pause = createPause(sheets)
   el.prepend(play.el, map.el, stack)
@@ -125,6 +127,7 @@ export function createHud(root: HTMLElement, city: City, front: Front = createFr
     news: (a) => showNews(sheets, a),
     welcome: (a) => showWelcome(sheets, a),
     tele,
+    mesa,
     cine,
     photo(on, a) { shooting = on; photo.set(on, a); if (on) speech.hush(); mode() },
     shot: showShot(sheets),
