@@ -13,7 +13,7 @@ export const CREDITS: Credit[] = [
   { name: 'Rocketbox Avatar Library', author: 'Microsoft', license: 'MIT', url: 'https://github.com/microsoft/Microsoft-Rocketbox' },
   { name: 'Baraja española', author: 'Basquetteur', license: 'CC BY-SA 3.0', url: 'https://commons.wikimedia.org/wiki/File:Baraja_espa%C3%B1ola_completa.png', note: 'recortada y achicada' },
   { name: 'Texturas', author: 'Poly Haven', license: 'CC0', url: 'https://polyhaven.com' },
-  { name: 'Manzanas de la Ciudad', author: 'Buenos Aires Data, GCBA', license: 'CC BY 2.5 AR', url: 'https://data.buenosaires.gob.ar' },
+  { name: 'Manzanas y árboles de la Ciudad', author: 'Buenos Aires Data, GCBA', license: 'CC BY 2.5 AR', url: 'https://data.buenosaires.gob.ar' },
   { name: 'Puentes de La Boca, Plaza de Mayo, Mataderos, Núñez y La Inmobiliaria', author: 'OpenStreetMap contributors', license: 'ODbL 1.0', url: 'https://www.openstreetmap.org/copyright', note: 'medidas y trazado' },
 ]
 

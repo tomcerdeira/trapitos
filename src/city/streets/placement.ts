@@ -14,7 +14,7 @@ import { type Side, outlineOf } from './outline'
 import { type PlazaFrame, fromPlaza, pathDistance, plazaFrame, plazaRound, toPlaza } from './plaza'
 import { polesOf } from './poles'
 import type { Item } from './pool'
-import { type Species, barrioAt, isAvenue, isOldTown, nights, speciesFor } from './zone'
+import { type Species, barrioAt, isAvenue, isOldTown, nights, parkTree, streetTree } from './zone'
 
 export interface Lamp { x: number; z: number; warm: boolean; radius: number; power: number }
 export interface Planting { trees: Item[]; tufts: Item[]; things: Item[]; lamps: Lamp[] }
@@ -108,8 +108,10 @@ function plantSide(p: Planter, city: City, b: Block, s: Side, info: SideInfo) {
   if (rng() < 0.35) put('bicis', from + (to - from) * rng(), 1.5, 0.75, info.avenue ? 0 : Math.PI / 2)
   for (let t = from + 1.5 + rng() * 2; t < to; t += TREE_STEP * (0.88 + rng() * 0.3)) {
     if (rng() < 0.14 || !free(t, 1.1)) continue
+    const species = streetTree(info.edge, street, rng())
+    if (!species) continue
     const q = kerb(t, TREE_TO_KERB)
-    p.tree(speciesFor(info.zone, info.avenue, street, rng()), false, q.x, q.z, turn, (info.avenue ? 0.92 : 0.74) + rng() * 0.22)
+    p.tree(species, false, q.x, q.z, turn, (info.avenue ? 0.92 : 0.74) + rng() * 0.22)
     p.thing('cazuela', q.x, q.z, turn)
     if (rng() < 0.6) p.tuft(q.x, q.z, 0.4)
     taken.push({ t, r: 1.1 })
@@ -148,7 +150,6 @@ export function plantTile(city: City, { b, i, j }: Tile, furniture: FurniturePoo
   const p = new Planter(b, furniture.kind, forest, seeded(b.id * 6151 + i * 997 + j * 13 + (tufts ? 5 : 0)))
   const f = plazaFrame(b, outlineOf(city, b))
   const { rng } = p
-  const zone = barrioAt(b.cx, b.cz)
   const grid = tufts ? 1.7 : f.strip ? 7.5 : f.hx * f.hz > 15000 ? 13 : 9
   const inside = (x: number, z: number, m: number) => city.toBlock(b, b.cx + x, b.cz + z).dist < -m
   const [u0, v0] = [i * TILE - f.hx, j * TILE - f.hz]
@@ -159,7 +160,7 @@ export function plantTile(city: City, { b, i, j }: Tile, furniture: FurniturePoo
     const q = fromPlaza(f, pu, pv)
     if (!inside(q.x, q.z, tufts ? 1.1 : 1.3)) continue
     if (tufts) { if (d > 1.15 && rng() < 0.85) p.tuft(q.x, q.z, 0.8 + rng() * 0.45); continue }
-    if (d > 1.5 && rng() < 0.62) p.tree(speciesFor(zone, true, Math.floor(rng() * 90), rng()), true, q.x, q.z, rng() * 6.28, 0.85 + rng() * 0.45)
+    if (d > 1.5 && rng() < 0.62) p.tree(parkTree(rng()), true, q.x, q.z, rng() * 6.28, 0.85 + rng() * 0.45)
     if (d > -0.9 && d < 3.4 && rng() < 0.4) benchBy(p, f, pu, pv, inside)
   }
   if (!tufts && u0 <= 0 && u1 > 0 && v0 <= 0 && v1 > 0) plantRound(p, f)
