@@ -36,6 +36,7 @@ const BAND = 36
 const MID_CELL = 420
 const FAR_CELL = 1300
 const COARSE = 1900
+const FINE_AHEAD = 500
 const ULTRA = 3800
 const LIGHTS = 26
 const AHEAD = 650
@@ -43,7 +44,7 @@ const DOORSTEP: readonly KitType[] = ['pots', 'seat']
 const TONES = ['#ffb067', '#ffd9a8', '#cfe2ff', '#ffc98c']
 
 interface Near extends KitBlock { mesh: THREE.Mesh; lights: ShopLight[] }
-interface Cell { key: string; x: number; z: number; radius: number; ids: number[]; mesh: THREE.Mesh | null; asked: boolean; boxes: [number, number, number] }
+interface Cell { key: string; x: number; z: number; radius: number; ids: number[]; mesh: THREE.Mesh | null; asked: boolean; /** Of the two simple shapes: all, and the first one. */ boxes: [number, number]; fine: THREE.Mesh | null; fineBoxes: number }
 
 const geometryOf = (d: MeshData): THREE.BufferGeometry => {
   const g = new THREE.BufferGeometry()
@@ -61,7 +62,7 @@ function cellsOf(blocks: readonly Block[], size: number): Cell[] {
     const [i, j] = [Math.floor(b.cx / size), Math.floor(b.cz / size)]
     const key = `${size}:${i}:${j}`
     let c = map.get(key)
-    if (!c) map.set(key, (c = { key, x: Math.round((i + 0.5) * size), z: Math.round((j + 0.5) * size), radius: 0, ids: [], mesh: null, asked: false, boxes: [0, 0, 0] }))
+    if (!c) map.set(key, (c = { key, x: Math.round((i + 0.5) * size), z: Math.round((j + 0.5) * size), radius: 0, ids: [], mesh: null, asked: false, boxes: [0, 0], fine: null, fineBoxes: 0 }))
     c.ids.push(b.id)
     c.radius = Math.max(c.radius, Math.hypot(b.cx - c.x, b.cz - c.z) + b.radius)
   }
@@ -139,7 +140,7 @@ class CityBuildings implements Buildings {
     return out
   }
   private addMid(a: CellAnswer) { const c = this.cells.get(a.key)!; c.asked = false; c.mesh = this.mesh(geometryOf(a.mesh), 'mid', a.x, a.z) }
-  private addFar({ data, key, x, z }: FarAnswer) {
+  private addFar({ type, data, key, x, z }: FarAnswer) {
     const g = new THREE.BufferGeometry()
     g.setAttribute('position', new THREE.BufferAttribute(data.pos, 4))
     g.setAttribute('aWall', new THREE.BufferAttribute(data.wall, 4))
@@ -149,21 +150,24 @@ class CityBuildings implements Buildings {
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, data.y * 5, 0), Math.hypot(data.radius, data.y / 2) * 10)
     const m = this.mesh(g, 'far', x, z)
     m.scale.setScalar(0.1)
-    Object.assign(this.cells.get(key)!, { mesh: m, boxes: [data.boxes, data.coarse, data.ultra] })
+    const c = this.cells.get(key)!
+    if (type === 'fine') { c.asked = false; c.fine = m; c.fineBoxes = data.boxes; return }
+    c.mesh = m
+    c.boxes = [data.boxes, data.coarse]
     this.done()
   }
   private done() { if (--this.farLeft === 0) this.settle() }
   private receive(a: Answer) {
     if (a.type === 'block') this.addNear(a)
     else if (a.type === 'cell') this.addMid(a)
-    else if (a.type === 'far') this.addFar(a)
+    else if (a.type === 'far' || a.type === 'fine') this.addFar(a)
     else { this.lod.uSurf.value.dispose(); this.lod.uSurf.value = packedSurfaces(a.data, a.size); this.done() }
   }
   private unpack() {
     let cost = 0
     while (this.inbox.length && cost < 1) {
-      const a = this.inbox.shift()!
-      cost += a.type === 'block' ? 0.5 : a.type === 'far' ? 0.25 : 1
+      const [a] = this.inbox.splice(Math.max(0, this.inbox.findIndex((x) => x.type === 'fine')), 1) // small, and seen from far in a flight
+      cost += a.type === 'block' ? 0.5 : a.type === 'far' || a.type === 'fine' ? 0.25 : 1
       this.receive(a)
     }
   }
@@ -202,6 +206,22 @@ class CityBuildings implements Buildings {
     return ready
   }
 
+  private away(c: Cell, eye: THREE.Vector3, altitude: number) { return Math.hypot(c.x - eye.x, c.z - eye.z, altitude) }
+  /** By ground distance, without the altitude: a flight gets the shapes before it comes down, and the map does not throw them away. */
+  private streamFine(eye: THREE.Vector3) {
+    for (const c of this.far) {
+      const away = this.away(c, eye, 0)
+      if (c.fine && away > COARSE + FINE_AHEAD * 2) {
+        this.root.remove(c.fine)
+        c.fine.geometry.setIndex(null).dispose() // dispose() would also delete the index, which all the cells share
+        c.fine = null
+      } else if (!c.fine && !c.asked && away < COARSE + FINE_AHEAD) {
+        c.asked = true
+        this.pool.ask({ type: 'fine', key: c.key, x: c.x, z: c.z, ids: c.ids })
+      }
+    }
+  }
+
   update(f: Frame) {
     // A frame with the camera at NaN would leave the rings at NaN forever
     if (!Number.isFinite(f.altitude + f.camera.position.x + f.camera.position.z + f.focus.x + f.focus.z)) return
@@ -212,6 +232,7 @@ class CityBuildings implements Buildings {
     const near = Math.sqrt(Math.max(0, r.near ** 2 - (f.altitude * 1.4) ** 2))
     const mid = r.mid * (1 - 0.35 * smoothstep(f.altitude, 60, 250)) * (1 - smoothstep(f.altitude, 1200, 1800))
     this.goal = { near: this.streamNear(near, f.altitude < 700 ? Math.max(near, 130) : 0), mid: this.streamMid(mid) }
+    this.streamFine(f.camera.position)
     // The ring opens gradually and closes instantly: it never leaves a hole
     for (const k of ['near', 'mid'] as const) this.shown[k] = Math.min(this.goal[k], this.shown[k] + f.dt * (k === 'near' ? 260 : 1200))
     this.show(f.altitude, f.camera.position)
@@ -227,19 +248,30 @@ class CityBuildings implements Buildings {
     this.rings.far.value.set(outer, 1e6)
     for (const n of this.near.values()) n.mesh.visible = this.dist(n) - n.radius < near
     for (const c of this.mid) if (c.mesh) { const d = this.dist(c); c.mesh.visible = d - c.radius < mid && d + c.radius > near - BAND }
-    for (const c of this.far) if (c.mesh) {
-      // With an empty range the GPU takes the data and draws nothing: then release() empties the copy here.
-      const fresh = c.mesh.geometry.getAttribute('position').array.length > 0
-      c.mesh.frustumCulled = !fresh
-      if (fresh) { c.mesh.visible = true; c.mesh.geometry.setDrawRange(0, 0); continue }
+    for (const c of this.far) {
       const d = this.dist(c)
-      c.mesh.visible = d + c.radius > outer - BAND && d - c.radius < horizon; c.mesh.castShadow = altitude > 120 && d < Math.max(1600, altitude * 2.2)
-      const [fine, coarse, ultra] = c.boxes
-      const away = Math.hypot(c.x - eye.x, c.z - eye.z, altitude)
-      if (away > ULTRA) c.mesh.geometry.setDrawRange((fine + coarse) * 30, ultra * 30)
-      else if (away > COARSE) c.mesh.geometry.setDrawRange(fine * 30, coarse * 30)
-      else c.mesh.geometry.setDrawRange(0, fine * 30)
+      const seen = d + c.radius > outer - BAND && d - c.radius < horizon
+      const shadow = altitude > 120 && d < Math.max(1600, altitude * 2.2)
+      const away = this.away(c, eye, altitude)
+      const [boxes, coarse] = c.boxes
+      const fine = !!c.fine && this.sent(c.fine) && away <= COARSE
+      if (c.fine && this.sent(c.fine)) this.put(c.fine, seen && fine, shadow, 0, c.fineBoxes)
+      if (!c.mesh || !this.sent(c.mesh)) continue
+      if (away > ULTRA) this.put(c.mesh, seen, shadow, coarse, boxes - coarse)
+      else this.put(c.mesh, seen && !fine, shadow, 0, coarse)
     }
+  }
+  /** With an empty range the GPU takes the data and draws nothing: then release() empties the copy here. */
+  private sent(m: THREE.Mesh): boolean {
+    const waits = m.geometry.getAttribute('position').array.length > 0
+    m.frustumCulled = !waits
+    if (waits) { m.visible = true; m.geometry.setDrawRange(0, 0) }
+    return !waits
+  }
+  private put(m: THREE.Mesh, visible: boolean, shadow: boolean, from: number, boxes: number) {
+    m.visible = visible
+    m.castShadow = shadow
+    m.geometry.setDrawRange(from * 30, boxes * 30)
   }
   private dress(f: Frame, reach: number) {
     if (f.altitude > KIT_REACH * 0.6) { this.kit.hide(); this.kitAt.x = 1e9; return }
