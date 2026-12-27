@@ -4,6 +4,7 @@ import type { Cell } from './soup'
 
 const SIZES = [1024, 512, 512, 512, 256, 256, 256]
 const SPOTS = [[0, 0], [1024, 0], [1536, 0], [1024, 512], [1536, 512], [1792, 512], [1536, 768]]
+const LINEAR = Float64Array.from({ length: 256 }, (_, i) => (i / 255) ** 2.2)
 type Source = CanvasImageSource & { width: number; height: number }
 
 export class Atlas {
@@ -43,7 +44,7 @@ export class Atlas {
     this.pixels ??= this.g.getImageData(0, 0, this.canvas.width, this.canvas.height)
     const { width, height, data } = this.pixels
     const i = (Math.min(height - 1, Math.max(0, Math.floor(v * height))) * width + Math.min(width - 1, Math.max(0, Math.floor(u * width)))) * 4
-    return [0, 1, 2].map((k) => (data[i + k] / 255) ** 2.2) as [number, number, number]
+    return [LINEAR[data[i]], LINEAR[data[i + 1]], LINEAR[data[i + 2]]]
   }
   texture(): THREE.CanvasTexture {
     const t = sent(new THREE.CanvasTexture(this.canvas))

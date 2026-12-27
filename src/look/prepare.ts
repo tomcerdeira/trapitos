@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { turn } from '../core/spread'
 
 // Two different costs delay each material's first frame: compiling the program, which the browser does in parallel,
 // and building the GPU draw state, which depends on the target and is only created by actually drawing.
@@ -21,15 +22,19 @@ function keyOf(o: Drawn): string {
   const tint = has(o, 'instanceColor') ? !!(o as unknown as THREE.InstancedMesh).instanceColor : false
   return [list(o.material).map((m) => m.uuid).join(), kind, tint, casts(o), o.customDepthMaterial?.uuid, shape, !!o.geometry?.index].join('|')
 }
+const known = new Set<string>()
+/** One object per draw state, without the states that an earlier call gave. They do not depend on the quality level (post.ts). */
 export function samples(scene: THREE.Scene): Drawn[] {
   const found = new Map<string, Drawn>()
   const size = (o: Drawn) => (has(o, 'isInstancedMesh') ? (o as unknown as THREE.InstancedMesh).count : 1)
   scene.traverse((o) => {
     if (!isDrawn(o) || !o.material) return
     const k = keyOf(o)
+    if (known.has(k)) return
     const old = found.get(k)
     if (!old || (size(old) === 0 && size(o) > 0)) found.set(k, o)
   })
+  for (const k of found.keys()) known.add(k)
   return [...found.values()]
 }
 
@@ -42,8 +47,6 @@ function depthOf(o: Drawn, m: THREE.Material): THREE.Material {
   Object.assign(d, { map: cut.map ?? null, alphaMap: cut.alphaMap ?? null })
   return d
 }
-
-const breathe = () => new Promise<void>((done) => setTimeout(done))
 
 export class Preparer {
   /** Kept alive: if disposed, three deletes the program they share with the real ones. */
@@ -62,7 +65,7 @@ export class Preparer {
         this.kept.push(...depth.filter((d) => d !== o.customDepthMaterial))
         this.one(o, depth, camera, depthScene)
       }
-      if (i % 3 === 2) await breathe()
+      if (i % 3 === 2) await turn()
     }
   }
   /** compile() traverses children: the double has the same type and geometry as the object, without its family. */
