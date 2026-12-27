@@ -21,6 +21,8 @@ import { Carcel } from './carcel/carcel'
 import { Stadium } from './futbol/stadium'
 import { VENUES } from './futbol/venues'
 import { createLook } from './look/look'
+import { createRoom } from './online/room'
+import { ROOM_URL } from './online/socket'
 import { ARRIVALS } from './people/arrivals'
 import { createCamera } from './people/camera'
 import { createCrowd } from './people/crowd'
@@ -51,7 +53,8 @@ import { createSound } from './sound/sound'
 const canvas = document.querySelector<HTMLCanvasElement>('#c')!
 let save = loadSave()
 let fresh: readonly HazanaId[] = [] // feats the day end has not told yet
-countReload()
+const invite = ROOM_URL ? new URLSearchParams(location.hash.slice(1)).get('sala') : null
+if (invite === null) countReload()
 const retoRaw = Number(new URLSearchParams(location.search).get('reto'))
 const reto = Number.isInteger(retoRaw) && retoRaw > 0 && retoRaw < 200 ? retoRaw : null
 
@@ -101,7 +104,9 @@ const crowd = createCrowd(city, streets.shelters)
 traffic.dressWith((name) => crowd.baked(name))
 const puesto = createPuesto(city, crowd, player)
 const stadium = new Stadium(city, crowd)
-const systems = [terrain, hitos, streets, buildings, traffic, crowd, player, puesto, stadium, createElenco(crowd, sound)]
+const scenery = [terrain, hitos, streets, buildings]
+const elenco = createElenco(crowd, sound)
+const systems = [...scenery, traffic, crowd, player, puesto, stadium, elenco]
 for (const s of systems) scene.add(s.root)
 let carcel: Carcel | null = null
 for (const s of [player, crowd, rig]) s.setObstacles((x, z, r) => [...traffic.boxesNear(x, z, r), ...streets.solids(x, z, r), ...puesto.boxes(x, z, r), ...(carcel?.boxes(x, z, r) ?? [])])
@@ -156,7 +161,8 @@ const streetLife = createStreetLife(world, buildings, streets)
 scene.add(streetLife.root)
 const detalles = createDetalles(world, puesto)
 
-type Mode = 'titulo' | 'vuelo' | 'juego' | 'mapa' | 'panel' | 'cancha' | 'preso'
+let room: ReturnType<typeof createRoom> | null = null
+type Mode = 'titulo' | 'sala' | 'vuelo' | 'juego' | 'mapa' | 'panel' | 'cancha' | 'preso'
 let mode: Mode = 'titulo'
 const base = (): BarrioId => aMedias(save)?.barrio ?? save.owned.at(-1) ?? 'boca'
 let here = base()
@@ -185,7 +191,22 @@ function showTitle() {
   look.env.hours = 18.35
   look.env.weather = 'claro'
   rig.sky(center, 900)
-  hud.title(true, save, reto, { play: begin, daily: openDaily, credits: () => hud.credits(), updates: () => hud.updates(), mute: toggleMute })
+  hud.title(true, save, reto, { play: begin, room: ROOM_URL ? () => joinRoom(null) : undefined, daily: openDaily, credits: () => hud.credits(), updates: () => hud.updates(), mute: toggleMute })
+}
+function joinRoom(invite: string | null) {
+  mode = 'sala'
+  front.hide()
+  for (const s of [traffic, crowd, puesto, stadium, elenco, streetLife]) s.root.visible = false
+  player.setObstacles((x, z, r) => streets.solids(x, z, r))
+  player.mode = 'libre'
+  player.tired = false
+  player.stand(null)
+  player.face(null)
+  rig.foe = rig.stage = null
+  sound.place('boca')
+  look.env.hours = 16
+  room = createRoom(world, cuadras.get('boca')!.edge, ui, invite, toScreen)
+  scene.add(room.root)
 }
 function go() { count('juega'); void enter(() => startShift()).then(collect) }
 function begin() { if (isNew(save)) welcome(go); else go() }
@@ -594,7 +615,7 @@ function step(real: number) {
   const played = mode === 'juego' || mode === 'preso'
   if (shown !== played) hud.visible((shown = played))
   input.viewing = mode === 'cancha' || (framing !== undefined && !hud.open)
-  input.enabled = (mode === 'juego' || (mode === 'preso' && jail.playing)) && !hud.open
+  input.enabled = (room?.ready || mode === 'juego' || (mode === 'preso' && jail.playing)) && !hud.open
   if (framing) player.gesture(framing)
   f.dt = dt
   f.t += dt
@@ -631,7 +652,16 @@ function step(real: number) {
     const k = Math.min(4000, f.altitude / Math.max(0.15, -v.y))
     f.focus.set(camera.position.x + v.x * k, 0, camera.position.z + v.z * k)
   } else f.focus.set(player.pos.x, 0, player.pos.z)
-  U.uReveal.value.set(player.pos.x, player.pos.y + 1.2, player.pos.z, mode === 'juego' && player.mode !== 'manejar' && !rig.stage?.at ? 1 : 0)
+  U.uReveal.value.set(player.pos.x, player.pos.y + 1.2, player.pos.z, (room || mode === 'juego') && player.mode !== 'manejar' && !rig.stage?.at ? 1 : 0)
+  if (room) {
+    for (const s of scenery) s.update(f)
+    room.update(f)
+    look.setGlows([...streets.glows(), ...buildings.glows(), ...hitos.glows()])
+    sound.update(dt, { x: camera.position.x, z: camera.position.z, yaw: rig.yaw }, [], { hours: look.env.hours, rain: 0, altitude: f.altitude, crowd: 0, tension: 0, match: 0 })
+    sound.music('calle')
+    input.end()
+    return
+  }
   traffic.setPedestrians([...crowd.positions(), player.pos])
   crowd.guestPose = rig.guestPose
   crowd.street(traffic.cars, rig.foe, !!framing, look.env.weather === 'lluvia', partner, save.total)
@@ -708,17 +738,20 @@ async function warm() {
   await look.prepare((k) => hud.loading(0.95 + k * 0.05, 'Prendiendo los faroles'))
 }
 await warm()
-countVisit(save)
 hud.loading(1, '')
 line.heard = () => {} // or a late file brings the loading screen back
-void traffic.loadLate()
-if (goOn || quick) go()
-else if (save.total > 0 && save.novedad < NOVEDAD) {
-  hud.news({ play() { hud.close(); begin() }, close: () => hud.close() })
-  world.update({ novedad: NOVEDAD })
+if (invite !== null) joinRoom(invite)
+else {
+  countVisit(save)
+  void traffic.loadLate()
+  if (goOn || quick) go()
+  else if (save.total > 0 && save.novedad < NOVEDAD) {
+    hud.news({ play() { hud.close(); begin() }, close: () => hud.close() })
+    world.update({ novedad: NOVEDAD })
+  }
 }
 
-addEventListener('storage', () => { if (takenOver()) otherTab() })
+addEventListener('storage', () => { if (!room && takenOver()) otherTab() })
 
 const MENU_GAP = 1000 / 30 - 4 // ms, a bit less than a frame at 30 so that 60 and 120 Hz screens hit it
 let last = performance.now()
