@@ -2,10 +2,11 @@ import * as THREE from 'three'
 import { release } from '../core/device'
 import type { Frame, Glow, Quality, System } from '../core/types'
 import { U } from '../core/uniforms'
+import { layerOf } from '../look/lens'
 import { farIndex } from './buildings/far'
 import { KIT_REACH, Kit, type KitBlock } from './buildings/kit'
 import { type KitType, STRIDE, type ShopLight } from './buildings/kitplan'
-import { type Lod, type Ring, farMaterial, hours, nearMaterial, ringDepth } from './buildings/material'
+import { type Lod, type Ring, farMaterial, hours, nearMaterial, ringDepth, wallDepth } from './buildings/material'
 import { ROLL_HOURS, SHOP_HOURS } from './buildings/styles'
 import type { MeshData } from './buildings/mesher'
 import { Pool } from './buildings/pool'
@@ -13,6 +14,7 @@ import type { Answer, BlockAnswer, CellAnswer, FarAnswer } from './buildings/pro
 import { artImages, blankSurfaces, packedSurfaces, surfaceImages } from './buildings/surfaces'
 import type { Block, City } from './city'
 import { atStart } from './streets/starts'
+import { HUNDIDO } from './terrain/tapa'
 
 interface Shop extends Glow { open: number; close: number; nx: number; nz: number }
 
@@ -83,6 +85,7 @@ class CityBuildings implements Buildings {
   private readonly rings: Record<'near' | 'mid' | 'far', Ring> = { near: { value: new THREE.Vector2(-1, 0) }, mid: { value: new THREE.Vector2(-1, 0) }, far: { value: new THREE.Vector2(-1, 1e6) } }
   private readonly mats = { near: nearMaterial(this.lod, this.rings.near), mid: nearMaterial(this.lod, this.rings.mid), far: farMaterial(this.lod, this.rings.far) }
   private readonly depth = { near: ringDepth(this.lod, this.rings.near), mid: ringDepth(this.lod, this.rings.mid), far: ringDepth(this.lod, this.rings.far) }
+  private readonly first = { near: wallDepth(this.lod, this.rings.near), mid: wallDepth(this.lod, this.rings.mid) }
   private readonly farIndex = new THREE.BufferAttribute(farIndex(), 1)
   private readonly center = new THREE.Vector2(1e9, 0)
   private readonly kitAt = new THREE.Vector2(1e9, 0)
@@ -114,6 +117,13 @@ class CityBuildings implements Buildings {
     m.position.set(x, 0, z)
     m.castShadow = m.receiveShadow = true
     m.visible = false
+    if (level !== 'far') {
+      const first = new THREE.Mesh(m.geometry, this.first[level])
+      first.layers.set(layerOf('view'))
+      const before = new THREE.Group().add(first) // three sorts by group first: this goes before the sunken groups too
+      before.renderOrder = HUNDIDO - 1
+      m.add(before)
+    }
     this.root.add(m)
     return m
   }
