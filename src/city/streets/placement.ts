@@ -227,10 +227,17 @@ function plantHomeKiosk(p: Planter, b: Block, s: Side, { kiosco }: FurniturePool
   }
 }
 
+/** Two blocks can share a border with no street between them: nothing grows there. */
+export function touches(city: City, b: Block, s: Side): boolean {
+  const m = at(s, s.len / 2, 1)
+  const [x, z] = [b.cx + m.x, b.cz + m.z]
+  return city.blocksNear(x, z, 5).some((o) => o !== b && city.toBlock(o, x, z).dist < 0)
+}
 export function plantBlockSide(city: City, b: Block, i: number, furniture: FurniturePool, forest: TreePool): Planting {
   const p = new Planter(b, furniture.kind, forest, seeded(b.id * 6151 + i * 53 + 29))
   const { sides } = outlineOf(city, b)
   const [s, q] = [sides[i], sides[(i + 1) % sides.length]]
+  if (touches(city, b, s)) return p.out
   const info = infoOf(city, b, s)
   plantSide(p, city, b, s, info)
   plantHomeKiosk(p, b, s, furniture.kind)

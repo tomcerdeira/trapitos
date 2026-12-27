@@ -15,6 +15,7 @@ import { mataderos, solidosDeMataderos } from './hitos/mataderos'
 import { monumentos, parqueColon, plazaDeMayo } from './hitos/mayo'
 import { mercadoSanTelmo } from './hitos/mercado'
 import { monumental } from './hitos/monumental'
+import { nunez } from './hitos/nunez'
 import { obelisco } from './hitos/obelisco'
 import { planetario } from './hitos/planetario'
 import { puenteDeLaMujer } from './hitos/puenteMujer'
@@ -27,12 +28,12 @@ import { transbordador } from './hitos/transbordador'
 import { aeroparque, diques, playas } from './terrain/lugares'
 
 const TODOS = [
-  obelisco, transbordador, puenteAvellaneda, rampaNorte, rampaSur, caminito, bombonera, mercadoSanTelmo, plazaDorrego, planetario, monumental, floralis, cementerio,
+  obelisco, transbordador, puenteAvellaneda, rampaNorte, rampaSur, caminito, bombonera, mercadoSanTelmo, plazaDorrego, planetario, monumental, nunez, floralis, cementerio,
   puenteDeLaMujer, ...docks, mataderos, teatroColon, congreso, casaRosada, plazaDeMayo, parqueColon, parqueDelBajo, barolo, kavanagh, torreMonumental,
 ]
 
 export function createHitos(city: City): System & { skip: Set<number>; glows(): Glow[]; solids: Box[] } {
-  const hitos = TODOS.map((f) => f(city))
+  const hitos = TODOS.flatMap((f) => f(city))
   const manzanas = [...hitos.flatMap((h) => h.manzanas), ...diques(city), ...playas(city), aeroparque(city)]
   return Object.assign(createSitios(hitos, 'hitos'), { skip: new Set(manzanas.map((b) => b.id)), solids: [...columnas(city), ...monumentos(city), ...solidosDelBajo(), ...solidosDeMataderos()] })
 }

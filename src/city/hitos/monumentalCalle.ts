@@ -1,5 +1,5 @@
 import { type Rng, seeded } from '../../rules'
-import { FOCOS, arcoDeGol, cinta, degrade, letrero, ovalo } from './estadio'
+import { cinta, degrade, letrero, ovalo } from './estadio'
 import { encoger, lados } from './fachada'
 import { type Kit, type P2, type P3, type Pintura, V, pintura } from './kit'
 import { ACERO, FOCO, HIERRO, HORMIGON, PASTO, VIDRIO, vidrio } from './paleta'
@@ -17,12 +17,9 @@ const SENDA = pintura('#a8332f', 1)
 const JUNTA = pintura('#8b8780', 1)
 const PISO_CLARO = pintura('#d6d2c8', 0.45)
 const ORO = pintura('#d8a93a', 0.3, 0.8)
-const LADRILLO = pintura('#b4573a', 1)
-const LINEA = pintura('#f4f4ee', 0.9)
 const N = 96
 export const C = ovalo(62, 44, 0.72, N)
 export const AFUERA = 47
-export const TECHO = 46
 const FONDO = 43
 const PARED = 44.6
 export const PISOS = [5.5, 12.6, 20, 27.6]
@@ -104,7 +101,6 @@ export function* fachada(k: Kit): Generator<void> {
       k.barra('concrete', punto(i, AFUERA + 3.4, 0.1), punto(i, AFUERA + 0.6, 39.5), 0.7, HORMIGON, 1.5)
       enNodo(k, i, AFUERA + 3.4, () => k.caja('concrete', 0, 0.55, -0.02, 1.15, 1, 2.05, GRIS, 'XxZY').caja('concrete', 0, 3.1, -0.2, 0.84, 0.5, 1.64, ROJO, 'XxZ'))
     }
-    if (i % 4 === 0) k.barra('liso', punto(i, AFUERA + 0.6, 39), punto(i, AFUERA + 2.2, TECHO + 3), 0.55, BLANCO, 0.8)
     if (i % 8 === 7) yield
   }
 }
@@ -302,45 +298,4 @@ export function* vereda(k: Kit, borde: readonly P2[]): Generator<void> {
   for (const l of lados(encoger(borde, 4.2))) for (let x = -l.largo / 2 + 6; x < l.largo / 2; x += 12) {
     if (!abierto(l.x + Math.cos(l.giro) * x, l.z - Math.sin(l.giro) * x)) k.en(l.x, 0, l.z, l.giro, () => k.arbol(x, 0, 7 + rng() * 4, rng() < 0.7 ? 'tipa' : 'jacaranda'))
   }
-}
-
-const [AX, AZ, AL, AA] = [190, -58, 88, 56]
-const CANCHAS = [152, 171, 190, 209]
-export function* predio(k: Kit, fino: boolean): Generator<void> {
-  const [x0, x1, z0, z1] = [AX - AL / 2, AX + AL / 2, AZ - AA / 2, AZ + AA / 2]
-  k.tramo(fino ? 'grass' : 'liso', x0 - 3, x1 + 3, 0.17, 0.26, z0 - 3, z1 + 3, fino ? tono(PASTO, 0.85) : pintura('#57823a', 1), 'Y')
-  for (const x of CANCHAS) k.tramo('liso', x - 8.5, x + 8.5, 0.17, 0.26, -7, 27, LADRILLO, 'Y')
-  if (!fino) return
-  const raya = (a: number, b: number, c: number, d: number) => k.tramo('liso', a - 0.06, b + 0.06, 0.29, 0.31, c - 0.06, d + 0.06, LINEA, 'Y')
-  for (const z of [z0, z1]) raya(x0, x1, z, z)
-  for (const x of [x0, AX, x1]) raya(x, x, z0, z1)
-  for (const s of [-1, 1]) { const e = AX + (s * AL) / 2; raya(e - s * 14, e - s * 14, AZ - 18, AZ + 18); for (const q of [-18, 18]) raya(Math.min(e, e - s * 14), Math.max(e, e - s * 14), AZ + q, AZ + q); k.en(0, 0, AZ, 0, () => arcoDeGol(k, e, 0.27, s)) }
-  yield
-  for (const x of CANCHAS) {
-    for (const s of [-4.1, 4.1, -5.5, 5.5]) raya(x + s, x + s, -1.9, 21.9)
-    for (const z of [-1.9, 21.9]) raya(x - 5.5, x + 5.5, z, z)
-    for (const z of [3.6, 16.4]) raya(x - 4.1, x + 4.1, z, z)
-    raya(x, x, 3.6, 16.4)
-    k.quad('calado', [x - 6.2, 0.26, 10], [x + 6.2, 0.26, 10], [x + 6.2, 1.2, 10], [x - 6.2, 1.2, 10], HIERRO).caja('liso', x, 1.22, 10, 12.4, 0.08, 0.05, LINEA)
-  }
-  yield
-  const malla = (a: number, b: number, c: number, d: number, h: number) => { for (const [p, q] of [[[a, c], [b, c]], [[b, c], [b, d]], [[b, d], [a, d]], [[a, d], [a, c]]] as const) {
-    k.quad('calado', [p[0], 0.2, p[1]], [q[0], 0.2, q[1]], [q[0], h, q[1]], [p[0], h, p[1]], HIERRO).barra('liso', V(p[0], h, p[1]), V(q[0], h, q[1]), 0.08, HIERRO)
-    const n = Math.round(Math.hypot(q[0] - p[0], q[1] - p[1]) / 5)
-    for (let i = 0; i < n; i++) k.caja('liso', p[0] + ((q[0] - p[0]) * i) / n, h / 2, p[1] + ((q[1] - p[1]) * i) / n, 0.1, h, 0.1, HIERRO, 'XxZz')
-  } }
-  for (let z = -86; z < 30; z += 13) k.arbol(137, z, 8 + (z & 3), z % 2 ? 'tipa' : 'jacaranda')
-  malla(x0 - 3.2, x1 + 3.2, z0 - 3.2, z1 + 3.2, 4)
-  malla(CANCHAS[0] - 9, CANCHAS[3] + 9, -7.6, 27.6, 3.4)
-  yield
-  for (const [x, z] of [[x0 - 4.5, z0], [x1 + 4.5, z0], [x0 - 4.5, z1], [x1 + 4.5, z1]]) k.en(x, 0, z, Math.atan2(AX - x, AZ - z), () => {
-    k.tubo('liso', V(0, 0.1, 0), V(0, 16, 0), 0.2, ACERO, 8, 0.12)
-    for (const y of [15, 16]) for (const e of [-1.1, 0, 1.1]) k.caja('liso', e, y, 0.2, 0.9, 0.7, 0.3, HIERRO).caja('liso', e, y, 0.37, 0.8, 0.6, 0.02, FOCOS, 'Z')
-  })
-  k.en(AX, 0, -18, 0, () => {
-    const rng = seeded(5)
-    k.tramo('concrete', -17, 17, 0.1, 4, -4, 4, TONOS[7], 'XxZz').tramo('liso', -17.8, 17.8, 4, 4.4, -4.8, 5.4, ROJO)
-    for (const g of [0, Math.PI]) k.en(0, 0, 0, g, () => { for (let i = 0; i < 9; i++) k.caja('liso', -14.4 + i * 3.6, 2, 4.03, 2.4, i % 4 === 1 ? 3.4 : 1.5, 0.1, i % 4 === 1 ? ROJO : vidrio(rng, 0.6), 'XxZYy') })
-  })
-  yield
 }

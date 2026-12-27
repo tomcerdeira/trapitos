@@ -41,7 +41,7 @@ export function roofFor(style: StyleId, zone: Zone, floors: number, rng: Rng): {
   const r = rng()
   if (style === STYLE.chapa || style === STYLE.galpon) return { kind: ROOF.chapa, color: pick(rng, hex('8d9194 a3a6a6 7c7f82 8c5a44 6f4a3c b0b2b0 7d8f8a')) }
   if (style === STYLE.dock) return { kind: ROOF.teja, color: pick(rng, hex('8f5a45 7e4c3c')) }
-  if (floors <= 2 && r < 0.16) return { kind: ROOF.teja, color: pick(rng, hex('a35b3f 93513a b0694a')) }
+  if (floors <= 2 && r < (zone.name === 'chalets' ? 0.7 : 0.16)) return { kind: ROOF.teja, color: pick(rng, hex('a35b3f 93513a b0694a')) }
   if (floors <= 2 && r < 0.3) return { kind: ROOF.chapa, color: pick(rng, hex('9a9d9e 85888a 8a5f4c b4b5b2')) }
   if (r < 0.52) return { kind: ROOF.baldosa, color: pick(rng, hex('a5644b 985a45 b07357 8f5644')) }
   if (r < 0.52 + zone.green * 0.08) return { kind: ROOF.verde, color: pick(rng, hex('5f7a3c 6d8445 54703a')) }
