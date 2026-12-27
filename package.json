@@ -7,6 +7,7 @@
     "dev": "vite --port 5188 --strictPort",
     "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit && vite build && vite build --mode play",
+    "cdn": "bun scripts/cdn-pictures.mjs",
     "stats": "vercel env run -- bun scripts/stats.mjs",
     "waitlist": "vercel env run -- bun scripts/waitlist.mjs"
   },

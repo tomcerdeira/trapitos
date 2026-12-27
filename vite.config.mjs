@@ -60,12 +60,34 @@ const inline = {
   },
 }
 
+/** Pictures and fonts in cdn.json come from jsDelivr: fewer requests for our server, which keeps a copy as the backup. */
+const cdn = {
+  name: 'cdn',
+  generateBundle: {
+    order: 'post',
+    handler(_, bundle) {
+      const { commit, files } = JSON.parse(readFileSync(new URL('./cdn.json', import.meta.url), 'utf8'))
+      const far = `https://cdn.jsdelivr.net/gh/tomcerdeira/trapitos@${commit}/`
+      const move = (text) => files.reduce((all, f) => f.endsWith('.woff2')
+        ? all.replace(new RegExp(`url\\(/assets/${f}\\)(\\s*format\\([^)]*\\))`, 'g'), (home, format) => `url(${far}${f})${format},${home}`)
+        : all.replaceAll(`/assets/${f}`, far + f), text)
+      for (const file of Object.values(bundle)) {
+        if (file.type === 'chunk') file.code = move(file.code)
+        else if (/\.(html|css)$/.test(file.fileName)) file.source = move(String(file.source))
+        if (!file.fileName.endsWith('.html')) continue
+        const backup = `addEventListener('error',({target:i})=>{if(i.tagName==='IMG'&&i.src.startsWith('${far}'))i.src=i.src.replace('${far}','/assets/')},true)`
+        file.source = file.source.replace('<head>', () => `<head><link rel="preconnect" href="${far}"><link rel="preconnect" href="${far}" crossorigin><script>${backup}</script>`)
+      }
+    },
+  },
+}
+
 /** One build per page (see package.json), so the pages share no script. */
 export default ({ command, mode }) => {
   const play = mode === 'play'
   const input = command === 'serve' ? ['index.html', 'play/index.html'] : play ? 'play/index.html' : 'index.html'
   return {
     build: { emptyOutDir: !play, rolldownOptions: { input } },
-    plugins: [online, inline, ...(play ? [] : [languages])],
+    plugins: [online, inline, cdn, ...(play ? [] : [languages])],
   }
 }
