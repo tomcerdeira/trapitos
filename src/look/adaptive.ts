@@ -49,8 +49,8 @@ export class Adaptive {
     this.forget()
     this.start ??= { ms, quality, scale: this.scale }
     if (now - this.raisedAt < 6000) this.patience = Math.min(120_000, this.patience * 2)
+    if (this.scale > MIN && ms < this.goal * AWFUL.times) { this.scale = Math.max(MIN, this.scale - 0.19); return null }
     const next = ORDER[ORDER.indexOf(quality) - 1]
-    if (this.scale > MIN && (!next || ms < this.goal * AWFUL.times)) { this.scale = Math.max(MIN, this.scale - 0.19); return null }
     if (next) { this.scale = 0.8; return next }
     const { start } = this
     if (ms < start.ms * 0.93) return null
