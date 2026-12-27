@@ -121,7 +121,6 @@ const planks: Paint = (g, w, h) => {
   dirt(g, w, h, 30)
 }
 
-/** Rain does not get in here. */
 function dry(p: THREE.MeshStandardMaterialParameters): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial(p)
   m.defines = { ...m.defines, LOOK_SECO: '' }
@@ -132,7 +131,6 @@ const painted = (map: THREE.Texture, roughness = 0.9) => dry({ map, roughness })
 const shining = (color: string, power: number) => dry({ color: '#000', emissive: color, emissiveIntensity: power })
 
 function block(w: number, h: number, d: number, x: number, y: number, z: number): THREE.BufferGeometry { return new THREE.BoxGeometry(w, h, d).translate(x, y, z) }
-/** A wall slab whose picture repeats every `every` meters. */
 function slab(w: number, h: number, d: number, x: number, y: number, z: number, every: number): THREE.BufferGeometry {
   const g = block(w, h, d, x, y, z)
   const uv = g.attributes.uv
@@ -193,7 +191,6 @@ export class Celda {
     add([...bars(GATE.x0, GATE.x1, CELL.z1 + 0.07, 2.3), block(0.12, 0.2, 0.09, GATE.x0 + 0.08, 1.08, CELL.z1 + 0.07)], iron, this.door)
     this.root.add(this.door)
 
-    // Two bunks, a toilet, a sink and a bench.
     const [bx, bz] = [CELL.x0 + 0.48, CELL.z0 + 1.05]
     add([...[0.42, 1.55].map((h) => block(0.9, 0.05, 2, bx, h, bz)), ...[-0.42, 0.42].flatMap((dx) => [-0.98, 0.98].map((dz) => block(0.05, 1.95, 0.05, bx + dx, 0.975, bz + dz)))], iron)
     add([0.42, 1.55].map((h) => block(0.82, 0.13, 1.9, bx, h + 0.09, bz)), solid('#7c8a96', 1))
@@ -201,7 +198,6 @@ export class Celda {
     add([block(0.36, 0.4, 0.44, 0.55, 0.2, CELL.z0 + 0.3), block(0.38, 0.42, 0.16, 0.55, 0.6, CELL.z0 + 0.12), block(0.46, 0.14, 0.36, -0.35, 0.82, CELL.z0 + 0.2)], solid('#c8ccc8', 0.25))
     add([block(0.42, 0.06, 1.8, CELL.x1 - 0.26, 0.45, -0.7), block(0.36, 0.42, 0.08, CELL.x1 - 0.26, 0.21, -1.4), block(0.36, 0.42, 0.08, CELL.x1 - 0.26, 0.21, 0)], solid('#6a4a30', 0.8))
 
-    // The window with the moon behind it.
     add([block(0.9, 0.55, 0.04, -0.2, 2.3, CELL.z0 + 0.005)], shining('#6f8fd0', 1.1))
     add([-0.52, -0.31, -0.1, 0.11].map((x) => block(0.03, 0.6, 0.05, x, 2.3, CELL.z0 + 0.04)), iron)
     this.lamp = shining('#ffd9a0', 7)

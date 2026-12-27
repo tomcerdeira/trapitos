@@ -11,7 +11,6 @@ const CALLS = { envido: '¡Envido!', real: '¡Real envido!', quiero: '¡Quiero!'
 
 export interface Voz { deal(): void; say(his: boolean, loud: boolean): void; card(): void; point(won: boolean): void }
 
-/** Two hands of truco. With a tie, one more. */
 export class Partida {
   private m: Mano
   private score: [number, number] = [0, 0]

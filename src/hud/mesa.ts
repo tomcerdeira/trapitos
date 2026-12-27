@@ -10,7 +10,6 @@ const HAND = 3
 const ROWS: readonly Palo[] = ['oro', 'copa', 'espada', 'basto']
 const COLS = [1, 2, 3, 4, 5, 6, 7, 10, 11, 12]
 const RATIO = 1.534
-/** In meters. Bigger than a real card, so a phone can show it. */
 const CARD = 0.2
 const HIS_ROW = -0.31
 const MY_ROW = 0.01
@@ -84,7 +83,6 @@ export function createMesa(host: HTMLElement, covered: () => boolean): Hud['mesa
     card.style.transform = move(s)
     card.classList.toggle('tapada', !!s.down)
   }
-  /** Where every card goes. The browser moves them there. */
   function arrange(m: Mesa, gathered = false, dealing = false) {
     const [W, H] = [el!.clientWidth, el!.clientHeight]
     const upright = W < H
@@ -94,7 +92,6 @@ export function createMesa(host: HTMLElement, covered: () => boolean): Hud['mesa
     const lens = H / 2 / Math.tan((eye.fov * Math.PI) / 360)
     el!.style.setProperty('--carta', `${w}px`)
     el!.style.perspective = `${lens}px`
-    /** A point of the table, in meters, turned into the same point for the browser. */
     const on = (x: number, y: number, z: number) => { const p = see(eye, x, y, z); const k = w / CARD; return { x: W / 2 + p.x * k, y: H / 2 - p.y * k, deep: lens - p.far * k } }
     const flat = 90 - (eye.pitch * 180) / Math.PI
     const home: Spot = { ...on(upright ? 0.37 : 0.56, 0.02, upright ? -0.38 : -0.2), turn: 7, size: 0.9, flat, z: 1, down: true }

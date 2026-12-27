@@ -35,7 +35,6 @@ const smooth = (k: number) => k * k * (3 - 2 * k)
 const clamp = THREE.MathUtils.clamp
 const at3 = (o: Vec2, x: number, y: number, z: number) => new THREE.Vector3(o.x + x, y, o.z + z)
 
-/** From the handcuffs to the way out. While it runs, the day stands still. */
 export class Carcel {
   private set: Celda | null = null
   private a: Arresto | null = null
@@ -62,7 +61,6 @@ export class Carcel {
 
   constructor(private w: World, private stage: Stage) {}
 
-  /** The player can walk around the cell. */
   get playing(): boolean { return this.free }
   get glows(): Glow[] { return this.set!.glows() }
   boxes(x: number, z: number, r: number) { return this.inside ? this.set!.boxes(x, z, r) : [] }
@@ -122,8 +120,6 @@ export class Carcel {
     else if (here === 'mate') void (this.played ? this.chat() : this.invite())
   }
 
-  // --- The street ---
-
   private arrest({ patrol, cops }: Arresto): Beat[] {
     const { w, shot } = this
     const { pos } = w.player
@@ -135,7 +131,6 @@ export class Carcel {
       shot.pos.set(pos.x + Math.sin(out + turn) * far, pos.y + high, pos.z + Math.cos(out + turn) * far)
       shot.look.set(pos.x, pos.y + low, pos.z)
     }
-    /** No wall and no parked car between the camera and the player. */
     const clear = (turn: number, far: number) => {
       const from = { x: pos.x + Math.sin(out + turn) * far, z: pos.z + Math.cos(out + turn) * far }
       const cars = w.traffic.boxesNear(pos.x, pos.z, far + 4)
@@ -195,8 +190,6 @@ export class Carcel {
       { seconds: 2.8, on: () => { w.sound.play('sirena', patrol); follow(-1.7, 0.7, -6.5) }, go: (t, k) => { shot.fov = 40 - k * 8; w.player.pos.set(patrol.x, 0, patrol.z); shot.look.set(patrol.x, 0.9, patrol.z); w.hud.cine.dark(clamp((t - 2.3) / 0.5, 0, 1)) } },
     ]
   }
-
-  // --- The station ---
 
   private enter() {
     if (this.inside) return
@@ -268,7 +261,6 @@ export class Carcel {
       { seconds: 0.01, on: () => this.lock() },
     ]
   }
-  /** The film is over: now the player moves. */
   private lock() {
     const { w } = this
     this.beats = []
@@ -288,9 +280,6 @@ export class Carcel {
     this.watch(true)
   }
 
-  // --- In the cell ---
-
-  /** From the back wall, with the bars and the guard behind the player. */
   private watch(now = false) {
     const { shot, w } = this
     const p = w.player.pos
@@ -400,7 +389,6 @@ export class Carcel {
     shot.pos.copy(at3(SPOTS.mate, TABLE.x, TABLE.y + up, TABLE.z + back))
     shot.look.copy(shot.pos).add(new THREE.Vector3(0, -Math.sin(pitch), -Math.cos(pitch)))
   }
-  /** Black for a moment, so nobody sees them sit down or stand up. */
   private cut(behind: () => void, then: () => void) {
     const { cine } = this.w.hud
     this.free = false
@@ -474,7 +462,6 @@ export class Carcel {
     this.stage.snap()
     w.rig.follow(w.player)
   }
-  /** Back to the title: nobody waits for the way out any more. */
   quit() {
     if (!this.inside) return
     this.beats = []

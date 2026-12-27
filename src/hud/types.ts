@@ -55,7 +55,6 @@ export type Compra = 'self' | 'spot' | 'ropa' | 'cosa' | 'gente'
 export interface Mesa {
   puntos: readonly [number, number]
   mano: string
-  /** Changes with each deal. */
   ronda: number
   reparte: Quien
   vale: number

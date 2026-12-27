@@ -2,7 +2,6 @@ import './cine.css'
 import { h, replay, show, text } from './dom'
 import type { Hud } from './types'
 
-/** The film look of a scene: two black bars, a black cut, a camera flash, a title and what they say. */
 export function createCine(host: HTMLElement): Hud['cine'] {
   const [title, sub, who, line] = [h('strong.fina'), h('span'), h('header'), h('p')]
   const card = h('div.cartel', { role: 'status', hidden: true }, title, sub)

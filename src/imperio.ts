@@ -159,7 +159,6 @@ export const regatea = (labia: number, rng: Rng): boolean => rng() < 0.3 + 0.12 
 export const pagarPaz = (s: Save, cost: number): Partial<Save> => ({ calma: CALM_DAYS, bronca: false, money: Math.max(0, s.money - cost) })
 
 export const fianza = (s: Save, barrio: Barrio): number => round(Math.max(s.money * BAIL.part, BAIL.least * barrio.mult))
-/** The one who trusts you most gets the call from the cell. */
 export const ayudaPara = (s: Save): (Esquina & { quien: TrapitoId }) | null => mias(s).filter((e) => !e.preso).sort((a, b) => b.leal - a.leal)[0] ?? null
 export const traeFianza = (leal: number, rng: Rng): boolean => rng() < leal / 100
 export const visito = (s: Save, l: Lugar): Partial<Save> => ({ esquinas: change(s, l, { leal: clamp((esquinaDe(s, l)?.leal ?? 0) - FAVOR) }) })
