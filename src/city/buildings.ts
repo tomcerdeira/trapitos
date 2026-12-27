@@ -207,15 +207,14 @@ class CityBuildings implements Buildings {
   }
 
   private away(c: Cell, eye: THREE.Vector3, altitude: number) { return Math.hypot(c.x - eye.x, c.z - eye.z, altitude) }
-  /** By ground distance, without the altitude: a flight gets the shapes before it comes down, and the map does not throw them away. */
-  private streamFine(eye: THREE.Vector3) {
+  /** Above COARSE no fine shape shows, but they stay: the map often closes over the same place. */
+  private streamFine(eye: THREE.Vector3, altitude: number) {
     for (const c of this.far) {
-      const away = this.away(c, eye, 0)
-      if (c.fine && away > COARSE + FINE_AHEAD * 2) {
+      if (c.fine && altitude < COARSE && this.away(c, eye, 0) > COARSE + FINE_AHEAD * 2) {
         this.root.remove(c.fine)
         c.fine.geometry.setIndex(null).dispose() // dispose() would also delete the index, which all the cells share
         c.fine = null
-      } else if (!c.fine && !c.asked && away < COARSE + FINE_AHEAD) {
+      } else if (!c.fine && !c.asked && this.away(c, eye, altitude) < COARSE + FINE_AHEAD) {
         c.asked = true
         this.pool.ask({ type: 'fine', key: c.key, x: c.x, z: c.z, ids: c.ids })
       }
@@ -232,7 +231,7 @@ class CityBuildings implements Buildings {
     const near = Math.sqrt(Math.max(0, r.near ** 2 - (f.altitude * 1.4) ** 2))
     const mid = r.mid * (1 - 0.35 * smoothstep(f.altitude, 60, 250)) * (1 - smoothstep(f.altitude, 1200, 1800))
     this.goal = { near: this.streamNear(near, f.altitude < 700 ? Math.max(near, 130) : 0), mid: this.streamMid(mid) }
-    this.streamFine(f.camera.position)
+    this.streamFine(f.camera.position, f.altitude)
     // The ring opens gradually and closes instantly: it never leaves a hole
     for (const k of ['near', 'mid'] as const) this.shown[k] = Math.min(this.goal[k], this.shown[k] + f.dt * (k === 'near' ? 260 : 1200))
     this.show(f.altitude, f.camera.position)
