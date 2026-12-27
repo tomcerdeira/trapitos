@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import { atOnce } from '../core/spread'
 import { merged, sheet, tinted } from './malla'
 import type { Rig } from './rig'
 import { METER, Surface } from './superficie'
@@ -40,7 +41,7 @@ function chainLinks(on: Surface): THREE.BufferGeometry {
   const basis = m.makeBasis(new THREE.Vector3().crossVectors(up, n), n, up.clone().negate()).setPosition(hang)
   for (const g of [face, relief]) add(g.applyMatrix4(basis), hang)
   add(new THREE.TorusGeometry(0.003 * METER, 0.0009 * METER, 5, 12).rotateY(Math.PI / 2).translate(0, (low.y + hang.y) / 2, (low.z + drop) / 2 + 0.0055 * METER), hang)
-  return on.dress(merged(parts), (i) => anchors[i])
+  return atOnce(on.dress(merged(parts), (i) => anchors[i]))
 }
 
 const WAIST = { height: 0.262, turns: 56 }
@@ -95,7 +96,7 @@ function pouchParts(on: Surface): THREE.BufferGeometry {
   const parts = [belt, bag, ...puller(0.52, 0.47), ...puller(-0.3, -0.2), ...buckle]
   const whole = merged(parts)
   const spine = new THREE.Vector3(0, -0.1, WAIST.height)
-  return on.dress(whole, () => spine)
+  return atOnce(on.dress(whole, () => spine))
 }
 
 function pouchPaint() {

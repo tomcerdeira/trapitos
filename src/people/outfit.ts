@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { atOnce } from '../core/spread'
 import type { Gesture } from './types'
 import type { Puesta } from '../ropa'
 import { type Dressed, cut, garmentMaterial } from './prendas'
@@ -98,6 +99,7 @@ export class Outfit {
   private rest: Float32Array
   private shape: THREE.BufferAttribute
   private last = ''
+  private job = 0
   private stains: THREE.BufferAttribute
   private lastWeather = -1
 
@@ -181,12 +183,19 @@ export class Outfit {
     for (let i = 0; i < uv.count; i++) if (zoneOf(uv.getX(i), uv.getY(i)) === 'cuello' && Math.abs(z(i) - z(foot)) < 1.68) uv.setXY(i, 0.44, 0.65)
   }
 
-  wear(p: Puesta, llantas: number) {
+  wear(p: Puesta, llantas: number) { atOnce(this.change(p, llantas)) }
+  /** The work of `wear`, in pieces. The new clothes show at the end, all together. False if newer clothes came first. */
+  *change(p: Puesta, llantas: number): Generator<void, boolean> {
     const key = JSON.stringify([p, llantas])
-    if (key === this.last) return
+    if (key === this.last) return true
     this.last = key
+    const job = ++this.job
+    for (const _ of this.make(p, llantas)) { yield; if (job !== this.job) return false }
+    return true
+  }
+  private *make(p: Puesta, llantas: number): Generator<void, void> {
     const k = lookOf(p, llantas)
-    this.paint(k)
+    yield* this.paint(k)
     const g = this.g
     g.save()
     g.scale(g.canvas.width, g.canvas.height)
@@ -230,27 +239,26 @@ export class Outfit {
       g.restore()
     }
     g.restore()
-    this.map.needsUpdate = true
-    this.surface(k, p)
+    yield* this.surface(k, p)
     this.tailor(k, p, llantas)
-    this.sew(p.torso ?? 'rota')
+    yield* this.sew(p.torso ?? 'rota')
+    for (const part of [this.map, this.normal, this.finish, this.shape]) part.needsUpdate = true
   }
 
-  private sew(torso: string) {
-    this.pieces.visible = torso !== 'chaleco'
-    if (!this.pieces.visible) return
-    const id = torso as Dressed
-    if (!this.cuts.has(id)) this.cuts.set(id, cut(new Surface(this.mesh), id))
-    this.pieces.geometry = this.cuts.get(id)!
+  private *sew(torso: string) {
+    const id = torso as Dressed, bare = torso === 'chaleco'
+    if (!bare && !this.cuts.has(id)) this.cuts.set(id, yield* cut(new Surface(this.mesh), id))
+    this.pieces.visible = !bare
+    if (!bare) this.pieces.geometry = this.cuts.get(id)!
   }
 
-  private paint(k: Look) {
+  private *paint(k: Look) {
     const { width: W, height: H, data: src } = this.base
     const out = this.g.createImageData(W, H)
     const d = out.data
     const lum = (x: number, y: number) => { const i = (y * W + x) * 4; return (src[i] + src[i + 1] * 2 + src[i + 2]) / 4 }
     const fold = (u: number, v: number) => { const [fu, fv] = crease(u, v); return lum(Math.floor(fu * W), Math.floor(fv * H)) / 74 }
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    for (let y = 0; y < H; y++, yield) for (let x = 0; x < W; x++) {
       const i = (y * W + x) * 4
       const [u, v] = [(x + 0.5) / W, (y + 0.5) / H]
       const z = zoneOf(u, v)
@@ -304,14 +312,14 @@ export class Outfit {
     this.g.putImageData(image, 0, 0)
   }
 
-  private surface(k: Look, p: Puesta) {
+  private *surface(k: Look, p: Puesta) {
     const finish = this.finish.image.data!
     const { width: W, height: H, data: src } = this.bump
     const out = this.bumpG.createImageData(W, H)
     const d = out.data
     d.set(src)
     const sheen = p.torso === 'luces' ? this.g.getImageData(0, 0, W, H) : null
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    for (let y = 0; y < H; y++, yield) for (let x = 0; x < W; x++) {
       const [u, v] = [(x + 0.5) / W, (y + 0.5) / H]
       const z = zoneOf(u, v)
       const i = (y * W + x) * 4
@@ -337,9 +345,7 @@ if (!flat) continue
       for (let k = 0; k < 3; k++) d[i + k] = z === 'torso' ? src[from + k] : k === 2 ? 255 : 128
     }
     this.bumpG.putImageData(out, 0, 0)
-    if (sheen) { this.g.putImageData(sheen, 0, 0); this.map.needsUpdate = true }
-    this.normal.needsUpdate = true
-    this.finish.needsUpdate = true
+    if (sheen) this.g.putImageData(sheen, 0, 0)
   }
 
   private tailor(k: Look, p: Puesta, llantas: number) {
@@ -375,7 +381,6 @@ if (!flat) continue
         else if (llantas) a[i * 3 + 2] += 0.014 * ease(h, -1, -0.964) * (1 - ease(h, -0.96, -0.89))
       }
     }
-    this.shape.needsUpdate = true
   }
 }
 
