@@ -1,3 +1,4 @@
+import type { Grupo } from '../rules'
 import { device, h, text } from './dom'
 import { showCredits } from './results'
 import type { Sheets } from './sheet'
@@ -13,6 +14,8 @@ const TOUCHES: [string, string][] = [
 ]
 const GUIDE_TOUCHES: [string, string][] = [['Pulgar abajo', 'Dale, dale'], ['A los costados', 'Quebrá'], ['Soltar', 'Frenar']]
 
+const VOLUMES: readonly (readonly [Grupo, string])[] = [['musica', 'Música'], ['voces', 'Voces'], ['efectos', 'Efectos'], ['calle', 'Calle']]
+
 const line = (left: HTMLElement | string, right: string) => h('div', {}, h('dt', {}, left), h('dd', {}, right))
 const keyLine = ([keys, what]: [string[], string]) => line(h('span.teclas', {}, ...keys.map((k) => h('kbd.tecla', {}, k))), what)
 
@@ -27,10 +30,16 @@ export function createPause(sheets: Sheets): Pause {
     const { a, controls } = current
     const keys = controls === 'teclado'
     const label = () => `Sonido: ${muted ? 'no' : 'sí'}`
-    const sound = h('button.btn', { type: 'button', onclick: () => { muted = a.mute(); text(sound, label()) } }, label())
+    const sliders = VOLUMES.map(([g, name]) => {
+      const move = (done: boolean) => () => a.tune(g, Number(range.value) / 100, done)
+      const range = h('input', { type: 'range', min: 0, max: 100, step: 5, value: Math.round(a.volume[g] * 100), disabled: muted, oninput: move(false), onchange: move(true) })
+      return { range, row: h('label', {}, h('span', {}, name), range) }
+    })
+    const sound = h('button.btn', { type: 'button', onclick: () => { muted = a.mute(); text(sound, label()); for (const s of sliders) s.range.disabled = muted } }, label())
     const resume = () => { drop(); a.resume() }
     sheets.show({ kind: 'pausa', label: 'Pausa', onEsc: resume }, h('section.hoja.pausa', {},
       h('h2.fina', {}, 'Pausa'),
+      h('div.volumen', {}, ...sliders.map((s) => s.row)),
       h('div.controles', {},
         h('dl', {}, ...(keys ? KEYS.map(keyLine) : TOUCHES.map(([l, r]) => line(l, r)))),
         h('dl', {}, h('p.titulito', {}, 'Con un auto entrando'), ...(keys ? GUIDE_KEYS.map(keyLine) : GUIDE_TOUCHES.map(([l, r]) => line(l, r))))),

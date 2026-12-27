@@ -60,20 +60,22 @@ function midCell(a: Extract<Ask, { type: 'cell' }>) {
   const mesh = mesher.finish()
   send({ type: 'cell', key: a.key, x: a.x, z: a.z, mesh }, buffersOf(mesh))
 }
-function farCell(a: Extract<Ask, { type: 'far' }>) {
+function farCell(a: Extract<Ask, { type: 'far' | 'fine' }>) {
   const f = new FarBuilder(a.x, a.z)
   const plans = a.ids.map((id) => planOf(id, false))
-  for (const p of plans) f.add(p)
-  for (const p of plans) f.addCoarse(p)
-  for (const p of plans) f.addUltra(p)
+  if (a.type === 'fine') for (const p of plans) f.add(p)
+  else {
+    for (const p of plans) f.addCoarse(p)
+    for (const p of plans) f.addUltra(p)
+  }
   const data = f.finish()
-  send({ type: 'far', key: a.key, x: a.x, z: a.z, data }, [data.pos.buffer, data.wall.buffer, data.roof.buffer] as ArrayBuffer[])
+  send({ type: a.type, key: a.key, x: a.x, z: a.z, data }, [data.pos.buffer, data.wall.buffer, data.roof.buffer] as ArrayBuffer[])
 }
 
 self.onmessage = ({ data }: MessageEvent<Ask>) => {
   if (data.type === 'init') { for (const b of data.blocks) blocks.set(b.id, b); indexAvenues(data.avenues) }
   else if (data.type === 'block') nearBlock(data.id)
   else if (data.type === 'cell') midCell(data)
-  else if (data.type === 'far') farCell(data)
+  else if (data.type === 'far' || data.type === 'fine') farCell(data)
   else { const out = packSurfaces(data.images, data.art, data.size); send({ type: 'surfaces', size: data.size, data: out }, [out.buffer]) }
 }

@@ -46,8 +46,8 @@ export class Musica {
   constructor(private readonly m: Mezcla, private readonly b: Banco) {
     this.bandejas = [0, 1].map(() => this.bandeja(m.bus.musica, m.sala))
     const { ctx } = m, pan = ctx.createStereoPanner(), nivel = ganancia(ctx, 0, pan), corte = ctx.createBiquadFilter(), piso = ctx.createBiquadFilter()
-    pan.connect(m.bus.ambiente)
-    nivel.connect(ganancia(ctx, 0.35, m.eco))
+    pan.connect(m.bus.banda)
+    nivel.connect(ganancia(ctx, 0.35, m.ecos.banda))
     corte.type = 'lowpass'
     piso.type = 'highpass'
     piso.connect(corte).connect(nivel)

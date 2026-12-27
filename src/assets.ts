@@ -5,10 +5,12 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 
 const MODELS = [
-  'fiat147', 'p405', 'sedan', 'hatch', 'coupe', 'minivan', 'offroad', 'pickup', 'sport', 'truck', 'limo', 'campeones', 'ufo', 'tow',
+  'fiat147', 'p405', 'sedan', 'hatch', 'coupe', 'minivan', 'offroad', 'pickup', 'sport', 'truck',
   'trapito', 'perro', 'clips',
 ] as const
-export type ModelName = (typeof MODELS)[number] | 'barolo'
+/** The limo goes first: day 1 needs it. */
+export const LATE = ['limo', 'tow', 'campeones', 'ufo'] as const
+export type ModelName = (typeof MODELS)[number] | (typeof LATE)[number] | 'barolo'
 
 const SURFACES = ['asphalt', 'cobble', 'tiles', 'plaster', 'worn', 'chapa', 'brick', 'concrete', 'panel', 'grass'] as const
 export type Surface = (typeof SURFACES)[number]
@@ -92,6 +94,10 @@ export async function loadStreet(onProgress: (f: number) => void): Promise<void>
   await run(streetJobs, onProgress)
   // Building the cars blocks the page: a fast line gets the rest of the queue first, or it sits idle.
   if (performance.now() < FAST_LINE) for (const go of waiting.splice(0)) { busy++; go() }
+}
+
+export async function loadLate(name: ModelName): Promise<void> {
+  for (;;) try { return await insist(() => loadModel(name)) } catch (e) { console.warn(`Falta ${name}`, e); await pause(GIVE_UP) }
 }
 
 export function model(name: ModelName): THREE.Group {

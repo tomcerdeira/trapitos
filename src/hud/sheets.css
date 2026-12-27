@@ -42,7 +42,12 @@
 .hoja .tarjeta { margin-top: 20px; }
 
 .pausa { width: min(660px, 100%); }
-.pausa .controles { display: grid; grid-template-columns: 1fr 1fr; gap: 0 40px; margin-top: 18px; }
+.pausa .volumen { display: grid; grid-template-columns: 1fr 1fr; gap: 0 40px; margin-top: 18px; }
+.pausa .volumen label { display: grid; grid-template-columns: 72px 1fr; align-items: center; min-height: 44px; border-top: 1px solid rgba(14, 16, 25, 0.16); font-size: 15px; font-weight: 700; }
+.pausa .volumen input { width: 100%; min-height: 44px; margin: 0; accent-color: var(--tinta); cursor: pointer; }
+.pausa .volumen input:disabled { opacity: 0.4; cursor: default; }
+.pausa .volumen input:focus-visible { outline: 3px solid var(--esmalte); outline-offset: 0; border-radius: 4px; }
+.pausa .controles { display: grid; grid-template-columns: 1fr 1fr; gap: 0 40px; }
 .pausa dl div { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 39px; border-top: 1px solid rgba(14, 16, 25, 0.16); font-size: 15px; }
 .pausa dt { font-weight: 700; }
 .pausa dd { text-align: right; }
@@ -108,7 +113,7 @@
   .cierre h2 { font-size: 26px; } .cierre .ganado { font-size: 68px; }
   .cierre dl { margin-top: 12px; } .cierre dl div { padding: 5px 0; }
   .cuadros i { font-size: 13px; }
-  .pausa .controles { grid-template-columns: 1fr; }
+  .pausa .controles, .pausa .volumen { grid-template-columns: 1fr; }
   .pausa dl div, .pausa .titulito { min-height: 35px; }
   .pausa .titulito { padding-top: 7px; }
   .pausa .cola .btn { flex: 1 1 40%; padding: 0 10px; }
@@ -120,7 +125,9 @@
   .hoja h2 { font-size: 32px; }
   .novedades img { width: calc(100% + 48px); margin: -18px -24px 14px; aspect-ratio: 4; }
   .hoja .cola { margin: 10px -24px 0; padding: 8px 24px 14px; }
-  .pausa .controles { grid-template-columns: 1fr 1fr; margin-top: 8px; gap: 0 28px; }
+  .pausa .controles { grid-template-columns: 1fr 1fr; gap: 0 28px; }
+  .pausa .volumen { margin-top: 8px; gap: 0 28px; }
+  .pausa .volumen label { font-size: 13px; }
   .pausa dl div, .pausa .titulito { min-height: 28px; font-size: 13px; padding-top: 0; }
   .hud .pausa .tecla { height: 21px; min-width: 21px; font-size: 11px; }
   .pausa .cola .btn { flex: 1 1 auto; padding: 0 12px; }

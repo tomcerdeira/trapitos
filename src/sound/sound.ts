@@ -1,11 +1,11 @@
-import type { BarrioId } from '../rules'
+import { type BarrioId, type Grupo, VOLUMEN } from '../rules'
 import type { VentaId } from '../ventas'
 import { Ambiente } from './ambiente'
 import { type Banco, crearBanco } from './banco'
 import { azar, SR } from './dsp'
 import { type Lugar, type Oyente, Pileta, ubicar } from './espacio'
 import { type Foco, Focos, type FocoName } from './focos'
-import { type Bus, crearMezcla, type Mezcla } from './mezcla'
+import { type Bus, crearMezcla, GRUPO, type Mezcla } from './mezcla'
 import { Motores } from './motores'
 import { type Animo, Musica } from './musica'
 
@@ -14,6 +14,7 @@ export interface Emitter { id: number; x: number; z: number; speed: number; kind
 export interface Sound {
   unlock(): void
   setMuted(m: boolean): void
+  setVolume(g: Grupo, v: number): void
   update(dt: number, l: Listener, traffic: readonly Emitter[], s: { hours: number; rain: number; indoors?: boolean; altitude: number; crowd: number; tension: number; match: number; menu?: boolean }): void
   /** `amount`: strength (crash, hit, steps), upgrade level (mate, silba, trapazo, chamuyo), closeness 0-1 (sensor), streak (good, clavado), 3 or more = "dale, dale, daaale", km (thunder with no place). */
   play(name: SfxName, at?: { x: number; z: number }, amount?: number, wait?: number): void
@@ -73,6 +74,7 @@ class Nucleo {
   private readonly l: Lugar = { dist: 0, pan: 0, gan: 1, corte: 18000, eco: 0 }
   private readonly r = azar(7)
   private readonly ultimo = new Map<SfxName, { cual: number; t: number }>()
+  private volumenes = VOLUMEN
   constructor(ctx: BaseAudioContext, private readonly banco: Banco) {
     const m = this.mezcla = crearMezcla(ctx, banco)
     this.piletas = { efectos: new Pileta(m, 'efectos', 14), voces: new Pileta(m, 'voces', 5), ui: new Pileta(m, 'ui', 5) }
@@ -90,9 +92,15 @@ class Nucleo {
     this.musica.update(s.tension, !!s.menu)
     this.ambiente.update(dt, this.oyente, s, this.musica.barrio)
   }
+  volumen(g: Grupo, v: number) {
+    const sano = Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 1
+    this.volumenes = { ...this.volumenes, [g]: sano }
+    this.mezcla.volumen(g, sano)
+  }
   play(nombre: SfxName, at?: { x: number; z: number }, cuanto?: number, espera = 0) {
-    const d = defDe(nombre), t = this.mezcla.ctx.currentTime, previo = this.ultimo.get(nombre)
+    const d = defDe(nombre), t = this.mezcla.ctx.currentTime, bus = d.bus === 'ui' || d.bus === 'voces' ? d.bus : 'efectos', previo = this.ultimo.get(nombre)
     if (previo && t - previo.t < (d.pausa ?? 0.03)) return
+    if (!this.volumenes[GRUPO[bus]]) return // or a sound that nobody hears lowers the music
     const l = at && ubicar(this.oyente, at.x, at.z, this.l, d.cerca)
     const km = nombre === 'trueno' ? (l ? l.dist / 1000 : cuanto ?? 0.4) : 0
     const grupo = nombre === 'dale' && (cuanto ?? 0) >= 3 ? 'daleTriple' : km > 1.2 ? 'truenoLejos' : d.nivel ? `${nombre}/${cuanto ?? 1}` : YA_SUENAN[nombre] ?? nombre
@@ -106,7 +114,7 @@ class Nucleo {
     if (d.canta) tono = 2 ** (Math.min(8, Math.max(0, cuanto ?? 0)) / 12)
     if (nombre === 'sensor') tono = 0.95 + 0.6 * Math.max(0, Math.min(1, cuanto ?? 0))
     const demora = espera + Math.min(9, km * 1000 / 343), cerca = km ? 1 / (1 + km * 0.7) : l?.gan ?? 1
-    this.piletas[d.bus === 'ui' || d.bus === 'voces' ? d.bus : 'efectos'].tirar(this.banco.get(ids[cual]), {
+    this.piletas[bus].tirar(this.banco.get(ids[cual]), {
       gan: d.gan * cerca * fuerza ** 1.2, pan: l?.pan, tono, demora, eco: Math.max(d.eco ?? 0, l && d.eco ? l.eco * 0.8 : 0) * (d.bus === 'ui' ? 0.5 : 1),
       corte: Math.min(km ? 9000 / (1 + km * 2.2) : l?.corte ?? 18000, d.fuerza ? 3500 + 15000 * fuerza : 18000),
     })
@@ -126,6 +134,7 @@ export function createSound(offline?: { ctx: BaseAudioContext; banco: Banco }): 
     nucleo, listo: banco.listo,
     unlock() { abierto = true; if (vivo && vivo.state !== 'running') void vivo.resume() },
     setMuted(m) { mudo = m; nucleo.mezcla.silenciar(m) },
+    setVolume(g, v) { nucleo.volumen(g, v) },
     update(dt, l, trafico, s) { if (!vivo || vivo.state === 'running') nucleo.update(dt, l, trafico, s) },
     play(nombre, at, cuanto, espera) { if (!mudo && (!vivo || vivo.state === 'running')) nucleo.play(nombre, at, cuanto, espera) },
     loop: (nombre, at, nivel) => nucleo.focos.poner(nombre, at, nivel),

@@ -106,7 +106,7 @@ export class Threats {
     if (busy || !parked.length || (this.next -= dt) > 0) return
     this.next = 50 + this.rng() * 45
     const crooked = parked.filter((p) => p.kerb > 0.6)
-    if (crooked.length && this.rng() < 0.7) { this.now = this.tow(pick(this.rng, crooked), fee); return }
+    if (crooked.length && this.w.traffic.has('grua') && this.rng() < 0.7) { this.now = this.tow(pick(this.rng, crooked), fee); return }
     if (this.dog() && !this.barked) { this.barked = true; this.w.bark(); this.w.hud.say('Tu perro', '¡Guau! Un chorro cruzó de vereda.', 3); return }
     this.now = this.thief(pick(this.rng, parked), fee, this.dog())
   }

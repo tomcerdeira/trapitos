@@ -4,7 +4,7 @@ import type { BlockPlan, Mass } from './plan'
 import { ROOF, STYLE } from './styles'
 
 /** 8-vertex boxes for the far city. Positions in decimeters. `wall.w` = roof type * 16 + random, `roof.w` = heading. */
-export interface FarData { pos: Int16Array; wall: Uint8Array; roof: Uint8Array; boxes: number; coarse: number; ultra: number; radius: number; y: number }
+export interface FarData { pos: Int16Array; wall: Uint8Array; roof: Uint8Array; boxes: number; coarse: number; radius: number; y: number }
 export const FAR_YARD = 8
 export const FAR_LEAF = 9
 const FAR_MAX = 16000
@@ -37,7 +37,6 @@ export class FarBuilder {
   private at = 0
   boxes = 0
   private coarse = 0
-  private ultra = 0
   constructor(private readonly cx: number, private readonly cz: number) {}
 
   private box(p: Poly, y0: number, y1: number, taper: number, wall: number, roof: number, kind: number, seed: number, angle: number) {
@@ -67,9 +66,7 @@ export class FarBuilder {
     this.coarse += this.boxes - before
   }
   addUltra(b: BlockPlan) {
-    const before = this.boxes
     this.masses(b, merge(b.masses, 400, 30))
-    this.ultra += this.boxes - before
   }
   private masses(b: BlockPlan, list: Mass[]) {
     const [ox, oz] = [b.cx - this.cx, b.cz - this.cz]
@@ -87,7 +84,7 @@ export class FarBuilder {
     const pos = POS.slice(0, this.at)
     let [r, y] = [0, 0]
     for (let i = 0; i < pos.length; i += 4) { r = Math.max(r, Math.hypot(pos[i], pos[i + 2])); y = Math.max(y, pos[i + 1]) }
-    return { pos, wall: WALL.slice(0, this.at), roof: ROOFS.slice(0, this.at), boxes: this.boxes - this.coarse - this.ultra, coarse: this.coarse, ultra: this.ultra, radius: r / 10, y: y / 10 }
+    return { pos, wall: WALL.slice(0, this.at), roof: ROOFS.slice(0, this.at), boxes: this.boxes, coarse: this.coarse, radius: r / 10, y: y / 10 }
   }
 }
 export function farIndex(): Uint32Array {

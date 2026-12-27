@@ -4,7 +4,7 @@ import { h, label } from './dom'
 interface SheetOptions { kind: string; label: string; side?: boolean; onEsc?: () => void; toggle?: string; onKey?: (key: string) => void }
 export interface Sheets { readonly open: boolean; show(o: SheetOptions, body: HTMLElement): void; close(): void }
 
-const FOCUS = 'button:not(:disabled), a[href], summary'
+const FOCUS = 'button:not(:disabled), a[href], summary, input:not(:disabled)'
 
 export function createSheets(host: HTMLElement, changed: () => void): Sheets {
   let back: HTMLElement | null = null

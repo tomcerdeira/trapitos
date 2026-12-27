@@ -1,12 +1,13 @@
 import type { BotinId } from '../ventas'
 import * as THREE from 'three'
+import { LATE, loadLate } from '../assets'
 import type { City, Edge } from '../city/city'
 import { type Slot, slotsOf } from '../city/slots'
 import type { Frame, Glow, Vec2 } from '../core/types'
 import { U } from '../core/uniforms'
-import { type CarPlan, planCar, seeded } from '../rules'
+import { type CarKind, type CarPlan, planCar, seeded } from '../rules'
 import { Auto, type Hail, openings } from './auto'
-import { buildCatalog } from './catalog'
+import { buildCatalog, buildLate, isIn } from './catalog'
 import { keyAt } from './flota'
 import { Caller, FAINT } from './caller'
 import { Movers } from './crowdfill'
@@ -34,6 +35,7 @@ const RETRY = 0.35
 const SETTLE = 1.6
 const SHORT = 8.5
 const LIMIT = 12
+const BUILD_MS = 2.2
 const still: GuideState = { progress: 0, kerb: 0, rear: 0, front: 0, angle: 0, bumps: 0, bumped: false, blind: false, sliding: false, drift: 0 }
 
 interface TrafficSounds { onHonk: ((c: Car) => void) | null; onBump: ((c: Car, force: number) => void) | null; dressWith(folk: (name: FolkName) => Baked | null): void }
@@ -62,6 +64,7 @@ class CityTraffic implements Traffic, TrafficSounds {
   private ball = new THREE.Sphere()
   private boxOwner = new WeakMap<Box, Auto>()
   private demand: { x: number; z: number; n: number } | null = null
+  private jobs: Generator<void, void>[] = []
 
   constructor(private city: City) {
     this.roads = new Roads(city)
@@ -117,6 +120,20 @@ class CityTraffic implements Traffic, TrafficSounds {
 
   fill(slots: readonly Slot[]) { for (const s of slots) if (this.caller.hidden(s, 5) && this.isFree(s)) this.kerb.take(s) }
   setRush(k: number) { this.movers.rush = k }
+
+  async loadLate() {
+    for (const name of LATE) { await loadLate(name); this.jobs.push(this.addLate(name)) }
+  }
+  private *addLate(name: (typeof LATE)[number]): Generator<void, void> {
+    const v = yield* buildLate(name)
+    this.fleet.stock(v)
+    this.catalog.set(name, v)
+  }
+  private work() {
+    const end = performance.now() + BUILD_MS
+    while (this.jobs.length && performance.now() < end) if (this.jobs[0].next().done) this.jobs.shift()
+  }
+  has(what: CarKind | 'grua') { return what === 'grua' ? this.catalog.has(HAIL.grua.key) : isIn(this.catalog, what) }
 
   spawnSeeker(plan: CarPlan, slot: Slot): Car {
     const rng = plan.seed === undefined ? this.rng : seeded(plan.seed)
@@ -369,6 +386,7 @@ class CityTraffic implements Traffic, TrafficSounds {
 
   update(f: Frame) {
     const dt = Math.min(f.dt, 0.1)
+    this.work()
     this.view.multiplyMatrices(f.camera.projectionMatrix, this.view.copy(f.camera.matrixWorld).invert())
     this.frustum.setFromProjectionMatrix(this.view)
     const fresh = Math.hypot(f.focus.x - this.focus.x, f.focus.z - this.focus.z) > 150 || !Number.isFinite(this.focus.x)
