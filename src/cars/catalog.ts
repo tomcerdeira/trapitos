@@ -1,5 +1,6 @@
 import * as THREE from 'three'
-import { forget } from '../assets'
+import { forget, LATE } from '../assets'
+import { atOnce } from '../core/spread'
 import type { CarKind, CarPlan, Rng } from '../rules'
 import { buildColectivo } from './colectivo'
 import { balloons, champions, lightBar, taxiSign } from './extras'
@@ -25,19 +26,28 @@ const RECIPES: Record<string, Parameters<typeof buildVehicle>[1]> = {
   ufo: { file: 'ufo', len: 5, cell: 0.03, yaw: 0, tint: '#bfe8ff', alpha: 0.22 },
 }
 
+const isLate = (file: string) => (LATE as readonly string[]).includes(file)
+
 export type Catalog = Map<VehicleKey, VehicleModel>
 export function buildCatalog(): Catalog {
   const out: Catalog = new Map()
-  for (const [key, r] of Object.entries(RECIPES)) out.set(key as VehicleKey, buildVehicle(key as VehicleKey, r))
+  const now = Object.entries(RECIPES).filter(([, r]) => !isLate(r.file))
+  for (const [key, r] of now) out.set(key as VehicleKey, atOnce(buildVehicle(key as VehicleKey, r)))
   for (const m of [buildColectivo(), buildMoto(), buildBici()]) out.set(m.key, m)
-  forget(Object.values(RECIPES).map((r) => r.file))
+  forget(now.map(([, r]) => r.file))
   return out
+}
+export function* buildLate(name: (typeof LATE)[number]): Generator<void, VehicleModel> {
+  const v = yield* buildVehicle(name, RECIPES[name])
+  forget([name])
+  return v
 }
 
 const VARIANTS: Record<CarKind, VehicleKey[]> = {
   fitito: ['fiat147'], sedan: ['p405', 'sedan', 'hatch', 'coupe'], taxi: ['taxi'], suv: ['offroad', 'minivan'], pickup: ['pickup'],
   flete: ['truck'], cabrio: ['sport'], limo: ['limo'], bus: ['campeones'], ufo: ['ufo'],
 }
+export const isIn = (c: Catalog, kind: CarKind): boolean => VARIANTS[kind].every((k) => c.has(k))
 export const keyFor = (plan: CarPlan, rng: Rng): VehicleKey => { const l = VARIANTS[plan.spec.kind]; return l[Math.floor(rng() * l.length)] }
 
 const c = new THREE.Color()

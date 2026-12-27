@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { atOnce } from '../core/spread'
 
 export const KIND = { none: 0, lamp: 1, cabin: 2, sign: 3, head: 4, tail: 5, turn: 6, reverse: 7, red: 8, blue: 9, steering: 10 } as const
 export type Kind = (typeof KIND)[keyof typeof KIND]
@@ -8,6 +9,8 @@ export type Cell = readonly [number, number, number, number]
 const WHITE: Cell = [0.9985, 0.9985, 0, 0]
 const m3 = new THREE.Matrix3()
 const v = new THREE.Vector3()
+
+const STEP = 1500
 
 export class Soup {
   private pos: number[] = []
@@ -44,14 +47,19 @@ export class Soup {
     return this
   }
 
-  append(o: Soup): this {
+  append(o: Soup): this { return atOnce(this.join(o)) }
+  *join(o: Soup): Generator<void, this> {
     const base = this.pos.length / 3
-    for (const k of ['pos', 'nor', 'uv', 'col', 'mat'] as const) for (const x of o[k]) this[k].push(x)
+    for (const k of ['pos', 'nor', 'uv', 'col', 'mat'] as const) {
+      for (const x of o[k]) this[k].push(x)
+      yield
+    }
     for (const i of o.index) this.index.push(i + base)
     return this
   }
 
-  coarse(cell: number, seams: boolean): Soup {
+  coarse(cell: number, seams: boolean): Soup { return atOnce(this.coarsen(cell, seams)) }
+  *coarsen(cell: number, seams: boolean): Generator<void, Soup> {
     const out = new Soup()
     const spots = new Map<number, number>()
     const [kinds, verts] = [new Map<number, number>(), new Map<number, number>()]
@@ -59,6 +67,7 @@ export class Soup {
     const id = (m: Map<number, number>, k: number) => { const old = m.get(k); if (old !== undefined) return old; m.set(k, m.size); return m.size - 1 }
     const to: number[] = []
     for (let i = 0; i < this.pos.length / 3; i++) {
+      if (i % STEP === STEP - 1) yield
       const grid = (q: number) => Math.round(q / cell) + 4096
       const tilt = (q: number) => Math.round(q * 1.4) + 1
       const spot = id(spots, (grid(this.pos[i * 3]) * 8192 + grid(this.pos[i * 3 + 1])) * 8192 + grid(this.pos[i * 3 + 2]))
@@ -81,6 +90,7 @@ export class Soup {
     const seen = new Set<number>()
     const same = (a: number, b: number) => [0, 1, 2].every((k) => out.pos[a * 3 + k] === out.pos[b * 3 + k])
     for (let i = 0; i < this.index.length; i += 3) {
+      if (i % (STEP * 3) === 0) yield
       const [a, b, c] = [to[this.index[i]], to[this.index[i + 1]], to[this.index[i + 2]]]
       if (same(a, b) || same(b, c) || same(a, c)) continue
       const [low, high] = [Math.min(a, b, c), Math.max(a, b, c)]
