@@ -1,6 +1,7 @@
 import './online.css'
 
-const COUNT_EVERY = 5 * 60_000
+const COUNT_EVERY = 30 * 60_000
+const COUNTED = 'trapitos-anotados'
 const page = document.documentElement
 export const banner = document.querySelector<HTMLButtonElement>('#online')!
 export const waitlist = document.querySelector<HTMLDialogElement>('#waitlist')!
@@ -33,12 +34,28 @@ async function send(form: HTMLFormElement, body: object): Promise<boolean> {
 /** 1771 is 1.7k: rounded down, so it never says more people than there are. */
 const short = (n: number, locale: string): string => n < 1000 ? String(n) : `${(Math.floor(n / 100) / 10).toLocaleString(locale)}k`
 const counts = document.querySelectorAll<HTMLElement>('.count')
+
+/** The browser keeps the count, so many pages cost one request. */
+function lastCount(): number | null {
+  try {
+    const { n, at } = JSON.parse(localStorage.getItem(COUNTED) ?? '{}') as { n?: unknown; at?: unknown }
+    const age = Date.now() - Number(at)
+    return typeof n === 'number' && age >= 0 && age < COUNT_EVERY ? n : null
+  } catch { return null }
+}
+
+async function askCount(): Promise<number> {
+  const answer = await fetch('/api/waitlist')
+  if (!answer.ok) throw new Error(`HTTP ${answer.status}`)
+  const { n } = await answer.json() as { n: number }
+  try { localStorage.setItem(COUNTED, JSON.stringify({ n, at: Date.now() })) } catch (e) { console.warn('The count is asked again on the next page', e) }
+  return n
+}
+
 async function count(): Promise<void> {
   if (document.hidden || !hasBanner()) return
   try {
-    const answer = await fetch('/api/waitlist')
-    if (!answer.ok) throw new Error(`HTTP ${answer.status}`)
-    const { n } = await answer.json() as { n: number }
+    const n = lastCount() ?? await askCount()
     counts.forEach((el) => {
       el.querySelectorAll('b').forEach((b) => { b.textContent = short(n, b.closest('[lang]')!.getAttribute('lang') === 'es' ? 'es-AR' : 'en') })
       el.hidden = false

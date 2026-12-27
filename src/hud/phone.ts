@@ -4,6 +4,7 @@ import type { Lugar } from '../imperio'
 import type { Llamado } from '../sabor'
 import { type Prenda, ROPA, VESTIR, juntar } from '../ropa'
 import { BOTIN, COSAS, type Botin, type Cosa, abierta } from '../ventas'
+import { withBackup } from '../backup'
 import { h } from './dom'
 import { fitting } from './fitting'
 import { albumCover, albumName, scrapbook } from './scrapbook'
@@ -150,7 +151,7 @@ export function createPhone(sheets: Sheets): Hud['phone'] {
 
     const had = document.activeElement?.closest<HTMLElement>('.celu [data-id]')?.dataset.id
     const phone = h('section.hoja.celu', {}, h('div.estado', { 'aria-hidden': 'true' }, h('span', {}, `Día ${save.day}`), h('span', {}, barrio.name)), shop === 'gente' ? people() : shop === 'llamadas' ? h('div.adentro', {}, bar(() => go(null, null, 'app-llamadas')), perdidasPage(save, a.call)) : shop === 'album' ? scrapbook(save, () => go(null, null, 'app-album'), a.close) : shop ? inside(shop) : home())
-    if (!shop) phone.style.backgroundImage = `url("${placeUrl(barrio.id)}")`
+    if (!shop) withBackup(placeUrl(barrio.id), (url) => { phone.style.backgroundImage = `url("${url}")` })
     sheets.show({ kind: 'celu', label: shop === 'gente' ? 'Tu gente' : shop === 'llamadas' ? 'Llamadas' : shop === 'album' ? albumName : shop ? SHOPS[shop].name : 'Celu', side: true, onEsc: a.close, toggle: 'Tab', onKey: sideways }, phone)
     if (had && document.activeElement === phone) (phone.querySelector<HTMLElement>(`[data-id="ver-${had}"]`) ?? phone.querySelector<HTMLElement>('[data-id="volver"]'))?.focus({ preventScroll: true })
   }

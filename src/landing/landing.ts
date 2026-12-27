@@ -1,3 +1,4 @@
+import { withBackup } from '../backup'
 import { film } from './film'
 
 const urls = import.meta.glob<string>('./*.mp4', { eager: true, query: '?url', import: 'default' })
@@ -28,7 +29,7 @@ const near = new IntersectionObserver((entries) => {
   for (const { target, isIntersecting } of entries) {
     if (!isIntersecting) continue
     const video = target as HTMLVideoElement
-    video.poster = posters[`./${video.dataset.film}.webp`]
+    withBackup(posters[`./${video.dataset.film}.webp`], (url) => { video.poster = url })
     near.unobserve(video)
   }
 }, { rootMargin: '600px' })
