@@ -1,4 +1,5 @@
 import './mesa.css'
+import { see, vista } from '../carcel/vista'
 import type { Carta, Palo, Quien } from '../truco'
 import deck from './baraja.webp?url'
 import { clamp, h, text } from './dom'
@@ -9,14 +10,19 @@ const HAND = 3
 const ROWS: readonly Palo[] = ['oro', 'copa', 'espada', 'basto']
 const COLS = [1, 2, 3, 4, 5, 6, 7, 10, 11, 12]
 const RATIO = 1.534
+/** In meters. Bigger than a real card, so a phone can show it. */
+const CARD = 0.2
+const HIS_ROW = -0.31
+const MY_ROW = 0.01
 const GATHER_MS = 420
 const DEAL_MS = 120
 const ORDER: readonly Carta[][] = ([['1espada'], ['1basto'], ['7espada'], ['7oro'], ['3oro'], ['2oro'], ['1oro', '1copa'], ['12oro'], ['11oro'], ['10oro'], ['7copa', '7basto'], ['6oro'], ['5oro'], ['4oro']])
   .map((l) => l.map((c) => ({ n: parseInt(c), palo: c.replace(/\d+/, '') as Palo })))
 
 interface Naipe { el: HTMLElement; face: HTMLElement; carta: Carta | null }
-interface Spot { x: number; y: number; turn: number; size: number; flat: number; z: number; down?: boolean; wait?: number }
+interface Spot { x: number; y: number; deep: number; turn: number; size: number; flat: number; z: number; down?: boolean; wait?: number }
 
+const move = (s: Spot) => `translate(-50%, -50%) translate3d(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px, ${s.deep.toFixed(1)}px) rotateX(${s.flat.toFixed(1)}deg) rotate(${s.turn}deg) scale(${s.size})`
 const print = (face: HTMLElement, c: Carta) => {
   face.style.backgroundPosition = `${(COLS.indexOf(c.n) / (COLS.length - 1)) * 100}% ${(ROWS.indexOf(c.palo) / ROWS.length) * 100}%`
   face.replaceChildren(h('b.fina', {}, String(c.n)))
@@ -75,28 +81,37 @@ export function createMesa(host: HTMLElement, covered: () => boolean): Hud['mesa
     card.style.transitionDelay = `${s.wait ?? 0}ms`
     card.style.setProperty('--espera', `${s.wait ?? 0}ms`)
     card.style.zIndex = String(s.z)
-    card.style.transform = `translate(-50%, -50%) translate(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px) rotateX(${s.flat}deg) rotate(${s.turn}deg) scale(${s.size})`
+    card.style.transform = move(s)
     card.classList.toggle('tapada', !!s.down)
   }
   /** Where every card goes. The browser moves them there. */
   function arrange(m: Mesa, gathered = false, dealing = false) {
     const [W, H] = [el!.clientWidth, el!.clientHeight]
+    const upright = W < H
     const w = clamp(Math.min(H * 0.165, W * 0.225), 56, 122)
     const tall = w * RATIO
+    const eye = vista(W / H)
+    const lens = H / 2 / Math.tan((eye.fov * Math.PI) / 360)
     el!.style.setProperty('--carta', `${w}px`)
-    const [cx, table, hand] = [W / 2, H * (W < H ? 0.505 : 0.54), H - tall * 0.5 - (W < H ? 66 : 24)]
-    const home: Spot = { x: Math.min(W - w * 0.55, cx + w * 2.35), y: table - tall * 0.12, turn: 8, size: 0.7, flat: 52, z: 1, down: true }
-    stack.style.transform = `translate(-50%, -50%) translate(${home.x}px, ${home.y}px) rotateX(${home.flat}deg) rotate(${home.turn}deg) scale(${home.size})`
+    el!.style.perspective = `${lens}px`
+    /** A point of the table, in meters, turned into the same point for the browser. */
+    const on = (x: number, y: number, z: number) => { const p = see(eye, x, y, z); const k = w / CARD; return { x: W / 2 + p.x * k, y: H / 2 - p.y * k, deep: lens - p.far * k } }
+    const flat = 90 - (eye.pitch * 180) / Math.PI
+    const home: Spot = { ...on(upright ? 0.37 : 0.56, 0.02, upright ? -0.38 : -0.2), turn: 7, size: 0.9, flat, z: 1, down: true }
+    stack.style.transform = move(home)
     if (gathered) return [...mine, ...his].forEach((n, i) => put(n, { ...home, wait: i * 25 }))
     const wait = (q: Quien, i: number) => (dealing ? (i * 2 + (q === m.reparte ? 1 : 0)) * DEAL_MS : 0)
     const left = [mine.filter((n) => m.mias.includes(n.carta!)), his.filter((n) => !n.carta)] as const
-    left[0].forEach((n, i) => { const k = i - (left[0].length - 1) / 2; put(n, { x: cx + k * w * 0.94, y: hand + k * k * w * 0.07, turn: k * 6, size: 1, flat: 0, z: 20 + i, wait: wait(0, i) }) })
-    left[1].forEach((n, i) => { const k = i - (left[1].length - 1) / 2; put(n, { x: cx + k * w * 0.32, y: table - tall * 0.83 + k * k * w * 0.05, turn: k * 13, size: 0.42, flat: 0, z: 2 + i, down: true, wait: wait(1, i) }) })
+    const hand = H - tall * 0.5 - (upright ? 66 : H < 460 ? 10 : 24)
+    left[0].forEach((n, i) => { const k = i - (left[0].length - 1) / 2; put(n, { x: W / 2 + k * w * 0.94, y: hand + k * k * w * 0.07, deep: 0, turn: k * 6, size: 1, flat: 0, z: 20 + i, wait: wait(0, i) }) })
+    left[1].forEach((n, i) => { const k = i - (left[1].length - 1) / 2; put(n, { ...on(k * 0.06, 0.17 - k * k * 0.01, -0.43), turn: k * 13, size: 0.62, flat: 0, z: 2 + i, down: true, wait: wait(1, i) }) })
+    const [first, gap] = upright ? [-0.29, 0.222] : [-0.26, 0.26]
     m.mesa.forEach((l, q) => l.forEach((c, i) => {
       const n = (q ? his : mine).find((x) => x.carta === c)
       if (!n) return
       const won = i < m.vueltas.length ? m.vueltas[i] : null
-      put(n, { x: cx + (i - 1) * w * 1.32 + (q ? -0.1 : 0.12) * w, y: table + (q ? -0.2 : 0.24) * tall, turn: ((c.n * 7 + i * 5) % 13) - 6, size: q ? 0.84 : 0.9, flat: 40, z: 5 + i * 2 + (won === q || (won === null && !q) ? 1 : 0) })
+      put(n, { ...on(first + i * gap, 0.005, q ? HIS_ROW : MY_ROW), turn: ((c.n * 7 + i * 5) % 9) - 4, size: 1, flat, z: 5 + i + (q ? 0 : 3) })
+      n.el.classList.add('puesta')
       n.el.classList.toggle('pierde', won !== null && won !== q)
       n.el.classList.toggle('gana', won === q)
     }))
@@ -105,7 +120,7 @@ export function createMesa(host: HTMLElement, covered: () => boolean): Hud['mesa
     if (!el || now !== m) return
     for (const n of his) n.carta = null
     mine.forEach((n, i) => { n.carta = m.dadas[i]; print(n.face, n.carta); n.el.setAttribute('aria-label', `${n.carta.n} de ${n.carta.palo}`) })
-    for (const n of [...mine, ...his]) n.el.classList.remove('gana', 'pierde')
+    for (const n of [...mine, ...his]) n.el.classList.remove('puesta', 'gana', 'pierde')
     void el.offsetWidth
     el.classList.remove('quieta')
     arrange(m, false, true)

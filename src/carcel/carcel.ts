@@ -9,8 +9,9 @@ import { angleTo, clearLine, damp, overlaps } from '../people/solid'
 import type { Gesture, Npc } from '../people/types'
 import { barrioById, plata, type BarrioId } from '../rules'
 import { type World, near } from '../play/world'
-import { Celda, SPOTS, at, point } from './celda'
+import { Celda, SPOTS, TABLE, at, point } from './celda'
 import { Partida } from './partida'
+import { vista } from './vista'
 
 export type Salida = 'fianza' | 'visita' | 'truco' | 'noche'
 export interface Arresto { patrol: Car; cops: Npc[]; bail: number; barrio: BarrioId; pay(money: number): void }
@@ -75,7 +76,7 @@ export class Carcel {
     w.player.mode = 'quieto'
     w.hud.cine.open(true)
     w.hud.cine.film(true)
-    w.rig.film((v) => { v.pos.copy(this.shot.pos); v.look.copy(this.shot.look); v.fov = this.shot.fov * (w.camera.aspect < 0.8 ? 1.45 : 1); v.roll = 0 })
+    w.rig.film((v) => { v.pos.copy(this.shot.pos); v.look.copy(this.shot.look); v.fov = this.shot.fov * this.widen; v.roll = 0 })
     this.run([...this.arrest(a), ...this.ride(a), ...this.booking(), ...this.lockUp()])
     return new Promise((r) => { this.done = r })
   }
@@ -110,7 +111,7 @@ export class Carcel {
     if (!this.inside) return
     this.set!.update(f.dt)
     if (!this.free) return
-    if (this.game) return this.game.update(f.dt)
+    if (this.game) { this.sit(); return this.game.update(f.dt) }
     this.watch()
     if (w.hud.open) return
     const here = this.spot
@@ -382,16 +383,22 @@ export class Carcel {
     w.player.mode = 'quieto'
     const mate = this.mate!
     this.cut(() => {
-      const { shot } = this
-      const tall = w.camera.aspect < 1
       this.set!.table.visible = true
       mate.mood = 'naipes'
       mate.heading = 0
-      this.stand(at3(mate, -0.9, 0, 1.8), 2.7)
-      shot.fov = tall ? 42 : 52
-      shot.pos.copy(at3(mate, -0.12, 1.62, 2.15))
-      shot.look.copy(at3(mate, -0.05, tall ? 0.73 : 0.64, 0.3))
+      mate.x = SPOTS.mate.x + TABLE.x
+      mate.z = SPOTS.mate.z
+      this.stand(at3(SPOTS.mate, -0.9, 0, 2.1), 2.7)
+      this.sit()
     }, () => { this.game = this.match(more) })
+  }
+  private get widen() { return this.w.camera.aspect < 0.8 ? 1.45 : 1 }
+  private sit() {
+    const { shot, w } = this
+    const { fov, up, back, pitch } = vista(w.camera.aspect)
+    shot.fov = fov / this.widen
+    shot.pos.copy(at3(SPOTS.mate, TABLE.x, TABLE.y + up, TABLE.z + back))
+    shot.look.copy(shot.pos).add(new THREE.Vector3(0, -Math.sin(pitch), -Math.cos(pitch)))
   }
   /** Black for a moment, so nobody sees them sit down or stand up. */
   private cut(behind: () => void, then: () => void) {

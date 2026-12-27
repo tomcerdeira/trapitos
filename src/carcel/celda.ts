@@ -6,6 +6,7 @@ import type { Glow, Vec2 } from '../core/types'
 // The police station: a cell, its corridor and the wall for the booking photo. It stands on the river, far from
 // the city, because the player always walks at street level and the city must not show through.
 
+export const TABLE = { x: -0.1, y: 0.865, z: 0.83 }
 const AT: Vec2 = { x: 12_000, z: -6000 }
 const HIGH = 2.95
 const FLOOR = 0.012
@@ -206,8 +207,8 @@ export class Celda {
     this.lamp = shining('#ffd9a0', 7)
     add([block(1.3, 0.05, 0.16, 1.1, HIGH - 0.04, 3.7), block(1.3, 0.05, 0.16, -4.4, HIGH - 0.04, 3.7), block(1.3, 0.05, 0.16, -12, HIGH - 0.04, 1.2)], this.lamp)
 
-    this.table = add([block(1.7, 0.05, 1.1, 0, 0.84, 0), ...[-0.6, 0.6].flatMap((dx) => [0.16, 0.42, 0.68].flatMap((h) => [-0.42, 0.42].map((dz) => block(0.42, 0.15, 0.03, dx, h, dz)))), ...[-0.79, -0.41, 0.41, 0.79].flatMap((dx) => [-0.39, 0.39].map((dz) => block(0.04, 0.82, 0.04, dx, 0.41, dz)))], painted(texture(1024, 512, planks), 0.75))
-    this.table.position.set(SPOTS.mate.x - AT.x - 0.1, 0, SPOTS.mate.z - AT.z + 0.83)
+    this.table = add([block(1.7, 0.05, 1.4, 0, 0.84, 0.15), ...[-0.6, 0.6].flatMap((dx) => [0.16, 0.42, 0.68].flatMap((h) => [-0.42, 0.42].map((dz) => block(0.42, 0.15, 0.03, dx, h, dz)))), ...[-0.79, -0.41, 0.41, 0.79].flatMap((dx) => [-0.39, 0.39].map((dz) => block(0.04, 0.82, 0.04, dx, 0.41, dz)))], painted(texture(1024, 512, planks), 0.75))
+    this.table.position.set(SPOTS.mate.x - AT.x + TABLE.x, 0, SPOTS.mate.z - AT.z + TABLE.z)
     this.table.visible = false
     this.sign = add([block(0.5, 0.33, 0.012, 0, 0, 0)], solid('#17181c'))
     const face = new THREE.Mesh(new THREE.PlaneGeometry(0.49, 0.32).translate(0, 0, 0.008), painted(texture(512, 334, sign), 0.6))
