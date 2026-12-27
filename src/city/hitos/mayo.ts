@@ -163,8 +163,9 @@ export function plazaDeMayo(city: City): Hito {
 }
 
 // Parque Colón. The avenue of the game takes the place of the museum, so its glass roof is 26 m to the east of the real one.
-const o = (x: number, z: number): P2 => [x - 5988, z + 753]
-const MUSEO = { x0: 5924 - 5988, x1: 5938 - 5988, z0: -808 + 753, z1: -696 + 753 }
+const COLON = { x: 5988, z: -753 }
+const o = (x: number, z: number): P2 => [x - COLON.x, z - COLON.z]
+const MUSEO = { x0: 5924 - COLON.x, x1: 5938 - COLON.x, z0: -808 - COLON.z, z1: -696 - COLON.z }
 const REJA: readonly P2[] = [[5923, -684], [5936, -670], [5950, -683], [5961, -697], [5970, -712], [5976, -726], [5983, -747], [5986, -763], [5987, -788], [5986, -811], [5985, -828], [5980, -846], [5960, -851], [5935, -852], [5923, -846]].map(([x, z]) => o(x, z))
 const PASEO: readonly P2[] = [[5940, -644], [5973, -672], [5994, -699], [6004, -728], [6010, -757], [6011, -800], [6006, -830], [5999, -846]].map(([x, z]) => o(x, z))
 const SENDAS: readonly (readonly P2[])[] = [[[6011, -768], [6040, -764], [6074, -767]], [[6004, -728], [6028, -700], [6048, -688], [6060, -682]], [[6040, -764], [6050, -712], [6048, -688]], [[6040, -764], [6039, -813], [6052, -816]]].map((s) => s.map(([x, z]) => o(x, z)))
@@ -200,8 +201,8 @@ export function parqueColon(city: City): Hito {
   const sueltos = [[5949, -696], [5944, -678], [5956, -707], [5945, -690], [5962, -820], [5968, -838], [5950, -838]].map(([x, z]) => o(x, z))
   const faroles = PASEO.slice(1).flatMap(([x, z]): P2[] => [[x + 5, z]])
   return {
-    id: 'parque-colon', x: 5988, z: -753, giro: 0, radio: 125, manzanas: [m],
-    luces: faroles.map(([x, z]) => ({ x: 5988 + x, z: z - 753, radius: 15, color: '#ffd7a0', power: 0.8 })),
+    id: 'parque-colon', ...COLON, giro: 0, radio: 125, manzanas: [m],
+    luces: faroles.map(([x, z]) => ({ x: COLON.x + x, z: COLON.z + z, radius: 15, color: '#ffd7a0', power: 0.8 })),
     lejos(k) {
       parque(k, borde, false)
       copasLejos(k, bajo, 26, claros, seeded(1921))
@@ -223,9 +224,11 @@ export function parqueColon(city: City): Hito {
 export function monumentos(city: City): Box[] {
   const m = manzanaEn(city, -58.3722, -34.6083)
   const caja = (x: number, z: number, w: number, l: number): Box => ({ x, z, heading: 0, halfWidth: w / 2, halfLen: l / 2 })
+  const bajo = (x: number, z: number, w: number, l: number, top: number): Box => ({ ...caja(x, z, w, l), low: true, top })
   return [
-    ...([[...PIRAMIDE, 5.2, 5.2], [...BELGRANO, 6.7, 6], [...MASTIL, 2.6, 2.6], ...FUENTES.map((f) => [...f, 7.6, 7.6])] as [number, number, number, number][]).map(([x, z, w, l]) => caja(m.cx + x, m.cz + z, w, l)),
-// In short pieces: the search for solids looks for the center of each box.
-    ...Array.from({ length: 11 }, (_, i) => { const l = (MUSEO.z1 - MUSEO.z0) / 11; return caja(5988 + (MUSEO.x0 + MUSEO.x1) / 2, MUSEO.z0 + l * (i + 0.5) - 753, MUSEO.x1 - MUSEO.x0, l) }),
+    ...([[...PIRAMIDE, 5.2, 5.2], [...BELGRANO, 6.7, 6], [...MASTIL, 2.6, 2.6]] as [number, number, number, number][]).map(([x, z, w, l]) => caja(m.cx + x, m.cz + z, w, l)),
+    ...FUENTES.map(([x, z]) => bajo(m.cx + x, m.cz + z, 7.6, 7.6, 0.7)),
+    // In short pieces: the search for solids looks for the center of each box.
+    ...Array.from({ length: 11 }, (_, i) => { const l = (MUSEO.z1 - MUSEO.z0) / 11; return bajo(COLON.x + (MUSEO.x0 + MUSEO.x1) / 2, COLON.z + MUSEO.z0 + l * (i + 0.5), MUSEO.x1 - MUSEO.x0, l, 1.9) }),
   ]
 }
