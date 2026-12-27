@@ -56,6 +56,7 @@ const CALL_AGAIN = 30
 const STORY_PAY = 1500
 const PASSERBY_EVERY = 38
 const FEAR = 8
+const FINE_LEAST = 10_000
 const SCARCE = 3
 const SQUEEZE_EVERY = 1
 const FREE_EVERY = 3
@@ -162,7 +163,7 @@ export class Shift {
     this.greeted = !this.known.length
     this.rng = seeded(w.save.day * 977 + home.edge.id)
     this.threats = new Threats(w, this.rng, (d) => this.earn(d), () => this.spot.perro > 0)
-    this.heat = new Heat(w, (part) => { const cut = Math.round((Math.max(0, this.stats.earned) * part) / 100) * 100; this.earn(-cut); return cut })
+    this.heat = new Heat(w, (part) => { const cut = Math.min(w.save.money, Math.round((Math.max(FINE_LEAST * home.barrio.mult, this.stats.earned) * part) / 100) * 100); this.earn(-cut); return cut })
     this.energia = new Energia(w)
     this.urge = PEE_FIRST[0] + this.rng() * (PEE_FIRST[1] - PEE_FIRST[0])
     this.encounters = new Encounters(w, this.rng, level, firstDay, home)
@@ -372,7 +373,7 @@ export class Shift {
       return
     }
     w.hud.say(who, p.dano === 'rayado' ? '¡¿Quién me rayó el auto?!' : '¡Me rompieron el vidrio! ¡Policía!', 3.5)
-    this.heat.add(0.35)
+    this.heat.add(p.dano === 'vidrio' ? 1 : 0.35)
   }
 
   private record(r: JobResult, stays = true) {
@@ -554,7 +555,7 @@ export class Shift {
     if (using && !wasSeated && this.atKiosk) { w.openKiosk(); return }
     const whipped = this.swing(f.dt)
     if (this.mareo.update(f.dt)) this.sober()
-    if (!practicing(w.save)) this.energia.update(f.dt, !!this.trouble, !this.busy && !this.trouble)
+    if (!practicing(w.save)) this.energia.update(f.dt, !!this.trouble && this.trouble !== this.heat, !this.busy && !this.trouble)
     if (this.duel) { this.duel.update(f.dt, whipped); return }
     if (this.novia?.talking) { this.novia.update(f.dt); return }
     this.greet()
@@ -614,7 +615,7 @@ export class Shift {
     this.urge = PEE_AGAIN[0] + this.rng() * (PEE_AGAIN[1] - PEE_AGAIN[0])
     this.meada?.clean()
     this.meada = new Meada(this.w, (how) => {
-      if (how === 'visto') this.heat.add(0.6)
+      if (how === 'visto') this.heat.add(1)
       if (how === 'encima') { this.combo = 0; this.earn(-Math.round((PEE_CLEANING * this.home.barrio.mult) / 100) * 100) }
     })
   }
@@ -716,7 +717,7 @@ export class Shift {
     const next = this.passers.shift()
     if (!next) return
     this.passers.push(next)
-    this.w.hud.say(next[0], next[1], 3.5)
+    this.w.hud.say(next[0], next[1], 3.5, true)
     this.w.sound.play('pregon', { x: this.w.player.pos.x + 6, z: this.w.player.pos.z + 4 })
   }
 

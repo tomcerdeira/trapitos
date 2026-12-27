@@ -1,14 +1,16 @@
 import type { Car } from '../cars/types'
 import type { Blip } from '../hud/types'
+import type { Vec2 } from '../core/types'
+import { clearLine } from '../people/solid'
 import type { Npc } from '../people/types'
 import { plata } from '../rules'
 import { type Trouble, type World, near } from './world'
 
 const CATCH = 1.7
-const LOSE_RANGE = 42
+const SIGHT = 42
 const LOSE_SECONDS = 9
 const CHASE_SECONDS = 4
-const RUN = [0, 3.9, 4.6, 5.3]
+const RUN = [0, 4.4, 5.3, 6.1] // the player jogs at 4.2 and sprints at 6.5
 
 export class Heat implements Trouble {
   readonly over = false
@@ -16,6 +18,7 @@ export class Heat implements Trouble {
   private hidden = 0
   private patrol: Car | null = null
   private cops: Npc[] = []
+  private lastSeen: Vec2 | null = null
   private asking = false
   private chase = 0
   constructor(private w: World, private fine: (part: number) => number) {}
@@ -23,6 +26,7 @@ export class Heat implements Trouble {
   get stars(): 0 | 1 | 2 | 3 { return Math.min(3, Math.floor(this.value)) as 0 | 1 | 2 | 3 }
 
   add(k: number): void {
+    if (this.w.save.calma) return
     const before = this.stars
     this.value = Math.min(3.4, this.value + k)
     if (this.stars > before) { this.hidden = 0; this.w.sound.play('sirena', this.patrol ?? undefined); this.w.sound.play('handy', this.patrol ?? undefined, undefined, 0.5); this.w.hud.say('Radio policial', 'Atención, móviles: trapito en actitud de laburo.', 3) }
@@ -41,12 +45,13 @@ export class Heat implements Trouble {
     }
     if (!this.patrol) this.patrol = this.w.traffic.hail('patrulla', p)
     if (this.patrol.state === 'listo' && !this.cops.length) this.deploy(this.patrol)
+    const seen = [...this.cops, this.patrol].some((o) => near(o, p) < SIGHT && clearLine(this.w.city, o, p, 0))
+    if (seen || !this.lastSeen) this.lastSeen = { x: p.x, z: p.z }
     for (const c of this.cops) {
       c.mood = 'corre'
-      this.w.crowd.goTo(c, p, RUN[this.stars])
+      this.w.crowd.goTo(c, this.lastSeen, RUN[this.stars])
       if (near(c, p) < CATCH && !this.asking && this.w.player.mode === 'libre') void this.caught()
     }
-    const seen = [...this.cops, this.patrol].some((o) => near(o, p) < LOSE_RANGE)
     this.hidden = seen || !this.cops.length ? 0 : this.hidden + dt
     if (this.hidden < LOSE_SECONDS) return
     this.w.hud.shout('Los perdiste', 'bien')
@@ -80,6 +85,7 @@ export class Heat implements Trouble {
   private board() {
     this.cops.forEach((c) => this.w.crowd.remove(c))
     this.cops = []
+    this.lastSeen = null
   }
   resume(): void {
     this.chase = 0
