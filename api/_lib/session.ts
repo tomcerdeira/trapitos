@@ -4,7 +4,7 @@ const COOKIE = 'Authorization'
 const TTL_SECONDS = 60 * 60 * 24 * 7
 const ALGORITHM = 'HS256'
 
-export interface User { id: string; email: string; username: string }
+export interface User { id: string; email: string; username: string; outfit: number }
 
 export function secret(): string {
   const value = process.env.JWT_SECRET?.trim()
@@ -16,8 +16,8 @@ const cookie = (value: string, maxAge: number): string => `${COOKIE}=${value}; P
 const answer = (body: object, status: number, setCookie: string): Response => Response.json(body, { status, headers: { 'set-cookie': setCookie, 'cache-control': 'no-store' } })
 
 /** The token goes only in the cookie, where no script can read it. */
-export const startSession = ({ id, email, username }: User, status = 200): Response =>
-  answer({ user: { id, email, username } }, status, cookie(jwt.sign({ id }, secret(), { algorithm: ALGORITHM, expiresIn: TTL_SECONDS }), TTL_SECONDS))
+export const startSession = ({ id, email, username, outfit }: User, status = 200): Response =>
+  answer({ user: { id, email, username, outfit } }, status, cookie(jwt.sign({ id }, secret(), { algorithm: ALGORITHM, expiresIn: TTL_SECONDS }), TTL_SECONDS))
 
 export const endSession = (body: object, status = 200): Response => answer(body, status, cookie('', 0))
 

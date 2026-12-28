@@ -3,55 +3,12 @@ import phoneAv1 from './loop-phone-av1.mp4?url'
 import phone264 from './loop-phone.mp4?url'
 import wideAv1 from './loop-wide-av1.mp4?url'
 import wide264 from './loop-wide.mp4?url'
-import { currentUser, logOut, rememberedName, startAccount } from './account'
+import { currentUser, logOut, rememberedPlayer, startAccount, type User } from './account'
+import { startOutfit } from './outfit'
 import { hasJoined, markJoined, post, startCount, startWants } from './waitlist'
 
-const root = document.querySelector<HTMLElement>('#waitlist')!
-const [signup, login, wants] = root.querySelectorAll('form')
-
-function show(step: 'signup' | 'login' | 'wants' | 'account', focus = true): void {
-  root.querySelectorAll<HTMLElement>('[data-step]').forEach((el) => { el.hidden = el.dataset.step !== step })
-  if (focus) root.querySelector<HTMLElement>(step === 'wants' ? 'form .said' : step === 'account' ? '[data-step=account] h1' : `form[data-step=${step}] input`)!.focus()
-}
-
-const enter = (name: string, next: 'wants' | 'account'): void => {
-  root.querySelectorAll('.name').forEach((el) => { el.textContent = `${name}.` })
-  history.replaceState(null, '', location.pathname)
-  show(next)
-}
-startAccount(signup, '/api/auth/signup', async (user) => {
-  // The vote is saved with the email on the waitlist, which is also how we tell people that the game opened.
-  const answer = await post('/api/waitlist', { email: user.email, lang: document.documentElement.lang }).catch(() => null)
-  if (!answer?.ok) console.error('Waitlist not saved')
-  const voted = hasJoined()
-  if (answer?.ok) markJoined()
-  enter(user.username, voted || !answer?.ok ? 'account' : 'wants')
-})
-startAccount(login, '/api/auth/login', (user) => enter(user.username, 'account'))
-startWants(wants, () => new FormData(signup).get('email'), () => show('account'))
-root.querySelector('.close')!.addEventListener('click', () => show('account'))
-
-const out = root.querySelector<HTMLButtonElement>('#logout')!
-out.addEventListener('click', async () => {
-  const failed = root.querySelector<HTMLElement>('[data-step=account] .failed')!
-  out.disabled = true
-  failed.hidden = await logOut()
-  out.disabled = false
-  if (failed.hidden) { login.reset(); signup.reset(); show('login') }
-})
-
-const asked = (): 'signup' | 'login' => location.hash === '#login' ? 'login' : 'signup'
-addEventListener('hashchange', () => { if (!signup.hidden || !login.hidden) show(asked()) })
-const known = rememberedName()
-if (known) enter(known, 'account')
-else show(asked(), false)
-if (known) void currentUser().then((user) => { if (user === null) show(asked(), false) })
-startCount(() => true)
-
-document.querySelector('#language')!.addEventListener('click', () => {
-  try { localStorage.setItem('trapitos-idioma', document.documentElement.lang === 'es' ? 'en' : 'es') } catch (e) { console.warn('Language not saved', e) }
-  location.reload()
-})
+const lobby = document.querySelector<HTMLElement>('.lobby')!
+const root = lobby.querySelector<HTMLElement>('#waitlist')!
 
 const loop = document.querySelector<HTMLVideoElement>('#loop')!
 const phone = matchMedia('(max-width: 760px) and (orientation: portrait)')
@@ -66,7 +23,7 @@ function load(): void {
   loop.replaceChildren(...files.map(([src, codecs]) => Object.assign(document.createElement('source'), { src, type: `video/mp4; codecs="${codecs}"` })))
   loop.load()
 }
-const play = (): void => { void loop.play().catch((e) => console.warn('The loop did not play', e)) }
+const play = (): void => { if (!inside()) void loop.play().catch((e) => console.warn('The loop did not play', e)) }
 
 function mark(): void {
   const now = starts.filter((at) => loop.currentTime >= at).length - 1
@@ -108,7 +65,67 @@ phone.addEventListener('change', () => {
   load()
   if (!still) play()
 })
-if (!still) { load(); play() }
+function roll(): void {
+  if (still) return
+  if (!loop.childElementCount) load()
+  play()
+}
+
+const [signup, login, wants] = root.querySelectorAll('form')
+
+/** The street of the player takes the place of the film after the login. */
+const inside = (): boolean => lobby.classList.contains('in')
+
+function show(step: 'signup' | 'login' | 'wants' | 'account', focus = true): void {
+  lobby.querySelectorAll<HTMLElement>('[data-step]').forEach((el) => { el.hidden = el.dataset.step !== step })
+  lobby.classList.toggle('in', step === 'account')
+  if (inside()) loop.pause()
+  else roll()
+  if (focus) root.querySelector<HTMLElement>(step === 'wants' ? 'form .said' : step === 'account' ? '[data-step=account] h1' : `form[data-step=${step}] input`)!.focus()
+}
+
+const problem = (code: string): HTMLElement => root.querySelector<HTMLElement>(`[data-step=account] [data-error=${code}]`)!
+const outfit = startOutfit(lobby.querySelector<HTMLElement>('.yours')!, problem('outfit'), () => show('login'))
+
+const enter = ({ username, outfit: worn }: Pick<User, 'username' | 'outfit'>, next: 'wants' | 'account'): void => {
+  lobby.querySelector('.tag span')!.textContent = username
+  outfit.wear(worn)
+  history.replaceState(null, '', location.pathname)
+  show(next)
+}
+startAccount(signup, '/api/auth/signup', async (user) => {
+  // The vote is saved with the email on the waitlist, which is also how we tell people that the game opened.
+  const answer = await post('/api/waitlist', { email: user.email, lang: document.documentElement.lang }).catch(() => null)
+  if (!answer?.ok) console.error('Waitlist not saved')
+  const voted = hasJoined()
+  if (answer?.ok) markJoined()
+  enter(user, voted || !answer?.ok ? 'account' : 'wants')
+})
+startAccount(login, '/api/auth/login', (user) => enter(user, 'account'))
+startWants(wants, () => new FormData(signup).get('email'), () => show('account'))
+root.querySelector('.close')!.addEventListener('click', () => show('account'))
+
+const out = lobby.querySelector<HTMLButtonElement>('#logout')!
+out.addEventListener('click', async () => {
+  const failed = problem('logout')
+  out.disabled = true
+  failed.hidden = await logOut()
+  out.disabled = false
+  if (failed.hidden) { login.reset(); signup.reset(); show('login') }
+})
+
+const asked = (): 'signup' | 'login' => location.hash === '#login' ? 'login' : 'signup'
+addEventListener('hashchange', () => { if (!signup.hidden || !login.hidden) show(asked()) })
+const known = rememberedPlayer()
+if (known) enter(known, 'account')
+else show(asked(), false)
+if (known) void currentUser().then((user) => { if (user) outfit.check(user.outfit); else if (user === null) show(asked(), false) })
+startCount(() => true)
+
+document.querySelector('#language')!.addEventListener('click', () => {
+  try { localStorage.setItem('trapitos-idioma', document.documentElement.lang === 'es' ? 'en' : 'es') } catch (e) { console.warn('Language not saved', e) }
+  location.reload()
+})
 
 document.querySelector('#trailer')!.addEventListener('click', () => { loop.pause(); openFilm() })
 film.addEventListener('close', () => { if (!still) play() })

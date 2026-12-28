@@ -17,7 +17,7 @@ export async function POST(request: Request): Promise<Response> {
     secret() // or the account is made and the player still gets an error
     const { hash, salt } = await hashPassword(password)
     const sql = neon(process.env.DATABASE_URL!)
-    const [user] = await sql`insert into users (email, username, password_hash, password_salt) values (${email}, ${username}, ${hash}, ${salt}) returning id, email, username`
+    const [user] = await sql`insert into users (email, username, password_hash, password_salt) values (${email}, ${username}, ${hash}, ${salt}) returning id, email, username, outfit`
     return startSession(user as User, 201)
   } catch (e) {
     const { code, constraint } = e as { code?: string; constraint?: string }

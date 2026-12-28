@@ -15,6 +15,7 @@ const MOVE_MS = 50
 const FOLLOW_SPEED = 7.5
 const SHOW_PIN_AT = 12
 const GUEST_TEXTURE_SIZE = 256
+/** Accounts save the place in this list, and src/online/outfits has a picture for each place. Keep the order and add new ones at the end. */
 const OUTFITS: Puesta[] = [
   { torso: 'chaleco' }, { torso: 'camiseta', cabeza: 'gorra' },
   { torso: 'camisa', piernas: 'jean' }, { torso: 'saco', piernas: 'pantalon' },

@@ -1,18 +1,24 @@
 import { post } from './waitlist'
 
-export interface User { id: string; email: string; username: string }
+export interface User { id: string; email: string; username: string; outfit: number }
 
-/** No script can read the session cookie. The name only picks the first screen, so the page does not flash. */
+/** No script can read the session cookie. These only draw the first screen, so the page does not flash. */
 const REMEMBERED = 'trapitos-jugador'
+const REMEMBERED_OUTFIT = 'trapitos-atuendo'
 
-export function rememberedName(): string | null {
-  try { return localStorage.getItem(REMEMBERED) } catch { return null }
+export function rememberedPlayer(): Pick<User, 'username' | 'outfit'> | null {
+  try {
+    const username = localStorage.getItem(REMEMBERED)
+    return username ? { username, outfit: Number(localStorage.getItem(REMEMBERED_OUTFIT)) } : null
+  } catch { return null }
 }
 
 function remember(user: User | null): void {
   try {
-    if (user) localStorage.setItem(REMEMBERED, user.username)
-    else localStorage.removeItem(REMEMBERED)
+    if (user) {
+      localStorage.setItem(REMEMBERED, user.username)
+      localStorage.setItem(REMEMBERED_OUTFIT, String(user.outfit))
+    } else [REMEMBERED, REMEMBERED_OUTFIT].forEach((key) => localStorage.removeItem(key))
   } catch (e) { console.warn('The next visit starts at the sign-up form', e) }
 }
 
@@ -28,6 +34,22 @@ export async function currentUser(): Promise<User | null | undefined> {
     console.error('Session not checked', e)
     return undefined
   }
+}
+
+export async function saveOutfit(outfit: number): Promise<'saved' | 'ended' | 'failed'> {
+  try {
+    const answer = await post('/api/auth/outfit', { outfit })
+    if (answer.status === 401) {
+      remember(null)
+      return 'ended'
+    }
+    if (!answer.ok) throw new Error(`HTTP ${answer.status}`)
+  } catch (e) {
+    console.error('Outfit not saved', e)
+    return 'failed'
+  }
+  try { localStorage.setItem(REMEMBERED_OUTFIT, String(outfit)) } catch (e) { console.warn('The next visit starts with the old outfit', e) }
+  return 'saved'
 }
 
 export async function logOut(): Promise<boolean> {

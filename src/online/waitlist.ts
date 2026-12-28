@@ -7,7 +7,7 @@ export function hasJoined(): boolean {
 }
 
 export const post = (path: string, body: object): Promise<Response> =>
-  fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+  fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), keepalive: true })
 
 export const markJoined = (): void => {
   try { localStorage.setItem(JOINED, '1') } catch (e) { console.warn('The next visit asks for the email again', e) }
