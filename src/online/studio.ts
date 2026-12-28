@@ -39,8 +39,9 @@ export function warm(): void {
 }
 
 export async function openStudio(canvas: HTMLCanvasElement) {
-  const [person, moves, clean] = await (files ??= load())
-  files = null // a second visit needs its own copy, and the browser has the files by then
+  const mine = files ?? load()
+  files = null // a second visit needs its own copy, and a new try must not get the old error
+  const [person, moves, clean] = await mine
   clean.flipY = false
   clean.colorSpace = THREE.SRGBColorSpace
   clean.anisotropy = 4

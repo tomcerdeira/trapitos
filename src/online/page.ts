@@ -103,6 +103,7 @@ async function home(look: Persona | null): Promise<void> {
   show('account')
   const now = ++turn
   body.classList.remove('on')
+  lobby.classList.toggle('empty', !look)
   if (!look) return
   street.style.setProperty('--tall', String(look.height))
   try {

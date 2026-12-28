@@ -21,7 +21,7 @@ html[lang='en'] [lang='es'], html[lang='es'] [lang='en'] { display: none; }
 .near .soft { opacity: 1; }
 .street img.body { position: absolute; top: 18.519%; left: 34.896%; width: 33.333%; opacity: 0; transition: opacity 0.3s; }
 /* The canvas fills the height of the view, with the feet of the player on the middle line. */
-.street canvas.body { position: absolute; top: calc(-1 * var(--top)); left: 51.5%; width: min(100cqw, 150cqh); height: 100cqh; opacity: 0; translate: -50%; transition: opacity 0.3s; cursor: grab; touch-action: pan-y; }
+.street canvas.body { position: absolute; top: calc(-1 * var(--top)); left: 51.5%; width: min(100cqw, 150cqh); height: 100cqh; opacity: 0; translate: -50%; transition: opacity 0.3s; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .street canvas.body:active { cursor: grabbing; }
 .street .body.on { opacity: 1; }
 .street .tag { position: absolute; bottom: calc(76.5% + var(--tall, 0) * 0.11%); left: 51.5%; display: flex; align-items: center; gap: 0.36em; margin: 0; font-size: clamp(20px, var(--w) * 0.0165, 34px); font-stretch: 88%; font-weight: 800; line-height: 1; text-shadow: 0 2px 3px rgba(0, 0, 0, 0.75), 0 0 10px rgba(0, 0, 0, 0.5); translate: -50%; }
@@ -57,11 +57,13 @@ html[lang='en'] [lang='es'], html[lang='es'] [lang='en'] { display: none; }
 .in #waitlist .failed { margin-top: 12px; }
 
 .plain { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 650; text-decoration: underline; text-underline-offset: 5px; white-space: nowrap; cursor: pointer; }
+.lobby:not(.empty) .none, .empty .made { display: none; }
 .change { display: block; margin-top: 14px; }
 
 .making #waitlist { width: min(420px, 38vw); }
 #waitlist .maker:has([data-error='studio']:not([hidden])) > :is(.parts, .knobs, .acts) { display: none; }
-.maker .failed .plain { margin-right: 20px; }
+#waitlist .maker .failed .plain { margin-right: 20px; }
+.making .top { align-self: start; }
 .making #waitlist .line { margin-bottom: 20px; font-size: clamp(36px, min(4.4vw, 8vh), 68px); }
 .parts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; min-height: 90px; }
 .parts button { display: grid; place-items: center; min-height: 42px; padding: 0 4px; border: 0; border-radius: 5px; background: #2f2748; color: inherit; font: inherit; font-size: 16px; font-weight: 650; text-align: center; cursor: pointer; }
