@@ -3,7 +3,7 @@ import { post } from './waitlist'
 export interface User { id: string; email: string; username: string }
 
 /** No script can read the session cookie. The name only picks the first screen, so the page does not flash. */
-const REMEMBERED = 'trapitos-cuenta'
+const REMEMBERED = 'trapitos-jugador'
 
 export function rememberedName(): string | null {
   try { return localStorage.getItem(REMEMBERED) } catch { return null }
