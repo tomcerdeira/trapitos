@@ -4,7 +4,7 @@ const JOIN_TIMEOUT_MS = 8000
 const RECONNECT_TIMEOUT_MS = 30_000
 
 export interface Position { seat: number; x: number; z: number; heading: number; connected: boolean }
-interface Joined { type: 'joined'; room_id: string; seat: number; token: string; half_length: number; half_width: number }
+interface Joined { type: 'joined'; room_id: string; seat: number; token: string; capacity: number; half_length: number; half_width: number }
 type Message = Joined | { type: 'state'; players: Position[] } | { type: 'whistle'; seat: number } | { type: 'pong' }
 type Action = { type: 'move'; x: number; z: number } | { type: 'whistle' | 'ping' | 'leave' }
 

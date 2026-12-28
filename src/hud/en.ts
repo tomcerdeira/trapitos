@@ -53,8 +53,7 @@ export const EN: Record<string, string> = {
   'Probar de nuevo': 'Try again',
   'No se pudo bajar el juego. Revisá la conexión.': "The game didn't download. Check your connection.",
   'Se cortó la imagen. Tu partida está guardada.': 'The picture stopped. Your game is saved.', 'Tocá para seguir': 'Tap to continue',
-  'Jugar de a dos': 'Play with a friend', 'Entrando a la sala': 'Joining room', 'Esperando a tu amigo': 'Waiting for your friend',
-  'Están los dos': 'Both players are here', 'Tu amigo se fue': 'Your friend left', 'Tu amigo perdió la conexión': 'Your friend lost connection',
+  'Jugar con amigos': 'Play with friends', 'Entrando a la sala': 'Joining room',
   'Copiar invitación': 'Copy invite', 'Invitación copiada': 'Invite copied', 'Enlace de invitación': 'Invite link', 'Salir de la sala': 'Leave room',
   'Volviendo a conectar': 'Reconnecting', 'La sala está llena': 'This room is full', 'Esta sala ya cerró': 'This room has closed',
   'No se pudo conectar': 'Could not connect', 'Hay muchas salas abiertas': 'Too many rooms open',
@@ -814,6 +813,8 @@ const ITEM = `(?:${[...THINGS.map(([es]) => es.toLowerCase()), ...BARRIOS.map((b
 const dot = (n: string) => n.replace(',', '.')
 
 export const PATTERNS: [RegExp, (...groups: string[]) => string][] = [
+  [/^(\d+\/\d+) en la sala$/, (n) => `${n} in the room`],
+  [/^(\d+\/\d+) · (\d+) sin conexión$/, (n, offline) => `${n} · ${offline} offline`],
   [/^A dos manos\. Si ganás, el guardia le debe un favor y salís gratis\. Si perdés, tu fianza sube a (\$[\d.]+)\.$/, (money) => `Two hands. If you win, the guard owes him a favour and you walk out free. If you lose, your bail goes up to ${money}.`],
   [/^Perdiste, pibe\. Ahora tu fianza es de (\$[\d.]+)\.$/, (money) => `You lost, kid. Your bail is ${money} now.`],
   [/^Mano (\d) de (\d)$/, (n, all) => `Hand ${n} of ${all}`],

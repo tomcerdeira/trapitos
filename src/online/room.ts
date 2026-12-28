@@ -1,35 +1,47 @@
+import { Group } from 'three'
 import type { Edge } from '../city/city'
 import type { Frame, Vec2 } from '../core/types'
 import { clamp } from '../hud/dom'
 import { roomHud } from '../hud/room'
+import type { Marker } from '../hud/types'
 import { createPlayer } from '../people/player'
 import { damp } from '../people/solid'
 import type { Player } from '../people/types'
 import type { World } from '../play/world'
+import type { Puesta } from '../ropa'
 import { connectRoom, type Position } from './socket'
 
 const MOVE_MS = 50
 const FOLLOW_SPEED = 7.5
 const SHOW_PIN_AT = 12
+const GUEST_TEXTURE_SIZE = 256
+const OUTFITS: Puesta[] = [
+  { torso: 'chaleco' }, { torso: 'camiseta', cabeza: 'gorra' },
+  { torso: 'camisa', piernas: 'jean' }, { torso: 'saco', piernas: 'pantalon' },
+  { torso: 'luces', cara: 'anteojos' }, { cabeza: 'boina', piernas: 'jean' },
+  { torso: 'camiseta', piernas: 'jean' }, { torso: 'chaleco', cabeza: 'boina' },
+  { torso: 'saco', cabeza: 'navidad' }, { torso: 'camisa', cabeza: 'gorra' },
+  { cabeza: 'navidad', cara: 'anteojos' }, { torso: 'luces', cabeza: 'gorra', piernas: 'pantalon' },
+]
 type Project = (x: number, y: number, z: number) => { x: number; y: number; visible: boolean; behind: boolean }
 
-export function createRoom(world: World, edge: Edge, root: HTMLElement, invite: string | null, project: Project) {
+export function createRoom(world: World, edge: Edge, ui: HTMLElement, invite: string | null, project: Project) {
   const { city, rig, input, player, sound } = world
   const page = window.frameElement ? parent : window
   page.document.documentElement.classList.add('no-online')
-  const other = createPlayer(city, input, () => 0)
-  other.root.visible = false
+  const root = new Group()
+  const guests = new Map<number, { actor: Player; pinUntil: number }>()
   const yaw = Math.atan2(edge.dx, edge.dz)
   const center = edge.length / 2
   const point = (p: Position) => city.pointOn(edge, center + p.x, p.z)
-  const dress = (p: Player, seat: number) => p.setGear(0, 0, seat ? { torso: 'camiseta', cabeza: 'gorra' } : { torso: 'chaleco' })
+  const dress = (p: Player, seat: number) => p.setGear(0, 0, OUTFITS[seat % OUTFITS.length])
   let seat = 0
   let link = ''
   let halfLength = 0, halfWidth = 0
   let target: Vec2 | null = null
   let moving = false, lastSent = 0
-  let pinUntil = 0
-  let connected: boolean | undefined
+  let capacity = 0
+  let occupancy = ''
 
   const leave = () => {
     connection.leave()
@@ -37,52 +49,74 @@ export function createRoom(world: World, edge: Edge, root: HTMLElement, invite: 
     page.location.reload()
   }
   const whistle = () => { if (target) connection.send({ type: 'whistle' }) }
-  const hud = roomHud(root, leave, whistle)
+  const hud = roomHud(ui, leave, whistle)
+
+  function positionGuest(p: Position) {
+    let guest = guests.get(p.seat)
+    if (!guest) {
+      const actor = createPlayer(city, input, () => 0, GUEST_TEXTURE_SIZE)
+      void dress(actor, p.seat)
+      actor.root.visible = false
+      root.add(actor.root)
+      guest = { actor, pinUntil: 0 }
+      guests.set(p.seat, guest)
+    }
+    const { actor } = guest
+    const at = point(p)
+    const heading = yaw - p.heading
+    if (!actor.root.visible) {
+      actor.teleport(at.x, at.z, heading)
+      actor.root.visible = true
+      guest.pinUntil = 0
+    }
+    actor.stand(at, { x: at.x + Math.sin(heading), z: at.z + Math.cos(heading) }, FOLLOW_SPEED)
+  }
 
   function state(players: Position[]) {
     const me = players.find(p => p.seat === seat)!
-    const guest = players.find(p => p.seat !== seat)
     const first = !target
     target = point(me)
     if (first) {
       player.teleport(target.x, target.z, yaw - me.heading)
       rig.follow(player)
     }
-    if (first || guest?.connected !== connected) {
-      connected = guest?.connected
-      const status = guest?.connected ? 'Están los dos' : guest ? 'Tu amigo perdió la conexión' : first ? 'Esperando a tu amigo' : 'Tu amigo se fue'
-      hud.status(status, guest ? '' : link, true)
+    const online = players.filter(p => p.connected)
+    const offline = players.length - online.length
+    const label = offline ? `${online.length}/${capacity} · ${offline} sin conexión` : `${online.length}/${capacity} en la sala`
+    if (first || label !== occupancy) {
+      occupancy = label
+      hud.status(label, players.length < capacity ? link : '', true)
     }
-    if (!guest?.connected) { other.root.visible = false; return }
-    const at = point(guest)
-    const heading = yaw - guest.heading
-    if (!other.root.visible) other.teleport(at.x, at.z, heading)
-    other.root.visible = true
-    other.stand(at, { x: at.x + Math.sin(heading), z: at.z + Math.cos(heading) }, FOLLOW_SPEED)
+    for (const [id, { actor }] of guests) {
+      if (!online.some(p => p.seat === id)) actor.root.visible = false
+    }
+    for (const p of online) if (p.seat !== seat) positionGuest(p)
   }
 
   const connection = connectRoom(invite, message => {
     switch (message.type) {
       case 'joined':
         seat = message.seat
+        capacity = message.capacity
         halfLength = message.half_length
         halfWidth = message.half_width
         link = new URL('/play/#sala=' + message.room_id, location.origin).href
         page.history.replaceState(null, '', link)
         void dress(player, seat)
-        void dress(other, 1 - seat)
         break
       case 'state': state(message.players); break
       case 'whistle': {
-        const who = message.seat === seat ? player : other
+        const guest = guests.get(message.seat)
+        const who = message.seat === seat ? player : guest?.actor
+        if (!who?.root.visible) break
         who.gesture('silbar')
         sound.play('silbido', who.pos)
-        if (who === other) pinUntil = performance.now() + 1500
+        if (guest) guest.pinUntil = performance.now() + 1500
       }
     }
   }, label => {
     target = null
-    other.root.visible = false
+    for (const { actor } of guests.values()) actor.root.visible = false
     hud.status(label)
   })
 
@@ -113,18 +147,23 @@ export function createRoom(world: World, edge: Edge, root: HTMLElement, invite: 
   }
 
   return {
-    root: other.root,
+    root,
     get ready() { return !!target },
     update(f: Frame) {
       const now = performance.now()
       if (target) move(f, target, now)
       if (input.pressed('silbar')) whistle()
-      if (!other.root.visible || !rig.still) return hud.markers.set([])
-      other.update(f)
-      const pos = other.pos
-      const screen = project(pos.x, pos.y + 2.2, pos.z)
-      const dist = pos.distanceTo(player.pos)
-      hud.markers.set(dist > SHOW_PIN_AT || !screen.visible || now < pinUntil ? [{ ...screen, id: 'amigo', kind: 'cliente', dist }] : [])
+      const pins: Marker[] = []
+      for (const [id, { actor, pinUntil }] of guests) {
+        if (!actor.root.visible) continue
+        actor.update(f)
+        if (!rig.still) continue
+        const pos = actor.pos
+        const screen = project(pos.x, pos.y + 2.2, pos.z)
+        const dist = pos.distanceTo(player.pos)
+        if (dist > SHOW_PIN_AT || !screen.visible || now < pinUntil) pins.push({ ...screen, id: String(id), kind: 'cliente', dist })
+      }
+      hud.markers.set(pins)
     },
   }
 }

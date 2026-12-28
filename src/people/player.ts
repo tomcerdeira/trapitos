@@ -83,12 +83,12 @@ class Trapito implements Player {
   private cheer: THREE.AnimationClip | null = null
   private sink: number
 
-  constructor(private city: City, private input: Input, private yaw: () => number) {
+  constructor(private city: City, private input: Input, private yaw: () => number, textureSize?: number) {
     const { meshes, bones } = detach(cloneSkinned(model('trapito')))
     for (const o of meshes) { o.material = (o.material as THREE.Material).clone(); o.castShadow = o.receiveShadow = true }
     const [head, body] = [/head/, /body/].map((n) => meshes.find((o) => n.test((o.material as THREE.Material).name))!)
-    this.outfit = new Outfit(body)
-    this.headLook = new Head(head)
+    this.outfit = new Outfit(body, textureSize)
+    this.headLook = new Head(head, textureSize)
     this.body.add(...meshes)
     this.root.add(this.body, this.cloth.group)
     this.body.add(...Object.values(this.props), ...Object.values(this.hats))
@@ -420,4 +420,4 @@ class Trapito implements Player {
   }
 }
 
-export function createPlayer(city: City, input: Input, yaw: () => number): Player { return new Trapito(city, input, yaw) }
+export function createPlayer(city: City, input: Input, yaw: () => number, textureSize?: number): Player { return new Trapito(city, input, yaw, textureSize) }

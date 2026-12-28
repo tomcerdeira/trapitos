@@ -103,9 +103,9 @@ export class Outfit {
   private stains: THREE.BufferAttribute
   private lastWeather = -1
 
-  constructor(private mesh: THREE.SkinnedMesh) {
+  constructor(private mesh: THREE.SkinnedMesh, textureSize?: number) {
     const m = matte(mesh)
-    const a = pixels(m.map!.image as ImageBitmap)
+    const a = pixels(m.map!.image as ImageBitmap, textureSize)
     const b = pixels(m.normalMap!.image as ImageBitmap, a.c.width)
     this.base = a.data
     this.bump = b.data
@@ -396,9 +396,9 @@ export class Head {
   private cheek: THREE.BufferAttribute
   private grin = 0
 
-  constructor(private mesh: THREE.SkinnedMesh) {
+  constructor(private mesh: THREE.SkinnedMesh, textureSize?: number) {
     const m = matte(mesh)
-    const { c, g } = pixels(m.map!.image as ImageBitmap)
+    const { c, g } = pixels(m.map!.image as ImageBitmap, textureSize)
     this.g = g
     this.map = copy(m.map!, c)
     const w = c.width

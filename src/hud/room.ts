@@ -20,6 +20,7 @@ export function roomHud(root: HTMLElement, leave: () => void, whistle: () => voi
     if (e.key === 'Tab' || (e.target instanceof HTMLButtonElement && (e.key === 'Enter' || e.key === ' '))) e.stopPropagation()
   })
   let reset = 0
+  let moved = false
   copy.onclick = async () => {
     try {
       await navigator.clipboard.writeText(invite.value)
@@ -37,12 +38,12 @@ export function roomHud(root: HTMLElement, leave: () => void, whistle: () => voi
     status(label: string, url = '', playing = false) {
       text(status, label)
       text(exit, playing ? 'Salir de la sala' : 'Volver al inicio')
-      invite.value = url
+      if (invite.value !== url) invite.value = url
       show(copy, !!url)
       if (!url) show(invite, false)
       show(call, playing)
-      show(hint, playing)
+      show(hint, playing && !moved)
     },
-    moved() { show(hint, false) },
+    moved() { moved = true; show(hint, false) },
   }
 }
