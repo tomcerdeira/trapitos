@@ -14,7 +14,7 @@ const PAD_LOOK = 2.6
 const RING = 58
 const SPRINT_AT = 1.45
 
-const typing = (e: Event) => e.target instanceof HTMLElement && (e.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))
+const typing = (e: Event) => e.target instanceof HTMLElement && (e.target.isContentEditable || e.target.matches('input:not([readonly]), textarea, select'))
 const curve = (v: number) => { const a = Math.abs(v); return a < 0.16 ? 0 : Math.sign(v) * ((a - 0.16) / 0.84) ** 1.6 }
 
 interface Finger { id: number; x: number; y: number }
