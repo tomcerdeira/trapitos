@@ -15,10 +15,10 @@ const SKULL = [
   [103, 97, 90, 79, 77, 79, 84, 83, 83],
   [103, 97, 90, 79, 77, 80, 82, 81, 81],
 ]
-const CENTER = new THREE.Vector3(0, 0.085, 0.015)
+export const CENTER = new THREE.Vector3(0, 0.085, 0.015)
 /** Elevation in degrees where the hair ends, for the same columns. */
 const HAIRLINE = [37, 37, 33, 15, 13, -5, -19, -24, -26]
-const DEG = Math.PI / 180
+export const DEG = Math.PI / 180
 const { clamp, lerp, smoothstep } = THREE.MathUtils
 
 const column = (turn: number) => { const a = Math.abs(((turn + 180) % 360 + 360) % 360 - 180); return Math.min(a / 22.5, 7.999) }
@@ -30,27 +30,27 @@ const radius = (turn: number, up: number) => {
   const y = clamp((90 - up) / 15, 0, 7.999), i = Math.floor(y)
   return lerp(row(SKULL[i], turn), row(SKULL[i + 1], turn), y - i) / 1000
 }
-const edge = (turn: number) => row(HAIRLINE, turn)
+export const edge = (turn: number) => row(HAIRLINE, turn)
 
 export function scalp(turn: number, up: number, lift = 0): THREE.Vector3 {
   const [a, e] = [turn * DEG, up * DEG]
   return new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)).multiplyScalar(radius(turn, up) + lift).add(CENTER)
 }
 
-const volume = (turn: number, up: number) => {
+export const volume = (turn: number, up: number) => {
   const inside = smoothstep(up - edge(turn), 0, 26)
   return 0.001 + inside * lerp(0.0035, 0.013, smoothstep(up, 20, 62))
 }
 
 const AROUND = 40
 const DOWN = 10
-function shell(): THREE.BufferGeometry {
+export function shell(thick = 1): THREE.BufferGeometry {
   const at: number[] = [], uv: number[] = [], color: number[] = [], index: number[] = []
   for (let j = 0; j <= DOWN; j++) for (let i = 0; i <= AROUND; i++) {
     const turn = i / AROUND * 360 - 180, k = (j / DOWN) ** 0.85
     const up = lerp(90, edge(turn) - 1.5, k)
     const bump = 0.0012 * Math.sin(i * 2.3 + j) * Math.sin(j * 1.7)
-    at.push(...scalp(turn, up, volume(turn, up) + (j ? bump * (1 - k) : 0)).toArray())
+    at.push(...scalp(turn, up, volume(turn, up) * thick + (j ? bump * (1 - k) : 0)).toArray())
     uv.push(i / AROUND, 1 - 0.5 * k)
     const shade = lerp(0.62, 0.85, k)
     color.push(shade, shade, shade)
@@ -115,7 +115,7 @@ function lock({ turn, up, long, wide, rise, sway, kind, shade }: Lock): THREE.Bu
 }
 
 const LOCKS = 180
-function locks(): THREE.BufferGeometry[] {
+export function locks(): THREE.BufferGeometry[] {
   const r = seeded(11)
   return Array.from({ length: LOCKS }, (_, i) => {
     const turn = i * 205.142 % 360 - 180
@@ -131,7 +131,7 @@ function locks(): THREE.BufferGeometry[] {
 }
 
 const QUIFF = 50
-function quiff(): THREE.BufferGeometry[] {
+export function quiff(): THREE.BufferGeometry[] {
   const r = seeded(5)
   return Array.from({ length: QUIFF }, (_, i) => {
     const side = (i * 0.7548777) % 1 - 0.5
@@ -185,7 +185,9 @@ function strands(): THREE.CanvasTexture {
   return t
 }
 
+export const hairMaterial = () => new THREE.MeshPhysicalMaterial({ map: strands(), vertexColors: true, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.8, specularIntensity: 0.12 })
+
 export function makePelo(): { pelo: THREE.Mesh; crest: THREE.Mesh } {
-  const hair = new THREE.MeshPhysicalMaterial({ map: strands(), vertexColors: true, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.8, specularIntensity: 0.12 })
+  const hair = hairMaterial()
   return { pelo: mesh([shell(), ...locks()], hair), crest: mesh(quiff(), hair) }
 }

@@ -3,8 +3,10 @@ import phoneAv1 from './loop-phone-av1.mp4?url'
 import phone264 from './loop-phone.mp4?url'
 import wideAv1 from './loop-wide-av1.mp4?url'
 import wide264 from './loop-wide.mp4?url'
-import { currentUser, logOut, rememberedPlayer, startAccount, type User } from './account'
-import { startOutfit } from './outfit'
+import type { Persona } from '../persona'
+import { currentUser, logOut, rememberedPlayer, saveLook, startAccount, type User } from './account'
+import type { Creator } from './creator'
+import { findPicture, keepPicture, sameLook } from './picture'
 import { hasJoined, markJoined, post, startCount, startWants } from './waitlist'
 
 const lobby = document.querySelector<HTMLElement>('.lobby')!
@@ -76,23 +78,99 @@ const [signup, login, wants] = root.querySelectorAll('form')
 /** The street of the player takes the place of the film after the login. */
 const inside = (): boolean => lobby.classList.contains('in')
 
-function show(step: 'signup' | 'login' | 'wants' | 'account', focus = true): void {
-  lobby.querySelectorAll<HTMLElement>('[data-step]').forEach((el) => { el.hidden = el.dataset.step !== step })
-  lobby.classList.toggle('in', step === 'account')
+type Step = 'signup' | 'login' | 'create' | 'wants' | 'account'
+const FOCUS: Record<Step, string> = { signup: 'form[data-step=signup] input', login: 'form[data-step=login] input', create: '.maker h1', wants: 'form .said', account: '[data-step=account] h1' }
+function show(step: Step, focus = true): void {
+  lobby.querySelectorAll<HTMLElement>('[data-step]').forEach((el) => { el.hidden = !el.dataset.step!.split(' ').includes(step) })
+  notOut.hidden = true
+  lobby.classList.toggle('in', step === 'create' || step === 'account')
+  lobby.classList.toggle('making', step === 'create')
   if (inside()) loop.pause()
   else roll()
-  if (focus) root.querySelector<HTMLElement>(step === 'wants' ? 'form .said' : step === 'account' ? '[data-step=account] h1' : `form[data-step=${step}] input`)!.focus()
+  if (focus) root.querySelector<HTMLElement>(FOCUS[step])!.focus({ preventScroll: step === 'create' })
 }
 
-const problem = (code: string): HTMLElement => root.querySelector<HTMLElement>(`[data-step=account] [data-error=${code}]`)!
-const outfit = startOutfit(lobby.querySelector<HTMLElement>('.yours')!, problem('outfit'), () => show('login'))
+const find = <T extends HTMLElement = HTMLButtonElement>(selector: string): T => lobby.querySelector<T>(selector)!
+const [maker, street, body] = [find<HTMLElement>('.maker'), find<HTMLElement>('.street'), find<HTMLImageElement>('img.body')]
+const [save, cancel, notSaved, notLoaded, notOut] = [find('.save'), find('.cancel'), find('.maker [data-error=look]'), find('.maker [data-error=studio]'), find('[data-error=logout]')]
 
-const enter = ({ username, outfit: worn }: Pick<User, 'username' | 'outfit'>, next: 'wants' | 'account'): void => {
-  lobby.querySelector('.tag span')!.textContent = username
-  outfit.wear(worn)
+/** The 3D code and its files are in a separate script. Only a player who makes a trapito gets them. */
+const studio = () => import('./creator')
+let player: Pick<User, 'username' | 'look'> | null = null, creator: Creator | null = null, turn = 0
+let after: 'wants' | 'account' = 'account'
+
+async function home(look: Persona | null): Promise<void> {
+  show('account')
+  const now = ++turn
+  body.classList.remove('on')
+  if (!look) return
+  street.style.setProperty('--tall', String(look.height))
+  try {
+    let picture = await findPicture(look)
+    if (!picture) {
+      picture = await (await studio()).drawTrapito(look)
+      await keepPicture(look, picture)
+    }
+    if (now !== turn) return
+    URL.revokeObjectURL(body.src)
+    body.src = URL.createObjectURL(picture)
+    await body.decode()
+    body.classList.add('on')
+  } catch (e) { console.error('No picture of the trapito', e) }
+}
+
+async function create(from: Persona | null): Promise<void> {
+  show('create')
+  const now = ++turn
+  save.disabled = true
+  cancel.hidden = !from
+  notSaved.hidden = notLoaded.hidden = true
+  try {
+    const opened = await (await studio()).openCreator(maker, street, from)
+    if (now !== turn) return opened.close(false)
+    creator = opened
+    save.disabled = false
+  } catch (e) {
+    console.error('The 3D did not start', e)
+    if (now === turn) notLoaded.hidden = false
+  }
+}
+function leave(done: boolean): void {
+  creator?.close(done)
+  creator = null
+  turn++
+}
+
+const next = (): void => { if (after === 'wants') show('wants'); else void home(player!.look) }
+
+save.addEventListener('click', async () => {
+  if (!creator || !player) return
+  const made = creator, look = made.look()
+  save.disabled = notSaved.hidden = true
+  const answer = await saveLook(player.username, look)
+  if (creator !== made) return
+  save.disabled = false
+  if (answer === 'failed') { notSaved.hidden = false; return }
+  if (answer === 'ended') { leave(false); show('login'); return }
+  player = { ...player, look }
+  try { await keepPicture(look, await made.photo()) } catch (e) { console.error('No picture of the trapito', e) }
+  leave(true)
+  next()
+})
+find('.change').addEventListener('click', () => { after = 'account'; void create(player!.look) })
+find('.retry').addEventListener('click', () => { void create(player!.look) })
+lobby.querySelectorAll('.later').forEach((el) => el.addEventListener('click', () => { leave(true); next() }))
+
+const enter = (user: Pick<User, 'username' | 'look'>, then: 'wants' | 'account'): void => {
+  player = user
+  after = then
+  find('.tag span').textContent = user.username
   history.replaceState(null, '', location.pathname)
-  show(next)
+  if (user.look) next()
+  else void create(null)
 }
+// The files of the 3D arrive while a new player fills the form.
+signup.addEventListener('input', () => { if (!saveData) studio().then(({ warm }) => warm()).catch((e) => console.warn('The 3D did not load early', e)) }, { once: true })
 startAccount(signup, '/api/auth/signup', async (user) => {
   // The vote is saved with the email on the waitlist, which is also how we tell people that the game opened.
   const answer = await post('/api/waitlist', { email: user.email, lang: document.documentElement.lang }).catch(() => null)
@@ -102,16 +180,16 @@ startAccount(signup, '/api/auth/signup', async (user) => {
   enter(user, voted || !answer?.ok ? 'account' : 'wants')
 })
 startAccount(login, '/api/auth/login', (user) => enter(user, 'account'))
-startWants(wants, () => new FormData(signup).get('email'), () => show('account'))
-root.querySelector('.close')!.addEventListener('click', () => show('account'))
+startWants(wants, () => new FormData(signup).get('email'), () => { void home(player!.look) })
+root.querySelector('.close')!.addEventListener('click', () => { void home(player!.look) })
 
-const out = lobby.querySelector<HTMLButtonElement>('#logout')!
+const out = find('#logout')
 out.addEventListener('click', async () => {
-  const failed = problem('logout')
   out.disabled = true
-  failed.hidden = await logOut()
+  const gone = await logOut()
+  notOut.hidden = gone
   out.disabled = false
-  if (failed.hidden) { login.reset(); signup.reset(); show('login') }
+  if (gone) { leave(true); login.reset(); signup.reset(); show('login') }
 })
 
 const asked = (): 'signup' | 'login' => location.hash === '#login' ? 'login' : 'signup'
@@ -119,7 +197,12 @@ addEventListener('hashchange', () => { if (!signup.hidden || !login.hidden) show
 const known = rememberedPlayer()
 if (known) enter(known, 'account')
 else show(asked(), false)
-if (known) void currentUser().then((user) => { if (user) outfit.check(user.outfit); else if (user === null) show(asked(), false) })
+if (known) void currentUser().then((user) => {
+  if (player !== known) return
+  if (user === null) { leave(false); show(asked(), false) }
+  // Another device can have a newer trapito.
+  else if (user && !sameLook(user.look, known.look) && !(creator && known.look)) { leave(false); enter(user, 'account') }
+})
 startCount(() => true)
 
 document.querySelector('#language')!.addEventListener('click', () => {

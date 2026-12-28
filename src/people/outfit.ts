@@ -325,6 +325,7 @@ export class Outfit {
       const i = (y * W + x) * 4
       const leather = z === 'zapato' && p.pies === 'zapatos'
       const tape = p.torso === 'chaleco' && z === 'torso' && ((v > 0.166 && v < 0.374 && Math.abs(Math.abs(u - 0.499) - 0.066) < 0.011) || (v > 0.11 && v < 0.131) || (v > 0.16 && v < 0.182) || (v > 0.599 && v < 0.62) || (v > 0.648 && v < 0.669))
+      finish[i] = z === 'mano' || z === 'cuello' || (z === 'pierna' && v > k.hem) || (z === 'manga' && v > k.sleeve) ? 255 : 0 // bare skin, for rasgos.ts
       finish[i + 1] = tape ? 80 : leather ? 95 : z === 'mano' ? 165 : 217
       finish[i + 2] = tape ? 60 : 0
       if (p.torso === 'luces' && (z === 'torso' || z === 'manga') && v < 0.79) {

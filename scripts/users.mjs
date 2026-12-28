@@ -12,7 +12,7 @@ await sql`create table if not exists users (
   created_at timestamptz not null default now()
 )`
 await sql`create unique index if not exists users_username_key on users (lower(username))`
-await sql`alter table users add column if not exists outfit smallint not null default 0`
-const rows = await sql`select email, username, outfit, created_at from users order by created_at`
+await sql`alter table users add column if not exists look jsonb`
+const rows = await sql`select email, username, look is not null as trapito, created_at from users order by created_at`
 console.log(`Total accounts: ${rows.length}`)
 console.table(rows)

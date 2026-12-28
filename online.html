@@ -33,15 +33,14 @@
         <video id="loop" muted loop playsinline preload="none" tabindex="-1"></video>
       </div>
 
-      <div class="yours" data-step="account" hidden>
+      <div class="yours" data-step="create account" hidden>
         <div class="street">
           <img src="/src/online/street.webp" width="1920" height="1080" loading="lazy" alt="" />
-          <img class="clothes" width="432" height="752" alt="" />
-          <p class="tag"><span></span></p>
-          <button class="back" type="button"><i aria-hidden="true">‹</i><span class="aloud" lang="en">Previous outfit</span><span class="aloud" lang="es">Ropa anterior</span></button>
-          <button class="next" type="button"><i aria-hidden="true">›</i><span class="aloud" lang="en">Next outfit</span><span class="aloud" lang="es">Ropa siguiente</span></button>
-          <p class="aloud" role="status"><span lang="en">Outfit <b class="place"></b></span><span lang="es">Ropa <b class="place"></b></span></p>
+          <img class="soft" src="/src/online/street-soft.webp" width="960" height="540" loading="lazy" alt="" />
+          <img class="body" data-step="account" width="640" height="820" alt="" hidden />
+          <p class="tag" data-step="account" hidden><span></span></p>
         </div>
+        <p class="hint" data-step="create" hidden><span lang="en">Drag to turn</span><span lang="es">Arrastrá y girá</span></p>
       </div>
 
       <div class="top">
@@ -49,7 +48,7 @@
         <div class="links">
           <button id="trailer" type="button"><span lang="en">Watch the trailer</span><span lang="es">Ver el tráiler</span></button>
           <button id="language" type="button"><span lang="en">Español</span><span lang="es">English</span></button>
-          <button id="logout" type="button" data-step="account" hidden><span lang="en">Log out</span><span lang="es">Cerrar sesión</span></button>
+          <button id="logout" type="button" data-step="create account" hidden><span lang="en">Log out</span><span lang="es">Cerrar sesión</span></button>
         </div>
       </div>
 
@@ -79,13 +78,29 @@
         </form>
         <!-- wants -->
         <button class="close" type="button" data-step="wants" hidden><span lang="en">Skip</span><span lang="es">Saltar</span></button>
+        <div class="maker" data-step="create" hidden>
+          <h1 class="line" tabindex="-1"><span lang="en">Make <em>your trapito.</em></span><span lang="es">Armá <em>tu trapito.</em></span></h1>
+          <div class="parts"></div>
+          <div class="knobs"></div>
+          <p class="failed" role="alert" data-error="look" hidden><span lang="en">Your trapito was not saved. Try again.</span><span lang="es">Tu trapito no se guardó. Probá de nuevo.</span></p>
+          <div class="failed" role="alert" data-error="studio" hidden>
+            <p><span lang="en">Your trapito did not load.</span><span lang="es">Tu trapito no cargó.</span></p>
+            <button class="plain retry" type="button"><span lang="en">Try again</span><span lang="es">Probar de nuevo</span></button>
+            <button class="plain later" type="button"><span lang="en">Do it later</span><span lang="es">Hacerlo después</span></button>
+          </div>
+          <div class="acts">
+            <button class="play save" type="button" disabled><span lang="en">Done</span><span lang="es">Listo</span></button>
+            <button class="plain random" type="button"><span lang="en">Random</span><span lang="es">Al azar</span></button>
+            <button class="plain later cancel" type="button" hidden><span lang="en">Cancel</span><span lang="es">Cancelar</span></button>
+          </div>
+        </div>
         <div data-step="account" hidden>
           <h1 class="line" tabindex="-1"><span lang="en">This is <em>your trapito.</em></span><span lang="es">Este es <em>tu trapito.</em></span></h1>
-          <p><span lang="en">Pick an outfit. You will wear it online. We will write to you when it opens.</span><span lang="es">Elegí la ropa. La vas a usar online. Te escribimos cuando abra.</span></p>
-          <p class="failed" role="alert" data-error="outfit" hidden><span lang="en">Your outfit was not saved. Try again.</span><span lang="es">Tu ropa no se guardó. Probá de nuevo.</span></p>
-          <p class="failed" role="alert" data-error="logout" hidden><span lang="en">You are still logged in. Try again.</span><span lang="es">No se cerró la sesión. Probá de nuevo.</span></p>
+          <p><span lang="en">You will play online with this character. We will write to you when it opens.</span><span lang="es">Vas a jugar online con este personaje. Te escribimos cuando abra.</span></p>
           <a class="play" href="/play/"><span lang="en">Play solo</span><span lang="es">Jugar solo</span></a>
+          <button class="plain change" type="button"><span lang="en">Change your trapito</span><span lang="es">Cambiar tu trapito</span></button>
         </div>
+        <p class="failed" role="alert" data-error="logout" hidden><span lang="en">You are still logged in. Try again.</span><span lang="es">No se cerró la sesión. Probá de nuevo.</span></p>
       </section>
 
       <div class="coming">

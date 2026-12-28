@@ -1,24 +1,27 @@
+import type { Persona } from '../persona'
 import { post } from './waitlist'
 
-export interface User { id: string; email: string; username: string; outfit: number }
+export interface User { id: string; email: string; username: string; look: Persona | null }
+
+type Player = Pick<User, 'username' | 'look'>
 
 /** No script can read the session cookie. These only draw the first screen, so the page does not flash. */
 const REMEMBERED = 'trapitos-jugador'
-const REMEMBERED_OUTFIT = 'trapitos-atuendo'
+const REMEMBERED_LOOK = 'trapitos-aspecto'
 
-export function rememberedPlayer(): Pick<User, 'username' | 'outfit'> | null {
+export function rememberedPlayer(): Player | null {
   try {
     const username = localStorage.getItem(REMEMBERED)
-    return username ? { username, outfit: Number(localStorage.getItem(REMEMBERED_OUTFIT)) } : null
+    return username ? { username, look: JSON.parse(localStorage.getItem(REMEMBERED_LOOK) ?? 'null') as Persona | null } : null
   } catch { return null }
 }
 
-function remember(user: User | null): void {
+function remember(user: Player | null): void {
   try {
-    if (user) {
-      localStorage.setItem(REMEMBERED, user.username)
-      localStorage.setItem(REMEMBERED_OUTFIT, String(user.outfit))
-    } else [REMEMBERED, REMEMBERED_OUTFIT].forEach((key) => localStorage.removeItem(key))
+    if (user) localStorage.setItem(REMEMBERED, user.username)
+    else localStorage.removeItem(REMEMBERED)
+    if (user?.look) localStorage.setItem(REMEMBERED_LOOK, JSON.stringify(user.look))
+    else localStorage.removeItem(REMEMBERED_LOOK)
   } catch (e) { console.warn('The next visit starts at the sign-up form', e) }
 }
 
@@ -36,19 +39,19 @@ export async function currentUser(): Promise<User | null | undefined> {
   }
 }
 
-export async function saveOutfit(outfit: number): Promise<'saved' | 'ended' | 'failed'> {
+export async function saveLook(username: string, look: Persona): Promise<'saved' | 'ended' | 'failed'> {
   try {
-    const answer = await post('/api/auth/outfit', { outfit })
+    const answer = await post('/api/auth/look', { look })
     if (answer.status === 401) {
       remember(null)
       return 'ended'
     }
     if (!answer.ok) throw new Error(`HTTP ${answer.status}`)
   } catch (e) {
-    console.error('Outfit not saved', e)
+    console.error('Trapito not saved', e)
     return 'failed'
   }
-  try { localStorage.setItem(REMEMBERED_OUTFIT, String(outfit)) } catch (e) { console.warn('The next visit starts with the old outfit', e) }
+  remember({ username, look })
   return 'saved'
 }
 
