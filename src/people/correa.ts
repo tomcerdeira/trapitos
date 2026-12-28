@@ -1,7 +1,7 @@
 import type { Vec2 } from '../core/types'
 
 const LIMIT = 1400 // m from the work street: every landmark near a barrio stays inside, only the Abasto does not
-const SOFT = 60
+const SOFT = 25
 
 const slack = (home: Vec2, p: Vec2): number => LIMIT - Math.hypot(p.x - home.x, p.z - home.z)
 export const farAway = (home: Vec2, p: Vec2, spare = 0): boolean => slack(home, p) < SOFT + spare
