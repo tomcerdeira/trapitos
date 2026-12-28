@@ -1,3 +1,5 @@
+import { TakenError } from './users.js'
+
 const MAX_BODY = 4000
 const MAX_EMAIL = 254
 
@@ -13,7 +15,16 @@ export function cleanEmail(value: unknown): string | null {
   return email.length <= MAX_EMAIL && /^[^\s@\0]+@[^\s@\0]+\.[^\s@\0]+$/.test(email) ? email : null
 }
 
-export const refuse = (status: number, error: string): Response => Response.json({ error }, { status, headers: { 'cache-control': 'no-store' } })
+export const reply = (body: object, status = 200): Response => Response.json(body, { status, headers: { 'cache-control': 'no-store' } })
+export const refuse = (status: number, error: string): Response => reply({ error }, status)
+
+export async function answerOrFail(problem: string, answer: () => Promise<Response>): Promise<Response> {
+  try { return await answer() } catch (e) {
+    if (e instanceof TakenError) return refuse(409, `${e.field}-taken`)
+    console.error(problem, e instanceof Error ? e.message : 'unknown error')
+    return refuse(500, 'server')
+  }
+}
 
 export async function readForm(request: Request): Promise<Record<string, unknown> | Response> {
   if (!sameOrigin(request)) return refuse(403, 'origin')
