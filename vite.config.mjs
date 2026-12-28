@@ -20,8 +20,8 @@ function only(lang, html) {
   }, page)
 }
 
-/** The HTML that more than one page uses. The banner holds the forms, so it goes before them. */
-const PARTS = [['<!-- online -->', './src/online/online.html'], ['<!-- forms -->', './src/online/forms.html'], ['<!-- film -->', './src/landing/film.html']]
+/** The HTML that more than one page uses. The banner holds the second form, so it goes before them. */
+const PARTS = [['<!-- online -->', './src/online/online.html'], ['<!-- wants -->', './src/online/wants.html'], ['<!-- film -->', './src/landing/film.html']]
 const parts = (rooms) => ({
   name: 'parts',
   transformIndexHtml: { order: 'pre', handler: (html) => PARTS.reduce(

@@ -8,7 +8,15 @@
 </button>
 <dialog id="waitlist" aria-labelledby="waitlist-title" closedby="any">
   <h2 class="mark" id="waitlist-title"><img src="/src/landing/logo.webp" width="1100" height="357" alt="Trapitos" /> <i>ONLINE</i></h2>
-  <!-- forms -->
+  <form data-step="email">
+    <label for="email"><span lang="en">Leave your email. We will write to you when it opens.</span><span lang="es">Dejá tu email. Te escribimos cuando abra.</span></label>
+    <input id="email" name="email" type="email" autocomplete="email" maxlength="254" pattern=".+@.+\..+" required />
+    <button class="join"><span lang="en">Join the waitlist</span><span lang="es">Sumarme</span></button>
+    <p class="count"><span lang="en"><b></b> people already joined</span><span lang="es">Ya se sumaron <b></b></span></p>
+    <p class="note"><span lang="en">We also save your country and type of device.</span><span lang="es">También guardamos tu país y tipo de dispositivo.</span></p>
+    <p class="failed" role="alert" hidden><span lang="en">Your email was not saved. Try again.</span><span lang="es">Tu email no se guardó. Probá de nuevo.</span></p>
+  </form>
+  <!-- wants -->
   <p class="said" data-step="thanks" tabindex="-1" hidden><span lang="en">Thanks. We got it.</span><span lang="es">Gracias. Nos llegó.</span></p>
   <button class="close" type="button"><b data-step="email thanks"><span lang="en">Close</span><span lang="es">Cerrar</span></b><b data-step="wants" hidden><span lang="en">Skip</span><span lang="es">Saltar</span></b></button>
 </dialog>

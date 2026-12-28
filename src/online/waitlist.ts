@@ -6,12 +6,19 @@ export function hasJoined(): boolean {
   try { return !!localStorage.getItem(JOINED) } catch { return false }
 }
 
+export const post = (path: string, body: object): Promise<Response> =>
+  fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+
+export const markJoined = (): void => {
+  try { localStorage.setItem(JOINED, '1') } catch (e) { console.warn('The next visit asks for the email again', e) }
+}
+
 async function send(form: HTMLFormElement, body: object): Promise<boolean> {
   const button = form.querySelector<HTMLButtonElement>('.join')!, failed = form.querySelector<HTMLElement>('.failed')!
   button.disabled = true
   failed.hidden = true
   try {
-    const answer = await fetch('/api/waitlist', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+    const answer = await post('/api/waitlist', body)
     if (!answer.ok) throw new Error(`HTTP ${answer.status}`)
     return true
   } catch (e) {
@@ -21,22 +28,22 @@ async function send(form: HTMLFormElement, body: object): Promise<boolean> {
   } finally { button.disabled = false }
 }
 
-/** The two forms of src/online/forms.html. `next` shows the step after each one. */
-export function startForms(root: HTMLElement, next: (step: 'wants' | 'thanks') => void): void {
-  const [join, tell] = root.querySelectorAll('form')
-  const email = () => new FormData(join).get('email')
-  join.addEventListener('submit', async (event) => {
+export function startJoin(form: HTMLFormElement, next: () => void): void {
+  form.addEventListener('submit', async (event) => {
     event.preventDefault()
-    if (!await send(join, { email: email(), lang: document.documentElement.lang.slice(0, 2) })) return
-    try { localStorage.setItem(JOINED, '1') } catch (e) { console.warn('The next visit asks for the email again', e) }
-    next('wants')
+    if (!await send(form, { email: new FormData(form).get('email'), lang: document.documentElement.lang.slice(0, 2) })) return
+    markJoined()
+    next()
   })
+}
 
-  const answers = () => { const data = new FormData(tell); return { wants: data.getAll('wants'), idea: String(data.get('idea')).trim() } }
-  tell.addEventListener('input', () => { const { wants, idea } = answers(); tell.querySelector<HTMLButtonElement>('.join')!.disabled = !wants.length && !idea })
-  tell.addEventListener('submit', async (event) => {
+/** The form of src/online/wants.html. */
+export function startWants(form: HTMLFormElement, email: () => unknown, next: () => void): void {
+  const answers = () => { const data = new FormData(form); return { wants: data.getAll('wants'), idea: String(data.get('idea')).trim() } }
+  form.addEventListener('input', () => { const { wants, idea } = answers(); form.querySelector<HTMLButtonElement>('.join')!.disabled = !wants.length && !idea })
+  form.addEventListener('submit', async (event) => {
     event.preventDefault()
-    if (await send(tell, { email: email(), ...answers() })) next('thanks')
+    if (await send(form, { email: email(), ...answers() })) next()
   })
 }
 

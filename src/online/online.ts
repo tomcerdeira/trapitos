@@ -1,4 +1,4 @@
-import { startCount, startForms } from './waitlist'
+import { startCount, startJoin, startWants } from './waitlist'
 
 const page = document.documentElement
 export const banner = document.querySelector<HTMLButtonElement>('#online')!
@@ -15,7 +15,9 @@ function show(next: typeof step): void {
 }
 
 startCount(hasBanner)
-startForms(waitlist, show)
+const [join, tell] = waitlist.querySelectorAll('form')
+startJoin(join, () => show('wants'))
+startWants(tell, () => new FormData(join).get('email'), () => show('thanks'))
 
 banner.addEventListener('click', () => { waitlist.showModal(); if (step === 'email') waitlist.querySelector('input')!.focus() })
 waitlist.querySelector('.close')!.addEventListener('click', () => waitlist.close())

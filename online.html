@@ -4,15 +4,15 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#14121f" />
-    <title>Trapitos ONLINE: join the waitlist</title>
-    <meta name="description" content="You had the block to yourself. Not anymore. Trapitos is going online. Join the waitlist and choose what we build first." />
+    <title>Trapitos ONLINE: create your account</title>
+    <meta name="description" content="You had the block to yourself. Not anymore. Trapitos is going online. Create your account and choose what we build first." />
     <link rel="canonical" href="https://www.trapitos.xyz/online" />
     <link rel="icon" type="image/png" href="/icon.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Trapitos" />
     <meta property="og:title" content="Trapitos ONLINE" />
-    <meta property="og:description" content="You had the block to yourself. Not anymore. Join the waitlist and choose what we build first." />
+    <meta property="og:description" content="You had the block to yourself. Not anymore. Create your account and choose what we build first." />
     <meta property="og:url" content="https://www.trapitos.xyz/online" />
     <meta property="og:image" content="https://www.trapitos.xyz/og.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -42,13 +42,37 @@
       </div>
 
       <section id="waitlist">
-        <h1 class="line" data-step="email"><span lang="en">You had the block to yourself. <em>Not anymore.</em></span><span lang="es">Tenías la cuadra para vos solo. <em>Ya no.</em></span></h1>
-        <!-- forms -->
+        <h1 class="line" data-step="signup"><span lang="en">You had the block to yourself. <em>Not anymore.</em></span><span lang="es">Tenías la cuadra para vos solo. <em>Ya no.</em></span></h1>
+        <form data-step="signup">
+          <label><span lang="en">Player name</span><span lang="es">Nombre de jugador</span><input name="username" type="text" autocomplete="nickname" autocapitalize="none" spellcheck="false" minlength="3" maxlength="16" pattern="[A-Za-z0-9_.]+" required /></label>
+          <label>Email<input name="email" type="email" autocomplete="email" maxlength="254" pattern=".+@.+\..+" required /></label>
+          <label><span lang="en">Password, 8 characters or more</span><span lang="es">Contraseña, 8 caracteres o más</span><input name="password" type="password" autocomplete="new-password" minlength="8" maxlength="200" required /></label>
+          <button class="join"><span lang="en">Create account</span><span lang="es">Crear cuenta</span></button>
+          <p class="failed" role="alert" data-error="username-taken" hidden><span lang="en">Another player has that name. Choose a different one.</span><span lang="es">Ese nombre ya lo usa otro. Elegí uno distinto.</span></p>
+          <p class="failed" role="alert" data-error="email-taken" hidden><span lang="en">That email already has an account. <a href="#login">Log in</a></span><span lang="es">Ese email ya tiene una cuenta. <a href="#login">Ingresá</a></span></p>
+          <p class="failed" role="alert" data-error="invalid" hidden><span lang="en">Use 3 to 16 letters, numbers, dots or underscores for the name, and a valid email.</span><span lang="es">Para el nombre usá de 3 a 16 letras, números, puntos o guiones bajos, y un email válido.</span></p>
+          <p class="failed" role="alert" data-error="server" hidden><span lang="en">Your account was not created. Try again.</span><span lang="es">Tu cuenta no se creó. Probá de nuevo.</span></p>
+          <p class="swap"><span lang="en">Do you have an account? <a href="#login">Log in</a></span><span lang="es">¿Ya tenés cuenta? <a href="#login">Ingresá</a></span></p>
+          <p class="count"><span lang="en"><b></b> people already joined</span><span lang="es">Ya se sumaron <b></b></span></p>
+          <p class="note"><span lang="en">We will write to you when it opens. We also save your country and type of device.</span><span lang="es">Te escribimos cuando abra. También guardamos tu país y tipo de dispositivo.</span></p>
+        </form>
+        <h1 class="line" data-step="login" hidden><span lang="en">Back to <em>your block.</em></span><span lang="es">Volvé a <em>tu cuadra.</em></span></h1>
+        <form data-step="login" hidden>
+          <label>Email<input name="email" type="email" autocomplete="email" maxlength="254" required /></label>
+          <label><span lang="en">Password</span><span lang="es">Contraseña</span><input name="password" type="password" autocomplete="current-password" maxlength="200" required /></label>
+          <button class="join"><span lang="en">Log in</span><span lang="es">Ingresar</span></button>
+          <p class="failed" role="alert" data-error="credentials" hidden><span lang="en">The email or the password is wrong.</span><span lang="es">El email o la contraseña están mal.</span></p>
+          <p class="failed" role="alert" data-error="server" hidden><span lang="en">You are not logged in. Try again.</span><span lang="es">No pudiste ingresar. Probá de nuevo.</span></p>
+          <p class="swap"><span lang="en">Are you new here? <a href="#signup">Create an account</a></span><span lang="es">¿Sos nuevo? <a href="#signup">Creá una cuenta</a></span></p>
+        </form>
+        <!-- wants -->
         <button class="close" type="button" data-step="wants" hidden><span lang="en">Skip</span><span lang="es">Saltar</span></button>
-        <div data-step="thanks" hidden>
-          <h1 class="line" tabindex="-1"><span lang="en">You are on the list.</span><span lang="es">Ya estás en la lista.</span></h1>
+        <div data-step="account" hidden>
+          <h1 class="line" tabindex="-1"><span lang="en">You are in, <em class="name"></em></span><span lang="es">Ya estás adentro, <em class="name"></em></span></h1>
           <p><span lang="en">We will write to you when it opens. Until then, the block is all yours.</span><span lang="es">Te escribimos cuando abra. Mientras tanto, la cuadra es toda tuya.</span></p>
           <a class="play" href="/play/"><span lang="en">Play solo</span><span lang="es">Jugar solo</span></a>
+          <button id="logout" type="button"><span lang="en">Log out</span><span lang="es">Cerrar sesión</span></button>
+          <p class="failed" role="alert" hidden><span lang="en">You are still logged in. Try again.</span><span lang="es">No se cerró la sesión. Probá de nuevo.</span></p>
         </div>
       </section>
 

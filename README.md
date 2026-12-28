@@ -69,10 +69,14 @@ TypeScript, [three.js](https://threejs.org) and Vite. There is no game engine an
 | `src/sound` | Music, voices and street noise, all synthesised in the browser |
 | `src/hud` | Menus and on-screen text |
 | `src/landing` | The landing page: styles, pictures and films |
-| `src/online` | Trapitos ONLINE: the sign-up page at `/online`, the banner and waitlist on the other pages, and the test room |
+| `src/online` | Trapitos ONLINE: the account page at `/online`, the banner and waitlist on the other pages, and the test room |
 | `scripts` | Offline tools that turn the source models and city data into `public/a` |
 
 The scripts read from `assets-raw/`, which is not in the repo because it is over 1 GB. You only need it to rebuild the assets. The game runs with what is already in `public/`.
+
+## Accounts
+
+`/online` uses four routes in `api/auth`: `POST signup`, `POST login`, `POST logout` and `GET me`. The session is a signed token in an HttpOnly cookie that lasts 7 days. The server needs `DATABASE_URL` and `JWT_SECRET`. `bun run users` makes the `users` table if it is missing and lists the accounts.
 
 ## Hosting
 
