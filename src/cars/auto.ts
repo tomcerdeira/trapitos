@@ -55,6 +55,10 @@ export class Auto implements Car {
   backing = 0
   hold: (() => boolean) | null = null
   held = 0
+  /** Standing where traffic drives, and not on its way to a spot. */
+  blocks = false
+  /** Seconds it blocks the road. */
+  blocking = 0
   regret = false
   aside = false
   again: (() => boolean) | null = null

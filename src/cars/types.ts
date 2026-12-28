@@ -43,6 +43,8 @@ export interface Traffic extends System {
   /** The car of that slot, already driven to that point. If you left it there, that same one. */
   driven(slotId: string, at: Vec2 & { heading: number }): Car | null
   isFree(slot: Slot): boolean
+  /** Parked where traffic drives: its driver must take it away soon. */
+  blocks(car: Car): boolean
   boxesNear(x: number, z: number, r: number): Box[]
   setPedestrians(list: readonly Vec2[]): void
   setDemand(x: number, z: number, n: number): void

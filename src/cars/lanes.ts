@@ -1,6 +1,7 @@
 import type { City, Edge } from '../city/city'
 import type { Vec2 } from '../core/types'
-import { wrap } from './obb'
+import { nearBox, wrap } from './obb'
+import type { Box } from './types'
 
 // No three.
 
@@ -24,6 +25,8 @@ export interface Turn extends Track { key: string; node: number; from: Lane; to:
 
 const PARK = 2.35
 const AVENUE = 24
+const WIDEST = 45
+const CAR_HALF = 1.05
 const lerpAngle = (a: number, b: number, k: number) => a + wrap(b - a) * k
 
 function polyline(pts: Pt[]): Track & { pts: Pt[] } {
@@ -152,6 +155,20 @@ export class Roads {
   along(w: Way, p: Vec2): number {
     const t = this.city.onEdge(w.edge, p.x, p.z).t
     return (w.dir > 0 ? t : w.edge.length - t) - w.cutIn
+  }
+  /** Whether a car driving straight on any lane, or across its corner, would touch the box. */
+  inTheRoad(b: Box): boolean {
+    return this.city.edgesNear(b.x, b.z, WIDEST).some((e) => ([1, -1] as const).some((dir) => {
+      if (!this.legal(e, dir)) return false
+      const w = this.way(e, dir)
+      const reach = Math.min(CAR_HALF, w.laneWidth / 2)
+      const s = this.along(w, b)
+      return w.lanes.some((_, i) => {
+        const lane = this.lane(w, i)
+        for (let d = -b.halfLen; d <= b.halfLen; d += 0.5) { const p = lane.at(s + d); if (nearBox(b, p.x, p.z, reach)) return true }
+        return false
+      })
+    }))
   }
   exits(w: Way): Way[] {
     const known = this.exitCache.get(w)

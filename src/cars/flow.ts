@@ -4,7 +4,7 @@ import type { Auto } from './auto'
 import { hasLights, type Lane, lightPhase, type Pt, type Roads, type Track, type Turn } from './lanes'
 import { nearBox, overlap } from './obb'
 import type { Box } from './types'
-import { Unjam, waits } from './unjam'
+import { inTheWay, Unjam, waits } from './unjam'
 
 const ACC = 2
 const BRAKE = 2.4
@@ -12,6 +12,7 @@ const HARD = 7.5
 const GAP = 1.7
 const ZEBRA = 4.8
 const HEADWAY = 1.15
+const ALONGSIDE = 12
 export const REWIND = 30
 const RUSH = { acc: 7, brake: 6.5, headway: 0.6, top: 13 }
 const CALM = { acc: ACC, brake: BRAKE, headway: HEADWAY }
@@ -26,6 +27,8 @@ export class Flow {
   private loose: Auto[] = []
   private movers: readonly Auto[] = []
   people: readonly Vec2[] = []
+  /** Parked cars that stick out into a lane. */
+  parked: readonly Auto[] = []
   home = -1
   private pushed = new Set<Auto>()
   private flush = new Set<Lane>()
@@ -36,7 +39,7 @@ export class Flow {
 
   constructor(private roads: Roads, private rng: Rng) {}
 
-  watch(dt: number) { this.jam.watch(this.movers, dt) }
+  watch(dt: number) { this.jam.watch(this.movers, this.parked, dt) }
 
   sort(movers: readonly Auto[]) {
     this.onLane.clear()
@@ -46,7 +49,7 @@ export class Flow {
     for (const a of movers) {
       if (a.lane) this.put(this.onLane, a.lane, a)
       for (const turn of [a.turn, a.next, a.clearing]) if (turn) this.put(this.atNode, turn.node, { auto: a, turn })
-      if (a.loose && !(a.hold && a.aside)) this.loose.push(a)
+      if (a.loose && (a.blocks || !(a.hold && a.aside))) this.loose.push(a)
     }
     for (const l of this.onLane.values()) l.sort((p, q) => p.s - q.s)
     this.pushed.clear()
@@ -98,7 +101,9 @@ export class Flow {
   }
 
   isClear(lane: Lane, s: number, behind: number, ahead: number, self?: Auto): boolean {
-    return (this.onLane.get(lane) ?? []).every((o) => o === self || o.s + front(o) < s - behind - o.speed * (called(o) ? 2.4 : 1.3) || o.s - front(o) > s + ahead + (o.speed < -0.3 ? REWIND : 0))
+    // A car that already stopped for the one in the way lets it go first: without this, each waits for the other.
+    const lets = (o: Auto) => !!self?.blocks && Math.abs(o.speed) < 0.3 && (o.x - self.x) * Math.sin(self.heading) + (o.z - self.z) * Math.cos(self.heading) < front(self)
+    return (this.onLane.get(lane) ?? []).every((o) => o === self || lets(o) || o.s + front(o) < s - behind - o.speed * (called(o) ? 2.4 : 1.3) || o.s - front(o) > s + ahead + (o.speed < -0.3 ? REWIND : 0))
   }
 
   guidedNear(a: Auto): boolean { return this.sweeps(a.box(), a) || this.loose.some((o) => o !== a && o.state !== 'manejado' && !(o.state === 'llega' && !o.move) && Math.hypot(o.x - a.x, o.z - a.z) < 13 + front(o)) }
@@ -218,8 +223,10 @@ export class Flow {
     const far = reach + 8
     const [fx, fz] = [Math.sin(a.heading), Math.cos(a.heading)]
     const ahead = (p: Vec2, back: number) => { const [dx, dz] = [p.x - a.x, p.z - a.z]; return dx * dx + dz * dz < far * far && dx * fx + dz * fz > -back }
-    const pool = a.nudge ? this.movers.filter(waits) : a.move ? this.movers : a.lane ? [...this.loose, ...this.beside(a.lane)] : this.loose
-    const cars = pool.filter((o) => o !== a && ahead(o, 1) && !(o.state === 'sale' && o.aside && o.s < 0.3)).map((o) => ({ box: o.box(), pad: o.state === 'listo' ? 0.12 : a.stuck > 2 || o.stuck > 2 ? 0.05 : 0.3 }))
+    const pool = a.nudge ? this.movers.filter(inTheWay) : a.move ? this.movers : a.lane ? [...this.loose, ...this.beside(a.lane)] : this.loose
+    // Side by side, neither can start: the one in the lane drives off.
+    const beside = (o: Auto) => o.blocks && a.stuck > ALONGSIDE && (o.x - a.x) * fx + (o.z - a.z) * fz < front(a)
+    const cars = [...pool, ...this.parked].filter((o) => o !== a && ahead(o, 1) && !beside(o) && (o.blocks || !(o.state === 'sale' && o.aside && o.s < 0.3))).map((o) => ({ box: o.box(), pad: o.state === 'listo' ? 0.12 : a.stuck > 2 || o.stuck > 2 ? 0.05 : 0.3 }))
     if (!a.move) for (const o of pool) if (o !== a && o.state === 'sale' && o.move && !o.hold && o.s > 1.2 && ahead(o, 1)) {
       const p = o.move.at(Math.min(o.move.len, o.s + 1.5 + o.speed))
       cars.push({ box: { ...o.box(), x: p.x, z: p.z, heading: p.heading }, pad: 0.2 })

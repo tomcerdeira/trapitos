@@ -140,7 +140,7 @@ export class Caller {
     const self = me && this.hidden(me, len) ? me : undefined
     const p = e.lane.at(e.s)
     const box = { x: p.x, z: p.z, heading: p.heading, halfLen: len / 2 + 1.5, halfWidth: 1.4 }
-    return !this.movers.list.some((o) => o !== self && !e.clear.includes(o) && Math.hypot(o.x - p.x, o.z - p.z) < 18 && overlap(box, o.box()))
+    return ![...this.movers.list, ...this.flow.parked].some((o) => o !== self && !e.clear.includes(o) && Math.hypot(o.x - p.x, o.z - p.z) < 18 && overlap(box, o.box()))
   }
 
   demand(n: number, spots: Spot[], t: number, dt: number) {
