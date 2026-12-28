@@ -95,7 +95,7 @@ export class Movers {
   }
   spot(lane: Lane, s: number): boolean {
     const q = lane.at(s)
-    return this.list.every((o) => Math.hypot(o.x - q.x, o.z - q.z) > (o.dims.len > 6 ? 13 : 10))
+    return [...this.list, ...this.flow.parked].every((o) => Math.hypot(o.x - q.x, o.z - q.z) > (o.dims.len > 6 ? 13 : 10))
   }
 
   ordinary(a: Auto): boolean { return !['colectivo', 'moto', 'bici'].includes(a.key) && a.dims.len < 5.8 }

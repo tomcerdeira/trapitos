@@ -36,6 +36,7 @@ const RETRY = 0.35
 const SETTLE = 1.6
 const SHORT = 8.5
 const LIMIT = 12
+const TOO_LONG = 40
 const BUILD_MS = 2.2
 const still: GuideState = { progress: 0, kerb: 0, rear: 0, front: 0, angle: 0, bumps: 0, bumped: false, blind: false, sliding: false, drift: 0 }
 
@@ -100,6 +101,7 @@ class CityTraffic implements Traffic, TrafficSounds {
     const area: Box = { x: slot.x, z: slot.z, heading: slot.heading, halfLen: 1.9, halfWidth: 0.8 }
     return !this.boxesNear(slot.x, slot.z, 6).some((b) => overlap(area, b))
   }
+  blocks(car: Car): boolean { return car.state === 'estacionado' && (car as Auto).blocks }
   boxesNear(x: number, z: number, r: number): Box[] {
     const out = this.kerb.boxes(x, z, r)
     for (const a of this.movers.list) if (Math.hypot(a.x - x, a.z - z) < r + a.dims.len / 2) out.push(a.box())
@@ -278,6 +280,9 @@ class CityTraffic implements Traffic, TrafficSounds {
     a.speed = a.blinker = a.steer = a.slide = 0
     a.parking = a.lane = a.turn = a.next = a.move = a.goal = null
     this.kerb.add(a, true)
+    a.blocks = this.roads.inTheRoad(a.box())
+    a.blockingSeconds = 0
+    if (a.blocks) this.flow.parked = [...this.flow.parked, a]
   }
   react(car: Car, mood: Reaction) {
     const a = car as Auto
@@ -319,7 +324,9 @@ class CityTraffic implements Traffic, TrafficSounds {
     a.state = 'sale'
     a.parking = null
     a.goal = null
-    const done = () => { a.state = 'transito'; a.slot = null; a.blinker = 0 }
+    a.blocks = this.roads.inTheRoad(a.box())
+    a.blockingSeconds = 0
+    const done = () => { a.state = 'transito'; a.slot = null; a.blinker = 0; a.blocks = false }
     const boxes = [...this.kerb.near(a.x, a.z, 14), ...this.movers.list.filter((o) => o.hold && Math.hypot(o.x - a.x, o.z - a.z) < 16)].filter((o) => o !== a).map((o) => o.box())
     if (!rejoin(a, this.roads, this.flow, boxes, done)) { a.slot = null; this.park(a) }
   }
@@ -337,6 +344,7 @@ class CityTraffic implements Traffic, TrafficSounds {
     if (a.state === 'estacionado') { this.kerb.remove(a); this.movers.add(a) }
     a.state = 'manejado'
     a.slot = null
+    a.blocks = false
     a.lane = a.turn = a.next = a.clearing = a.wish = a.move = a.parking = a.goal = a.arrive = a.hold = null
     a.blinker = a.backing = a.slide = a.spinRate = 0
   }
@@ -412,11 +420,18 @@ class CityTraffic implements Traffic, TrafficSounds {
     this.caller.eye = { x: f.camera.position.x, y: f.camera.position.y, z: f.camera.position.z }
     this.flow.sort(this.movers.list)
     if (this.demand) this.look(this.demand, dt)
+    this.clearRoad(dt)
     this.hurry(dt)
     this.flow.sort(this.movers.list)
     this.flow.watch(dt)
     for (const a of [...this.movers.list]) this.think(a, f.t, dt)
     this.draw(f, dt)
+  }
+  /** The game sends each driver away. This catches the cars that it forgot, and the ones that find no gap to pull out. */
+  private clearRoad(dt: number) {
+    this.flow.parked = this.flow.parked.filter((a) => this.blocks(a))
+    for (const a of this.flow.parked) if ((a.blockingSeconds += dt) > TOO_LONG) this.leave(a)
+    for (const a of [...this.movers.list]) if (a.blocks && (a.blockingSeconds += dt) > TOO_LONG) this.movers.drop(a)
   }
   private think(a: Auto, t: number, dt: number) {
     if (a.state === 'listo' && a.scoot > 0) this.shift(a, dt)

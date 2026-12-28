@@ -49,6 +49,7 @@ const TREAT_WAIT = 120
 const BACK = { bien: { pay: 1.5, fear: 4 }, mal: { pay: 0.7, fear: -5 } }
 const BACK_AGAIN = 0.2
 const FREE_SLOTS = 5
+const IN_THE_WAY = 4
 const WHIP_PAUSE = 0.55
 const COMBO = ['latigazo', 'reves', 'giro'] as const
 const COMBO_SECONDS = 1.6
@@ -522,6 +523,8 @@ export class Shift {
 
   private owners(dt: number) {
     for (const p of this.parked) {
+      const busy = this.desquite?.car === p.car || this.ventas.busy
+      if (!busy && this.w.traffic.blocks(p.car)) p.backIn = Math.min(p.backIn, IN_THE_WAY)
       if (p.victim || (p.backIn -= dt) > 0) continue
       if (p.dano) { this.complain(p); this.w.traffic.leave(p.car); continue }
       const extra = Math.round((p.paid * 0.35) / 100) * 100
@@ -874,5 +877,5 @@ export class Shift {
       prompts: this.prompts(slot), objective: this.objective(slot), guide: g ? { ...g, perfect: perfectKerb(w.save.self.trapo) } : null,
     }
   }
-  quit(): void { this.standUp(); this.gone = true; this.w.player.tired = false; this.mareo.stop(); if (this.ride) this.w.traffic.dismiss(this.ride.car); this.job?.cancel(); this.valet?.close(); this.rival?.close(); this.desquite?.close(); this.meada?.clean(); this.novia?.close(); this.caller?.close(); this.gente.clear(); this.duel?.close(); this.encargo?.close(); this.threats.clear(); this.ventas.close(); this.heat.close(); this.encounters.clear(); this.matchday?.close() }
+  quit(): void { this.standUp(); this.gone = true; this.w.player.tired = false; this.mareo.stop(); if (this.ride) this.w.traffic.dismiss(this.ride.car); this.job?.cancel(); this.valet?.close(); this.rival?.close(); this.desquite?.close(); this.meada?.clean(); this.novia?.close(); this.caller?.close(); this.gente.clear(); this.duel?.close(); this.encargo?.close(); this.threats.clear(); this.ventas.close(); this.heat.close(); this.encounters.clear(); this.matchday?.close(); for (const p of this.parked) this.w.traffic.leave(p.car) }
 }
