@@ -79,15 +79,6 @@ nav a:hover { text-decoration: underline; text-underline-offset: 5px; }
 .now { position: absolute; z-index: 2; right: var(--edge); bottom: clamp(36px, 7vh, 76px); display: flex; align-items: center; gap: 14px; font-stretch: 75%; font-size: 25px; font-weight: 800; font-variant-numeric: tabular-nums; text-shadow: 0 1px 8px rgba(8, 6, 14, 0.8); }
 .now .plate { text-shadow: none; }
 
-.lobby { position: relative; min-height: 100svh; display: grid; align-items: center; }
-.lobby picture, .lobby picture::after { position: absolute; inset: 0; }
-.lobby picture::after { content: ''; background: linear-gradient(90deg, #100d20e6, #100d2077 46%, transparent 78%); }
-.lobby picture img { width: 100%; height: 100%; object-fit: cover; object-position: 62% center; }
-.lobby .lead { width: fit-content; max-width: 100%; padding-block: 76px; text-align: center; }
-.lobby .mark { margin: auto; font-size: min(10vw, 13vh, 132px); }
-.lobby p { margin-top: 32px; font-size: clamp(18px, 1.6vw, 26px); text-shadow: 0 2px 8px #14121f; text-wrap: balance; }
-html[lang='en'] .lobby [lang='es'], html[lang='es'] .lobby [lang='en'] { display: none; }
-
 .job { padding: clamp(72px, 10vw, 160px) var(--edge); background: var(--paper); color: var(--ink); }
 .what { max-width: 25em; font-size: clamp(26px, 3vw, 50px); font-stretch: 80%; font-weight: 700; line-height: 1.16; text-wrap: pretty; }
 .job ul { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(52px, 6vw, 96px) clamp(24px, 3vw, 48px); margin-top: clamp(56px, 7vw, 112px); }
@@ -140,11 +131,6 @@ footer .lead { align-self: end; padding-bottom: clamp(32px, 6vh, 64px); }
   header { grid-template-rows: 1fr auto; }
   .rooms .modes { gap: 10px; max-width: 430px; }
   .rooms .modes .play { flex: 1 0 auto; padding: 16px 10px 17px; font-size: clamp(24px, 7.6vw, 34px); text-align: center; }
-  .lobby { align-items: end; }
-  .lobby picture::after { background: linear-gradient(transparent 26%, #100d20cc 74%, #100d20f5); }
-  .lobby .lead { width: 100%; padding-bottom: max(7svh, env(safe-area-inset-bottom)); }
-  .lobby .mark { font-size: min(17vw, 9svh); }
-  .lobby p { margin-top: 22px; }
 }
 @media (max-width: 360px) {
   .rooms header h1 img { width: 41vw; }
@@ -160,6 +146,4 @@ footer .lead { align-self: end; padding-bottom: clamp(32px, 6vh, 64px); }
   header { min-height: 0; }
   h2, .line { font-size: 44px; }
   .lead .play { margin-top: 16px; padding: 14px 40px 15px; font-size: 28px; }
-  .lobby .lead { padding-block: 32px; }
-  .lobby p { margin-top: 18px; }
 }

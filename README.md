@@ -69,7 +69,7 @@ TypeScript, [three.js](https://threejs.org) and Vite. There is no game engine an
 | `src/sound` | Music, voices and street noise, all synthesised in the browser |
 | `src/hud` | Menus and on-screen text |
 | `src/landing` | The landing page: styles, pictures and films |
-| `src/online` | The banner and waitlist of Trapitos ONLINE, on both pages |
+| `src/online` | Trapitos ONLINE: the sign-up page at `/online`, the banner and waitlist on the other pages, and the test room |
 | `scripts` | Offline tools that turn the source models and city data into `public/a` |
 
 The scripts read from `assets-raw/`, which is not in the repo because it is over 1 GB. You only need it to rebuild the assets. The game runs with what is already in `public/`.

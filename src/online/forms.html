@@ -1,0 +1,24 @@
+  <form data-step="email">
+    <label for="email"><span lang="en">Leave your email. We will write to you when it opens.</span><span lang="es">Dejá tu email. Te escribimos cuando abra.</span></label>
+    <input id="email" name="email" type="email" autocomplete="email" maxlength="254" pattern=".+@.+\..+" required />
+    <button class="join"><span lang="en">Join the waitlist</span><span lang="es">Sumarme</span></button>
+    <p class="count"><span lang="en"><b></b> people already joined</span><span lang="es">Ya se sumaron <b></b></span></p>
+    <p class="note"><span lang="en">We also save your country and type of device.</span><span lang="es">También guardamos tu país y tipo de dispositivo.</span></p>
+    <p class="failed" role="alert" hidden><span lang="en">Your email was not saved. Try again.</span><span lang="es">Tu email no se guardó. Probá de nuevo.</span></p>
+  </form>
+  <form data-step="wants" hidden>
+    <p class="said" tabindex="-1"><span lang="en">Done. You are on the list.</span><span lang="es">Listo. Ya estás en la lista.</span></p>
+    <fieldset>
+      <legend><span lang="en">What do you want in it?</span><span lang="es">¿Qué querés que tenga?</span></legend>
+      <label><input type="checkbox" name="wants" value="escondite" /><span lang="en">Find the trapito</span><span lang="es">Encontrá al trapito</span></label>
+      <label><input type="checkbox" name="wants" value="peleas" /><span lang="en">Rag fights</span><span lang="es">Pelea de trapos</span></label>
+      <label><input type="checkbox" name="wants" value="bandas" /><span lang="en">My own gang</span><span lang="es">Mi propia banda</span></label>
+      <label><input type="checkbox" name="wants" value="barrios" /><span lang="en">Steal barrios</span><span lang="es">Robar barrios</span></label>
+      <label><input type="checkbox" name="wants" value="policias" /><span lang="en">Cops and trapitos</span><span lang="es">Policías y trapitos</span></label>
+      <label><input type="checkbox" name="wants" value="voz" /><span lang="en">Voice chat</span><span lang="es">Chat de voz</span></label>
+    </fieldset>
+    <label for="idea"><span lang="en">Something else?</span><span lang="es">¿Otra cosa?</span></label>
+    <textarea id="idea" name="idea" rows="2" maxlength="300"></textarea>
+    <button class="join" disabled><span lang="en">Send</span><span lang="es">Enviar</span></button>
+    <p class="failed" role="alert" hidden><span lang="en">It was not sent. Try again.</span><span lang="es">No se envió. Probá de nuevo.</span></p>
+  </form>

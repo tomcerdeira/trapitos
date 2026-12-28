@@ -4,26 +4,67 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#14121f" />
-    <title>Trapitos ONLINE</title>
+    <title>Trapitos ONLINE: join the waitlist</title>
+    <meta name="description" content="You had the block to yourself. Not anymore. Trapitos is going online. Join the waitlist and choose what we build first." />
+    <link rel="canonical" href="https://www.trapitos.xyz/online" />
     <link rel="icon" type="image/png" href="/icon.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="stylesheet" href="/src/landing/landing.css" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Trapitos" />
+    <meta property="og:title" content="Trapitos ONLINE" />
+    <meta property="og:description" content="You had the block to yourself. Not anymore. Join the waitlist and choose what we build first." />
+    <meta property="og:url" content="https://www.trapitos.xyz/online" />
+    <meta property="og:image" content="https://www.trapitos.xyz/og.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
     <script>
+      // Same choice as the game (src/hud/idioma.ts), made before the first paint.
       try { if (localStorage.getItem('trapitos-idioma') === 'es') document.documentElement.lang = 'es' } catch (e) {}
     </script>
+    <link rel="stylesheet" href="/src/online/page.css" />
   </head>
   <body>
     <main class="lobby">
-      <picture>
-        <source media="(max-width: 760px) and (orientation: portrait)" srcset="/src/landing/night-phone.webp" width="720" height="1280" />
-        <img src="/src/landing/night.webp" width="1920" height="1080" fetchpriority="high" alt="" />
-      </picture>
-      <nav><span lang="en"><a href="/">Back to home</a></span><span lang="es"><a href="/es/">Volver al inicio</a></span></nav>
-      <div class="lead">
-        <h1 class="mark"><img src="/src/landing/logo.webp" width="1100" height="357" alt="Trapitos" /> <i>ONLINE</i></h1>
-        <p><span lang="en">Invite up to 11 friends to play in La Boca.</span><span lang="es">Invitá hasta 11 amigos a jugar en La Boca.</span></p>
-        <a class="play" href="/play/#crear-sala"><span lang="en">Create room</span><span lang="es">Crear sala</span></a>
+      <div class="view" aria-hidden="true">
+        <picture>
+          <source media="(prefers-reduced-motion: reduce)" srcset="/src/online/crew.webp" width="1600" height="900" />
+          <source media="(max-width: 760px) and (orientation: portrait)" srcset="/src/online/loop-phone.webp" width="800" height="800" />
+          <img src="/src/online/loop-wide.webp" width="1600" height="900" fetchpriority="high" alt="" />
+        </picture>
+        <video id="loop" muted loop playsinline preload="none" tabindex="-1"></video>
+      </div>
+
+      <div class="top">
+        <span lang="en"><a class="mark" href="/"><img src="/src/landing/logo.webp" width="1100" height="357" alt="Trapitos" /> <i>ONLINE</i></a></span><span lang="es"><a class="mark" href="/es/"><img src="/src/landing/logo.webp" width="1100" height="357" alt="Trapitos" /> <i>ONLINE</i></a></span>
+        <div class="links">
+          <button id="trailer" type="button"><span lang="en">Watch the trailer</span><span lang="es">Ver el tráiler</span></button>
+          <button id="language" type="button"><span lang="en">Español</span><span lang="es">English</span></button>
+        </div>
+      </div>
+
+      <section id="waitlist">
+        <h1 class="line" data-step="email"><span lang="en">You had the block to yourself. <em>Not anymore.</em></span><span lang="es">Tenías la cuadra para vos solo. <em>Ya no.</em></span></h1>
+        <!-- forms -->
+        <button class="close" type="button" data-step="wants" hidden><span lang="en">Skip</span><span lang="es">Saltar</span></button>
+        <div data-step="thanks" hidden>
+          <h1 class="line" tabindex="-1"><span lang="en">You are on the list.</span><span lang="es">Ya estás en la lista.</span></h1>
+          <p><span lang="en">We will write to you when it opens. Until then, the block is all yours.</span><span lang="es">Te escribimos cuando abra. Mientras tanto, la cuadra es toda tuya.</span></p>
+          <a class="play" href="/play/"><span lang="en">Play solo</span><span lang="es">Jugar solo</span></a>
+        </div>
+      </section>
+
+      <div class="coming">
+        <p><span lang="en">What is coming. You choose what we build first.</span><span lang="es">Lo que se viene. Vos elegís qué hacemos primero.</span></p>
+        <ol>
+          <li><button type="button" data-at="3" data-want="escondite"><span lang="en">Find the trapito</span><span lang="es">Encontrá al trapito</span></button></li>
+          <li><button type="button" data-at="7.5" data-want="peleas"><span lang="en">Rag fights</span><span lang="es">Pelea de trapos</span></button></li>
+          <li><button type="button" data-at="11.25" data-want="bandas"><span lang="en">Your own gang</span><span lang="es">Tu propia banda</span></button></li>
+          <li><button type="button" data-at="14.625" data-want="barrios"><span lang="en">Steal barrios</span><span lang="es">Robar barrios</span></button></li>
+          <li><button type="button" data-at="18.375" data-want="policias"><span lang="en">Cops and trapitos</span><span lang="es">Policías y trapitos</span></button></li>
+          <li><button type="button" data-at="21.375" data-want="voz"><span lang="en">Voice chat</span><span lang="es">Chat de voz</span></button></li>
+        </ol>
       </div>
     </main>
+    <!-- film -->
+    <script type="module" src="/src/online/page.ts"></script>
   </body>
 </html>

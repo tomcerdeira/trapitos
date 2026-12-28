@@ -1,7 +1,6 @@
-import { banner } from '../online/online'
-
 export const film = document.querySelector<HTMLDialogElement>('#film')!
-const video = film.querySelector('video')!
+const video = film.querySelector<HTMLVideoElement>(`[lang='${document.documentElement.lang}'] video`)!
+const sources = [...video.children]
 const sound = film.querySelector<HTMLButtonElement>('.sound')!
 const [on, off] = sound.querySelectorAll('b')
 
@@ -27,5 +26,14 @@ film.addEventListener('close', () => {
   video.replaceChildren() // with no source, load() stops the download
   video.load()
   try { localStorage.setItem('trapitos-film-2', '1') } catch (e) { console.warn('The film comes back on the next visit', e) }
-  if (film.returnValue === 'join') banner.click()
 })
+
+/** After a click, so it plays with sound. */
+export function openFilm(): void {
+  video.replaceChildren(...sources)
+  video.load()
+  video.muted = false
+  film.returnValue = ''
+  film.showModal()
+  void video.play().catch((e) => console.warn('The film did not play', e))
+}

@@ -1,4 +1,5 @@
 import { withBackup } from '../backup'
+import { banner } from '../online/online'
 import { film } from './film'
 
 const urls = import.meta.glob<string>('./*.mp4', { eager: true, query: '?url', import: 'default' })
@@ -48,6 +49,8 @@ if (!still) {
   if (film.open) film.addEventListener('close', watch, { once: true })
   else watch()
 }
+
+film.addEventListener('close', () => { if (film.returnValue === 'join') banner.click() })
 
 const hero = document.querySelector<HTMLVideoElement>('#hero')!
 const clock = document.querySelector('#clock')!, place = document.querySelector('#place')!
