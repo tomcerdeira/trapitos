@@ -2,8 +2,10 @@ import { U } from '../../core/uniforms'
 import * as THREE from 'three'
 import { release } from '../../core/device'
 import type { Frame, Glow, System } from '../../core/types'
+import type { Box } from '../../cars/types'
 import type { Block } from '../city'
 import { createTreePool } from '../streets/catalog'
+import { Solids, trunkBox } from '../streets/footprint'
 import type { Placed } from '../streets/pool'
 import { HUNDIDO } from '../terrain/tapa'
 import { type Arbol, Kit } from './kit'
@@ -25,7 +27,7 @@ interface Sitio {
 }
 export interface Hito extends Sitio { manzanas: Block[] }
 const NADA: Glow[] = []
-interface Sitios extends System { glows(): Glow[] }
+interface Sitios extends System { glows(): Glow[]; trunks(x: number, z: number, r: number): Box[] }
 
 const VER: Record<Frame['quality'], number> = { alta: 420, media: 280, baja: 180, minima: 130 }
 const ARMAR = 380
@@ -33,7 +35,7 @@ const MS = 1.2
 const ARBOLES = 1200
 const ALTO_ARBOL = 11
 
-interface Detalle { sitio: Sitio; grupo: THREE.Group; obra: Generator<void> | null; mover: ((f: Frame) => void) | null; arboles: Arbol[]; plantados: Placed }
+interface Detalle { sitio: Sitio; grupo: THREE.Group; obra: Generator<void> | null; mover: ((f: Frame) => void) | null; arboles: Arbol[]; plantados: Placed; troncos: Box[] }
 
 export const alMundo = (s: { x: number; z: number; giro: number }, x: number, z: number) =>
   ({ x: s.x + Math.cos(s.giro) * x + Math.sin(s.giro) * z, z: s.z - Math.sin(s.giro) * x + Math.cos(s.giro) * z })
@@ -61,9 +63,8 @@ function* obra(s: Sitio, grupo: THREE.Group, arboles: Arbol[]): Generator<void> 
   }
 }
 
-export function createSitios(sitios: Sitio[], nombre: string): Sitios {
-  const root = new THREE.Group()
-  root.name = nombre
+/** The far models in one mesh. It is apart from createSitios because its closures would keep a CPU copy of every model. */
+function mallaLejana(sitios: Sitio[]) {
   const mudos = sitios.map((s) => { const k = new Kit(); s.lejos(k); return k.geometria('liso') })
   const total = (f: (g: THREE.BufferGeometry) => number) => mudos.reduce((n, g) => n + f(g), 0)
   const lejos = new THREE.BatchedMesh(sitios.length, total((g) => g.getAttribute('position').count), total((g) => g.index!.count), material('liso'))
@@ -78,16 +79,29 @@ export function createSitios(sitios: Sitio[], nombre: string): Sitios {
   })
   lejos.computeBoundingSphere()
   release(lejos.geometry)
+  return { lejos, ids }
+}
+
+export function createSitios(sitios: Sitio[], nombre: string): Sitios {
+  const root = new THREE.Group()
+  root.name = nombre
+  const { lejos, ids } = mallaLejana(sitios)
   root.add(lejos)
   const luces = sitios.flatMap((s) => s.luces ?? [])
   const vivos = new Map<Sitio, Detalle>()
 
   const bosque = createTreePool(ARBOLES)
   root.add(bosque.pool.root)
-  const plantar = (d: Detalle) => bosque.pool.add(d.arboles.map((a) => {
-    const p = alMundo(d.sitio, a.x, a.z)
-    return { kind: bosque.tree(a.tipo, true, 0), x: p.x, y: a.y, z: p.z, turn: a.giro * 2, sx: a.h / ALTO_ARBOL, sy: a.h / ALTO_ARBOL, tint: 0.86 + (a.giro % 0.26) }
-  }))
+  const troncos = new Solids()
+  const plantar = (d: Detalle) => {
+    const items = d.arboles.map((a) => {
+      const p = alMundo(d.sitio, a.x, a.z)
+      return { kind: bosque.tree(a.tipo, true, 0), x: p.x, y: a.y, z: p.z, turn: a.giro * 2, sx: a.h / ALTO_ARBOL, sy: a.h / ALTO_ARBOL, tint: 0.86 + (a.giro % 0.26) }
+    })
+    d.troncos = items.map((it) => trunkBox(it, bosque.trunk(it.kind)))
+    troncos.add(d.troncos)
+    return bosque.pool.add(items)
+  }
   const abrir = (s: Sitio) => {
     const grupo = new THREE.Group()
     grupo.name = s.id
@@ -95,12 +109,13 @@ export function createSitios(sitios: Sitio[], nombre: string): Sitios {
     grupo.rotation.y = s.giro
     root.add(grupo)
     const arboles: Arbol[] = []
-    vivos.set(s, { sitio: s, grupo, obra: obra(s, grupo, arboles), mover: null, arboles, plantados: [] })
+    vivos.set(s, { sitio: s, grupo, obra: obra(s, grupo, arboles), mover: null, arboles, plantados: [], troncos: [] })
   }
   const cerrar = (d: Detalle) => {
     root.remove(d.grupo)
     d.grupo.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose() })
     bosque.pool.remove(d.plantados)
+    troncos.remove(d.troncos)
     vivos.delete(d.sitio)
   }
   const avanzar = (d: Detalle) => {
@@ -115,6 +130,7 @@ export function createSitios(sitios: Sitio[], nombre: string): Sitios {
   return {
     root,
     glows: () => (U.uPower.value > 0.5 ? luces : NADA),
+    trunks: (x, z, r) => troncos.near(x, z, r),
     update(f) {
       bosque.pool.update(f.focus.x, f.focus.z, false)
       let trabajando = false

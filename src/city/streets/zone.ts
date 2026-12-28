@@ -1,5 +1,6 @@
 import { type BarrioId, BARRIOS } from '../../rules'
 import { type City, type Edge, toMeters } from '../city'
+import { CENSO } from './censo'
 import { hash } from './noise'
 
 const CENTERS = BARRIOS.map((b) => ({ id: b.id, ...toMeters(b.lon, b.lat) }))
@@ -33,12 +34,19 @@ export function isCobble(city: City, e: Edge): boolean {
   return e.width < 18 && luck < 0.07
 }
 
-export type Species = 'platano' | 'jacaranda' | 'tipa' | 'borracho'
-export function speciesFor(zone: BarrioId | null, avenue: boolean, street: number, roll: number): Species {
-  const v = roll < 0.12 ? hash(roll * 977 + street) : hash(street * 3 + 1)
-  if (zone === 'palermo' || zone === 'recoleta') return v < 0.55 ? 'jacaranda' : v < 0.75 ? 'tipa' : v < 0.88 ? 'borracho' : 'platano'
-  if (zone === 'obelisco') return v < 0.4 ? 'jacaranda' : v < 0.7 ? 'platano' : 'borracho'
-  if (avenue) return v < 0.35 ? 'platano' : v < 0.6 ? 'tipa' : v < 0.82 ? 'jacaranda' : 'borracho'
-  return v < 0.62 ? 'platano' : v < 0.8 ? 'tipa' : 'jacaranda'
+export const SPECIES = ['platano', 'jacaranda', 'tipa', 'borracho', 'fresno', 'ficus'] as const
+export type Species = (typeof SPECIES)[number]
+type Mix = readonly (readonly [Species, number])[]
+const STREET: Mix = [['fresno', 0.5], ['platano', 0.72], ['ficus', 0.86], ['tipa', 0.94], ['jacaranda', 1]]
+const PARK: Mix = [['tipa', 0.3], ['platano', 0.5], ['fresno', 0.66], ['ficus', 0.8], ['borracho', 0.9], ['jacaranda', 1]]
+const pick = (mix: Mix, v: number): Species => mix.find(([, until]) => v < until)![0]
+export const parkTree = (roll: number): Species => pick(PARK, roll)
+const digit = (at: number): number => { const c = CENSO.charCodeAt(at); return c > 96 ? c - 71 : c > 64 ? c - 65 : c > 47 ? c + 4 : c === 45 ? 62 : 63 }
+export function streetTree(edge: Edge | null, street: number, roll: number): Species | null {
+  if (!edge || CENSO[edge.id * 2] === '.') return pick(STREET, roll < 0.2 ? hash(roll * 977 + street) : hash(street * 3 + 1))
+  const [pair, much] = [digit(edge.id * 2), digit(edge.id * 2 + 1)]
+  const fill = (much >> 2) / 3
+  if (roll >= fill) return null
+  return SPECIES[roll / fill < ((much & 3) + 0.5) / 4 ? pair >> 3 : pair & 7]
 }
 export const isOldTown = (zone: BarrioId | null): boolean => zone === 'santelmo' || zone === 'boca'

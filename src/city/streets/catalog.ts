@@ -4,11 +4,10 @@ import { furnitureMaterial } from './furnitureMaterial'
 import { Pool } from './pool'
 import { treeMaterial, treeShadow } from './treeMaterial'
 import { buildHedge, buildPotted, buildTree, buildTuft } from './treeShape'
-import type { Species } from './zone'
+import { SPECIES, type Species } from './zone'
 
-const SPECIES: Species[] = ['platano', 'jacaranda', 'tipa', 'borracho']
 const VARIANTS = 3
-const TRUNK: Record<Species, number> = { platano: 0.32, jacaranda: 0.25, tipa: 0.38, borracho: 0.46 }
+const TRUNK: Record<Species, number> = { platano: 0.32, jacaranda: 0.25, tipa: 0.38, borracho: 0.46, fresno: 0.24, ficus: 0.18 }
 export const TREE_TO_KERB = 0.85
 const TREE_RANGE = [42, 125, 420]
 const TUFT_RANGE = 34

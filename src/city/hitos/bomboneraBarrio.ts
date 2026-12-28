@@ -31,7 +31,7 @@ const FONDO: readonly P2[] = [[-960, -126], [-700, -248], [-650, -110], [-740, -
 const PREDIO: readonly P2[] = [[-222, 32], [-222, -190], [-418, -102], [-384, -22], [-362, -10]]
 const VEREDA: readonly P2[] = [[100, 81], [292, 83], [292, 71], [100, 67]]
 
-const tira = (k: Kit, pts: readonly P2[], ancho: number, y: number, p: Pintura, corrido = 0) => {
+export const tira = (k: Kit, pts: readonly P2[], ancho: number, y: number, p: Pintura, corrido = 0) => {
   const borde = pts.map(([x, z], i): [P2, P2] => {
     const [a, b] = [pts[Math.max(0, i - 1)], pts[Math.min(pts.length - 1, i + 1)]]
     const l = Math.hypot(b[0] - a[0], b[1] - a[1])
@@ -46,7 +46,7 @@ const tira = (k: Kit, pts: readonly P2[], ancho: number, y: number, p: Pintura, 
   }
 }
 
-function auto(k: Kit, x: number, z: number, giro: number, rng: Rng) {
+export function auto(k: Kit, x: number, z: number, giro: number, rng: Rng) {
   const p = AUTOS[Math.floor(rng() * AUTOS.length)]
   k.en(x, 0.2, z, giro, () => k.caja('liso', 0, 0.62, 0, 1.75, 0.75, 4.2, p, 'XxZzY').caja('liso', 0, 1.2, -0.2, 1.5, 0.5, 2.1, LUNA, 'XxZz').caja('liso', 0, 1.46, -0.2, 1.4, 0.06, 1.8, p))
 }

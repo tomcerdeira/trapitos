@@ -17,6 +17,8 @@ const LLAGA = pintura('#9c5f50', 1)
 const COBRE = pintura('#7f9380', 0.75, 0.1)
 const COBRE_O = pintura('#66796a', 0.8, 0.1)
 const TERRAZA = pintura('#a08276', 0.95)
+const TEJA = pintura('#90503a', 0.95)
+const TERRACOTA = pintura('#8f6656', 1)
 const BLANCA = pintura('#e9e7e1', 0.55)
 const ROBLE = pintura('#8a5526', 0.55)
 const ROBLE_O = pintura('#63391a', 0.6)
@@ -32,6 +34,11 @@ const PABELLONES: readonly P2[] = [[-25.5, 7.5], [54.1, 6.7]]
 const [CX, CW, ZC, HC] = [16, 18.5, ZF + 1.2, 25]
 const [LUZ_ARCO, ARRANQUE, HONDO] = [7.2, 9, 7]
 const LUZ = '#ffb48e'
+const PATIOS: readonly (readonly [number, number, number, number])[] = [[-26, -8, -14.7, 9.5], [31, 54, 4.3, 15.6], [41, 56, -20, -9.5]]
+const TEJADOS: readonly (readonly [number, number, number, number])[] = [
+  [-57, -29, -33, -15], [-25, -6, -27, -17], [-5, 27, -27, -13], [-5, 27, -10, 4], [-5, 27, 7, 18], [30, 38.5, -33, 1.5], [41, 57, -33, -23], [41, 57, -7, 1.5], [-51, -8, 12, 18], [30, 57, 17.5, 22],
+]
+const HELIPUERTO = { x0: -57, x1: -31, z0: -12, z1: 9.5, y: 22.4 }
 
 const vidrio = (rng: Rng) => VIDRIOS[Math.floor(rng() * VIDRIOS.length)]
 
@@ -66,9 +73,33 @@ function mansarda(k: Kit, x0: number, x1: number, fino: boolean) {
   for (let i = 0; i < m; i++) buhardilla(k, x0 + ((x1 - x0) * (i + 0.5)) / m, 19.2, ZF - 1.9)
 }
 
+const rect = (x0: number, x1: number, z0: number, z1: number): P2[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]
+function cubierta(k: Kit) {
+  k.piso('liso', rect(-HW, HW, -ZF, FONDO), TECHO, TERRACOTA, PATIOS.map((p) => rect(...p)))
+  for (const [x0, x1, z0, z1] of PATIOS) {
+    k.prisma('liso', rect(x0, x1, z0, z1).reverse(), 0.2, TECHO, ROSA, null).piso('liso', rect(x0, x1, z0, z1), 0.25, BALDOSA)
+    for (const y of [2, 8, 14]) for (let x = x0 + 2; x < x1 - 1; x += 3.2) k.caja('liso', x, y + 1.6, z0 + 0.03, 1.4, 3.2, 0.04, VIDRIOS[3], 'Z').caja('liso', x, y + 1.6, z1 - 0.03, 1.4, 3.2, 0.04, VIDRIOS[3], 'z')
+  }
+  for (const [x0, x1, z0, z1] of TEJADOS) {
+    const [y0, r] = [TECHO + 0.5, Math.min(x1 - x0, z1 - z0) / 2]
+    const largo = x1 - x0 > z1 - z0
+    const [p, q]: [number, number, number][] = largo ? [[x0 + r, y0 + r * 0.42, (z0 + z1) / 2], [x1 - r, y0 + r * 0.42, (z0 + z1) / 2]] : [[(x0 + x1) / 2, y0 + r * 0.42, z0 + r], [(x0 + x1) / 2, y0 + r * 0.42, z1 - r]]
+    const [a, b, c, d]: [number, number, number][] = [[x0, y0, z1], [x1, y0, z1], [x1, y0, z0], [x0, y0, z0]]
+    k.tramo('liso', x0 + 0.3, x1 - 0.3, TECHO, y0, z0 + 0.3, z1 - 0.3, ROSA, 'XxZz')
+    if (largo) k.quad('liso', a, b, q, p, TEJA).quad('liso', c, d, p, q, TEJA).quad('liso', b, c, q, q, TEJA).quad('liso', d, a, p, p, TEJA)
+    else k.quad('liso', b, c, p, q, TEJA).quad('liso', d, a, q, p, TEJA).quad('liso', a, b, q, q, TEJA).quad('liso', c, d, p, p, TEJA)
+    k.barra('liso', V(...p), V(...q), 0.3, ROSA_O)
+  }
+  const { x0, x1, z0, z1, y } = HELIPUERTO
+  const [cx, cz] = [(x0 + x1) / 2, (z0 + z1) / 2]
+  k.tramo('liso', x0, x1, TECHO, y, z0, z1, GRANITO, 'XxZzY').torno('liso', [[8.4, 0], [7.8, 0]], cx, y + 0.03, cz, BLANCA, 36)
+  for (const s of [-1, 1]) k.caja('liso', cx + s * 1.7, y + 0.03, cz, 0.7, 0.02, 6, BLANCA, 'Y')
+  k.caja('liso', cx, y + 0.03, cz, 3, 0.02, 0.7, BLANCA, 'Y')
+}
+
 function masa(k: Kit, clave: 'concrete' | 'liso') {
   const muro = clave === 'liso' ? ROSA : MURO
-  k.tramo(clave, -HW, HW, 0.1, TECHO, -ZF, FONDO, muro, 'XxZz').tramo('liso', -HW, HW, TECHO - 0.05, TECHO, -ZF, FONDO, TERRAZA, 'Y')
+  k.tramo(clave, -HW, HW, 0.1, TECHO, -ZF, FONDO, muro, 'XxZz')
   for (const [a, b] of [[-HW, CX - LUZ_ARCO / 2], [CX + LUZ_ARCO / 2, HW]]) k.tramo(clave, a, b, 0.1, P1, FONDO, ZF, muro, 'XxZ')
   for (const [a, b] of [[-HW, CX - CW], [CX + CW, HW]]) k.tramo('liso', a, b, P1 - 0.05, P1, FONDO, ZF, TERRAZA, 'Y')
   for (const [a, b, z] of [[-HW, -52, ZF], ...LOGIAS.map(([a, b]) => [a, b, ZF - 3]), [-33, -18, ZF], [ALA[0], HW, ZF]]) k.tramo(clave, a, b, P1, H1, FONDO, z, muro, 'XxZ').tramo('liso', a, b, H1 - 0.05, H1 + 0.05, FONDO, ZF, TERRAZA, 'Y')
@@ -77,7 +108,7 @@ function masa(k: Kit, clave: 'concrete' | 'liso') {
     k.tramo(clave, c - r, c + r, 0.1, A1, ZF - 2, ZF + 1, muro, 'XxZ').tramo(clave, c - r, c + r, H1, A1, ZF - 13.6, ZF - 2, muro, 'XxZz').tramo('liso', c - r, c + r, A1 - 0.02, A1 + 0.02, ZF - 13.6, ZF + 1, TERRAZA, 'Y')
   }
   k.tramo(clave, CX - CW, CX + CW, 16.2, HC, ZF - 17, ZC - 2, muro, 'XxZz').tramo('liso', CX - CW, CX + CW, HC - 0.02, HC, ZF - 17, ZC, TERRAZA, 'Y')
-  for (const [x, z, w, d, h] of [[-38, 6, 16, 12, 3.2], [-8, -8, 20, 14, 2.6], [30, 4, 14, 16, 3], [44, -18, 18, 10, 2.4], [-46, -22, 14, 12, 2.6]]) k.caja('liso', x, TECHO + h / 2, z, w, h, d, ROSA, 'XxZz').caja('liso', x, TECHO + h, z, w + 0.5, 0.2, d + 0.5, TERRAZA, 'XxZzY')
+  cubierta(k)
 }
 
 function* techos(k: Kit, fino: boolean): Generator<void> {

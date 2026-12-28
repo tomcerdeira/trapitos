@@ -24,6 +24,7 @@ export interface Player extends System {
   readonly stride: number
   readonly sitting: boolean
   tired: boolean
+  home: Vec2 | null
   readonly currentGesture: Gesture | null
   mode: PlayerMode
   gesture(g: Gesture): void

@@ -45,7 +45,7 @@ export interface Barrio {
 
 export const BARRIOS: Barrio[] = [
   { id: 'boca', name: 'La Boca', lon: -58.363, lat: -34.6345, cost: 0, mult: 1, blurb: 'Tu primera cuadra. Chapa pintada y turistas perdidos.', sky: ['#5b93c4', '#dbe3e2'], sun: '#fff1d8' },
-  { id: 'mataderos', name: 'Mataderos', lon: -58.503, lat: -34.6585, cost: 60_000, mult: 1.5, blurb: 'Feria, empanadas y fletes que no doblan.', sky: ['#6c9cc0', '#e3ddcb'], sun: '#ffedcd' },
+  { id: 'mataderos', name: 'Mataderos', lon: -58.49994, lat: -34.6624, cost: 60_000, mult: 1.5, blurb: 'Feria, empanadas y fletes que no doblan.', sky: ['#6c9cc0', '#e3ddcb'], sun: '#ffedcd' },
   { id: 'santelmo', name: 'San Telmo', lon: -58.3725, lat: -34.6205, cost: 160_000, mult: 2.1, blurb: 'Adoquines y anticuarios. Los domingos es un caos.', sky: ['#7f8fae', '#efc79c'], sun: '#ffd3a0' },
   { id: 'palermo', name: 'Palermo', lon: -58.4117, lat: -34.5735, cost: 380_000, mult: 3, blurb: 'Brunch, jacarandás y cuatro por cuatro que nunca vieron barro.', sky: ['#6d95c6', '#e6dfe4'], sun: '#fff0e0' },
   { id: 'nunez', name: 'Núñez', lon: -58.4498, lat: -34.5475, cost: 800_000, mult: 4.2, blurb: 'Día de partido. Todos llegan tarde y nadie sabe estacionar.', sky: ['#4c8bc6', '#d6e4ec'], sun: '#ffffff' },
