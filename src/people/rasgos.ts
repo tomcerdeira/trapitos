@@ -1,6 +1,6 @@
 import * as THREE from 'three'
-import { BEARDS, EYE_COLORS, HAIRS, HAIR_COLORS, type Persona, REACH, SKINS, type Slider } from '../persona'
-import { seeded } from '../rules'
+import { BEARDS, EYE_COLORS, HAIR_COLORS, MARKS, type Persona, REACH, SKINS, SLIDERS, type Slider, isWoman } from '../persona'
+import { FACE_SKIN, Mask, Paint } from './pintura'
 
 // Axes of the model: x to the sides, -y to the front, z up. The head has the eyes at z 0.19 and the chin at -0.55. The body goes from z -1 to 1.
 
@@ -9,13 +9,17 @@ const near = (x: number, y: number, z: number, [cx, cy, cz]: readonly number[], 
 
 type Point = [x: number, y: number, z: number]
 type Sliders = Record<Slider, number>
-const share = (p: Persona): Sliders => Object.fromEntries(Object.entries(p).map(([k, v]) => [k, v / REACH])) as Sliders
+const WOMAN_FACE: Partial<Sliders> = { jaw: -0.5, chin: -0.45, cheeks: 0.3, eyeSize: 0.55, eyeTilt: 0.2, brows: -0.7, noseWidth: -0.6, noseSize: -0.6, noseLength: -0.45, mouthWidth: -0.1, lips: 0.45, earSize: -0.6 }
+function share(p: Persona): Sliders {
+  const base = isWoman(p) ? WOMAN_FACE : {}
+  return Object.fromEntries(SLIDERS.map((k) => { const from = base[k] ?? 0; return [k, from + p[k] / REACH * (1 - Math.abs(from))] })) as Sliders
+}
 
 const EYE = [0.21, -0.4, 0.19] as const
-function bendFace([x, y, z]: Point, u: number, v: number, s: Sliders, beard: number): Point {
+function bendFace([x, y, z]: Point, u: number, v: number, s: Sliders, beard: number, woman: boolean): Point {
   const side = Math.sign(x) || 1
   const ball = v > 0.63 && v < 0.8 && u < 0.28 && z > 0 && y < -0.28
-  if (v > 0.6 && u < 0.2 && !ball) return [x * (1 + 0.1 * s.mouthWidth), y, z]
+  if (v > 0.6 && u < 0.2 && !ball) return woman ? [x * (0.76 + 0.1 * s.mouthWidth), y + 0.05, z + 0.02] : [x * (1 + 0.1 * s.mouthWidth), y, z]
   const face = 1 - ease(v, 0.5, 0.62)
   const out: Point = [x, y, z]
 
@@ -61,6 +65,15 @@ function bendFace([x, y, z]: Point, u: number, v: number, s: Sliders, beard: num
     out[1] += (y - 0.08) * grow
     out[2] += (z - 0.1) * grow
   }
+  if (woman) {
+    const neck = ease(-z, 0.25, 0.6) * (1 - ease(-z, 0.85, 1.05)) * ease(y, -0.3, -0.05)
+    out[0] -= x * 0.24 * neck
+    out[1] -= (y - 0.28) * 0.2 * neck
+    out[0] -= x * (0.05 * low + 0.14 * chin) * face
+    out[1] -= 0.035 * chin * face
+    out[2] += 0.03 * under + 0.06 * Math.max(0, -0.12 - z) * (1 - neck) * face
+    out[2] += Math.max(0, a - 0.05) * 0.24 * mouth + 0.03 * near(a, y, z, [0.24, -0.46, 0.4], [0.24, 0.3, 0.16])
+  }
   if (beard) {
     const hairy = near(x, y, z, [0, -0.32, -0.48], [0.5, 0.45, 0.3]) * face
     out[1] -= beard * hairy
@@ -98,6 +111,25 @@ function fatten([x, y, z]: Point, n: Point, { torso, arm, leg, neck }: Parts, we
     x + s * (x * torso * (0.36 * belly + 0.13 * chest) + n[0] * limb),
     y + s * (torso * (y * 0.2 * belly - front * (0.12 * belly + 0.03 * chest)) + n[1] * limb),
     z + s * n[2] * limb * 0.5,
+  ]
+}
+const hump = (z: number, at: number, wide: number) => Math.exp(-(((z - at) / wide) ** 2))
+function strengthen([x, y, z]: Point, [rx, ry, rz]: Point, n: Point, { torso, arm, leg, neck }: Parts, muscle: number): Point {
+  const s = muscle > 0 ? muscle : muscle * 0.5
+  const chest = hump(rz, 0.55, 0.2), limb = 0.03 * arm + 0.014 * leg + 0.02 * neck
+  const waist = Math.max(0, muscle) * 0.13 * torso * hump(rz, 0.16, 0.17)
+  return [x + s * (rx * torso * 0.17 * chest + n[0] * limb) - rx * waist, y + s * (n[1] * (0.022 * torso * chest + limb)) - ry * waist, z + s * n[2] * limb * 0.5]
+}
+function womanize([x, y, z]: Point, [rx, ry, rz]: Point, n: Point, { torso, arm, leg, neck }: Parts): Point {
+  const front = ease(-ry, -0.02, 0.1), a = Math.abs(rx)
+  const bust = near(a, 0, rz, [0.1, 0, 0.56], [0.13, 1, 0.17]) * front * torso
+  const waist = hump(rz, 0.31, 0.16), hips = hump(rz, 0.02, 0.14), body = Math.min(1, torso + leg)
+  const slim = 0.024 * arm + 0.02 * neck + 0.02 * leg * ease(-rz, 0.1, 0.5)
+  const foot = ease(-rz, 0.8, 0.88), together = 0.16 * ease(-rz, 0.1, 0.6)
+  return [
+    x + rx * (torso * (-0.36 * waist - 0.24 * ease(rz, 0.5, 0.8)) + 0.13 * hips * body - together) - n[0] * (slim + 0.008 * foot),
+    y - 0.05 * bust - ry * (torso * (0.32 * waist + 0.18 * hump(rz, 0.85, 0.2)) + 0.14 * foot) - n[1] * slim,
+    z - n[2] * slim * 0.5,
   ]
 }
 
@@ -231,110 +263,8 @@ function flattenFolds(m: THREE.MeshStandardMaterial) {
   m.normalMap.flipY = false
 }
 
-type Pen = CanvasRenderingContext2D
-type Spot = readonly [u: number, v: number]
-const LIPS = [0.5, 0.404, 0.051, 0.0165] as const
-const path = (g: Pen, points: readonly Spot[]) => { g.beginPath(); for (const [u, v] of points) g.lineTo(u, v); g.closePath() }
-const both = (half: readonly Spot[]): Spot[] => [...half, ...half.map(([u, v]): Spot => [1 - u, v]).reverse()]
-const FULL = both([[0.305, 0.31], [0.333, 0.31], [0.35, 0.395], [0.41, 0.4], [0.44, 0.376], [0.5, 0.37]]).concat([[0.7, 0.43], [0.63, 0.515], [0.56, 0.55], [0.44, 0.55], [0.37, 0.515], [0.3, 0.43]])
-const TASH = both([[0.428, 0.42], [0.436, 0.386], [0.47, 0.371], [0.5, 0.374]]).concat([[0.56, 0.405], [0.5, 0.392], [0.44, 0.405]])
-const CHIN = both([[0.425, 0.43], [0.434, 0.385], [0.47, 0.371], [0.5, 0.374]]).concat([[0.578, 0.47], [0.565, 0.535], [0.5, 0.548], [0.435, 0.535], [0.422, 0.47]])
-const SIDES: readonly Spot[] = [[-0.1, -0.1], [0.37, -0.1], [0.37, 0.15], [0.342, 0.21], [0.335, 0.3], [0.318, 0.335], [0.297, 0.34], [0.287, 0.305], [0.268, 0.292], [0.24, 0.296], [0.213, 0.32], [0.2, 0.39], [0.165, 0.45], [-0.1, 0.45]]
-
-class Mask {
-  readonly texture: THREE.CanvasTexture
-  private g: Pen
-
-  constructor(size: number) {
-    const c = document.createElement('canvas')
-    c.width = c.height = size
-    this.g = c.getContext('2d')!
-    this.texture = new THREE.CanvasTexture(c)
-    this.texture.flipY = false
-    this.texture.anisotropy = 4
-  }
-
-  draw({ hair, beard, brows }: Persona) {
-    const { g } = this, size = g.canvas.width, style = HAIRS[hair], r = seeded(17)
-    g.setTransform(size, 0, 0, size, 0, 0)
-    g.globalCompositeOperation = 'source-over'
-    g.fillStyle = '#f00'
-    g.fillRect(0, 0, 1, 1)
-    g.fillStyle = '#000'
-    path(g, [[0, 0.585], [0.12, 0.585], [0.197, 0.63], [0.197, 1], [0, 1]])
-    g.fill()
-    g.beginPath(); g.ellipse(0.193, 0.717, 0.08, 0.055, 0, 0, 7); g.fill()
-    g.fillStyle = 'rgba(0,0,0,.45)'
-    g.beginPath(); g.ellipse(...LIPS, 0, 0, 7); g.fill()
-    g.globalCompositeOperation = 'lighter'
-    g.fillStyle = '#00f'
-    g.beginPath(); g.arc(0.1885, 0.7155, 0.0175, 0, 7); g.fill()
-    g.lineCap = 'round'
-
-    const hairs = (area: readonly Spot[], count: number, alpha: number, long: number, thick: number, sway = 0.4) => {
-      const [us, vs] = [area.map(([u]) => u), area.map(([, v]) => v)]
-      const [u0, v0, u1, v1] = [Math.max(0, Math.min(...us)), Math.max(0, Math.min(...vs)), Math.min(1, Math.max(...us)), Math.min(1, Math.max(...vs))]
-      const shape = new Path2D()
-      for (const [u, v] of area) shape.lineTo(u, v)
-      g.lineWidth = thick
-      g.strokeStyle = `rgba(0,255,0,${alpha})`
-      g.beginPath()
-      for (let i = 0; i < count; i++) {
-        const u = u0 + r() * (u1 - u0), v = v0 + r() * (v1 - v0)
-        if (Math.hypot((u - LIPS[0]) / LIPS[2], (v - LIPS[1]) / LIPS[3]) < 1.02) continue
-        const [ju, jv] = [u + (r() - 0.5) * 0.014, v + (r() - 0.5) * 0.014]
-        if (!g.isPointInPath(shape, ju * size, jv * size)) continue
-        g.moveTo(u, v)
-        g.lineTo(u + (r() - 0.5) * long * sway + (u - 0.5) * long * 0.4, v + long * (0.6 + r() * 0.5))
-        if (i % 40 === 39) { g.stroke(); g.beginPath() }
-      }
-      g.stroke()
-    }
-
-    if (style !== 'bald') {
-      const thin = style === 'buzz' || style === 'mohawk'
-      for (const flip of [1, -1]) {
-        g.save()
-        if (flip < 0) { g.translate(1, 0); g.scale(-1, 1) }
-        path(g, SIDES)
-        g.fillStyle = `rgba(0,255,0,${thin ? 0.62 : 0.8})`
-        g.fill()
-        g.restore()
-      }
-      g.fillStyle = `rgba(0,255,0,${thin ? 0.62 : 1})`
-      g.fillRect(0.272, 0.69, 0.728, 0.31)
-      g.fillRect(0.2, 0.8, 0.072, 0.2)
-      for (const area of [SIDES, SIDES.map(([u, v]): Spot => [1 - u, v])]) hairs(area, 2600, 0.5, 0.022, 0.0018)
-      if (thin) hairs([[0.2, 0.69], [1, 0.69], [1, 1], [0.2, 1]], 3600, 0.4, 0.008, 0.0016, 1)
-    }
-    const kind = BEARDS[beard]
-    if (kind === 'stubble') hairs(FULL, 5200, 0.42, 0.0035, 0.0015, 1)
-    if (kind === 'moustache') hairs(TASH, 1500, 0.6, 0.011, 0.0018, 0.8)
-    if (kind === 'goatee') { hairs(CHIN, 3600, 0.55, 0.013, 0.0018); hairs(FULL, 1800, 0.25, 0.0035, 0.0015, 1) }
-    if (kind === 'full') hairs(FULL, 9000, 0.6, 0.014, 0.0019)
-    this.brows(1 + 0.75 * brows / REACH, r)
-    this.texture.needsUpdate = true
-  }
-
-  private brows(thick: number, r: () => number) {
-    const { g } = this
-    g.strokeStyle = 'rgba(0,255,0,.62)'
-    g.lineWidth = 0.0016
-    g.beginPath()
-    for (const side of [-1, 1]) for (let i = 0; i < 260; i++) {
-      const k = r(), at = 0.024 + 0.094 * k
-      const arch = 0.2525 - 0.0135 * Math.sin(Math.min(1, k * 1.35) * Math.PI * 0.62) + 0.011 * ease(k, 0.6, 1)
-      const tall = 0.0062 * thick * (1 - 0.65 * ease(k, 0.45, 1)) * ease(k, -0.12, 0.14)
-      const v = arch + (r() - 0.5) * 2 * tall
-      g.moveTo(0.5 + side * at, v)
-      g.lineTo(0.5 + side * (at + 0.007 + r() * 0.005), v - 0.004 * (1 - k * 1.6))
-    }
-    g.stroke()
-  }
-}
-
-/** The average colors in cara.webp and outfit.ts. Change them with those files. */
-const FACE_SKIN = '#966442', BODY_SKIN = '#7c563e', IRIS = '#4a2f1f'
+/** The average colors in outfit.ts and cara.webp. Change them with those files. */
+const BODY_SKIN = '#7c563e', IRIS = '#4a2f1f'
 type Colors = Record<'uSkin' | 'uHair' | 'uIris', { value: THREE.Color }>
 function dye(m: THREE.MeshStandardMaterial, mask: THREE.Texture, colors: Colors, onlySkin: boolean) {
   const rest = onlySkin ? '' : ' * mix(vec3(1.), uIris, k.b); diffuseColor.rgb = mix(diffuseColor.rgb, uHair, 1. - pow(1. - k.g, 2.2))'
@@ -352,14 +282,16 @@ export class Features {
   private face: Shape
   private torso: { shape: Shape; parts: Parts[] }[]
   private mask: Mask
+  private paint: Paint | null = null
   private head: Colors = { uSkin: { value: new THREE.Color() }, uHair: { value: new THREE.Color() }, uIris: { value: new THREE.Color() } }
   private body: Colors = { uSkin: { value: new THREE.Color() }, uHair: this.head.uHair, uIris: this.head.uIris }
   private strand = { uStrand: { value: new THREE.Color() }, uDepth: { value: 1 } }
+  private skin: THREE.MeshStandardMaterial
   private uv: THREE.BufferAttribute | THREE.InterleavedBufferAttribute
   private last: Partial<Persona> = {}
 
   /** Make Outfit and Head first: both change the meshes that this class reads. */
-  constructor(head: THREE.SkinnedMesh, body: THREE.SkinnedMesh, whole: THREE.BufferGeometry, clean: THREE.Texture, skin: THREE.Texture, hair: THREE.MeshPhysicalMaterial, size: number) {
+  constructor(head: THREE.SkinnedMesh, body: THREE.SkinnedMesh, whole: THREE.BufferGeometry, private clean: THREE.Texture, bare: THREE.Texture, hair: THREE.MeshPhysicalMaterial, private size: number) {
     this.uv = head.geometry.attributes.uv
     closeSkull(head, whole)
     this.face = new Shape(head.geometry)
@@ -370,8 +302,9 @@ export class Features {
     this.mask = new Mask(size)
     const m = head.material as THREE.MeshStandardMaterial
     m.map = clean
+    this.skin = m
     dye(m, this.mask.texture, this.head, false)
-    dye(body.material as THREE.MeshStandardMaterial, skin, this.body, true)
+    dye(body.material as THREE.MeshStandardMaterial, bare, this.body, true)
     hair.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, this.strand)
       shader.fragmentShader = shader.fragmentShader
@@ -389,10 +322,21 @@ export class Features {
     this.head.uHair.value.set(HAIR_COLORS[p.hairColor]).multiplyScalar(0.8)
     this.strand.uStrand.value.set(HAIR_COLORS[p.hairColor])
     this.strand.uDepth.value = lerp(1, 0.3, ease(this.strand.uStrand.value.g, 0.02, 0.3))
-    if (changed('hair', 'beard', 'brows')) this.mask.draw(p)
+    if (changed('hair', 'beard', 'brows', 'body')) this.mask.draw(p, s.brows)
+    if (changed('body', 'mark')) this.skin.map = this.painted(p)
     const bulk = BEARDS[p.beard] === 'full' ? 0.035 : 0
-    this.face.bend((at, _, i) => bendFace(at, this.uv.getX(i), this.uv.getY(i), s, bulk))
-    if (changed('weight')) for (const { shape, parts } of this.torso) shape.bend((at, n, i) => fatten(at, n, parts[i], s.weight))
+    this.face.bend((at, _, i) => bendFace(at, this.uv.getX(i), this.uv.getY(i), s, bulk, isWoman(p)))
+    if (changed('weight', 'muscle', 'body')) for (const { shape, parts } of this.torso) shape.bend((rest, n, i) => {
+      const at = strengthen(fatten(rest, n, parts[i], s.weight), rest, n, parts[i], s.muscle)
+      return isWoman(p) ? womanize(at, rest, n, parts[i]) : at
+    })
     this.last = { ...p }
+  }
+
+  private painted(p: Persona): THREE.Texture {
+    if (!isWoman(p) && MARKS[p.mark] === 'none') return this.clean
+    this.paint ??= new Paint(this.clean, this.size)
+    this.paint.draw(p)
+    return this.paint.texture
   }
 }

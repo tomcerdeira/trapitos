@@ -11,8 +11,8 @@ import { Head, Outfit } from '../people/outfit'
 import { hairstyle } from '../people/peinados'
 import { hairMaterial } from '../people/pelo'
 import { Features } from '../people/rasgos'
-import { Rig, detach } from '../people/rig'
-import { HAIRS, type Persona, REACH } from '../persona'
+import { Rig, SIDES, detach } from '../people/rig'
+import { HAIRS, type Persona, REACH, isWoman } from '../persona'
 
 /** The camera that took street.webp. */
 const STREET = { width: 1920, height: 1080, fov: 41, far: 4.206, up: 1, tilt: 0.0382, side: 0.0313 }
@@ -20,6 +20,7 @@ const PIECE = [670, 200, 640, 820] as const
 const TEXTURE = SMALL ? 512 : 1024
 const FRAME_MS = 1000 / 30
 const SLOW_FRAME_MS = 45
+const SMILE = 2
 const PIXEL_BOUND = 2_400_000
 
 export type View = 'body' | 'head'
@@ -85,14 +86,17 @@ export async function openStudio(canvas: HTMLCanvasElement) {
     rig.restore()
     mixer.update(dt)
     rig.save()
+    const wide = persona ? 1 + 0.1 * persona.muscle / REACH - (isWoman(persona) ? 0.3 : 0) : 1
+    for (const side of SIDES) rig.bones[rig.arm[side].a].position.multiplyScalar(wide)
     rig.fk()
     rig.place(skull, facing.copy(rig.rot[skull]).slerp(ahead, 0.8))
-    const open = persona ? 0.17 * Math.max(0, persona.weight) / REACH : 0
+    const open = persona ? (0.17 * Math.max(0, persona.weight) + 0.1 * Math.max(0, persona.muscle)) / REACH : 0
     for (const [side, way] of [['L', 1], ['R', -1]] as const) rig.turn(rig.arm[side].a, front, way * open)
     bones.updateMatrixWorld(true)
     hair.position.copy(rig.pos[skull])
     hair.quaternion.multiplyQuaternions(rig.rot[skull], rest)
     face.express(t, null, 0, 0, gaze, Math.max(dt, 0.001))
+    if (persona && isWoman(persona)) headMesh.morphTargetInfluences![SMILE] = 0.5
     rig.gripPoint('R', hand, down)
     cloth.update(dt || 0.016, t, hand, down, 0, [], 0, wind)
     cloth.draw(origin, 0)
@@ -152,10 +156,10 @@ export async function openStudio(canvas: HTMLCanvasElement) {
     wear(p: Persona) {
       persona = p
       features.wear(p)
-      const shape = hairstyle(HAIRS[p.hair])
+      const shape = hairstyle(HAIRS[p.hair], isWoman(p))
       hair.visible = !!shape
       if (shape) hair.geometry = shape
-      trapito.scale.setScalar(1 + 0.09 * p.height / REACH)
+      trapito.scale.setScalar(1 + 0.09 * p.height / REACH - (isWoman(p) ? 0.06 : 0))
       if (calm) { pose(0, 0.4); render() }
     },
     show(view: View) { aim = view === 'head' ? 1 : 0; spin = 0 },

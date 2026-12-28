@@ -78,7 +78,7 @@ The scripts read from `assets-raw/`, which is not in the repo because it is over
 
 `/online` uses five routes in `api/auth`: `POST signup`, `POST login`, `POST logout`, `GET me` and `POST look`. The session is a signed token in an HttpOnly cookie that lasts 7 days. The server needs `DATABASE_URL` and `JWT_SECRET`. `bun run users` makes the `users` table if it is missing and lists the accounts.
 
-The first time that a player enters, the page asks for a trapito: hair, face, body and colors. The account keeps it in the `look` column. [src/persona.ts](src/persona.ts) has the options and the limits, and the server uses the same file to check them. Add new options at the end of a list, or the accounts change their look. `node scripts/build-face.mjs` makes the clean face, `src/people/cara.webp`, from the head in `public/a/trapito.glb`.
+The first time that a player enters, the page asks for a trapito: a man or a woman, hair, face, skin marks, body and colors. The account keeps it in the `look` column. [src/persona.ts](src/persona.ts) has the options and the limits, and the server uses the same file to check them. Add new options at the end of a list, or the accounts change their look. Put a new option in `ADDED_LATER` too, or the accounts that do not have it lose their trapito. `node scripts/build-face.mjs` makes the clean face, `src/people/cara.webp`, from the head in `public/a/trapito.glb`.
 
 ## Hosting
 
