@@ -1,6 +1,7 @@
 import type { Box } from '../cars/types'
 import type { Glow, System } from '../core/types'
 import type { City } from './city'
+import { abasto } from './hitos/abasto'
 import { columnas, puenteAvellaneda, rampaNorte, rampaSur } from './hitos/avellaneda'
 import { parqueDelBajo, solidosDelBajo } from './hitos/bajo'
 import { bombonera } from './hitos/bombonera'
@@ -11,6 +12,8 @@ import { cementerio } from './hitos/cementerio'
 import { teatroColon } from './hitos/colon'
 import { congreso } from './hitos/congreso'
 import { constitucion } from './hitos/constitucion'
+import { correo, plazaDelCorreo } from './hitos/correo'
+import { derecho, solidosDeDerecho } from './hitos/derecho'
 import { floralis } from './hitos/floralis'
 import { inmobiliaria } from './hitos/inmobiliaria'
 import { kavanagh } from './hitos/kavanagh'
@@ -35,11 +38,11 @@ import { aeroparque, diques, playas } from './terrain/lugares'
 
 const TODOS = [
   obelisco, transbordador, puenteAvellaneda, rampaNorte, rampaSur, caminito, bombonera, mercadoSanTelmo, plazaDorrego, planetario, monumental, nunez, floralis, cementerio,
-  puenteDeLaMujer, ...docks, mataderos, teatroColon, congreso, casaRosada, plazaDeMayo, cabildo, catedral, parqueColon, parqueDelBajo, barolo, inmobiliaria, kavanagh, torreMonumental, constitucion, retiroMitre, retiroNorte,
+  puenteDeLaMujer, ...docks, mataderos, teatroColon, congreso, casaRosada, plazaDeMayo, cabildo, catedral, parqueColon, parqueDelBajo, barolo, inmobiliaria, kavanagh, torreMonumental, constitucion, retiroMitre, retiroNorte, correo, plazaDelCorreo, derecho, abasto,
 ]
 
 export function createHitos(city: City): System & { skip: Set<number>; glows(): Glow[]; solids: Box[] } {
   const hitos = TODOS.flatMap((f) => f(city))
   const manzanas = [...hitos.flatMap((h) => h.manzanas), ...diques(city), ...playas(city), aeroparque(city)]
-  return Object.assign(createSitios(hitos, 'hitos'), { skip: new Set(manzanas.map((b) => b.id)), solids: [...columnas(city), ...monumentos(city), ...solidosDelBajo(), ...solidosDeMataderos(), ...solidosDeCaminito()] })
+  return Object.assign(createSitios(hitos, 'hitos'), { skip: new Set(manzanas.map((b) => b.id)), solids: [...columnas(city), ...monumentos(city), ...solidosDelBajo(), ...solidosDeMataderos(), ...solidosDeCaminito(), ...solidosDeDerecho()] })
 }
