@@ -183,6 +183,7 @@ segs.forEach((s, i) => out.push(s.a, s.b, R(s.w * 10), street[i]))
 if (out.some((v) => v > 32767 || v < -32768)) throw new Error('fuera de rango')
 writeFileSync('public/a/city.bin', Buffer.from(Int16Array.from(out).buffer))
 console.log({ blocks: blocks.length, nodes: nodeP.length, segs: segs.length, streets, KB: R(out.length / 512), lonely: at.filter((l) => l.length === 1).length })
+await import('./fix-city.mjs')
 
 const dbg = process.argv[2]
 if (dbg) for (const [name, lon, lat, r] of [['boca', -58.363, -34.6345, 420], ['obelisco', -58.3816, -34.6037, 420]]) {

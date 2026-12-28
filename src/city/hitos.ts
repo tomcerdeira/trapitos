@@ -31,6 +31,7 @@ import { retiroNorte } from './hitos/retiroNorte'
 import { casaRosada } from './hitos/rosada'
 import { plazaDorrego } from './hitos/santelmo'
 import { createSitios } from './hitos/sitios'
+import { solidosDeLaTerminal, terminalConstitucion } from './hitos/terminal'
 import { torreMonumental } from './hitos/torreMonumental'
 import { barolo } from './hitos/torres'
 import { transbordador } from './hitos/transbordador'
@@ -38,11 +39,11 @@ import { aeroparque, diques, playas } from './terrain/lugares'
 
 const TODOS = [
   obelisco, transbordador, puenteAvellaneda, rampaNorte, rampaSur, caminito, bombonera, mercadoSanTelmo, plazaDorrego, planetario, monumental, nunez, floralis, cementerio,
-  puenteDeLaMujer, ...docks, mataderos, teatroColon, congreso, casaRosada, plazaDeMayo, cabildo, catedral, parqueColon, parqueDelBajo, barolo, inmobiliaria, kavanagh, torreMonumental, constitucion, retiroMitre, retiroNorte, correo, plazaDelCorreo, derecho, abasto,
+  puenteDeLaMujer, ...docks, mataderos, teatroColon, congreso, casaRosada, plazaDeMayo, cabildo, catedral, parqueColon, parqueDelBajo, barolo, inmobiliaria, kavanagh, torreMonumental, constitucion, terminalConstitucion, retiroMitre, retiroNorte, correo, plazaDelCorreo, derecho, abasto,
 ]
 
 export function createHitos(city: City): System & { skip: Set<number>; glows(): Glow[]; solids: Box[] } {
   const hitos = TODOS.flatMap((f) => f(city))
   const manzanas = [...hitos.flatMap((h) => h.manzanas), ...diques(city), ...playas(city), aeroparque(city)]
-  return Object.assign(createSitios(hitos, 'hitos'), { skip: new Set(manzanas.map((b) => b.id)), solids: [...columnas(city), ...monumentos(city), ...solidosDelBajo(), ...solidosDeMataderos(), ...solidosDeCaminito(), ...solidosDeDerecho()] })
+  return Object.assign(createSitios(hitos, 'hitos'), { skip: new Set(manzanas.map((b) => b.id)), solids: [...columnas(city), ...monumentos(city), ...solidosDelBajo(), ...solidosDeMataderos(), ...solidosDeCaminito(), ...solidosDeDerecho(), ...solidosDeLaTerminal()] })
 }
