@@ -4,7 +4,7 @@ import { cleanEmail, readForm, refuse } from '../_lib/request.js'
 import { secret, startSession, type User } from '../_lib/session.js'
 
 const UNIQUE_VIOLATION = '23505'
-/** Same rule as the pattern in online.html. The name goes over the head of the player, so it is short. */
+/** Same rule as the pattern in online.html. */
 const USERNAME = /^[A-Za-z0-9_.]{3,16}$/
 
 export async function POST(request: Request): Promise<Response> {

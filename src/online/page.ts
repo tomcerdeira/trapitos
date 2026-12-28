@@ -75,7 +75,6 @@ function roll(): void {
 
 const [signup, login, wants] = root.querySelectorAll('form')
 
-/** The street of the player takes the place of the film after the login. */
 const inside = (): boolean => lobby.classList.contains('in')
 
 type Step = 'signup' | 'login' | 'create' | 'wants' | 'account'
@@ -94,7 +93,6 @@ const find = <T extends HTMLElement = HTMLButtonElement>(selector: string): T =>
 const [maker, street, body] = [find<HTMLElement>('.maker'), find<HTMLElement>('.street'), find<HTMLImageElement>('img.body')]
 const [save, cancel, notSaved, notLoaded, notOut] = [find('.save'), find('.cancel'), find('.maker [data-error=look]'), find('.maker [data-error=studio]'), find('[data-error=logout]')]
 
-/** The 3D code and its files are in a separate script. Only a player who makes a trapito gets them. */
 const studio = () => import('./creator')
 let player: Pick<User, 'username' | 'look'> | null = null, creator: Creator | null = null, turn = 0
 let after: 'wants' | 'account' = 'account'
@@ -170,10 +168,9 @@ const enter = (user: Pick<User, 'username' | 'look'>, then: 'wants' | 'account')
   if (user.look) next()
   else void create(null)
 }
-// The files of the 3D arrive while a new player fills the form.
 signup.addEventListener('input', () => { if (!saveData) studio().then(({ warm }) => warm()).catch((e) => console.warn('The 3D did not load early', e)) }, { once: true })
 startAccount(signup, '/api/auth/signup', async (user) => {
-  // The vote is saved with the email on the waitlist, which is also how we tell people that the game opened.
+  // We tell players that the game opened through this list.
   const answer = await post('/api/waitlist', { email: user.email, lang: document.documentElement.lang }).catch(() => null)
   if (!answer?.ok) console.error('Waitlist not saved')
   const voted = hasJoined()
@@ -201,7 +198,6 @@ else show(asked(), false)
 if (known) void currentUser().then((user) => {
   if (player !== known) return
   if (user === null) { leave(false); show(asked(), false) }
-  // Another device can have a newer trapito.
   else if (user && !sameLook(user.look, known.look) && !(creator && known.look)) { leave(false); enter(user, 'account') }
 })
 startCount(() => true)

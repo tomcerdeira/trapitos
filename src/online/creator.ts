@@ -43,7 +43,6 @@ function make<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTML
   return el
 }
 
-/** A reload, or the change of language, must not lose the work of the player. */
 function readDraft(): Persona | null {
   try { return readPersona(JSON.parse(sessionStorage.getItem(DRAFT) ?? 'null')) } catch { return null }
 }
@@ -56,14 +55,12 @@ function keepDraft(look: Persona | null): void {
 
 export interface Creator { look(): Persona; photo(): Promise<Blob>; close(done: boolean): void }
 
-/** Puts the controls in the panel and the 3D character on the street. `from` is the look to change, or null for a new player. */
 export async function openCreator(panel: HTMLElement, street: HTMLElement, from: Persona | null): Promise<Creator> {
   const [parts, knobs, random] = ['.parts', '.knobs', '.random'].map((name) => panel.querySelector<HTMLElement>(name)!)
   const canvas = make('canvas', { className: 'body' })
   const events = new AbortController(), { signal } = events
   let look = from ?? readDraft() ?? START, part = PARTS[0], studio: Studio | null = null, waiting = 0
 
-  // Many slider events can come in one frame. The character changes once per frame.
   const wear = (): void => {
     waiting ||= requestAnimationFrame(() => { waiting = 0; studio?.wear(look) })
   }
@@ -132,7 +129,6 @@ export async function openCreator(panel: HTMLElement, street: HTMLElement, from:
   return { look: () => look, photo: studio.photo, close }
 }
 
-/** Draws a finished character on a device that has no picture of it. */
 export async function drawTrapito(look: Persona): Promise<Blob> {
   const studio = await openStudio(document.createElement('canvas'))
   try {

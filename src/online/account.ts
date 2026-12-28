@@ -5,7 +5,6 @@ export interface User { id: string; email: string; username: string; look: Perso
 
 type Player = Pick<User, 'username' | 'look'>
 
-/** No script can read the session cookie. These only draw the first screen, so the page does not flash. */
 const REMEMBERED = 'trapitos-jugador'
 const REMEMBERED_LOOK = 'trapitos-aspecto'
 
@@ -25,7 +24,7 @@ function remember(user: Player | null): void {
   } catch (e) { console.warn('The next visit starts at the sign-up form', e) }
 }
 
-/** null means that the session ended. undefined means that the server did not answer. */
+/** null: the session ended. undefined: the server did not answer. */
 export async function currentUser(): Promise<User | null | undefined> {
   try {
     const answer = await fetch('/api/auth/me')
@@ -67,7 +66,6 @@ export async function logOut(): Promise<boolean> {
   }
 }
 
-/** Shows the message of the form that matches the code from the server. */
 export function startAccount(form: HTMLFormElement, path: string, done: (user: User) => void | Promise<void>): void {
   const button = form.querySelector<HTMLButtonElement>('.join')!
   const fail = (code: string | null): void => {

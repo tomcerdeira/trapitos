@@ -28,7 +28,6 @@ film.addEventListener('close', () => {
   try { localStorage.setItem('trapitos-film-2', '1') } catch (e) { console.warn('The film comes back on the next visit', e) }
 })
 
-/** After a click, so it plays with sound. */
 export function openFilm(): void {
   video.replaceChildren(...sources)
   video.load()

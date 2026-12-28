@@ -16,7 +16,7 @@ export function secret(): string {
 const cookie = (value: string, maxAge: number): string => `${COOKIE}=${value}; Path=/; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Lax`
 const answer = (body: object, status: number, setCookie: string): Response => Response.json(body, { status, headers: { 'set-cookie': setCookie, 'cache-control': 'no-store' } })
 
-/** The token goes only in the cookie, where no script can read it. */
+/** Never put the token in the body, where a script can read it. */
 export const startSession = ({ id, email, username, look }: User, status = 200): Response =>
   answer({ user: { id, email, username, look } }, status, cookie(jwt.sign({ id }, secret(), { algorithm: ALGORITHM, expiresIn: TTL_SECONDS }), TTL_SECONDS))
 

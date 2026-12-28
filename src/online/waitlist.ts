@@ -37,7 +37,6 @@ export function startJoin(form: HTMLFormElement, next: () => void): void {
   })
 }
 
-/** The form of src/online/wants.html. */
 export function startWants(form: HTMLFormElement, email: () => unknown, next: () => void): void {
   const answers = () => { const data = new FormData(form); return { wants: data.getAll('wants'), idea: String(data.get('idea')).trim() } }
   form.addEventListener('input', () => { const { wants, idea } = answers(); form.querySelector<HTMLButtonElement>('.join')!.disabled = !wants.length && !idea })

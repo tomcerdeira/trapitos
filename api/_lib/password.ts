@@ -4,7 +4,7 @@ import { promisify } from 'node:util'
 const ITERATIONS = 210_000
 const KEY_BYTES = 32
 const SALT_BYTES = 16
-export const PASSWORD_MIN = 8 // also in online.html
+export const PASSWORD_MIN = 8 // same as minlength in online.html
 export const PASSWORD_MAX = 200
 
 const derive = (password: string, salt: string): Promise<Buffer> => promisify(pbkdf2)(password, salt, ITERATIONS, KEY_BYTES, 'sha512')

@@ -2,12 +2,9 @@ import * as THREE from 'three'
 import { BEARDS, EYE_COLORS, HAIRS, HAIR_COLORS, type Persona, REACH, SKINS, type Slider } from '../persona'
 import { seeded } from '../rules'
 
-// The features that a player can change. Shapes move the points of the model once per change, and colors are numbers
-// in the shader, so a finished character costs the same per frame as the one of the solo game.
-// Face, in the space of the head mesh: x to the sides, -y to the front, z up. Eyes at z 0.19, mouth at -0.255, chin at -0.55.
+// Axes of the model: x to the sides, -y to the front, z up. The head has the eyes at z 0.19 and the chin at -0.55. The body goes from z -1 to 1.
 
 const { lerp, smoothstep: ease } = THREE.MathUtils
-/** 1 at the center of an egg shape, 0 at its skin. */
 const near = (x: number, y: number, z: number, [cx, cy, cz]: readonly number[], [rx, ry, rz]: readonly number[]) => 1 - ease(Math.hypot((x - cx) / rx, (y - cy) / ry, (z - cz) / rz), 0, 1)
 
 type Point = [x: number, y: number, z: number]
@@ -72,7 +69,6 @@ function bendFace([x, y, z]: Point, u: number, v: number, s: Sliders, beard: num
   return out
 }
 
-/** Share of each part of the body in a point, from the bones that move it. */
 interface Parts { torso: number; arm: number; leg: number; neck: number }
 function partsOf(mesh: THREE.SkinnedMesh, g: THREE.BufferGeometry): Parts[] {
   const kinds = mesh.skeleton.bones.map((b): [keyof Parts, number] | null => {
@@ -93,7 +89,6 @@ function partsOf(mesh: THREE.SkinnedMesh, g: THREE.BufferGeometry): Parts[] {
     return parts
   })
 }
-/** Body: x to the sides, -y to the front, z from -1 at the feet to 1. Fat goes to the belly first, and thin has less room. */
 function fatten([x, y, z]: Point, n: Point, { torso, arm, leg, neck }: Parts, weight: number): Point {
   const s = weight > 0 ? weight : weight * 0.55
   const hump = (at: number, wide: number) => Math.exp(-(((z - at) / wide) ** 2))
@@ -106,7 +101,6 @@ function fatten([x, y, z]: Point, n: Point, { torso, arm, leg, neck }: Parts, we
   ]
 }
 
-/** Moves the points of a shape and turns its normals by the same amount. */
 class Shape {
   private rest: Float32Array
   private restNormal: Float32Array
@@ -124,7 +118,6 @@ class Shape {
     this.normal = new THREE.BufferAttribute(this.restNormal.slice(), 3)
     g.setAttribute('position', this.at)
     g.setAttribute('normal', this.normal)
-    // Points that a seam of the picture splits count as one, or the light would show the seam.
     const first = new Map<string, number>()
     this.twin = Uint32Array.from({ length: p.count }, (_, i) => {
       const key = [0, 1, 2].map((k) => Math.round(this.rest[i * 3 + k] * 4000)).join()
@@ -167,12 +160,10 @@ class Shape {
 
 const onSkull = (u: number, v: number) => u > 0.2 && v > 0.69
 const onTemple = (u: number, v: number) => v < 0.22 && Math.abs(u - 0.5) > 0.2
-/** The top of the head was a cap. Hair hides its edge, but a bald head needs one surface with no folds. */
 function closeSkull(head: THREE.SkinnedMesh, whole: THREE.BufferGeometry) {
   const { position, uv, normal } = head.geometry.attributes, was = whole.attributes.position
   const key = (i: number) => [was.getX(i), was.getY(i), was.getZ(i)].map((v) => Math.round(v * 3000)).join()
   const all = Array.from({ length: uv.count }, (_, i) => i), top = all.filter((i) => onSkull(uv.getX(i), uv.getY(i)))
-  // The brim of the cap was between the hem and the forehead, so the hem goes to the nearest place of the edge of the face.
   const sides = new Map<string, [number, number]>(), index = whole.index!
   for (let t = 0; t < index.count; t += 3) for (const [a, b] of [[0, 1], [1, 2], [2, 0]]) {
     const ends: [number, number] = [index.getX(t + a), index.getX(t + b)]
@@ -192,7 +183,7 @@ function closeSkull(head: THREE.SkinnedMesh, whole: THREE.BufferGeometry) {
     }
     if (gap < 0.09) position.setXYZ(i, best.x, best.y, best.z)
   }
-  // The button of the cap was on a small hole. The eyes are in the same part of the picture, up to u 0.25.
+  // The eyes use the same part of the texture, up to u 0.25.
   const hole = top.filter((i) => uv.getY(i) < 0.74 && uv.getX(i) > 0.255), middle = hole.reduce((sum, i) => sum.add(spot.fromBufferAttribute(position, i)), new THREE.Vector3()).divideScalar(hole.length)
   for (const i of hole) position.setXYZ(i, middle.x, middle.y, middle.z)
   const round = new Shape(head.geometry).normals()
@@ -224,10 +215,8 @@ const both = (half: readonly Spot[]): Spot[] => [...half, ...half.map(([u, v]): 
 const FULL = both([[0.305, 0.31], [0.333, 0.31], [0.35, 0.395], [0.41, 0.4], [0.44, 0.376], [0.5, 0.37]]).concat([[0.7, 0.43], [0.63, 0.515], [0.56, 0.55], [0.44, 0.55], [0.37, 0.515], [0.3, 0.43]])
 const TASH = both([[0.428, 0.42], [0.436, 0.386], [0.47, 0.371], [0.5, 0.374]]).concat([[0.56, 0.405], [0.5, 0.392], [0.44, 0.405]])
 const CHIN = both([[0.425, 0.43], [0.434, 0.385], [0.47, 0.371], [0.5, 0.374]]).concat([[0.578, 0.47], [0.565, 0.535], [0.5, 0.548], [0.435, 0.535], [0.422, 0.47]])
-/** Sides of the head, with the sideburn in front of the ear and the nape behind it. */
 const SIDES: readonly Spot[] = [[-0.1, -0.1], [0.37, -0.1], [0.37, 0.15], [0.342, 0.21], [0.335, 0.3], [0.318, 0.335], [0.297, 0.34], [0.287, 0.305], [0.268, 0.292], [0.24, 0.296], [0.213, 0.32], [0.2, 0.39], [0.165, 0.45], [-0.1, 0.45]]
 
-/** Red says where the skin color goes, green where the hair color goes, and blue where the eye color goes. */
 class Mask {
   readonly texture: THREE.CanvasTexture
   private g: Pen
@@ -320,7 +309,7 @@ class Mask {
   }
 }
 
-/** Average skin of cara.webp and of the clothes painter in outfit.ts. The color of the player divides by it. */
+/** The average colors in cara.webp and outfit.ts. Change them with those files. */
 const FACE_SKIN = '#966442', BODY_SKIN = '#7c563e', IRIS = '#4a2f1f'
 type Colors = Record<'uSkin' | 'uHair' | 'uIris', { value: THREE.Color }>
 function dye(m: THREE.MeshStandardMaterial, mask: THREE.Texture, colors: Colors, onlySkin: boolean) {
@@ -345,7 +334,7 @@ export class Features {
   private uv: THREE.BufferAttribute | THREE.InterleavedBufferAttribute
   private last: Partial<Persona> = {}
 
-  /** Call it after Outfit and Head, with the clothes on. `whole` is the head as the file has it, and `skin` the picture with the bare skin of the body in red. */
+  /** Make Outfit and Head first: both change the meshes that this class reads. */
   constructor(head: THREE.SkinnedMesh, body: THREE.SkinnedMesh, whole: THREE.BufferGeometry, clean: THREE.Texture, skin: THREE.Texture, hair: THREE.MeshPhysicalMaterial, size: number) {
     this.uv = head.geometry.attributes.uv
     closeSkull(head, whole)
@@ -359,7 +348,6 @@ export class Features {
     m.map = clean
     dye(m, this.mask.texture, this.head, false)
     dye(body.material as THREE.MeshStandardMaterial, skin, this.body, true)
-    // The picture has black strands. Light hair with the same depth looks like metal.
     hair.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, this.strand)
       shader.fragmentShader = shader.fragmentShader

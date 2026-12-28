@@ -14,13 +14,12 @@ html[lang='en'] [lang='es'], html[lang='es'] [lang='en'] { display: none; }
 .in :is(.view, .coming) { display: none; }
 .yours { --at: 57cqw; position: absolute; inset: 0 0 0 26%; container-type: size; overflow: hidden; }
 .yours::after { content: ''; position: absolute; z-index: 1; inset: 0; background: linear-gradient(to right, var(--ink), rgba(20, 18, 31, 0.6) 14%, transparent 34%), linear-gradient(to top, var(--ink), transparent 16%), linear-gradient(to bottom, rgba(20, 18, 31, 0.6), transparent 20%); pointer-events: none; }
-/* Covers the box like object-fit, and keeps the player (51.5% of the picture) at --at. */
+/* The player stands at 51.5% of street.webp. */
 .street { --w: max(100cqw, 100cqh * 16 / 9); --top: calc(50cqh - var(--w) * 9 / 32); position: absolute; top: var(--top); left: clamp(100cqw - var(--w), var(--at) - var(--w) * 0.515, 0px); width: var(--w); aspect-ratio: 16 / 9; }
 .street img { display: block; width: 100%; height: auto; }
 .street .soft { position: absolute; inset: 0; opacity: 0; transition: opacity 0.35s; }
 .near .soft { opacity: 1; }
 .street img.body { position: absolute; top: 18.519%; left: 34.896%; width: 33.333%; opacity: 0; transition: opacity 0.3s; }
-/* The canvas fills the height of the view, with the feet of the player on the middle line. */
 .street canvas.body { position: absolute; top: calc(-1 * var(--top)); left: 51.5%; width: min(100cqw, 150cqh); height: 100cqh; opacity: 0; translate: -50%; transition: opacity 0.3s; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .street canvas.body:active { cursor: grabbing; }
 .street .body.on { opacity: 1; }
@@ -97,7 +96,6 @@ html[lang='en'] [lang='es'], html[lang='es'] [lang='en'] { display: none; }
   .yours::after { background: linear-gradient(to top, var(--ink), transparent 24%), linear-gradient(to bottom, rgba(20, 18, 31, 0.6), transparent 26%); }
   .making { --view: max(230px, 100svh - 400px); grid-template-rows: auto 1fr; padding-bottom: max(14px, env(safe-area-inset-bottom)); }
   .making #waitlist { width: 100%; padding: 0; }
-  /* A bigger character, with the feet above the heading. */
   .making .street { --w: max(100cqw, 212cqh); --top: calc(100cqh - var(--w) * 9 / 16); }
   .making .hint { right: var(--edge); bottom: 38px; left: auto; font-size: 14px; translate: none; }
 }

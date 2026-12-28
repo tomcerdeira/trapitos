@@ -14,9 +14,8 @@ import { Features } from '../people/rasgos'
 import { Rig, detach } from '../people/rig'
 import { HAIRS, type Persona, REACH } from '../persona'
 
-/** street.webp is a picture of the game from this camera, so the 3D character stands in it. */
+/** The camera that took street.webp. */
 const STREET = { width: 1920, height: 1080, fov: 41, far: 4.206, up: 1, tilt: 0.0382, side: 0.0313 }
-/** The piece of the street picture that holds the character: left, top, width and height. */
 export const PIECE = [670, 200, 640, 820] as const
 const TEXTURE = SMALL ? 512 : 1024
 const FRAME = 1000 / 30
@@ -32,7 +31,6 @@ const load = () => Promise.all([
   new THREE.TextureLoader().loadAsync(cleanFace),
 ])
 let files: ReturnType<typeof load> | null = null
-/** Gets the files while the player still fills the form. */
 export function warm(): void {
   files ??= load()
   files.catch(() => { files = null })
@@ -40,7 +38,7 @@ export function warm(): void {
 
 export async function openStudio(canvas: HTMLCanvasElement) {
   const mine = files ?? load()
-  files = null // a second visit needs its own copy, and a new try must not get the old error
+  files = null // a studio changes its files, and a failed load must not stay
   const [person, moves, clean] = await mine
   clean.flipY = false
   clean.colorSpace = THREE.SRGBColorSpace
@@ -52,11 +50,11 @@ export async function openStudio(canvas: HTMLCanvasElement) {
   const outfit = new Outfit(bodyMesh, TEXTURE)
   await spread(outfit.change({}, 0))
   const whole = headMesh.geometry
-  const face = new Head(headMesh, 64) // its picture gives way to cara.webp
+  const face = new Head(headMesh, 64)
   const hair = new THREE.Mesh(new THREE.BufferGeometry(), hairMaterial())
   const features = new Features(headMesh, bodyMesh, whole, clean, (bodyMesh.material as THREE.MeshStandardMaterial).roughnessMap!, hair.material, TEXTURE)
 
-  for (const m of [bodyMesh, headMesh]) (m.material as THREE.Material).side = THREE.DoubleSide // the camera sees inside the collar
+  for (const m of [bodyMesh, headMesh]) (m.material as THREE.Material).side = THREE.DoubleSide
   const rig = new Rig(bones)
   const cloth = new Cloth()
   const trapito = new THREE.Group().add(...meshes, hair, cloth.group)
@@ -88,9 +86,7 @@ export async function openStudio(canvas: HTMLCanvasElement) {
     mixer.update(dt)
     rig.save()
     rig.fk()
-    // The head looks at the player.
     rig.place(skull, facing.copy(rig.rot[skull]).slerp(ahead, 0.8))
-    // A wide body holds the arms away from it.
     const open = persona ? 0.17 * Math.max(0, persona.weight) / REACH : 0
     for (const [side, way] of [['L', 1], ['R', -1]] as const) rig.turn(rig.arm[side].a, front, way * open)
     bones.updateMatrixWorld(true)
@@ -108,10 +104,8 @@ export async function openStudio(canvas: HTMLCanvasElement) {
     const eyes = (rig.pos[skull].y + 0.075) * tall
     camera.setViewOffset(w, h, x, y, cw, ch)
     camera.rotation.set(THREE.MathUtils.lerp(STREET.tilt, Math.atan2(eyes - STREET.up, STREET.far), close), THREE.MathUtils.lerp(STREET.side, 0, close), 0, 'YXZ')
-    // The head takes six tenths of the box, or of its width when the box is narrow.
     const room = Math.min(ch, cw * 1.05) / h
     camera.zoom = THREE.MathUtils.lerp(1, 0.62 * room / (0.29 * tall / (2 * STREET.far * Math.tan(STREET.fov * Math.PI / 360))), close)
-    // Up close, the head goes to the middle of the box and not to the place of the street where the feet are.
     camera.updateProjectionMatrix()
     trapito.rotation.y = 0.2 * (1 - close) + turn
     shade.visible = close < 0.6
@@ -125,7 +119,6 @@ export async function openStudio(canvas: HTMLCanvasElement) {
     id = requestAnimationFrame(tick)
     if (now - before < FRAME - 4) return
     const dt = Math.min(0.1, (now - before) / 1000)
-    // A phone that cannot keep the pace draws fewer pixels.
     late = now - before > SLOW ? late + 1 : 0
     if (late > 20 && ratio > 1) { ratio = Math.max(1, ratio - 0.5); late = 0; renderer.setPixelRatio(ratio) }
     before = now
@@ -149,7 +142,6 @@ export async function openStudio(canvas: HTMLCanvasElement) {
   await renderer.compileAsync(scene, camera)
 
   return {
-    /** The box of the canvas inside the street picture, in CSS pixels. */
     place(street: DOMRect, box: DOMRect) {
       frameOf = [street.width, street.height, box.left - street.left, box.top - street.top, box.width, box.height]
       ratio = Math.min(ratio, Math.sqrt(PIXELS / (box.width * box.height)))
@@ -169,7 +161,6 @@ export async function openStudio(canvas: HTMLCanvasElement) {
     show(view: View) { aim = view === 'head' ? 1 : 0; spin = 0 },
     rotate(by: number) { spin += by },
     run,
-    /** The finished character as a picture that fits the street at PIECE. */
     async photo(): Promise<Blob> {
       const [x, y, w, h] = PIECE
       playing = false

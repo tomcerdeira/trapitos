@@ -20,7 +20,7 @@ function only(lang, html) {
   }, page)
 }
 
-/** The HTML that more than one page uses. The banner holds the second form, so it goes before them. */
+/** online.html holds the mark of wants.html, so it goes first. */
 const PARTS = [['<!-- online -->', './src/online/online.html'], ['<!-- wants -->', './src/online/wants.html'], ['<!-- film -->', './src/landing/film.html']]
 const parts = (rooms) => ({
   name: 'parts',

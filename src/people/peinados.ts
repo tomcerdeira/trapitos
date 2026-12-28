@@ -7,7 +7,6 @@ import { CENTER, DEG, edge, locks, quiff, scalp, shell, volume } from './pelo'
 type Style = (typeof HAIRS)[number]
 const { lerp, smoothstep } = THREE.MathUtils
 
-/** Small balls of hair over the scalp. Every ball shows a full piece of the strands picture. */
 function curls(count: number, size: number, lift: number, from = 0): THREE.BufferGeometry[] {
   const r = seeded(9)
   return Array.from({ length: count }, (_, i) => {
@@ -37,7 +36,6 @@ function curls(count: number, size: number, lift: number, from = 0): THREE.Buffe
 }
 
 const FALL = 7
-/** Hair that leaves the scalp and hangs to the shoulders. */
 function hanging(): THREE.BufferGeometry[] {
   const r = seeded(21)
   return Array.from({ length: 96 }, (_, i) => {
@@ -50,7 +48,7 @@ function hanging(): THREE.BufferGeometry[] {
       const k = s / FALL, down = up - k * 120
       const roll = Math.max(down, -4)
       const p = scalp(turn, roll, volume(turn, Math.max(roll, edge(turn) + 20)) + 0.004 + layer * 0.0025 + 0.012 * smoothstep(20 - roll, 0, 20) * (1 - smoothstep(Math.abs(turn), 120, 150)))
-      const over = (up + 4) / 120 // share of the hair that lies on the head
+      const over = (up + 4) / 120
       if (k > over) {
         p.y -= (k - over) * long
         const back = Math.abs(turn) / 180
@@ -82,7 +80,6 @@ function bun(): THREE.BufferGeometry {
   return ball.translate(at.x, at.y, at.z)
 }
 
-/** Blades that stand on the middle line of the head, from the forehead to the nape. */
 function crest(): THREE.BufferGeometry[] {
   const r = seeded(13)
   return Array.from({ length: 150 }, (_, i) => {
@@ -118,7 +115,6 @@ const STYLES: Record<Style, (() => THREE.BufferGeometry[]) | null> = {
   mohawk: crest,
 }
 const made = new Map<Style, THREE.BufferGeometry>()
-/** The shape of a style, made the first time that a player picks it. */
 export function hairstyle(style: Style): THREE.BufferGeometry | null {
   const parts = STYLES[style]
   if (!parts) return null

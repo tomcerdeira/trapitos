@@ -3,7 +3,7 @@ import { PASSWORD_MAX, validatePassword } from '../_lib/password.js'
 import { cleanEmail, readForm, refuse } from '../_lib/request.js'
 import { startSession, type User } from '../_lib/session.js'
 
-/** An unknown email takes as long as a wrong password, so the time does not tell which emails have an account. */
+/** An unknown email must take as long as a wrong password, or the time tells which emails have an account. */
 const NOBODY = { password_salt: 'trapitos-dummy-salt', password_hash: `${'A'.repeat(43)}=` }
 
 export async function POST(request: Request): Promise<Response> {
