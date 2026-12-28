@@ -2,11 +2,36 @@ export const ROOM_URL: string = import.meta.env.VITE_ROOM_URL || (import.meta.en
 const HEARTBEAT_MS = 4000
 const JOIN_TIMEOUT_MS = 8000
 const RECONNECT_TIMEOUT_MS = 30_000
+const SNAPSHOT_TYPE = 1
+const SNAPSHOT_PLAYER_BYTES = 10
 
 export interface Position { seat: number; x: number; z: number; heading: number; connected: boolean }
 interface Joined { type: 'joined'; room_id: string; seat: number; token: string; capacity: number; half_length: number; half_width: number }
 type Message = Joined | { type: 'state'; players: Position[] } | { type: 'whistle'; seat: number } | { type: 'pong' }
 type Action = { type: 'move'; x: number; z: number } | { type: 'whistle' | 'ping' | 'leave' }
+
+function decodeSnapshot(data: ArrayBuffer, identity: Joined | null): Message | null {
+  const count = (data.byteLength - 1) / SNAPSHOT_PLAYER_BYTES
+  if (!identity || !Number.isInteger(count) || count < 1 || count > identity.capacity) return null
+  const view = new DataView(data)
+  if (view.getUint8(0) !== SNAPSHOT_TYPE) return null
+  const players: Position[] = []
+  const seats = new Set<number>()
+  for (let offset = 1; offset < data.byteLength; offset += SNAPSHOT_PLAYER_BYTES) {
+    const seat = view.getUint8(offset)
+    const connected = view.getUint8(offset + 1)
+    if (seat >= identity.capacity || seats.has(seat) || connected > 1) return null
+    seats.add(seat)
+    players.push({
+      seat,
+      connected: connected === 1,
+      x: view.getInt32(offset + 2, true) / 1000,
+      z: view.getInt16(offset + 6, true) / 1000,
+      heading: view.getInt16(offset + 8, true) / 1000,
+    })
+  }
+  return seats.has(identity.seat) ? { type: 'state', players } : null
+}
 
 export function connectRoom(invite: string | null, receive: (message: Message) => void, status: (label: string) => void) {
   let socket: WebSocket
@@ -33,6 +58,7 @@ export function connectRoom(invite: string | null, receive: (message: Message) =
   function connect() {
     if (left) return
     const ws = new WebSocket(ROOM_URL)
+    ws.binaryType = 'arraybuffer'
     socket = ws
     let last = performance.now()
     ws.onopen = () => {
@@ -42,7 +68,8 @@ export function connectRoom(invite: string | null, receive: (message: Message) =
     }
     ws.onmessage = e => {
       last = performance.now()
-      const message: Message = JSON.parse(e.data)
+      const message: Message | null = typeof e.data === 'string' ? JSON.parse(e.data) : decodeSnapshot(e.data, identity)
+      if (!message) return ws.close(4400)
       if (message.type === 'joined') identity = message
       deadline = last + RECONNECT_TIMEOUT_MS
       receive(message)
