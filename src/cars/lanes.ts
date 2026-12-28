@@ -156,7 +156,6 @@ export class Roads {
     const t = this.city.onEdge(w.edge, p.x, p.z).t
     return (w.dir > 0 ? t : w.edge.length - t) - w.cutIn
   }
-  /** Whether a car driving straight on any lane, or across its corner, would touch the box. */
   inTheRoad(b: Box): boolean {
     return this.city.edgesNear(b.x, b.z, WIDEST).some((e) => ([1, -1] as const).some((dir) => {
       if (!this.legal(e, dir)) return false

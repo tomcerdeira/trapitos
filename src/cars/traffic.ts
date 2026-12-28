@@ -281,7 +281,7 @@ class CityTraffic implements Traffic, TrafficSounds {
     a.parking = a.lane = a.turn = a.next = a.move = a.goal = null
     this.kerb.add(a, true)
     a.blocks = this.roads.inTheRoad(a.box())
-    a.blocking = 0
+    a.blockingSeconds = 0
     if (a.blocks) this.flow.parked = [...this.flow.parked, a]
   }
   react(car: Car, mood: Reaction) {
@@ -325,7 +325,7 @@ class CityTraffic implements Traffic, TrafficSounds {
     a.parking = null
     a.goal = null
     a.blocks = this.roads.inTheRoad(a.box())
-    a.blocking = 0
+    a.blockingSeconds = 0
     const done = () => { a.state = 'transito'; a.slot = null; a.blinker = 0; a.blocks = false }
     const boxes = [...this.kerb.near(a.x, a.z, 14), ...this.movers.list.filter((o) => o.hold && Math.hypot(o.x - a.x, o.z - a.z) < 16)].filter((o) => o !== a).map((o) => o.box())
     if (!rejoin(a, this.roads, this.flow, boxes, done)) { a.slot = null; this.park(a) }
@@ -430,8 +430,8 @@ class CityTraffic implements Traffic, TrafficSounds {
   /** The game sends each driver away. This catches the cars that it forgot, and the ones that find no gap to pull out. */
   private clearRoad(dt: number) {
     this.flow.parked = this.flow.parked.filter((a) => this.blocks(a))
-    for (const a of this.flow.parked) if ((a.blocking += dt) > TOO_LONG) this.leave(a)
-    for (const a of [...this.movers.list]) if (a.blocks && (a.blocking += dt) > TOO_LONG) this.movers.drop(a)
+    for (const a of this.flow.parked) if ((a.blockingSeconds += dt) > TOO_LONG) this.leave(a)
+    for (const a of [...this.movers.list]) if (a.blocks && (a.blockingSeconds += dt) > TOO_LONG) this.movers.drop(a)
   }
   private think(a: Auto, t: number, dt: number) {
     if (a.state === 'listo' && a.scoot > 0) this.shift(a, dt)

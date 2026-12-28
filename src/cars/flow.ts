@@ -27,7 +27,6 @@ export class Flow {
   private loose: Auto[] = []
   private movers: readonly Auto[] = []
   people: readonly Vec2[] = []
-  /** Parked cars that stick out into a lane. */
   parked: readonly Auto[] = []
   home = -1
   private pushed = new Set<Auto>()
