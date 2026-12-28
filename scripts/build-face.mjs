@@ -3,7 +3,6 @@ import { ALL_EXTENSIONS } from '@gltf-transform/extensions'
 import { MeshoptDecoder } from 'meshoptimizer'
 import sharp from 'sharp'
 
-
 await MeshoptDecoder.ready
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder })
 const texture = (await io.read('public/a/trapito.glb')).getRoot().listTextures().find((t) => /head_color/.test(t.getName()))
@@ -19,7 +18,7 @@ const NOSTRILS = [0.5, 0.35, 0.045, 0.014]
 const LIDS = mirror([0.432, 0.284, 0.042, 0.022])
 const BEARD = [0.5, 0.455, 0.092, 0.103]
 const BROWS = mirror([0.43, 0.251, 0.062, 0.022])
-const MOUTH_AND_EYE = (u, v) => v > 0.585 && u < (v > 0.78 ? 0.188 : 0.197) && v > 0.585 + Math.max(0, u - 0.12) * 0.55 || (u < 0.2 || v < 0.77) && inside(u, v, [0.193, 0.717, 0.082, 0.088])
+const MOUTH_AND_EYE = (u, v) => v > 0.585 && u < (v > 0.78 ? 0.188 : 0.197) && v > 0.585 + Math.max(0, u - 0.12) * 0.55 || (u < 0.2 || u < Math.min(0.253, 0.222 + (0.787 - v) * 0.857)) && inside(u, v, [0.193, 0.717, 0.082, 0.088])
 
 function kept(u, v, r, g, b) {
   if (MOUTH_AND_EYE(u, v)) return 1
