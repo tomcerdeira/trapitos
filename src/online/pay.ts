@@ -35,7 +35,7 @@ export function startPay(step: HTMLElement, room: string | null, paid: (email: s
     if (payment?.state === 'paid') return paid(payment.email!)
     if (payment && !email.value) email.value = payment.email!
     const late = back && payment?.state === 'none' && wait < FIRST_WAIT_MS * 4
-    const state = !payment ? 'offline' : late ? 'waiting' : payment.state
+    const state = !payment ? 'offline' : late ? 'waiting' : payment.state === 'failed' && !payment.renews ? 'refused' : payment.state
     say(state)
     if (state !== 'none') timer = window.setTimeout(check, wait, Math.min(wait * 1.5, LONGEST_WAIT_MS), now)
     else back = false

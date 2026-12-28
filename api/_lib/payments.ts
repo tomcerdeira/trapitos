@@ -14,9 +14,9 @@ function read({ status, auto_recurring }: Preapproval, charges: Charge[]): Payme
   const until = paid ? mercadoPago.paidUntil(paid) : null
   const renews = status === 'authorized'
   if (until && until > oldestValidEnd()) return { state: 'paid', renews, until }
-  if (status === 'pending' || status === 'cancelled') return { state: 'none', renews: false, until }
   const last = newest(charges)
   const failed = status === 'paused' || last?.status === 'recycling' || LOST.includes(last?.payment?.status ?? '')
+  if (status === 'pending' || (status === 'cancelled' && !failed)) return { state: 'none', renews: false, until }
   return { state: failed ? 'failed' : 'waiting', renews, until }
 }
 
