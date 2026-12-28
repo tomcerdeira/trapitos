@@ -48,7 +48,7 @@
         <div class="links">
           <button id="trailer" type="button"><span lang="en">Watch the trailer</span><span lang="es">Ver el tráiler</span></button>
           <button id="language" type="button"><span lang="en">Español</span><span lang="es">English</span></button>
-          <button id="logout" type="button" data-step="create account" hidden><span lang="en">Log out</span><span lang="es">Cerrar sesión</span></button>
+          <button id="logout" type="button" data-step="pay create account" hidden><span lang="en">Log out</span><span lang="es">Cerrar sesión</span></button>
         </div>
       </div>
 
@@ -77,6 +77,19 @@
           <p class="failed" role="alert" data-error="server" hidden><span lang="en">You are not logged in. Try again.</span><span lang="es">No pudiste ingresar. Probá de nuevo.</span></p>
           <p class="swap"><span lang="en">Are you new here? <a href="#signup">Create an account</a></span><span lang="es">¿Sos nuevo? <a href="#signup">Creá una cuenta</a></span></p>
         </form>
+        <div data-step="pay" hidden>
+          <h1 class="line" tabindex="-1"><span lang="en">Play online <em>all year.</em></span><span lang="es">Jugá online <em>todo el año.</em></span></h1>
+          <p class="said" role="status" data-pay="waiting" hidden><span lang="en">We are waiting for your payment. When it arrives, you enter by yourself.</span><span lang="es">Estamos esperando tu pago. Cuando llegue, entrás solo.</span></p>
+          <p class="failed" role="alert" data-pay="failed" hidden><span lang="en">Something happened with your payment. We will try again. You can also pay with another card now.</span><span lang="es">Algo pasó con tu pago. Vamos a probar de nuevo. También podés pagar ahora con otra tarjeta.</span></p>
+          <p class="failed" role="alert" data-pay="offline" hidden><span lang="en">We could not check your payment. We will try again.</span><span lang="es">No pudimos revisar tu pago. Vamos a probar de nuevo.</span></p>
+          <form data-pay="none failed error" hidden>
+            <p class="price"><span lang="en"><b>$19,999</b> Argentine pesos for 12 months</span><span lang="es"><b>$19.999</b> por 12 meses</span></p>
+            <label><span lang="en">Email of your Mercado Pago account</span><span lang="es">Email de tu cuenta de Mercado Pago</span><input name="email" type="email" autocomplete="email" maxlength="254" pattern=".+@.+\..+" required /></label>
+            <button class="join"><span lang="en">Pay</span><span lang="es">Pagar</span></button>
+            <p class="failed" role="alert" data-pay="error" hidden><span lang="en">The payment page did not open. Try again.</span><span lang="es">No se abrió la página de pago. Probá de nuevo.</span></p>
+            <p class="note"><span lang="en">No Mercado Pago account? Use your email and pay by card. It renews each year. You can cancel at any time.</span><span lang="es">¿No tenés Mercado Pago? Usá tu email y pagá con tarjeta. Se renueva cada año. Podés cancelar cuando quieras.</span></p>
+          </form>
+        </div>
         <!-- wants -->
         <button class="close" type="button" data-step="wants" hidden><span lang="en">Skip</span><span lang="es">Saltar</span></button>
         <div class="maker" data-step="create" hidden>
@@ -101,6 +114,11 @@
           <p class="made"><span lang="en">You will play online with this character. We will write to you when it opens.</span><span lang="es">Vas a jugar online con este personaje. Te escribimos cuando abra.</span></p>
           <a class="play" href="/play/"><span lang="en">Play solo</span><span lang="es">Jugar solo</span></a>
           <button class="plain change" type="button"><span class="made"><span lang="en">Change your trapito</span><span lang="es">Cambiar tu trapito</span></span><span class="none"><span lang="en">Make your trapito</span><span lang="es">Armar tu trapito</span></span></button>
+          <div class="plan" hidden>
+            <p data-plan="renews"><span lang="en">Paid. It renews on <b></b>.</span><span lang="es">Pagado. Se renueva el <b></b>.</span> <button class="plain stop" type="button"><span lang="en">Cancel renewal</span><span lang="es">Cancelar renovación</span></button></p>
+            <p data-plan="ends"><span lang="en">Paid until <b></b>. It does not renew.</span><span lang="es">Pagado hasta el <b></b>. No se renueva.</span></p>
+            <p class="failed" role="alert" data-plan="error"><span lang="en">The renewal is still on. Try again.</span><span lang="es">La renovación sigue activa. Probá de nuevo.</span></p>
+          </div>
         </div>
         <p class="failed" role="alert" data-error="logout" hidden><span lang="en">You are still logged in. Try again.</span><span lang="es">No se cerró la sesión. Probá de nuevo.</span></p>
       </section>

@@ -4,9 +4,10 @@ import phone264 from './loop-phone.mp4?url'
 import wideAv1 from './loop-wide-av1.mp4?url'
 import wide264 from './loop-wide.mp4?url'
 import type { Persona } from '../persona'
-import { currentUser, logOut, rememberedPlayer, saveLook, startAccount, type User } from './account'
+import { currentUser, logOut, type Player, remember, rememberedPlayer, saveLook, startAccount } from './account'
 import type { Creator } from './creator'
 import { findPicture, keepPicture, sameLook } from './picture'
+import { askPayment, type Payment, startPay, stopRenewal } from './pay'
 import { hasJoined, markJoined, post, startCount, startWants } from './waitlist'
 
 const lobby = document.querySelector<HTMLElement>('.lobby')!
@@ -73,15 +74,16 @@ function roll(): void {
   play()
 }
 
-const [signup, login, wants] = root.querySelectorAll('form')
+const [signup, login, , wants] = root.querySelectorAll('form')
 
 const inside = (): boolean => lobby.classList.contains('in')
 
-type Step = 'signup' | 'login' | 'create' | 'wants' | 'account'
-const FOCUS: Record<Step, string> = { signup: 'form[data-step=signup] input', login: 'form[data-step=login] input', create: '.maker h1', wants: 'form .said', account: '[data-step=account] h1' }
+type Step = 'signup' | 'login' | 'pay' | 'create' | 'wants' | 'account'
+const FOCUS: Record<Step, string> = { signup: 'form[data-step=signup] input', login: 'form[data-step=login] input', pay: '[data-step=pay] h1', create: '.maker h1', wants: 'form .said', account: '[data-step=account] h1' }
 function show(step: Step, focus = true): void {
   lobby.querySelectorAll<HTMLElement>('[data-step]').forEach((el) => { el.hidden = !el.dataset.step!.split(' ').includes(step) })
   notOut.hidden = true
+  if (step !== 'pay') pay.close()
   lobby.classList.toggle('in', step === 'create' || step === 'account')
   lobby.classList.toggle('making', step === 'create')
   if (inside()) loop.pause()
@@ -94,11 +96,12 @@ const [maker, street, body] = [find<HTMLElement>('.maker'), find<HTMLElement>('.
 const [save, cancel, notSaved, notLoaded, notOut] = [find('.save'), find('.cancel'), find('.maker [data-error=look]'), find('.maker [data-error=studio]'), find('[data-error=logout]')]
 
 const studio = () => import('./creator')
-let player: Pick<User, 'username' | 'look'> | null = null, creator: Creator | null = null, visit = 0
+let player: Player | null = null, creator: Creator | null = null, visit = 0
 let after: 'wants' | 'account' = 'account'
 
 async function home(look: Persona | null): Promise<void> {
   show('account')
+  void showPlan(askPayment)
   const now = ++visit
   body.classList.remove('on')
   lobby.classList.toggle('empty', !look)
@@ -140,10 +143,41 @@ function leave(done: boolean): void {
   visit++
 }
 
+const plan = find<HTMLElement>('.plan'), stop = find('.stop')
+async function showPlan(ask: () => Promise<Payment | null>): Promise<void> {
+  const asked = player
+  let line = 'error', payment: Payment | null = null
+  try { payment = await ask() } catch (e) { console.error('No answer about the payment', e) }
+  if (player !== asked) return
+  if (payment?.until) {
+    line = payment.renews ? 'renews' : 'ends'
+    const day = new Date(payment.until).toLocaleDateString(document.documentElement.lang === 'es' ? 'es-AR' : 'en', { day: 'numeric', month: 'long', year: 'numeric' })
+    plan.querySelectorAll('b').forEach((b) => { b.textContent = day })
+  } else if (ask === askPayment) return
+  plan.hidden = false
+  plan.querySelectorAll<HTMLElement>('[data-plan]').forEach((el) => { el.hidden = el.dataset.plan !== line && !(line === 'error' && el.dataset.plan === 'renews') })
+}
+stop.addEventListener('click', async () => {
+  if (!confirm(document.documentElement.lang === 'es' ? '¿Cancelar la renovación? Seguís con acceso hasta el final de tu año.' : 'Cancel the renewal? You keep your access until the end of your year.')) return
+  stop.disabled = true
+  await showPlan(stopRenewal)
+  stop.disabled = false
+})
+
 /** A player who opened a room without an account comes here first. Empty means a new room. */
 const room = new URLSearchParams(location.search).get('sala')
 if (room === null) find<HTMLElement>('.invited').remove()
 let loggedIn = false
+
+const VOTE_AFTER_PAY = 'trapitos-votar'
+let email = ''
+const pay = startPay(find<HTMLElement>('[data-step=pay]'), room, (address) => {
+  email = address
+  loggedIn = true
+  player = { ...player!, paid: true }
+  remember(player)
+  enter(player, after)
+}, () => { remember(null); show('login') })
 
 const next = (): void => {
   // Without the answer of the server, an ended session would send the player from one page to the other forever.
@@ -155,7 +189,7 @@ save.addEventListener('click', async () => {
   if (!creator || !player) return
   const made = creator, look = made.look()
   save.disabled = notSaved.hidden = true
-  const answer = await saveLook(player.username, look)
+  const answer = await saveLook(player, look)
   if (creator !== made) return
   save.disabled = false
   if (answer === 'failed') { notSaved.hidden = false; return }
@@ -169,11 +203,16 @@ find('.change').addEventListener('click', () => { after = 'account'; void create
 find('.retry').addEventListener('click', () => { void create(player!.look) })
 lobby.querySelectorAll('.later').forEach((el) => el.addEventListener('click', () => { leave(true); next() }))
 
-const enter = (user: Pick<User, 'username' | 'look'>, then: 'wants' | 'account'): void => {
+const enter = (user: Player, then: 'wants' | 'account'): void => {
   player = user
   after = then
   find('.tag span').textContent = user.username
-  history.replaceState(null, '', location.pathname + location.search)
+  history.replaceState(null, '', location.pathname + (room === null ? '' : `?sala=${encodeURIComponent(room)}`))
+  try {
+    if (!user.paid && then === 'wants') sessionStorage.setItem(VOTE_AFTER_PAY, '1')
+    else if (user.paid) sessionStorage.removeItem(VOTE_AFTER_PAY)
+  } catch (e) { console.warn('No vote after the payment', e) }
+  if (!user.paid) { show('pay'); pay.open(email); return }
   if (user.look) next()
   else void create(null)
 }
@@ -184,11 +223,12 @@ startAccount(signup, '/api/auth/signup', async (user) => {
   if (!answer?.ok) console.error('Waitlist not saved')
   const voted = hasJoined()
   loggedIn = true
+  email = user.email
   if (answer?.ok) markJoined()
   enter(user, voted || !answer?.ok ? 'account' : 'wants')
 })
-startAccount(login, '/api/auth/login', (user) => { loggedIn = true; enter(user, 'account') })
-startWants(wants, () => new FormData(signup).get('email'), () => { void home(player!.look) })
+startAccount(login, '/api/auth/login', (user) => { loggedIn = true; email = user.email; enter(user, 'account') })
+startWants(wants, () => email, () => { void home(player!.look) })
 root.querySelector('.close')!.addEventListener('click', () => { void home(player!.look) })
 
 const out = find('#logout')
@@ -197,20 +237,29 @@ out.addEventListener('click', async () => {
   const gone = await logOut()
   notOut.hidden = gone
   out.disabled = false
-  if (gone) { leave(true); login.reset(); signup.reset(); show('login') }
+  if (!gone) return
+  leave(true)
+  email = ''
+  player = null
+  plan.hidden = true
+  root.querySelectorAll('form').forEach((form) => form.reset())
+  show('login')
 })
 
 const asked = (): 'signup' | 'login' => location.hash === '#login' ? 'login' : 'signup'
 addEventListener('hashchange', () => { if (!signup.hidden || !login.hidden) show(asked()) })
 const known = rememberedPlayer()
-if (known) enter(known, 'account')
+let vote = false
+try { vote = !!sessionStorage.getItem(VOTE_AFTER_PAY) } catch (e) { console.warn('No vote after the payment', e) }
+if (known) enter(known, vote ? 'wants' : 'account')
 else show(asked(), false)
 if (known) void currentUser().then((user) => {
   if (player !== known) return
   loggedIn = !!user
+  if (user) email = user.email
   if (user === null) { leave(false); show(asked(), false) }
-  else if (user && !sameLook(user.look, known.look) && !(creator && known.look)) { leave(false); enter(user, 'account') }
-  else if (user?.look && room !== null && !creator) next()
+  else if (user && (user.paid !== known.paid || (!sameLook(user.look, known.look) && !(creator && known.look)))) { leave(false); enter(user, after) }
+  else if (user?.paid && user.look && room !== null && !creator) next()
 })
 startCount(() => true)
 

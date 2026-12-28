@@ -1,26 +1,29 @@
 import type { Persona } from '../persona'
 import { post } from './waitlist'
 
-export interface User { id: string; email: string; username: string; look: Persona | null }
+export interface User { id: string; email: string; username: string; look: Persona | null; paid: boolean }
 
-type Player = Pick<User, 'username' | 'look'>
+export type Player = Pick<User, 'username' | 'look' | 'paid'>
 
 const REMEMBERED = 'trapitos-jugador'
 const REMEMBERED_LOOK = 'trapitos-aspecto'
+const REMEMBERED_PAID = 'trapitos-pago'
 
 export function rememberedPlayer(): Player | null {
   try {
     const username = localStorage.getItem(REMEMBERED)
-    return username ? { username, look: JSON.parse(localStorage.getItem(REMEMBERED_LOOK) ?? 'null') as Persona | null } : null
+    return username ? { username, look: JSON.parse(localStorage.getItem(REMEMBERED_LOOK) ?? 'null') as Persona | null, paid: !!localStorage.getItem(REMEMBERED_PAID) } : null
   } catch { return null }
 }
 
-function remember(user: Player | null): void {
+export function remember(user: Player | null): void {
   try {
     if (user) localStorage.setItem(REMEMBERED, user.username)
     else localStorage.removeItem(REMEMBERED)
     if (user?.look) localStorage.setItem(REMEMBERED_LOOK, JSON.stringify(user.look))
     else localStorage.removeItem(REMEMBERED_LOOK)
+    if (user?.paid) localStorage.setItem(REMEMBERED_PAID, '1')
+    else localStorage.removeItem(REMEMBERED_PAID)
   } catch (e) { console.warn('The next visit starts at the sign-up form', e) }
 }
 
@@ -38,7 +41,7 @@ export async function currentUser(): Promise<User | null | undefined> {
   }
 }
 
-export async function saveLook(username: string, look: Persona): Promise<'saved' | 'ended' | 'failed'> {
+export async function saveLook(player: Player, look: Persona): Promise<'saved' | 'ended' | 'failed'> {
   try {
     const answer = await post('/api/auth/look', { look })
     if (answer.status === 401) {
@@ -50,7 +53,7 @@ export async function saveLook(username: string, look: Persona): Promise<'saved'
     console.error('Trapito not saved', e)
     return 'failed'
   }
-  remember({ username, look })
+  remember({ ...player, look })
   return 'saved'
 }
 

@@ -15,8 +15,8 @@ const cookie = (value: string, maxAge: number): string => `${COOKIE}=${value}; P
 const answer = (body: object, status: number, setCookie: string): Response => Response.json(body, { status, headers: { 'set-cookie': setCookie, 'cache-control': 'no-store' } })
 
 /** Never put the token in the body, where a script can read it. */
-export const startSession = ({ id, email, username, look }: User, status = 200): Response =>
-  answer({ user: { id, email, username, look } }, status, cookie(jwt.sign({ id }, requireSecret(), { algorithm: ALGORITHM, expiresIn: TTL_SECONDS }), TTL_SECONDS))
+export const startSession = ({ id, email, username, look, paid }: User, status = 200): Response =>
+  answer({ user: { id, email, username, look, paid } }, status, cookie(jwt.sign({ id }, requireSecret(), { algorithm: ALGORITHM, expiresIn: TTL_SECONDS }), TTL_SECONDS))
 
 export const endSession = (body: object, status = 200): Response => answer(body, status, cookie('', 0))
 

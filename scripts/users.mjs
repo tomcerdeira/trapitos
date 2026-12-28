@@ -13,6 +13,13 @@ await sql`create table if not exists users (
 )`
 await sql`create unique index if not exists users_username_key on users (lower(username))`
 await sql`alter table users add column if not exists look jsonb`
-const rows = await sql`select email, username, look is not null as trapito, created_at from users order by created_at`
+await sql`create table if not exists subscriptions (
+  user_id uuid primary key references users,
+  id text not null unique,
+  payer_email text not null,
+  paid_until timestamptz,
+  created_at timestamptz not null default now()
+)`
+const rows = await sql`select email, username, look is not null as trapito, paid_until, users.created_at from users left join subscriptions on user_id = users.id order by users.created_at`
 console.log(`Total accounts: ${rows.length}`)
 console.table(rows)
