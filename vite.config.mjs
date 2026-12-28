@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { loadEnv } from 'vite'
 
 const SPANISH = [
   ['<html lang="en">', '<html lang="es">'],
@@ -19,10 +20,13 @@ function only(lang, html) {
   }, page)
 }
 
-const online = {
+const online = (rooms) => ({
   name: 'online',
-  transformIndexHtml: { order: 'pre', handler: (html) => html.replace('<!-- online -->', () => readFileSync(new URL('./src/online/online.html', import.meta.url), 'utf8')) },
-}
+  transformIndexHtml: { order: 'pre', handler(html) {
+    if (rooms) html = html.replace('<body>', '<body class="rooms">')
+    return html.replace('<!-- online -->', () => readFileSync(new URL('./src/online/online.html', import.meta.url), 'utf8'))
+  } },
+})
 
 const languages = {
   name: 'languages',
@@ -44,11 +48,15 @@ const inline = {
   generateBundle: {
     order: 'post',
     handler(_, bundle) {
-      const page = Object.values(bundle).find((f) => f.fileName.endsWith('.html'))
+      const pages = Object.values(bundle).filter((f) => f.fileName.endsWith('.html'))
       const put = (tag, file, html) => {
-        const parts = page.source.split(tag)
-        if (parts.length !== 2) throw new Error(`${page.fileName} has no single tag for ${file}`)
-        page.source = parts.join(html)
+        const targets = pages.filter((page) => page.source.includes(tag))
+        if (!targets.length) throw new Error(`No page includes ${file}`)
+        for (const page of targets) {
+          const parts = page.source.split(tag)
+          if (parts.length !== 2) throw new Error(`${page.fileName} has no single tag for ${file}`)
+          page.source = parts.join(html)
+        }
         delete bundle[file]
       }
       const entry = Object.values(bundle).find((f) => f.isEntry)
@@ -82,12 +90,13 @@ const cdn = {
   },
 }
 
-/** One build per page (see package.json), so the pages share no script. */
 export default ({ command, mode }) => {
   const play = mode === 'play'
-  const input = command === 'serve' ? ['index.html', 'play/index.html'] : play ? 'play/index.html' : 'index.html'
+  const rooms = command === 'serve' || !!loadEnv(mode, process.cwd(), 'VITE_ROOM_URL').VITE_ROOM_URL
+  const landing = rooms ? ['index.html', 'online.html'] : ['index.html']
+  const input = command === 'serve' ? [...landing, 'play/index.html'] : play ? 'play/index.html' : landing
   return {
     build: { emptyOutDir: !play, rolldownOptions: { input } },
-    plugins: [online, inline, cdn, ...(play ? [] : [languages])],
+    plugins: [online(rooms), inline, cdn, ...(play ? [] : [languages])],
   }
 }

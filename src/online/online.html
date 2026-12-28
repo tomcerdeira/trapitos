@@ -1,6 +1,5 @@
 <script>
-  // Before the first paint: no banner after joining, nor inside the game's own frame (src/sideways.ts).
-  try { if (window.frameElement || localStorage.getItem('trapitos-online')) document.documentElement.classList.add('no-online') } catch (e) {}
+  try { if (document.body.classList.contains('rooms') || window.frameElement || localStorage.getItem('trapitos-online')) document.documentElement.classList.add('no-online') } catch (e) {}
 </script>
 <button class="online" id="online" type="button" aria-haspopup="dialog">
   <b class="mark"><img src="/src/landing/logo.webp" width="1100" height="357" alt="Trapitos" /> <i>ONLINE</i></b>

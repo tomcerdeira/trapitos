@@ -1,9 +1,6 @@
-import './online.css'
-
 const COUNT_EVERY = 30 * 60_000
 const COUNTED = 'trapitos-anotados'
 const page = document.documentElement
-if (import.meta.env.VITE_ROOM_URL && document.getElementById('c')) page.classList.add('no-online')
 export const banner = document.querySelector<HTMLButtonElement>('#online')!
 export const waitlist = document.querySelector<HTMLDialogElement>('#waitlist')!
 export const hasBanner = (): boolean => !page.classList.contains('no-online')

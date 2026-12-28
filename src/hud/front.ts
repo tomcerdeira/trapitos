@@ -122,7 +122,6 @@ function titleMenu(save: Save, reto: number | null, a: Parameters<Hud['title']>[
     ...(wait ? [h('p.reto', {}, wait)] : []),
     h('div.acciones', {},
       h('button.btn.lleno.jugar', { type: 'button', onclick: a.play }, aMedias(save) ? 'Continuar' : 'Jugar'),
-      !!a.room && h('button.btn.amigos', { type: 'button', onclick: a.room }, 'Jugar con amigos'),
       h('button.btn.diario', { type: 'button', onclick: a.daily }, `Desafío del día ${dailyNumber(new Date())}`)),
     h('div.pie', {},
       h('button', { type: 'button', onclick: a.credits }, 'Créditos'), h('button.ver', { type: 'button', onclick: a.updates }, 'Novedades'), mute,

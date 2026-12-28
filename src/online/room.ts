@@ -28,7 +28,6 @@ type Project = (x: number, y: number, z: number) => { x: number; y: number; visi
 export function createRoom(world: World, edge: Edge, ui: HTMLElement, invite: string | null, project: Project) {
   const { city, rig, input, player, sound } = world
   const page = window.frameElement ? parent : window
-  page.document.documentElement.classList.add('no-online')
   const root = new Group()
   const guests = new Map<number, { actor: Player; pinUntil: number }>()
   const yaw = Math.atan2(edge.dx, edge.dz)
@@ -45,8 +44,7 @@ export function createRoom(world: World, edge: Edge, ui: HTMLElement, invite: st
 
   const leave = () => {
     connection.leave()
-    page.history.replaceState(null, '', '/play/')
-    page.location.reload()
+    page.location.replace('/online')
   }
   const whistle = () => { if (target) connection.send({ type: 'whistle' }) }
   const hud = roomHud(ui, leave, whistle)

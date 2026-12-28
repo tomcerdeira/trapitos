@@ -53,7 +53,7 @@ export const EN: Record<string, string> = {
   'Probar de nuevo': 'Try again',
   'No se pudo bajar el juego. Revisá la conexión.': "The game didn't download. Check your connection.",
   'Se cortó la imagen. Tu partida está guardada.': 'The picture stopped. Your game is saved.', 'Tocá para seguir': 'Tap to continue',
-  'Jugar con amigos': 'Play with friends', 'Entrando a la sala': 'Joining room',
+  'Entrando a la sala': 'Joining room',
   'Copiar invitación': 'Copy invite', 'Invitación copiada': 'Invite copied', 'Enlace de invitación': 'Invite link', 'Salir de la sala': 'Leave room',
   'Volviendo a conectar': 'Reconnecting', 'La sala está llena': 'This room is full', 'Esta sala ya cerró': 'This room has closed',
   'No se pudo conectar': 'Could not connect', 'Hay muchas salas abiertas': 'Too many rooms open',

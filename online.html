@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#14121f" />
+    <title>Trapitos ONLINE</title>
+    <link rel="icon" type="image/png" href="/icon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="stylesheet" href="/src/landing/landing.css" />
+    <script>
+      try { if (localStorage.getItem('trapitos-idioma') === 'es') document.documentElement.lang = 'es' } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <main class="lobby">
+      <picture>
+        <source media="(max-width: 760px) and (orientation: portrait)" srcset="/src/landing/night-phone.webp" width="720" height="1280" />
+        <img src="/src/landing/night.webp" width="1920" height="1080" fetchpriority="high" alt="" />
+      </picture>
+      <nav><span lang="en"><a href="/">Back to home</a></span><span lang="es"><a href="/es/">Volver al inicio</a></span></nav>
+      <div class="lead">
+        <h1 class="mark"><img src="/src/landing/logo.webp" width="1100" height="357" alt="Trapitos" /> <i>ONLINE</i></h1>
+        <p><span lang="en">Invite up to 11 friends to play in La Boca.</span><span lang="es">Invitá hasta 11 amigos a jugar en La Boca.</span></p>
+        <a class="play" href="/play/#crear-sala"><span lang="en">Create room</span><span lang="es">Crear sala</span></a>
+      </div>
+    </main>
+  </body>
+</html>

@@ -53,8 +53,9 @@ import { createSound } from './sound/sound'
 const canvas = document.querySelector<HTMLCanvasElement>('#c')!
 let save = loadSave()
 let fresh: readonly HazanaId[] = [] // feats the day end has not told yet
-const invite = ROOM_URL ? new URLSearchParams(location.hash.slice(1)).get('sala') : null
-if (invite === null) countReload()
+const invite = new URLSearchParams(location.hash.slice(1)).get('sala')
+const online = ROOM_URL && (location.hash === '#crear-sala' || invite !== null)
+if (!online) countReload()
 const retoRaw = Number(new URLSearchParams(location.search).get('reto'))
 const reto = Number.isInteger(retoRaw) && retoRaw > 0 && retoRaw < 200 ? retoRaw : null
 
@@ -191,7 +192,7 @@ function showTitle() {
   look.env.hours = 18.35
   look.env.weather = 'claro'
   rig.sky(center, 900)
-  hud.title(true, save, reto, { play: begin, room: ROOM_URL ? () => joinRoom(null) : undefined, daily: openDaily, credits: () => hud.credits(), updates: () => hud.updates(), mute: toggleMute })
+  hud.title(true, save, reto, { play: begin, daily: openDaily, credits: () => hud.credits(), updates: () => hud.updates(), mute: toggleMute })
 }
 function joinRoom(invite: string | null) {
   mode = 'sala'
@@ -740,7 +741,7 @@ async function warm() {
 await warm()
 hud.loading(1, '')
 line.heard = () => {} // or a late file brings the loading screen back
-if (invite !== null) joinRoom(invite)
+if (online) joinRoom(invite)
 else {
   countVisit(save)
   void traffic.loadLate()

@@ -37,7 +37,7 @@ export function roomHud(root: HTMLElement, leave: () => void, whistle: () => voi
     markers,
     status(label: string, url = '', playing = false) {
       text(status, label)
-      text(exit, playing ? 'Salir de la sala' : 'Volver al inicio')
+      text(exit, playing ? 'Salir de la sala' : 'Volver')
       if (invite.value !== url) invite.value = url
       show(copy, !!url)
       if (!url) show(invite, false)
