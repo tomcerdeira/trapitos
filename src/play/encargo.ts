@@ -3,6 +3,7 @@ import { pathLength, route } from '../city/route'
 import type { Vec2 } from '../core/types'
 import { URGENT } from '../hud/trip'
 import type { Blip, HudState } from '../hud/types'
+import { farAway } from '../people/correa'
 import { type Barrio, type Clientes, type Pendiente, type Rng, type Volante, pick, plata } from '../rules'
 import { SABOR, type Llamado } from '../sabor'
 import { Ring, missed } from './llamada'
@@ -75,7 +76,7 @@ export class Encargo implements Trouble {
   /** taken: cars that already have an owner on the way. leave: drops what you were doing before you get in. */
   static find(w: World, rng: Rng, barrio: Barrio, taken: readonly Car[], leave: () => void, done: (paid: number, ok: boolean) => void, call = pick(rng, [SABOR[barrio.id].llamado, ...CALLS].flatMap((c) => Array<Llamado>(w.save.clientes[c.who] === 'bien' ? FAVOR : 1).fill(c)))): Encargo | null {
     const p = w.player.pos
-    const cars = w.traffic.cars.filter((c) => c.state === 'estacionado' && !taken.includes(c) && !['taxi', 'bus', 'limo', 'ufo', 'flete'].includes(c.plan.spec.kind) && near(c, p) > FIND[0] && near(c, p) < FIND[1])
+    const cars = w.traffic.cars.filter((c) => c.state === 'estacionado' && !taken.includes(c) && !['taxi', 'bus', 'limo', 'ufo', 'flete'].includes(c.plan.spec.kind) && near(c, p) > FIND[0] && near(c, p) < FIND[1] && !(w.player.home && farAway(w.player.home, c)))
     if (!cars.length) return null
     const car = pick(rng, cars)
     const to = Encargo.end(w, rng, car)

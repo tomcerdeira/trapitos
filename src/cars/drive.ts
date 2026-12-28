@@ -67,7 +67,9 @@ function walls(a: Auto, city: City): number {
   for (const k of [1, 0, -1]) {
     const p = { x: a.x + Math.sin(a.heading) * reach * k, z: a.z + Math.cos(a.heading) * reach * k }
     const [x, z] = [p.x, p.z]
-    const c = city.collide(p, r)
+    const wall = city.collide(p, r)
+    const bank = city.shore(p, r)
+    const c = bank.hit ? bank : wall
     if (!c.hit) continue
     a.x += p.x - x
     a.z += p.z - z

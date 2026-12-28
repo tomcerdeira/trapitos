@@ -1,4 +1,5 @@
 import type { Car } from '../cars/types'
+import { farAway } from '../people/correa'
 import type { Npc } from '../people/types'
 import type { Slot } from '../city/slots'
 import type { Frame } from '../core/types'
@@ -246,6 +247,7 @@ export class Shift {
     this.fight(foe(hp, line), (won) => won && !alone ? this.fight(foe(hp, '¡Ahora te toca conmigo!'), end) : end(won))
   }
 
+  private get canReturn() { return !this.busy && !this.trouble && !this.w.player.sitting && this.w.player.mode === 'libre' && farAway(this.home, this.w.player.pos) && !this.atKiosk }
   private get atKiosk() { return !this.busy && !this.trouble && !this.w.player.sitting && this.w.player.mode === 'libre' && !practicing(this.w.save) && !this.ventas.prompts.length && !this.gente.prompts.length && this.energia.atKiosk && !this.chair() }
   consume(p: Producto): void {
     this.energia.add(p.energy)
@@ -559,6 +561,7 @@ export class Shift {
       }
     }
     if (using && !wasSeated && this.atKiosk) { w.openKiosk(); return }
+    if (using && !wasSeated && this.canReturn) { w.goHome(); return }
     const whipped = this.swing(f.dt)
     if (this.mareo.update(f.dt)) this.sober()
     if (!practicing(w.save)) this.energia.update(f.dt, !!this.trouble && this.trouble !== this.heat, !this.busy && !this.trouble)
@@ -853,7 +856,7 @@ export class Shift {
     if (this.job?.phase === 'guiar') return (this.job.state?.progress ?? 0) > 0.72 ? [{ action: 'ahi', label: '¡Ahí!' }] : []
     if (this.w.player.sitting) return [{ action: 'usar', label: 'Levantarse' }]
     if (this.ventas.busy) return this.ventas.prompts
-    const nearby = this.chair() ? [{ action: 'usar' as const, label: 'Sentarse' }] : this.atKiosk ? [{ action: 'usar' as const, label: 'Kiosco' }] : !this.trouble && !this.busy && !this.gente.prompts.length ? this.ventas.prompts : []
+    const nearby = this.chair() ? [{ action: 'usar' as const, label: 'Sentarse' }] : this.atKiosk ? [{ action: 'usar' as const, label: 'Kiosco' }] : this.canReturn ? [{ action: 'usar' as const, label: 'Volver a tu cuadra' }] : !this.trouble && !this.busy && !this.gente.prompts.length ? this.ventas.prompts : []
     return [...nearby, ...(slot ? [{ action: 'silbar' as const, label: 'Silbar' }] : []), ...(!this.trouble && !this.busy ? this.gente.prompts : []), ...(this.canPeek ? [{ action: 'mirar' as const, label: 'Mirar el partido' }] : []), ...(this.trouble?.prompts ?? []), ...this.freeWhip]
   }
   private get freeWhip(): HudState['prompts'] {

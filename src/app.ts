@@ -23,6 +23,7 @@ import { VENUES } from './futbol/venues'
 import { createLook } from './look/look'
 import { ARRIVALS } from './people/arrivals'
 import { createCamera } from './people/camera'
+import { farAway } from './people/correa'
 import { createCrowd } from './people/crowd'
 import type { PhotoPartner } from './people/types'
 import { createPlayer } from './people/player'
@@ -585,6 +586,17 @@ function toScreen(x: number, y: number, z: number) {
 }
 const f: Frame = { dt: 0, t: 0, camera, focus: new THREE.Vector3(center.x, 0, center.z), altitude: 900, quality: look.quality }
 
+const CALM_AGAIN = 150
+let warnedFar = false
+/** One warning at the limit. It comes again only after you went back some meters. */
+function warnFar() {
+  const home = cuadras.get(here)!
+  if (warnedFar) { warnedFar = farAway(home, player.pos, CALM_AGAIN); return }
+  if (player.mode !== 'libre' || !farAway(home, player.pos)) return
+  warnedFar = true
+  hud.say('Una vecina', 'Hasta acá, trapito. Tu cuadra queda para el otro lado.', 5)
+}
+
 let shown = true
 let before: Mode = mode
 let slowly = { k: 1, left: 0 }
@@ -602,7 +614,9 @@ function step(real: number) {
   U.uTime.value = f.t
   if (covered()) late = true
   if (late && mode !== 'vuelo' && mode !== 'cancha' && !(mode === 'mapa' && !rig.still) && !(mode === 'juego' && hud.open)) { late = false; interrupt() }
+  player.home = mode === 'juego' ? cuadras.get(here)! : null
   if (mode === 'juego') {
+    warnFar()
     if (!shift?.job?.choosingPrice) {
       if (player.sitting && (input.pressed('mapa') || input.pressed('telefono') || input.pressed('foto'))) shift?.standUp()
       if (input.pressed('mapa')) openMap()

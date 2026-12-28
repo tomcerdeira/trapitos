@@ -68,7 +68,8 @@ export function slide(city: City, p: Vec2, dx: number, dz: number, r: number, bo
     for (let k = 0; k < 3; k++) {
       const a = pushBoxes(p, r, boxes)
       const b = city.collide(p, r).hit
-      if (!a && !b) break
+      const c = city.shore(p, r).hit
+      if (!a && !b && !c) break
       hit = true
     }
     if (insideBuilding(city, p.x, p.z, r * 0.8) && !insideBuilding(city, ox, oz, r * 0.8)) { p.x = ox; p.z = oz; return true }

@@ -399,6 +399,7 @@ export const EN: Record<string, string> = {
 
   'Modo foto': 'Photo mode', 'Volver': 'Back', 'Sacar la foto': 'Take the photo',
   'Beso': 'Kiss', 'Músculo': 'Flex', 'Saludo': 'Wave', 'Solo': 'Solo', 'Con Yamila': 'With Yamila', 'Con el perro': 'With dog', 'Con ayudante': 'With helper',
+  'Volver a tu cuadra': 'Back to your street', 'Hasta acá, trapito. Tu cuadra queda para el otro lado.': 'That is far enough, trapito. Your street is the other way.',
   'Sentarse': 'Sit down', 'Levantarse': 'Stand up',
   'Trapo arriba': 'Rag up', 'Pulgar': 'Thumbs up', 'Dedos en V': 'Peace sign', 'Tu foto': 'Your photo', 'Guardar': 'Save', 'Sacar otra': 'Take another',
   'Selfie de trapito en': 'Trapito selfie in', 'Trapitos en': 'Trapitos in', 'La foto quedó copiada. Pegala en el posteo.': 'The photo is copied. Paste it in the post.', 'La foto quedó guardada. Sumala al posteo.': 'The photo is saved. Add it to the post.',
