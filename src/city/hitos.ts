@@ -1,5 +1,4 @@
 import type { Box } from '../cars/types'
-import type { Glow, System } from '../core/types'
 import type { City } from './city'
 import { abasto } from './hitos/abasto'
 import { columnas, puenteAvellaneda, rampaNorte, rampaSur } from './hitos/avellaneda'
@@ -42,7 +41,7 @@ const TODOS = [
   puenteDeLaMujer, ...docks, mataderos, teatroColon, congreso, casaRosada, plazaDeMayo, cabildo, catedral, parqueColon, parqueDelBajo, barolo, inmobiliaria, kavanagh, torreMonumental, constitucion, terminalConstitucion, retiroMitre, retiroNorte, correo, plazaDelCorreo, derecho, abasto,
 ]
 
-export function createHitos(city: City): System & { skip: Set<number>; glows(): Glow[]; solids: Box[] } {
+export function createHitos(city: City): ReturnType<typeof createSitios> & { skip: Set<number>; solids: Box[] } {
   const hitos = TODOS.flatMap((f) => f(city))
   const manzanas = [...hitos.flatMap((h) => h.manzanas), ...diques(city), ...playas(city), aeroparque(city)]
   return Object.assign(createSitios(hitos, 'hitos'), { skip: new Set(manzanas.map((b) => b.id)), solids: [...columnas(city), ...monumentos(city), ...solidosDelBajo(), ...solidosDeMataderos(), ...solidosDeCaminito(), ...solidosDeDerecho(), ...solidosDeLaTerminal()] })

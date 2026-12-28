@@ -104,7 +104,7 @@ const stadium = new Stadium(city, crowd)
 const systems = [terrain, hitos, streets, buildings, traffic, crowd, player, puesto, stadium, createElenco(crowd, sound)]
 for (const s of systems) scene.add(s.root)
 let carcel: Carcel | null = null
-for (const s of [player, crowd, rig]) s.setObstacles((x, z, r) => [...traffic.boxesNear(x, z, r), ...streets.solids(x, z, r), ...puesto.boxes(x, z, r), ...(carcel?.boxes(x, z, r) ?? [])])
+for (const s of [player, crowd, rig]) s.setObstacles((x, z, r) => [...traffic.boxesNear(x, z, r), ...streets.solids(x, z, r), ...hitos.trunks(x, z, r), ...puesto.boxes(x, z, r), ...(carcel?.boxes(x, z, r) ?? [])])
 traffic.onHonk = (c) => sound.play(c.plan.spec.kind === 'bus' ? 'bocinaBondi' : 'bocina', c)
 traffic.onBump = (c, force) => {
   sound.play(force > 5 ? 'choque' : 'toque', c, Math.min(1, force / 10))

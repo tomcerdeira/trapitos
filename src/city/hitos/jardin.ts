@@ -5,7 +5,7 @@ import { contorno, manzanaEn } from '../terrain/lugares'
 import { encoger } from './fachada'
 import { type Kit, type P2, type Pintura, pintura } from './kit'
 import { PASTO } from './paleta'
-import { arboleda, banco, camino, copasLejos, dentro, farol } from './parque'
+import { aLoLargo, arboleda, banco, camino, copasLejos, dentro, farol } from './parque'
 import type { Hito } from './sitios'
 
 // A public garden: lawn, paths, trees, lamps and benches. All places are world meters.
@@ -35,11 +35,7 @@ export function jardin(city: City, j: Jardin): Hito {
   const manzanas = j.puntos.map(([lon, lat]) => manzanaEn(city, lon, lat))
   const bordes = manzanas.map((m) => contorno(m).map(o))
   const sendas = j.sendas.map((s) => ({ pts: s.pts.map(o), w: s.w }))
-  const claros = [...(j.claros ?? []).map(([x, z, r]) => [x - j.x, z - j.z, r] as const), ...sendas.flatMap(({ pts, w }) => pts.slice(1).flatMap((b, i) => {
-    const a = pts[i]
-    const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4)
-    return Array.from({ length: n + 1 }, (_, q) => [a[0] + ((b[0] - a[0]) * q) / n, a[1] + ((b[1] - a[1]) * q) / n, w / 2 + 2] as const)
-  }))]
+  const claros = [...(j.claros ?? []).map(([x, z, r]) => [x - j.x, z - j.z, r] as const), ...sendas.flatMap(({ pts, w }) => aLoLargo(pts, w / 2 + 2))]
   const faroles = j.faroles.map(o)
   const area = (p: readonly P2[]) => Math.abs(p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]; return s + a[0] * b[1] - b[0] * a[1] }, 0)) / 2
   const total = bordes.reduce((s, b) => s + area(b), 0)

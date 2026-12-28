@@ -9,7 +9,7 @@ import { encoger } from './fachada'
 import { type Kit, type P2, V, pintura } from './kit'
 import { jinete } from './mataderosFeria'
 import { GRANITO, HIERRO, PASTO } from './paleta'
-import { arboleda, banco, camino, copasLejos, farol, palmera } from './parque'
+import { aLoLargo, arboleda, banco, camino, copasLejos, farol, palmera } from './parque'
 import { type Bandera, banderaQuieta, banderasVivas } from './plaza'
 import type { Hito } from './sitios'
 
@@ -197,7 +197,7 @@ export function parqueColon(city: City): Hito {
   const m = manzanaEn(city, -58.369, -34.6078)
   const borde = contorno(m).map(([x, z]) => o(x, z))
   const bajo = encoger(borde, 5).filter(([x]) => x > 26)
-  const claros = [...PASEO, ...SENDAS.flat()].map(([x, z]): [number, number, number] => [x, z, 7])
+  const claros = [...aLoLargo(PASEO, 7), ...SENDAS.flatMap((s) => aLoLargo(s, 5))]
   const sueltos = [[5949, -696], [5944, -678], [5956, -707], [5945, -690], [5962, -820], [5968, -838], [5950, -838]].map(([x, z]) => o(x, z))
   const faroles = PASEO.slice(1).flatMap(([x, z]): P2[] => [[x + 5, z]])
   return {

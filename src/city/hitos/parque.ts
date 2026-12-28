@@ -35,6 +35,12 @@ function esparcir(pts: readonly P2[], n: number, claros: readonly Claro[], rng: 
   }
 }
 
+/** Keeps the trees off a path: circles of radius r along the whole line. */
+export const aLoLargo = (pts: readonly P2[], r: number): Claro[] => pts.slice(1).flatMap((b, i) => {
+  const a = pts[i]
+  const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4)
+  return Array.from({ length: n + 1 }, (_, q): Claro => [a[0] + ((b[0] - a[0]) * q) / n, a[1] + ((b[1] - a[1]) * q) / n, r])
+})
 export function arboleda(k: Kit, pts: readonly P2[], n: number, claros: readonly Claro[], tipos: readonly Species[], rng: Rng, alto: [number, number] = [8, 14]): void {
   esparcir(pts, n, claros, rng, (x, z) => { k.arbol(x, z, alto[0] + rng() * (alto[1] - alto[0]), tipos[Math.floor(rng() * tipos.length)]) })
 }

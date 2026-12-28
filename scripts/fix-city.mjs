@@ -44,7 +44,11 @@ const split = (v) => { const m = Math.floor(v); return [m, Math.round((v - m) * 
 const nodeAt = ([x, z]) => nodes.findIndex((n) => Math.hypot(n[0] + n[1] / 100 - x, n[2] + n[3] / 100 - z) < 2)
 const junction = (p) => { const k = nodeAt(p); return k >= 0 ? k : nodes.push([...split(p[0]), ...split(p[1])]) - 1 }
 
-for (const q of SQUARES) blocks[blockAt(q)][1] = 1
+for (const q of SQUARES) {
+  const k = blockAt(q)
+  if (k < 0) throw new Error(`No block at ${q}`)
+  blocks[k][1] = 1
+}
 blocks[blockAt(MORENO.inside)] = park(MORENO.pts)
 if (blockAt([1350, -3990]) < 0) blocks.push(park(PASEO))
 for (const [from, to] of MOVED) { const k = nodeAt(from); if (k >= 0) nodes[k] = [...split(to[0]), ...split(to[1])] }
@@ -53,4 +57,6 @@ for (const [p, q, width, street] of STREETS) {
   if (!edges.some(([x, y]) => (x === m && y === n) || (x === n && y === m))) edges.push([m, n, width * 10, street])
 }
 writeFileSync(FILE, Buffer.from(Int16Array.from([blocks.length, nodes.length, edges.length, ...blocks.flat(), ...nodes.flat(), ...edges.flat()]).buffer))
+const trees = readFileSync('src/city/streets/censo.ts', 'utf8').match(/CENSO = '(.*)'/)[1].length / 2
+if (trees !== edges.length) console.warn(`CENSO has ${trees} streets and the map has ${edges.length}. Run build-trees, or add the missing ones.`)
 console.log({ before, now: [blocks.length, nodes.length, edges.length] })
