@@ -15,7 +15,6 @@ interface Habit {
   size: number
   belly: number
   litter: Art
-  /** Multiplies the leaf color of the atlas. */
   green?: readonly [number, number, number]
 }
 const HABITS: Record<Species, Habit> = {

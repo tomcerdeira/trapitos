@@ -4,7 +4,6 @@ import { cuadros } from './derecho'
 import { type Kit, V, pintura } from './kit'
 import { alMundo, type Hito } from './sitios'
 
-// Bus station between Plaza Constitución and the train station. It sits in the middle of the wide street, where no car lane goes.
 const O = { x: 4897, z: 1401.8, giro: -0.0255 }
 const LARGO = 55
 const ANDENES = [-10.6, 0, 10.6]
@@ -19,7 +18,6 @@ const CLARO = pintura('#d8d5cc', 0.7)
 const LUNA = pintura('#1d262b', 0.15, 0.2)
 const GOMA = pintura('#17181a', 0.95)
 const LINEAS = [['#a02420', '#d8d5cc'], ['#1f4a8a', '#d8d5cc'], ['#2f6b3c', '#cfc79f'], ['#c08a17', '#22252a']].map((l) => l.map((c) => pintura(c, 0.45)))
-/** Parked buses: x, z, line, and where the front looks. */
 const BUSES = [[-41, -5.3, 0, 1], [-27, -5.3, 0, 1], [12, -5.3, 1, 1], [38, -5.3, 2, 1], [-34, 5.3, 3, -1], [-3, 5.3, 1, -1], [11, 5.3, 1, -1], [44, 5.3, 0, -1]] as const
 const TECHOS = [-36, 0, 36]
 

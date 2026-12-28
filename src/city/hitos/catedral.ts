@@ -11,7 +11,6 @@ import { HIERRO, MADERA, VIDRIO, vidrio } from './paleta'
 import type { Hito } from './sitios'
 import { vecinos, vecinosLejos } from './vecinos'
 
-// The Metropolitan Cathedral: twelve columns in front, a carved pediment, tile roofs in a cross and the dome. Sizes from OpenStreetMap.
 const PIEDRA = pintura('#b8ab93', 1)
 const CLARA = pintura('#c8bda7', 0.9)
 const FONDO = pintura('#9c907b', 1)
@@ -22,11 +21,9 @@ const NERVIO = pintura('#e2e2dd', 0.7)
 const VEREDA = pintura('#bdb6a8', 1)
 
 const R = 22.8
-/** Floor, top of the columns, top of the entablature, top of the pediment. */
 const [PISO, CAPITEL, CORNISA, CIMA] = [0.75, 13.9, 17.6, 24.6]
 const COLS = 12
 const PASO = (R - 1.5) * 2 / (COLS - 1)
-/** Lines behind the front: columns, church wall, end of the wide front body, transept and back wall. */
 const [ZC, ZM, ZF, ZT0, ZT1, ZB] = [-2.4, -9, -22, -49.5, -66, -92]
 const NAVE = 8.2
 const [CZ, RD] = [-58, 6.6]
@@ -40,7 +37,6 @@ function* portico(k: Kit, fino: boolean, rng: Rng): Generator<void> {
     else k.torno('liso', [[1.05, 0], [0.92, 0.6], [0.8, 11.4], [1.25, 12.75]], x, PISO + 0.4, z, CLARA, 8)
   }
   for (let i = 0; i < COLS; i++) { columna(colX(i), ZC); if (fino && i % 3 === 2) yield }
-  // Church wall, with the short side walls that close the porch.
   k.tramo('liso', -R + 0.5, R - 0.5, 0, CAPITEL, ZF, ZM, PIEDRA, 'XxZz')
   for (const s of [-1, 1]) k.tramo('liso', s * (R - 1.5) - 1, s * (R - 1.5) + 1, PISO, CAPITEL, ZM, ZM + 1.9, CLARA, 'XxZ')
   if (fino) hiladas(k, -R + 2.6, R - 2.6, PISO + 0.6, CAPITEL - 0.8, ZM, OSCURA, 0.95)
@@ -60,12 +56,10 @@ function* portico(k: Kit, fino: boolean, rng: Rng): Generator<void> {
     for (const a of [0.7, -0.7]) k.barra('liso', V(eje(b) - Math.sin(a) * 0.75, y - Math.cos(a) * 0.75, ZM + 0.1), V(eje(b) + Math.sin(a) * 0.75, y + Math.cos(a) * 0.75, ZM + 0.1), 0.16, CLARA, 0.08)
   }
   yield
-  // Entablature.
   k.tramo('liso', -R, R, CAPITEL, CORNISA - 0.6, ZF, ZC + 1.1, PIEDRA)
   if (fino) {
     k.tramo('liso', -R - 0.1, R + 0.1, CAPITEL + 1, CAPITEL + 1.15, ZF, ZC + 1.2, CLARA)
     k.tramo('liso', -R - 0.02, R + 0.02, CAPITEL + 1.2, CORNISA - 1, ZF, ZC + 1.12, FRISO, 'XxZ')
-    // Garlands of the frieze.
     const n = 24
     for (let i = 0; i < n; i++) {
       const at = (t: number) => { const u = t / 4; return V(-R + (R * 2 * (i + u)) / n, CAPITEL + 2.45 - Math.sin(u * Math.PI) * 0.75, ZC + 1.18) }
@@ -78,7 +72,6 @@ function* portico(k: Kit, fino: boolean, rng: Rng): Generator<void> {
   cornisa(k, -R, R, CORNISA - 0.6, ZC + 1.1, 1.1, 0.6, CLARA)
   for (const s of [-1, 1]) k.en(s * R, 0, (ZF + ZC + 1.1) / 2, (s * Math.PI) / 2, () => { const h = (ZC + 1.1 - ZF) / 2; cornisa(k, -h, h, CORNISA - 0.6, 0, 1.1, 0.6, CLARA) })
   yield
-  // Pediment and the front roof.
   const [w, z] = [R + 1.1, ZC + 1.1]
   k.quad('liso', [-w, CORNISA, z], [w, CORNISA, z], [0, CIMA, z], [0, CIMA, z], FONDO)
   for (const s of [-1, 1]) {
@@ -87,7 +80,6 @@ function* portico(k: Kit, fino: boolean, rng: Rng): Generator<void> {
   }
   k.en(0, 0, (ZF + z) / 2, Math.PI / 2, () => { const h = (z - ZF) / 2; tejado(k, -h - 0.3, h - 0.1, -w, w, CORNISA + 0.05, CIMA - CORNISA + 0.3, false, FONDO) })
   yield
-  // Joseph meets his brothers: a crowd that gets lower toward the corners.
   for (let i = 0; i < 27; i++) {
     const x = (i - 13) * 1.32 + (rng() - 0.5) * 0.35
     const cabe = (CIMA - CORNISA) * (1 - Math.abs(x) / w) - 1
@@ -101,7 +93,6 @@ function* portico(k: Kit, fino: boolean, rng: Rng): Generator<void> {
 }
 
 function* cuerpo(k: Kit, fino: boolean, rng: Rng): Generator<void> {
-  // Low chapels on both sides, then nave and transept in a cross.
   k.tramo('liso', -R + 1.5, R - 1.5, 0, 12.4, ZB, ZF, PIEDRA, 'XxZz').tramo('liso', -R + 1.5, R - 1.5, 12.35, 12.4, ZB, ZF, TEJA, 'Y')
   k.tramo('liso', -NAVE, NAVE, 12, 19, ZB, ZF, PIEDRA, 'XxZz').tramo('liso', -R + 1.5, R - 1.5, 12, 19, ZT0 - 16.5, ZT0, PIEDRA, 'XxZz')
   k.en(0, 0, (ZB + ZF) / 2, Math.PI / 2, () => { const h = (ZF - ZB) / 2; tejado(k, -h, h, -NAVE - 0.6, NAVE + 0.6, 19.14, 4.4, fino, PIEDRA) })
@@ -118,7 +109,6 @@ function* cuerpo(k: Kit, fino: boolean, rng: Rng): Generator<void> {
     k.en(s * (R - 1.5), 0, (ZF + ZB) / 2, (s * Math.PI) / 2, () => { const h = (ZF - ZB) / 2; cornisa(k, -h, h, 11.8, 0, 0.5, 0.6, CLARA); if (fino && s > 0) for (let x = -h + 4; x < h - 2; x += 5.6) vano(k, x, 4, 0, 1.7, 4, { arco: true, hoja: HIERRO, piedra: CLARA, vidrio: vidrio(rng, 0.4) }) })
     yield
   }
-  // Dome.
   const seg = fino ? 40 : 14
   k.caja('liso', 0, 22, CZ, RD * 2 + 1.4, 5.4, RD * 2 + 1.4, PIEDRA)
   k.torno('liso', [[RD + 0.3, 24.6], [RD + 0.3, 25.6], [RD, 25.7], [RD, 32], [RD + 0.5, 32.3], [RD + 0.55, 32.9], [RD, 33.1]], 0, 0, CZ, CLARA, seg)
@@ -131,7 +121,6 @@ function* cuerpo(k: Kit, fino: boolean, rng: Rng): Generator<void> {
   yield
 }
 
-/** The long low wing on San Martín street, with arches and round medals. */
 function* ala(k: Kit, calle: readonly P2[], fino: boolean, rng: Rng): Generator<void> {
   k.prisma('liso', calle, 0, 10.4, PIEDRA, 'liso', TEJA)
   const l = lados(calle).sort((a, b) => a.x - b.x)[0]
@@ -158,7 +147,6 @@ function* ala(k: Kit, calle: readonly P2[], fino: boolean, rng: Rng): Generator<
 }
 
 const LUZ = '#ffbe5c'
-/** Gold light inside the porch and on the carved pediment, almost none behind. */
 const foco = (_x: number, y: number, z: number, ny: number) => {
   if (z < ZM - 0.5) return y > 24 ? 0.12 : 0.02
   if (y > CORNISA) return ny > 0.8 ? 0 : 0.6
@@ -170,7 +158,6 @@ export function catedral(city: City): Hito {
   const borde = contorno(m).map(([x, z]): P2 => [x - m.cx, z - m.cz])
   const l = lados(borde).filter((q) => q.largo > 60).sort((a, b) => b.z - a.z)[0]
   const [c, s] = [Math.cos(l.giro), Math.sin(l.giro)]
-  // The front starts 5 m from the corner of San Martín street.
   const corrido = l.largo / 2 - 5.2 - R
   const o = { x: l.x - c * corrido, z: l.z + s * corrido }
   const pts = borde.map(([x, z]): P2 => [c * (x - o.x) - s * (z - o.z), s * (x - o.x) + c * (z - o.z)])
@@ -179,7 +166,6 @@ export function catedral(city: City): Hito {
   const calle: P2[] = [[filo(ZB), ZB], [-R + 1.4, ZB], [-R + 1.4, ZM - 1], [filo(ZM - 1), ZM - 1]]
   const este = R + 15
   const [ne, se] = pts.filter(([x]) => x > 0).sort((a, b) => a[1] - b[1])
-  // Side 4 touches the back of the church: nobody sees it.
   const resto: P2[] = [oeste[1], ne, se, [este, se[1]], [este, ZB - 3], [filo(ZB - 3) - 0.4, ZB - 3]]
   const enSitio = (k: Kit, partes: Iterator<void>) => k.enPartes(o.x, 0, o.z, l.giro, partes)
   const todo = function* (k: Kit, fino: boolean): Generator<void> {
@@ -187,7 +173,6 @@ export function catedral(city: City): Hito {
     yield* portico(k, fino, seeded(1822))
     yield* ala(k, calle, fino, seeded(1880))
   }
-  // The light works in the frame of the church.
   const luz = (x: number, y: number, z: number, ny: number) => foco(c * (x - o.x) - s * (z - o.z), y, s * (x - o.x) + c * (z - o.z), ny)
   return {
     id: 'catedral', x: m.cx, z: m.cz, giro: 0, radio: 82, manzanas: [m],

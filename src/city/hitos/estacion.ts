@@ -6,7 +6,6 @@ import { anillo, vano } from './clasico'
 import { type Kit, type P2, type P3, type Pintura, pintura } from './kit'
 import { HIERRO, MADERA, VIDRIO } from './paleta'
 
-// Parts that the big railway stations share: slate roofs, platforms, and rails that join the ones of the yard.
 const LOSA = pintura('#a8a49b', 1)
 const CANTO = pintura('#7d7a73', 1)
 const AMARILLO = pintura('#d8b23a', 0.8)
@@ -19,7 +18,6 @@ const ANDEN = 1.15
 export const COCHE_L = 25.4
 
 type Rect = readonly [x0: number, x1: number, z0: number, z1: number]
-/** Four steep slopes with a flat top. */
 export function mansarda(k: Kit, [x0, x1, z0, z1]: Rect, y: number, alto: number, mete: number, p: Pintura, tapa: Pintura): void {
   const [u, a, b, c, d] = [y + alto, x0 + mete, x1 - mete, z0 + mete, z1 - mete]
   k.quad('liso', [x0, y, z1], [x1, y, z1], [b, u, d], [a, u, d], p).quad('liso', [x1, y, z1], [x1, y, z0], [b, u, c], [b, u, d], p)
@@ -27,7 +25,6 @@ export function mansarda(k: Kit, [x0, x1, z0, z1]: Rect, y: number, alto: number
   k.tramo('liso', a - 0.25, b + 0.25, u - 0.1, u + 0.35, c - 0.25, d + 0.25, tapa, 'XxZzY')
 }
 
-/** Attic window that stands out of a sloped roof; z is its front. */
 export function buhardilla(k: Kit, x: number, y: number, z: number, w: number, h: number, fondo: number, p: Pintura, fino: boolean): void {
   k.tramo('liso', x - w / 2, x + w / 2, y, y + h, z - fondo, z, p, 'XxZY')
   k.quad('liso', [x - w * 0.62, y + h, z + 0.12], [x + w * 0.62, y + h, z + 0.12], [x, y + h + w * 0.42, z + 0.12], [x, y + h + w * 0.42, z + 0.12], p)
@@ -37,13 +34,11 @@ export function buhardilla(k: Kit, x: number, y: number, z: number, w: number, h
 }
 export const ojo = (k: Kit, x: number, y: number, z: number, r: number, p: Pintura, seg = 14): void => { anillo(k, x, y, z, 0.001, r, 0.04, VIDRIO, seg, 0, Math.PI * 2); anillo(k, x, y, z, r, r * 1.35, 0.12, p, seg, 0, Math.PI * 2) }
 
-/** Platform along z, with yellow edges. */
 export function anden(k: Kit, x: number, ancho: number, z0: number, z1: number, fino: boolean): void {
   k.tramo('liso', x - ancho / 2, x + ancho / 2, 0.15, ANDEN, z0, z1, CANTO, 'XxZz').tramo('liso', x - ancho / 2, x + ancho / 2, ANDEN - 0.02, ANDEN, z0, z1, LOSA, 'Y')
   if (fino) for (const s of [-1, 1]) k.tramo('liso', x + s * (ancho / 2 - 0.55) - 0.12, x + s * (ancho / 2 - 0.55) + 0.12, ANDEN, ANDEN + 0.015, z0, z1, AMARILLO, 'Y')
 }
 
-/** Gravel under the platforms and the first rails. */
 export const playa = (k: Kit, x0: number, x1: number, z0: number, z1: number): Kit => k.tramo('liso', x0, x1, 0.17, 0.19, z0, z1, PLAYA, 'Y')
 
 export function via(k: Kit, pts: readonly P2[], fino: boolean): void {
@@ -70,11 +65,9 @@ export const aLocal = (o: Marco, x: number, z: number): P2 => {
   const [c, s, dx, dz] = [Math.cos(o.giro), Math.sin(o.giro), x - o.x, z - o.z]
   return [c * dx - s * dz, s * dx + c * dz]
 }
-/** One curve from each exit (local place, turn against -z) to a rail of the yard. Order is kept, so no curve crosses another. */
 export function enlaces(city: City, lon: number, lat: number, o: Marco, salidas: readonly Salida[]): P2[][] {
   const { giro, vias } = trazar(city, manzanaEn(city, lon, lat))
   const rumbo = giro - o.giro
-  // The yard axis has two senses: use the one that leaves the station.
   const signo = Math.cos(rumbo) < 0 ? 1 : -1
   const [ux, uz] = [Math.sin(rumbo) * signo, Math.cos(rumbo) * signo]
   const puntas = vias.map((v) => { const t = signo > 0 ? v.a : v.b; return aLocal(o, v.x + Math.sin(giro) * t, v.z + Math.cos(giro) * t) }).sort((a, b) => a[0] - b[0])
@@ -82,7 +75,6 @@ export function enlaces(city: City, lon: number, lat: number, o: Marco, salidas:
   let libre = 0
   return filas.flatMap((q, i) => {
     const [dx, dz] = [-Math.sin(q.giro), -Math.cos(q.giro)]
-    // Where the exit points to at the depth of the yard rails.
     let mejor = -1
     for (let j = libre; j < puntas.length - (filas.length - 1 - i); j++) {
       const lado = (n: number) => Math.abs(puntas[n][0] - q.x - ((puntas[n][1] - q.z) * dx) / dz)

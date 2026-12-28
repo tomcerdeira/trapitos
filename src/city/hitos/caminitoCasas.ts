@@ -6,7 +6,6 @@ import { type Kit, type P2, type Pintura, V, pintura } from './kit'
 import { HIERRO, HIERRO_VERDE, vidrio } from './paleta'
 import { inscripcion } from './plaza'
 
-// The best known houses of Caminito, each in its real corner: the narrow one with the blue balcony, the pink and turquoise one and the blue one with three dolls.
 const VERDE = pintura('#2f7a45', 0.9)
 const VERDE_O = pintura('#1f4a30', 0.8)
 const CELESTE = pintura('#c3d2dc', 0.95)
@@ -24,14 +23,12 @@ const HUECO = pintura('#15120f', 0.6, 0, '#ffc27a', 0.5)
 const CARTEL = pintura('#1d3f2c', 0.7)
 const LETRA = pintura('#f0c14a', 0.7, 0, '#ffd070', 0.5)
 
-/** Corners of each house in world meters, in the order of its block. The house takes this space from the row of tin houses. */
 const PUNTA: readonly P2[] = [[6547, 2719.1], [6573, 2721.5], [6573, 2725.7], [6554, 2735]]
 const ROSADA: readonly P2[] = [[6503.5, 2694.3], [6492.4, 2689.4], [6492.8, 2686.3], [6507, 2679.4]]
 const MUNECOS: readonly P2[] = [[6464.5, 2700.9], [6478.7, 2693.2], [6489, 2699], [6477, 2708.5]]
 export const CASAS = [PUNTA, ROSADA, MUNECOS]
 
 interface Pano { w: number; abajo: Pintura; arriba: Pintura }
-/** Paints a wall in big blocks of color from x = x0, and adds windows, arches and framed reliefs. */
 function pared(k: Kit, x0: number, sentido: 1 | -1, alto: number, piso: number, panos: readonly Pano[], fino: boolean, rng: Rng): void {
   let a = x0
   for (const p of panos) {
@@ -49,7 +46,6 @@ function pared(k: Kit, x0: number, sentido: 1 | -1, alto: number, piso: number, 
     a = b
   }
 }
-/** Framed clay relief with two people, like the ones that artists gave to the street. */
 function cuadro(k: Kit, x: number, y: number, rng: Rng): void {
   k.caja('liso', x, y, 0.1, 1.5, 1.7, 0.1, pick(rng, [CREMA, ROJO, AZUL]), 'XxZYy').caja('liso', x, y, 0.16, 1.26, 1.46, 0.04, BARRO, 'Z')
   k.en(x, y - 0.68, 0.17, 0, () => { for (const s of [-1, 1]) k.torno('liso', [[0.16, 0], [0.12, 0.55], [0.18, 0.85], [0.06, 1], [0.12, 1.12], [0.001, 1.26]], s * 0.28, 0, 0, s > 0 ? OXIDO : CREMA, 6, true) })
@@ -59,7 +55,6 @@ function muneco(k: Kit, x: number, y: number, z: number, camisa: Pintura, saluda
   figura(k, x, y, z, (i - 1) * 0.25, { torso: camisa, piernas: TELAS[7], piel: PIEL[i % 3], pelo: PELOS[i % 3] }, saluda ? { der: [0.22, 0.5, 0.12] } : { der: [-0.1, -0.25, 0.3] })
 }
 
-/** Lamp post with three hanging lanterns. */
 export function farola(k: Kit, x: number, z: number, fino: boolean): void {
   k.torno('liso', [[0.2, 0], [0.18, 0.5], [0.1, 0.65], [0.12, 1.3], [0.06, 1.4], [0.05, 4.1]], x, 0.15, z, HIERRO_VERDE, fino ? 9 : 5)
   for (let i = 0; i < 3; i++) k.en(x, 0, z, (i * Math.PI * 2) / 3, () => {
@@ -73,7 +68,6 @@ const PINTURAS: readonly (readonly Pano[])[] = [
   [{ w: 6, abajo: ROSA, arriba: TURQUESA }, { w: 20, abajo: CELESTE, arriba: CELESTE }],
 ]
 
-/** Narrow end of a corner house: door below, balcony with a doll above. */
 function frente(k: Kit, w: number, alto: number, piso: number, zocalo: Pintura, marco: Pintura, fondo: Pintura, baranda: Pintura, texto: string, fino: boolean): void {
   k.tramo('liso', -w / 2, w / 2, 0.1, piso, 0, 0.08, zocalo, 'XxZ').tramo('liso', -w / 2, w / 2, piso, alto, 0, 0.08, marco, 'XxZ')
   k.caja('liso', 0, 1.35, 0.1, w * 0.5, 2.5, 0.06, HUECO, 'Z').tramo('liso', -w * 0.46, w * 0.46, 2.75, piso - 0.1, 0.08, 0.2, CARTEL)
@@ -84,7 +78,6 @@ function frente(k: Kit, w: number, alto: number, piso: number, zocalo: Pintura, 
   anillo(k, 0, piso + 2.5, 0.05, w * 0.26, w * 0.38, 0.14, fondo, 14)
   for (const s of [-1, 1]) {
     k.tramo('liso', s * w * 0.36 - 0.14, s * w * 0.36 + 0.14, piso + 0.9, piso + 2.6, 0.08, 0.14, VERDE_O, 'XxZ')
-    // Corner stones in two colors.
     for (let i = 0; i < 8; i++) k.caja('liso', s * (w / 2 - 0.16), piso + 0.3 + i * 0.48, 0.1, 0.34, 0.42, 0.1, i % 2 ? fondo : CREMA, 'XxZ')
   }
   muneco(k, 0.05, piso + 0.05, 0.42, CELESTE, true, 1)
@@ -96,7 +89,6 @@ function esquina(k: Kit, pts: readonly P2[], punta: number, pintura: readonly Pa
   lados(pts).forEach((l, i) => k.en(l.x, 0, l.z, l.giro, () => {
     const r = l.largo / 2
     if (i === punta) dibujar(l.largo)
-    // The wall before the tip in the list ends at the tip, and the one after it starts there.
     else if (i === (punta + 3) % 4 || i === (punta + 1) % 4) {
       const s = i === (punta + 1) % 4 ? -1 : 1
       let resto = l.largo
@@ -107,7 +99,6 @@ function esquina(k: Kit, pts: readonly P2[], punta: number, pintura: readonly Pa
   }))
 }
 
-/** The blue and cream corner with three dolls on the balcony. */
 function azul(k: Kit, pts: readonly P2[], fino: boolean, rng: Rng): void {
   const [piso, alto] = [3.7, 7.8]
   k.prisma('liso', pts, 0.1, alto, OXIDO, 'liso', TECHO)
@@ -133,7 +124,6 @@ function azul(k: Kit, pts: readonly P2[], fino: boolean, rng: Rng): void {
   })
 }
 
-/** All in the frame of the site, whose origin is o. */
 export function* casasFamosas(k: Kit, o: { x: number; z: number }, fino: boolean): Generator<void> {
   const rng = seeded(1959)
   const local = (pts: readonly P2[]) => pts.map(([x, z]): P2 => [x - o.x, z - o.z])

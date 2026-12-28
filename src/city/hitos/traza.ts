@@ -1,8 +1,7 @@
 import type { Vec2 } from '../../core/types'
 
-// Road line of the Nicolás Avellaneda bridge, in world meters. No three: the streets read it too.
+// No three: the streets read it too.
 
-/** The real one is 50 m further along the same road: here the river is narrower and lies more to the north. */
 export const PUENTE = { x: 7134, z: 2527.5, dx: 0.7007, dz: 0.7134 }
 export const RASANTE = 21
 export const MEDIO = 43
@@ -14,7 +13,6 @@ export interface Punto extends Vec2 { y: number; dx: number; dz: number; s: numb
 
 const boca = (k: number): Vec2 => ({ x: PUENTE.x + PUENTE.dx * MEDIO * k, z: PUENTE.z + PUENTE.dz * MEDIO * k })
 
-/** Rounds the corners of a line and samples it every few meters, with its height at each point. */
 function trazar(vertices: readonly Vec2[], alto: (s: number, total: number) => number): Punto[] {
   let linea = [...vertices]
   for (let i = 0; i < 3; i++) linea = linea.flatMap((p, j) => {
@@ -41,13 +39,9 @@ function trazar(vertices: readonly Vec2[], alto: (s: number, total: number) => n
   })
 }
 
-/** Along the street between the blocks, a little off its middle where a building sticks out. */
 const CALLE: Vec2[] = [[7063.3, 2459.4], [7038, 2411.2], [6995.4, 2320.4], [6952.8, 2227.1], [6915.3, 2146.9]].map(([x, z]) => ({ x, z }))
-/** The turn inside the last block, down to the avenue. */
 const VUELTA: Vec2[] = [[6880, 2105], [6850, 2106], [6824.6, 2117]].map(([x, z]) => ({ x, z }))
-/** Height over the last street that the north ramp crosses: a bus fits under it. */
 const CRUCE = 5.7
-/** Meters of ramp left after that street, inside the block where it lands. */
 const CAIDA = 78
 export const NORTE = trazar(
   [boca(-1), ...CALLE, ...VUELTA],
@@ -58,7 +52,6 @@ export const SUR = trazar([boca(1), { x: boca(1).x + PUENTE.dx * 300, z: boca(1)
 const TODO = [...NORTE, ...SUR]
 const [X0, X1, Z0, Z1] = [Math.min(...TODO.map((p) => p.x)), Math.max(...TODO.map((p) => p.x)), Math.min(...TODO.map((p) => p.z)), Math.max(...TODO.map((p) => p.z))]
 
-/** Free height under the ramps at a point, or null when no ramp passes within `margen` meters of its edge. */
 export function bajoRampa(x: number, z: number, margen = 0): number | null {
   const cerca = margen + ANCHO
   if (x < X0 - cerca || x > X1 + cerca || z < Z0 - cerca || z > Z1 + cerca) return null

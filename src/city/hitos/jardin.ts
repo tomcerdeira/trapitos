@@ -8,13 +8,11 @@ import { PASTO } from './paleta'
 import { aLoLargo, arboleda, banco, camino, copasLejos, dentro, farol } from './parque'
 import type { Hito } from './sitios'
 
-// A public garden: lawn, paths, trees, lamps and benches. All places are world meters.
 export interface Jardin {
   id: string
   x: number
   z: number
   radio: number
-  /** One point, lon and lat, inside each block of the garden. */
   puntos: readonly P2[]
   sendas: readonly { pts: readonly P2[]; w: number }[]
   copas: number
@@ -22,7 +20,6 @@ export interface Jardin {
   alto: readonly [number, number]
   faroles: readonly P2[]
   semilla: number
-  /** Round places with no trees: x, z, radius. */
   claros?: readonly (readonly [number, number, number])[]
   extra?(k: Kit, fino: boolean): void
 }

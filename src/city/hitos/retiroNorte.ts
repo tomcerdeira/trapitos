@@ -10,7 +10,6 @@ import { inscripcion } from './plaza'
 import { LUZ, YARDA } from './retiro'
 import type { Hito } from './sitios'
 
-// The other two stations of Retiro, on the same avenue: Belgrano, with its slate dome, and San Martín, a low hall. Places from OpenStreetMap.
 const MURO = pintura('#bcac8c', 1)
 const CLARO = pintura('#cdbfa3', 0.95)
 const SOMBRA = pintura('#8f8266', 1)
@@ -26,9 +25,7 @@ const BLANCO = pintura('#e4e6e4', 0.6)
 const AZUL = pintura('#22508f', 0.6)
 
 const O = { x: 5507, z: -2745, giro: 0.9722 }
-/** Center of the Belgrano front, half width, wall height. */
 const [E, R, H] = [16, 26, 20]
-/** The platforms turn a little against the front. */
 const DESVIO = 0.055
 const SAN_MARTIN: P2 = [113.4, 1.3]
 
@@ -54,11 +51,9 @@ function* belgrano(k: Kit, fino: boolean, rng: Rng): Generator<void> {
   for (const [a, b, z] of [[E - R, E - 6.5, F], [E + 6.5, E + R, F], [E - 6.5, E + 6.5, F + 1]]) { k.tramo('liso', a, b, 6, 6.4, z, z + 0.5, CLARO); cornisa(k, a, b, H - 0.8, z, 0.8, 1, CLARO) }
   cornisa(k, E - 6.5, E + 6.5, H + 4, F + 1, 0.7, 0.8, CLARO)
   if (fino) ojo(k, E, H + 2.2, F + 1, 1, CLARO, 20)
-  // Glass canopy over the doors.
   k.tramo('liso', E - 13, E + 13, 5.4, 5.6, F, F + 0.9, VIDRIADO)
   for (const s of [-1, 1]) k.en(E + s * R, 0, -11, (s * Math.PI) / 2, () => { for (const x of [-6, 0, 6]) for (let p = 0; p < 4; p++) { const y = 2.2 + p * 4.4; if (fino) ventana(k, x, y, 0, 1.5, 2.6, { marco: CLARO, vidrio: vidrio(rng, 0.4) }); else k.caja('liso', x, y + 1.3, 0.04, 1.5, 2.6, 0.05, VIDRIO, 'Z') } })
   yield
-  // Tall slate dome with a lookout on top.
   const [z, r] = [-9.5, 6.2]
   k.torno('liso', [[r + 0.6, 0], [r + 0.6, 2.6], [r + 1, 2.8], [r + 1, 3.3], [r, 3.4]], E, H + 4.6, z, CLARO, fino ? 28 : 12)
   const y = fino ? cupula(k, E, H + 8, z, r, 12, TEJADO, ZINC, 12, 32) : (k.torno('liso', [[r, 0], [r * 0.92, 4], [r * 0.65, 8.6], [1.4, 11.6]], E, H + 8, z, TEJADO, 14, true), H + 19.6)
@@ -67,7 +62,6 @@ function* belgrano(k: Kit, fino: boolean, rng: Rng): Generator<void> {
   yield
 }
 
-/** Gabled glass and metal sheds. Local frame: x across the tracks, z = 0 at the buffers. */
 function* cobertizos(k: Kit, centros: readonly number[], w: number, z0: number, fino: boolean): Generator<void> {
   const [y, c] = [7.6, 12.2]
   for (const x of centros) {
@@ -118,7 +112,6 @@ function* sanMartin(k: Kit, fino: boolean): Generator<void> {
   }
   k.tramo('liso', x0, x1, 5.1, 7.3, -0.8, 0.4, AZUL).tramo('liso', x0, x1, 4.8, 5.1, -0.8, 1.1, BLANCO)
   inscripcion(k, 'RETIRO SAN MARTIN', 5.55, 1.2, 34, BLANCO, (x, y) => [11 + x, y, 0.43])
-  // Second hall and the canopies of the platforms.
   k.tramo('liso', 28, 40, 0.1, 7, -58, z0, BLANCO, 'XxZz').quad('liso', [40.4, 7, z0], [40.4, 7, -58], [34, 9, -58], [34, 9, z0], CHAPA).quad('liso', [27.6, 7, -58], [27.6, 7, z0], [34, 9, z0], [34, 9, -58], CHAPA)
   yield
 }
@@ -127,7 +120,6 @@ const foco = (_x: number, y: number, z: number, ny: number) => (z < -24 ? (y < 8
 
 export function retiroNorte(city: City): Hito {
   const [c, s] = [Math.cos(O.giro), Math.sin(O.giro)]
-  // Each group of platforms has its own frame: place in this site and turn.
   const grupos = [{ p: BELGRANO, x: 16.5, z: -36, giro: DESVIO }, { p: MARTIN, x: SAN_MARTIN[0], z: SAN_MARTIN[1] - 30, giro: 0.03 }]
   const curvas = enlaces(city, ...YARDA, O, grupos.flatMap((g) => g.p.vias.map((x) => ({ x: g.x + Math.cos(g.giro) * x + Math.sin(g.giro) * g.p.fin, z: g.z - Math.sin(g.giro) * x + Math.cos(g.giro) * g.p.fin, giro: g.giro }))))
   const todo = function* (k: Kit, fino: boolean): Generator<void> {

@@ -16,7 +16,6 @@ const lookOf = (name) => Object.keys(LOOKS).find((k) => LOOKS[k].test(name))
 const DIGITS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
 const NEAR = 6
 const FAR = 400
-/** Meters of sidewalk per tree in the game, after poles, lamps and gaps take their places. */
 const PACE = 15
 
 const bin = readFileSync('public/a/city.bin')

@@ -24,7 +24,6 @@ export function* vecinos(k: Kit, pts: readonly P2[], rng: Rng, o: Vecinos): Gene
   }
 }
 
-/** The same houses seen from far: one block with rows of windows. */
 export function vecinosLejos(k: Kit, pts: readonly P2[], pisos: number, muro: Pintura = MUROS[2]): void {
   k.prisma('liso', pts, 0.1, 4.5 + pisos * 3.25, muro, 'liso', PIZARRA)
   for (const l of lados(pts)) k.en(l.x, 0, l.z, l.giro, () => {

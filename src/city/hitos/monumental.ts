@@ -20,14 +20,12 @@ const PANTALLA = pintura('#0b0f16', 0.25, 0.1, '#5f86ff', 0.25)
 const CIFRA = pintura('#dfe6ee', 0.5, 0, '#ffffff', 3)
 const CARTELES = ['#c3202a', '#e8e6e0', '#1d2126', '#d8b23c', '#2f6b45', '#2d5f9a'].map((c) => pintura(c, 0.5, 0, c, 0.8))
 const N = C.length - 1
-/** Seat colors of the real bowl: grey, with white ends and the red and white flag on the river side. Node 24 is the Centenario end, 72 the Sívori end and 48 the Belgrano side. */
 const asiento = (b: number) => (f: number, t: number): Pintura => {
   if (b === 2) return BUTACA
   if (b === 1) return BUTACA_OSCURA
   if (Math.min(Math.abs(t - 24), Math.abs(t - 72)) < 10) return f > 20 ? ROJO : BLANCO
   return t > 33 && t < 63 ? ((t * 3 + f) % 24 < 10 ? ROJO : BLANCO) : BUTACA_OSCURA
 }
-/** Runs f on the slope of a stand, with x to the right and y uphill as seen from the pitch. */
 function enGrada(k: Kit, i: number, b: Bandeja, parte: number, f: () => void): void {
   const [dd, dy] = [b.d1 - b.d0, b.y1 - b.y0]
   enNodo(k, i, 0, () => k.en(0, 0, 0, Math.PI, () => { k.con(k.giro(0, b.y0 + dy * parte + 0.75, -b.d0 - dd * parte, 0, -Math.atan2(dd, dy)), f) }))
@@ -37,12 +35,10 @@ function pintadas(k: Kit): void {
   enGrada(k, 24, BANDEJAS[0], 0.5, () => k.recorte('liso', new THREE.Shape(ESCUDO), 0.05, 0, 0, 0, ROJO).quad('liso', [-3.4, 2.6, 0.12], [-3.4, 0.6, 0.12], [3.2, -2.6, 0.12], [3.4, -0.6, 0.12], BLANCO))
   for (const [j, l] of [...'RIVER PLATE'].entries()) if (l !== ' ') enGrada(k, 53 - j, BANDEJAS[1], 0.3, () => letrero(k, l, 0, 0, 0, 5, BLANCO, 0, 1.5))
 }
-/** The square mouths where people come out in the top stand. */
 function bocas(k: Kit): void {
   const b = BANDEJAS[2]
   for (let j = 0; j < 14; j++) enGrada(k, Math.round(((j + 0.5) * N) / 14), b, 0.34, () => k.tramo('liso', -2.6, 2.6, -1.4, 4, 0, 0.5, BLANCO, 'XxZYy').tramo('liso', -1.5, 1.5, -0.6, 3, 0.5, 0.56, BOCA, 'Z'))
 }
-/** Lamps on the open rim: a long rack on the San Martín side, and the 22 columns of 2026 on the Belgrano side. */
 function luminarias(k: Kit, fino: boolean): void {
   const rampa = (i: number, y: number, d: number) => {
     const [a, b] = [punto(i, d, y), punto(i + 1, d, y)]
@@ -53,7 +49,6 @@ function luminarias(k: Kit, fino: boolean): void {
   for (let i = 38; i < 59; i++) rampa(i, 47.6, 43)
   for (let i = 38; i < 60; i++) k.barra('liso', punto(i, 45.6, 39.4), punto(i, 45.6, 48.4), 0.55, BLANCO).barra('liso', punto(i, 45.6, 48), punto(i, 43, 47.8), 0.3, ACERO)
 }
-/** The white roof over the way to the club, wide at the stadium and thin at the tip. */
 function ala(k: Kit): void {
   const [largo, n] = [34, 9]
   const q = (j: number, s: number, y: number): P3 => { const t = j / n; return [s * (22 * (1 - t) ** 1.7 + 2.5), 11 - 1.5 * Math.sin(t * Math.PI) + y, 3 + largo * t] }
@@ -91,7 +86,6 @@ function* fondo(k: Kit, d: number, y0: number, y1: number, palcos: boolean): Gen
   }
 }
 
-// Workers took down half of the Sívori screen in November 2026.
 function pantallas(k: Kit, fino: boolean) {
   for (const [i, x1] of [[24, 9.5], [72, 0]]) enNodo(k, i, 46, () => k.en(0, 0, 0, Math.PI, () => {
     for (const x of [-8, x1 - 1.5]) k.barra('liso', V(x, 38, -0.7), V(x, 41, -0.7), 0.5, HIERRO)
@@ -119,7 +113,6 @@ function campo(k: Kit) {
 
 const CAMPOS = [-58.44753, -34.54445] as const
 const manzana = (city: City) => manzanaEn(city, -58.4498, -34.5453)
-/** Center and turn of the real pitch, moved 8 m away from Av. Udaondo so the ramps fit. */
 export function lugar(city: City): { x: number; z: number; giro: number } {
   const m = manzana(city)
   return { x: m.cx - 66, z: m.cz - 41, giro: 1.39 - Math.PI }
@@ -131,7 +124,6 @@ export function monumental(city: City): Hito {
   const [c, s] = [Math.cos(giro), Math.sin(giro)]
   const local = (pts: P2[]) => pts.map(([x, z]): P2 => { const [dx, dz] = [x - o.x, z - o.z]; return [c * dx - s * dz, s * dx + c * dz] })
   const borde = local(contorno(m))
-  // The fence goes around the whole club: this block and the one with the fields.
   const [a, b] = [contorno(m), contorno(manzanaEn(city, ...CAMPOS))]
   const club = local([...a.slice(1), ...b.slice(0, 6)])
   const adentro = (x: number, y: number, z: number) => (Math.hypot(x / 108, z / 90) < 1 && y > 0.22 ? 0.95 : 0)

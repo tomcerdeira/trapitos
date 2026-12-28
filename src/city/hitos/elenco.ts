@@ -13,7 +13,6 @@ import type { Sound } from '../../sound/sound'
 import { Kit, type Pintura } from './kit'
 import { conBrillo } from './materiales'
 
-
 export type Papel = 'vende' | 'compra' | 'mira' | 'mesa' | 'tango' | 'tangoElla' | 'zamba' | 'bombo' | 'guitarra' | 'bandoneon' | 'jinete' | 'peon'
 export interface Vestuario {
   torso: Pintura; piernas: Pintura; pelo: Pintura; peinado?: 'corto' | 'rodete' | 'suelto'; mayor?: boolean
@@ -253,7 +252,6 @@ const PRESTADAS = {
 type Prenda = keyof typeof HECHAS | keyof typeof PRESTADAS
 const PIEZAS = 110
 
-/** Each garment stays in the cache of `prop`, so a second pass costs nothing. */
 function* coser(): Generator<readonly [string, THREE.BufferGeometry]> {
   const suelto = new THREE.Group()
   for (const [nombre, corta] of Object.entries(HECHAS)) yield [nombre, prop(suelto, `elenco-${nombre}`, corta, { detail: 0.8 }).geometry]

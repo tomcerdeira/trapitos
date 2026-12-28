@@ -10,7 +10,6 @@ import { BALDOSA, HIERRO, PIZARRA, VIDRIO, vidrio } from './paleta'
 import { inscripcion } from './plaza'
 import type { Hito } from './sitios'
 
-// Plaza Constitución station: the pink front of 1887 and 1907, the Roca railway offices and the train shed. Place from OpenStreetMap.
 const LADRILLO = pintura('#a16856', 1)
 const LADRILLO_O = pintura('#7d4a3c', 1)
 const PIEDRA = pintura('#b58470', 0.95)
@@ -31,13 +30,10 @@ const GALPON = pintura('#8d8478', 1)
 
 const O = { x: 4881.5, z: 1436.6, giro: -3.1178 }
 const [LON, LAT] = [-58.3802, -34.6297]
-/** Heights of the three floors. */
 const [P1, P2A, P3A] = [6.8, 14.5, 20]
-/** Half widths: middle body, link, side body, low wing. */
 const [MEDIO, UNION, CUERPO, ALA] = [8.6, 18.4, 41.6, 57.5]
 const FONDO = -21
 
-/** One bay with a segment arch on the street, a tall window and a third floor window. */
 function bahia(k: Kit, x: number, z: number, w: number, arco: boolean, pisos: number, fino: boolean, rng: Rng): void {
   if (!fino) {
     for (const [y, h, a] of [[0.4, 4.6, w * 1.25], [P1 + 1.4, 4.6, w], [P2A + 1.2, 3, w * 0.8]].slice(0, pisos)) k.caja('liso', x, y + h / 2, z + 0.04, a, h, 0.06, VIDRIO, 'Z')
@@ -63,7 +59,6 @@ const chimenea = (k: Kit, x: number, z: number, y0: number, y1: number) => k.tra
 function* frente(k: Kit, fino: boolean, rng: Rng): Generator<void> {
   for (const s of [-1, 1]) {
     const tramo = (a: number, b: number) => (s < 0 ? [-b, -a] : [a, b]) as [number, number]
-    // Low wing.
     const [w0, w1] = tramo(CUERPO, ALA)
     k.tramo('liso', w0, w1, 0.1, P2A + 2.2, FONDO, -1.6, LADRILLO, 'XxZz')
     franjas(k, w0, w1, -1.6, P2A, fino)
@@ -71,7 +66,6 @@ function* frente(k: Kit, fino: boolean, rng: Rng): Generator<void> {
     mansarda(k, [w0, w1, FONDO, -1.8], P2A + 2.2, 3.2, 3, TEJADO, ZINC)
     chimenea(k, s * (CUERPO + 5), -4, P2A + 2, P2A + 8.5)
     yield
-    // Side body with the steep roof.
     const [c0, c1] = tramo(UNION, CUERPO)
     const cx = (s * (UNION + CUERPO)) / 2
     k.tramo('liso', c0, c1, 0.1, P3A, FONDO + 2, -0.6, LADRILLO, 'XxZz')
@@ -87,7 +81,6 @@ function* frente(k: Kit, fino: boolean, rng: Rng): Generator<void> {
     if (fino) for (const d of [-6.2, 6.2, -11, 11]) urna(k, cx + d, P3A + 0.1, -0.5, 2, CREMA)
     for (const d of [-12.4, 12.4]) chimenea(k, cx + d * 0.97, -7, P3A, P3A + 11.5)
     yield
-    // Link between the side body and the middle.
     const [u0, u1] = tramo(MEDIO, UNION)
     k.tramo('liso', u0, u1, 0.1, P3A, FONDO + 2, -1.6, LADRILLO, 'XxZz')
     franjas(k, u0, u1, -1.6, P3A, fino)
@@ -100,7 +93,6 @@ function* frente(k: Kit, fino: boolean, rng: Rng): Generator<void> {
 
 function* centro(k: Kit, fino: boolean, rng: Rng): Generator<void> {
   const M = MEDIO
-  // The great arch, open to a dark hall.
   arqueria(k, 'liso', 0, 0.1, 0, 1, M * 2, P2A - 0.1, 7.6, 2.4, LADRILLO, 8.4)
   k.tramo('liso', -M, M, 0.1, P3A, FONDO + 2, -2.4, LADRILLO_O, 'XxZz').caja('liso', 0, 6, -2.36, 7.6, 12, 0.06, PUERTA, 'Z')
   if (fino) {
@@ -119,7 +111,6 @@ function* centro(k: Kit, fino: boolean, rng: Rng): Generator<void> {
   for (const x of [-7.4, -5.8, 5.8, 7.4]) columna(k, x, P2A + 0.2, 0.4, 0.32, P3A - P2A - 0.9, CREMA, fino ? 10 : 5)
   cornisa(k, -M, M, P3A - 0.7, 0.4, 0.8, 0.9, PIEDRA)
   yield
-  // Gallery of six arches and the clock.
   k.tramo('liso', -7, 7, P3A, P3A + 5.4, -4, -0.6, LADRILLO, 'XxZY')
   for (let i = 0; i < 6; i++) { const x = (i - 2.5) * 1.95; if (fino) vano(k, x, P3A + 1.1, -0.6, 1.15, 3.1, { arco: true, hoja: HIERRO, piedra: CREMA, vidrio: vidrio(rng, 0.6), marco: 0.18 }); else k.caja('liso', x, P3A + 2.6, -0.56, 1.15, 3, 0.06, VIDRIO, 'Z') }
   if (fino) balaustrada(k, -M, M, P3A + 0.2, 0.5, PIEDRA, 0.9)
@@ -133,7 +124,6 @@ function* centro(k: Kit, fino: boolean, rng: Rng): Generator<void> {
   anillo(k, 0, y + 2.3, -0.7, 0.001, 1.25, 0.1, ESFERA, fino ? 24 : 10, 0, Math.PI * 2)
   anillo(k, 0, y + 2.3, -0.7, 1.25, 1.75, 0.25, CREMA, fino ? 24 : 10, 0, Math.PI * 2)
   if (fino) k.barra('liso', V(0, y + 2.3, -0.55), V(0.45, y + 2.9, -0.55), 0.12, HIERRO, 0.04).barra('liso', V(0, y + 2.3, -0.55), V(-0.2, y + 3.35, -0.55), 0.09, HIERRO, 0.04)
-  // Slate dome with light ribs.
   const [CZ, R] = [-9.6, 7.9]
   k.tramo('liso', -8.4, 8.4, P3A, P3A + 5.6, -18.2, -1.2, LADRILLO, 'XxZzY')
   k.torno('liso', [[R + 0.5, 0], [R + 0.5, 0.8], [R, 1]], 0, P3A + 5.6, CZ, CREMA, fino ? 32 : 12)
@@ -143,7 +133,6 @@ function* centro(k: Kit, fino: boolean, rng: Rng): Generator<void> {
   yield
 }
 
-/** Tall window strips of the railway offices. */
 function tiras(k: Kit, xs: readonly number[], z: number, y0: number, y1: number, w: number, fino: boolean, rng: Rng): void {
   const pisos = Math.round((y1 - y0) / 3.9)
   for (const x of xs) {
@@ -157,7 +146,6 @@ function* oficinas(k: Kit, fino: boolean, rng: Rng): Generator<void> {
   const [X0, X1, H] = [-93, -ALA, 25]
   k.tramo('liso', X0, X1, 0.1, H, -94, -0.8, OFICINA, 'XxZz').tramo('liso', X0, X1, H - 0.05, H, -94, -0.8, OFICINA_O, 'Y')
   k.tramo('liso', X0 + 6, X1 - 5, H, H + 4.5, -30, -10, OFICINA, 'XxZzY').tramo('liso', X0 + 8, X1 - 8, H, H + 5.5, -80, -64, OFICINA, 'XxZzY')
-  // North front, on the square: four giant columns.
   const m = (X0 + X1) / 2
   tiras(k, [-13.5, -8, -2.7, 2.7, 8, 13.5].map((d) => m + d), -0.8, 6.6, 21, 2.3, fino, rng)
   for (const d of [-10.8, -5.4, 0, 5.4, 10.8]) columna(k, m + d, 6, -0.4, 0.8, 15.4, OFICINA_L, fino ? 14 : 6)
@@ -165,7 +153,6 @@ function* oficinas(k: Kit, fino: boolean, rng: Rng): Generator<void> {
   k.tramo('liso', X0, X1, 5.4, 6, -0.8, 0.4, OFICINA_L)
   cornisa(k, X0, X1, 21.4, -0.8, 1.1, 1.2, OFICINA_L)
   yield
-  // East front, on Hornos street: the great arch of the main hall.
   yield* k.enPartes(-99.6, 0, -47.6, -Math.PI / 2, arcoRoca(k, fino, rng))
 }
 
@@ -198,7 +185,6 @@ function* arcoRoca(k: Kit, fino: boolean, rng: Rng): Generator<void> {
   yield
 }
 
-/** Main hall: a long zinc vault with two rows of skylights. */
 function bovedaHall(k: Kit, fino: boolean): void {
   const [x0, x1, z0, z1] = [-76, 44, -67, -32]
   const [c, r, n] = [(z0 + z1) / 2, (z1 - z0) / 2, fino ? 16 : 8]
@@ -210,7 +196,6 @@ function bovedaHall(k: Kit, fino: boolean): void {
 }
 
 const SHED = { x0: -74.8, x1: 57.6, z0: -262, z1: -80, bahias: 4, filas: 14 }
-/** Center and width of each platform; platform 1 is the narrow one next to the street. */
 const PLATAFORMAS: readonly P2[] = [[52.8, 5], [38.6, 7], [20.8, 8], [3.1, 9], [-13.9, 8.7], [-32.4, 9.3], [-48.9, 7.8], [-66.4, 9]]
 const [Z_ANDEN, Z_SALIDA] = [-352, -372]
 const VIAS = PLATAFORMAS.flatMap(([x, w], i) => {
@@ -227,7 +212,6 @@ function* andenes(k: Kit, fino: boolean, curvas: readonly P2[][]): Generator<voi
   for (const [i, [x, w]] of PLATAFORMAS.entries()) {
     anden(k, x, w, i ? Z_ANDEN : SHED.z0 - 60, SHED.z1 - 22, fino)
     if (!i) continue
-    // Canopy after the end of the big shed.
     k.tramo('liso', x - w * 0.42, x + w * 0.42, 5, 5.25, Z_ANDEN + 16, SHED.z0 - 2, CHAPA)
     if (fino) for (let z = SHED.z0 - 6; z > Z_ANDEN + 16; z -= 9) k.barra('liso', V(x, 1.1, z), V(x, 5, z), 0.24, VERDE).barra('liso', V(x - w * 0.4, 4.9, z), V(x + w * 0.4, 4.9, z), 0.16, VERDE)
     if (i % 3 === 0) yield
@@ -245,7 +229,6 @@ function* galpon(k: Kit, fino: boolean): Generator<void> {
   for (let j = 0; j < filas; j++) {
     const [b, a] = [z1 - d * j, z1 - d * (j + 1)]
     const m = (a + b) / 2
-    // Four gables in a row: sheet metal on the ridge, glass on the low part of each slope.
     for (let i = 0; i < bahias; i++) {
       const [p, q] = [x0 + w * i, x0 + w * (i + 1)]
       for (const s of [1, -1]) {
@@ -268,7 +251,6 @@ function* galpon(k: Kit, fino: boolean): Generator<void> {
     } else for (let i = 0; i <= bahias; i += 2) k.barra('liso', V(x0 + w * i, 1, b - 0.4), V(x0 + w * i, y, b - 0.4), 0.7, VERDE)
     yield
   }
-  // Brick wall on Lima street.
   k.en(x1 + 0.2, 0, (z0 + z1) / 2, Math.PI / 2, () => {
     const h = (z1 - z0) / 2
     k.tramo('liso', -h, h, 0.1, 9, -0.8, 0, LADRILLO).tramo('liso', -h, h, 9, 9.5, -1, 0.3, PIEDRA)
@@ -280,7 +262,6 @@ function* galpon(k: Kit, fino: boolean): Generator<void> {
   yield
 }
 
-/** Parcel sheds next to the platforms, with a saw roof. */
 function encomiendas(k: Kit): void {
   k.en(-121, 0, -249, 0.28, () => {
     for (let i = 0; i < 6; i++) {

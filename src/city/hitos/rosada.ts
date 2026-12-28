@@ -34,7 +34,6 @@ const PABELLONES: readonly P2[] = [[-25.5, 7.5], [54.1, 6.7]]
 const [CX, CW, ZC, HC] = [16, 18.5, ZF + 1.2, 25]
 const [LUZ_ARCO, ARRANQUE, HONDO] = [7.2, 9, 7]
 const LUZ = '#ffb48e'
-/** Courtyards and tile roofs behind the front, as x0, x1, z0, z1. */
 const PATIOS: readonly (readonly [number, number, number, number])[] = [[-26, -8, -14.7, 9.5], [31, 54, 4.3, 15.6], [41, 56, -20, -9.5]]
 const TEJADOS: readonly (readonly [number, number, number, number])[] = [
   [-57, -29, -33, -15], [-25, -6, -27, -17], [-5, 27, -27, -13], [-5, 27, -10, 4], [-5, 27, 7, 18], [30, 38.5, -33, 1.5], [41, 57, -33, -23], [41, 57, -7, 1.5], [-51, -8, 12, 18], [30, 57, 17.5, 22],

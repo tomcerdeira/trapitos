@@ -16,7 +16,6 @@ const TABLERO = 42
 const CORDON = TABLERO + 0.8
 const ANCHO = 9.2
 const PUNTAS = 52
-/** The truss has its full panels between the two towers; past them the top chord drops to the deck. */
 const PANOS = 12
 const NIVELES = [1.6, 8.6, 15.2, 21.4, 27.2, 32.6, 37.6, TABLERO]
 const arriba = (x: number) => 47.4 + 3.8 * (1 - (x / TORRE) ** 2)
@@ -34,7 +33,6 @@ function* torre(k: Kit, x: number, fino: boolean): Generator<void> {
   yield
 }
 
-/** One of the two lattice legs on each bank. */
 function* pilar(k: Kit, x: number, lado: number, fino: boolean): Generator<void> {
   const p = (y: number, i: number, j: number) => { const t = y / TABLERO; return V(x + i * (5.2 - t * 3.6), y, lado * (5.8 - t * 1.2) + j * (2.9 - t * 1.9)) }
   for (const i of [-1, 1]) for (const j of [-1, 1]) {
@@ -83,7 +81,6 @@ function* tablero(k: Kit, fino: boolean): Generator<void> {
       if (fino) { roblones(k, V(x, CORDON + 0.1, z + lado * 0.24), lado); roblones(k, V(x, arriba(x) - 0.1, z + lado * 0.3), lado) }
       yield
       if (i === PANOS) break
-      // The solid diagonals climb toward the middle; the light ones cross them.
       const x1 = xs[i + 1]
       const sube = i < PANOS / 2
       const [bajo, alto] = sube ? [x, x1] : [x1, x]
@@ -116,7 +113,6 @@ function* tablero(k: Kit, fino: boolean): Generator<void> {
   }
 }
 
-/** Winch house on the La Boca bank, on its own steel legs beside the tower. */
 function casilla(k: Kit, fino: boolean) {
   const [x, y] = [-53, 10.4]
   k.caja('liso', x, y, 0, 7.6, 0.4, 10.4, HIERRO)

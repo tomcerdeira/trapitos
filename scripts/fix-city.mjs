@@ -1,21 +1,15 @@
-// Corrects public/a/city.bin where the block map is wrong: squares that were drawn as houses, and streets that
-// build-city skips because they are wider than its 75 m reach. All places are game meters (x east, z south).
 // build-city runs it at the end. It only adds at the end or changes in place, so every old block and street keeps its number. A second run changes nothing.
 // New streets need two characters each at the end of CENSO in src/city/streets/censo.ts.
 import { readFileSync, writeFileSync } from 'node:fs'
 
 const FILE = 'public/a/city.bin'
-/** One point inside each square: Constitución (two halves), Lorea. */
 const SQUARES = [[4850, 1325], [4830, 1190], [4247, -645]]
-/** Plaza Mariano Moreno: the map has only its west half. */
 const MORENO = { inside: [4160, -607], pts: [
   [4137, -646], [4177, -649], [4183, -647], [4187, -643], [4189, -633], [4194, -619], [4200, -611], [4222, -607], [4250, -604], [4268, -601],
   [4270, -590], [4266, -581], [4258, -574], [4248, -571], [4190, -569], [4148, -568], [4138, -571], [4134, -575], [4132, -582], [4129, -585], [4131, -592], [4132, -600], [4131, -612], [4129, -620], [4125, -627], [4127, -635], [4129, -639], [4133, -642],
 ] }
-/** Paseo Pita y Pedernera, the garden between La Rural and Avenida Sarmiento. */
 const PASEO = [[1203, -3834], [1220, -3829], [1233, -3827], [1240, -3833], [1256, -3855], [1399, -4039], [1506, -4180], [1500, -4186], [1484, -4197], [1476, -4194]]
 const MOVED = [[[4255, -545], [4255, -560]]]
-/** [from, to, width, street number]. An end that is no junction yet becomes one. */
 const STREETS = [
   [[4119, -543], [4146, -552], 22, 305], [[4190, -557], [4255, -560], 22, 305], [[4255, -560], [4280, -583], 17, 1056], [[4280, -583], [4289, -618], 17, 1056],
   [[4289, -618], [4210, -622], 26, 400], [[4194, -665], [4246, -677], 16, 298],

@@ -10,7 +10,6 @@ import { ACERO, HIERRO, VIDRIO, vidrio } from './paleta'
 import { banderaQuieta, inscripcion, mastil } from './plaza'
 import type { Hito } from './sitios'
 
-// The old Central Post Office of 1928, today Palacio Libertad. Place and size from OpenStreetMap.
 const PIEDRA = pintura('#c3baa8', 1)
 const CLARA = pintura('#d3cbba', 0.95)
 const OSCURA = pintura('#9f9786', 1)
@@ -23,11 +22,9 @@ const LETRA = pintura('#6f675a', 0.9)
 const PUERTA = pintura('#14181b', 0.4, 0, '#ffd195', 0.5)
 
 const O = { x: 5917.3, z: -1211.4, giro: 0.0925 }
-/** Heights: ground floor, first cornice, main cornice. Half width, front of the wings, back. */
 const [BASE, FAJA, ALTO] = [8, 19.4, 33]
 const [W, Z0, Z1] = [38.4, -4.6, -117.5]
 
-/** One wall with its bays; the wall itself is drawn by the body. */
 function* muro(k: Kit, x0: number, x1: number, fino: boolean, rng: Rng): Generator<void> {
   const n = Math.round((x1 - x0) / 5.5)
   const paso = (x1 - x0) / n
@@ -55,7 +52,6 @@ function* muro(k: Kit, x0: number, x1: number, fino: boolean, rng: Rng): Generat
   yield
 }
 
-/** Roof with four curved sides and a flat top, like a squared dome. */
 function cupulon(k: Kit, x: number, z: number, a: number, b: number, y: number, h: number, mete: number, p: Pintura, nervio: Pintura | null, seg: number): void {
   const anillos = Array.from({ length: seg + 1 }, (_, i) => { const t = ((i / seg) * Math.PI) / 2; return { m: mete * (1 - Math.cos(t)), y: y + h * Math.sin(t) } })
   const caras = (i: number, s: number): [P3, P3] => {
@@ -76,7 +72,6 @@ function cupulon(k: Kit, x: number, z: number, a: number, b: number, y: number, 
   k.tramo('liso', x - a + mete - 0.3, x + a - mete + 0.3, y + h - 0.1, y + h + 0.5, z - b + mete - 0.3, z + b - mete + 0.3, ZINC, 'XxZzY')
 }
 
-/** The middle of the south front: giant columns in pairs, the clock and the glass dome. */
 function* centro(k: Kit, fino: boolean, rng: Rng): Generator<void> {
   const M = 14.8
   k.tramo('liso', -M, M, 0.1, 38.6, -9, -1.6, PIEDRA, 'XxZY').tramo('liso', -M, M, 0.1, FAJA + 0.6, -1.7, 0, PIEDRA, 'XxZY')
@@ -90,7 +85,6 @@ function* centro(k: Kit, fino: boolean, rng: Rng): Generator<void> {
       ventana(k, x, 29.6, -1.6, 2.2, 3, { marco: CLARA, vidrio: vidrio(rng, 0.5) })
     } else for (const [y, h, w, z] of [[0.5, 6.5, 3.4, 0], [9.2, 8.4, 2.7, 0], [21, 6, 2.4, -1.6], [29.6, 3, 2.2, -1.6]]) k.caja('liso', x, y + h / 2, z + 0.03, w, h, 0.05, VIDRIO, 'Z')
   }
-  // Two shields between the tall windows.
   for (const x of [-4.4, 4.4, -12.9, 12.9]) if (fino) { k.con(k.giro(x, 14, 0, 0, 0).scale(V(0.8, 1.1, 1)), () => anillo(k, 0, 0, 0, 0.85, 1.15, 0.3, CLARA, 16, 0, Math.PI * 2)); bulto(k, x, 14, 0, 0.62, 0.85, 0.2, OSCURA); k.caja('liso', x, 15.5, 0.15, 1.2, 0.35, 0.3, CLARA) }
   yield
   for (const x of [-12, -5.4, -3.4, 3.4, 5.4, 12]) columna(k, x, FAJA + 0.8, -0.65, 0.82, 14, CLARA, fino ? 16 : 7)
@@ -100,7 +94,6 @@ function* centro(k: Kit, fino: boolean, rng: Rng): Generator<void> {
   cornisa(k, -M, M, 36.9, 0.2, 1.5, 1.8, CLARA)
   if (fino) dentillos(k, -M, M, 36.7, 0.2, CLARA, 0.8, 0.4)
   yield
-  // Attic, clock and dome.
   k.tramo('liso', -M + 0.4, M - 0.4, 38.6, 41.6, -28, -1, PIEDRA, 'XxZzY')
   if (fino) for (const x of [-11.8, -9.6, -7.4, 7.4, 9.6, 11.8]) k.caja('liso', x, 40, -0.97, 1, 1.3, 0.05, vidrio(rng, 0.4), 'Z')
   cornisa(k, -M + 0.4, M - 0.4, 41.2, -1, 0.5, 0.6, CLARA)
@@ -122,7 +115,6 @@ function* centro(k: Kit, fino: boolean, rng: Rng): Generator<void> {
 function* palacio(k: Kit, fino: boolean, rng: Rng): Generator<void> {
   k.tramo('liso', -W, W, 0.1, ALTO, Z1, Z0, PIEDRA, 'XxZz')
   mansarda(k, [-W + 0.5, W - 0.5, Z1 + 0.5, Z0 - 0.5], ALTO, 5.6, 2.8, TEJADO, ZINC)
-  // Modern halls that stand over the old courtyard.
   k.tramo('liso', -17, 17, 38.5, 43, -82, -40, ACERO, 'XxZzY').tramo('liso', -12, 12, 38.5, 41, -104, -86, ZINC, 'XxZzY')
   if (fino) for (let i = 0; i < 6; i++) for (const s of [-1, 1]) k.tramo('liso', s * 8 - 5, s * 8 + 5, 43, 43.5, -80 + i * 6.6, -76 + i * 6.6, VIDRIO, 'XxZzY')
   yield* centro(k, fino, rng)
@@ -130,7 +122,6 @@ function* palacio(k: Kit, fino: boolean, rng: Rng): Generator<void> {
   const fondo = (Z0 - Z1) / 2
   for (const s of [-1, 1]) yield* k.enPartes(s * W, 0, (Z0 + Z1) / 2, (s * Math.PI) / 2, muro(k, -fondo, fondo, fino, rng))
   yield* k.enPartes(0, 0, Z1, Math.PI, muro(k, -W, W, fino, rng))
-  // Two small slate domes at the back corners.
   for (const s of [-1, 1]) {
     k.tramo('liso', s * 31.6 - 6.4, s * 31.6 + 6.4, ALTO, 37, Z1 + 0.4, Z1 + 13.2, PIEDRA, 'XxZzY')
     cornisa(k, s * 31.6 - 6.4, s * 31.6 + 6.4, 36.4, Z1 + 13.2, 0.4, 0.6, CLARA)
@@ -154,7 +145,6 @@ export function correo(city: City): Hito {
 const BLANCO = pintura('#e8e6df', 0.6)
 const FLORES = ['#6d63b8', '#8a7fd0', '#e6e4ee'].map((c) => pintura(c, 0.9))
 const TALLO = pintura('#4c6a30', 0.9)
-/** Plazoleta Bouchard, in front, and the walk along the east side. */
 export const plazaDelCorreo = (city: City): Hito => jardin(city, {
   id: 'plaza-del-correo', x: 5935, z: -1180, radio: 110, puntos: [[-58.36936, -34.6048], [-58.36868, -34.6035]],
   sendas: [
@@ -164,7 +154,6 @@ export const plazaDelCorreo = (city: City): Hito => jardin(city, {
   ],
   copas: 26, tipos: ['tipa', 'platano', 'jacaranda'], alto: [7, 12], semilla: 1928,
   faroles: [[5894, -1168], [5918, -1171], [5942, -1174], [5892, -1132], [5952, -1138], [5891, -1100], [5943, -1104], [5984, -1250], [5988, -1290]],
-  // The lawn in the middle stays open, so the palace is in full view.
   claros: [[5918, -1152, 26], [5924, -1112, 14], [5905, -1160, 16], [5940, -1160, 14]],
   extra(k, fino) {
     k.en(5921 - 5935, 0, -1131 + 1180, 0, () => { mastil(k, 0, 0, 16, BLANCO, fino ? 10 : 5); if (fino) banderaQuieta(k, { x: 0, y: 13, z: 0, giro: 0.4, ancho: 4, alto: 2.5, tipo: 'argentina' }) })

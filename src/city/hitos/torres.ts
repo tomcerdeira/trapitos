@@ -38,7 +38,6 @@ function volumenes(k: Kit) {
     .torno('liso', [[1.5, 81.35], [1.1, 82], [0.12, 83], [0.05, 86.4]], EJE.x, 0, EJE.z, REMATE, 8)
 }
 
-/** The photo texture of the model is blue-grey with bright green; the real stone is warm cream and the green is dark and dull. */
 const PINTURA = `#include <map_fragment>
   float gris = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1));
   float verde = smoothstep(0.015, 0.06, diffuseColor.g - max(diffuseColor.r, diffuseColor.b));

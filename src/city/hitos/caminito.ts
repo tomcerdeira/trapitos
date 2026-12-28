@@ -103,9 +103,7 @@ const casaDe = (rng: Rng, w: number, fondo: number): Casa => {
   return { w, h: 5.7 + rng() * 1.5, fondo, muro, alto: otro(rng, muro), marco: rng() < 0.5 ? CLARO : otro(rng, muro), galeria: rng() < 0.55, escalera: w > 6.4 && rng() < 0.5, techo: pick(rng, TECHOS), fondoP: pick(rng, FONDOS) }
 }
 const O = { x: 6523, z: 2703 }
-/** The famous corner houses, a little bigger: no tin house goes there. */
 const TOMADO = [...CASAS, [[6547, 2719], [6581, 2722], [6573, 2725.7]] as const].map((c) => encoger(c.map(([x, z]): P2 => [x - O.x, z - O.z]), -1.2))
-/** Stone floor over the sidewalk, from the walls to the real kerb. It goes down with the kerb at the ramps. */
 function empedrado(k: Kit, city: City, b: Block, fino: boolean) {
   const o = outlineOf(city, b)
   const [dx, dz] = [b.cx - O.x, b.cz - O.z]
@@ -117,7 +115,6 @@ function empedrado(k: Kit, city: City, b: Block, fino: boolean) {
   })
 }
 const FAROLAS: readonly P2[] = [[-22, -1.5], [-3, 6], [13, 10.5], [28, 13.5], [45, 10.3], [58, 12.5]]
-/** The lamp posts stop the player and the cars. */
 export const solidosDeCaminito = () => FAROLAS.map(([x, z]) => ({ x: O.x + x, z: O.z + z, heading: 0, halfLen: 0.18, halfWidth: 0.18 }))
 
 function* borde(k: Kit, pts: readonly P2[], fondo: number, semilla: number, dibujar: (k: Kit, x: number, c: Casa, rng: Rng) => void): Generator<void> {

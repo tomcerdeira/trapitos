@@ -2,13 +2,11 @@ import { type Rng, seeded } from '../../rules'
 import { type Kit, type P2, type Pintura, pintura } from './kit'
 import { arboleda, copasLejos } from './parque'
 
-// The land behind the arcades: park, sports club and the old cattle pens, today full of parked cars. Meters from the square: x along the avenue, -z to the back.
 const [TIERRA, PASTO, ASFALTO, CORDON, CHAPA, OXIDO, MURO, BLANCO] = ['#a4937a', '#6f8a3e', '#6d6a66', '#bdb6a8', '#a8a49a', '#76503f', '#b9ac9b', '#e2dfd6'].map((c) => pintura(c, 1))
 const [CANCHA, SINTETICO, HOCKEY, SECA] = ['#4f7f33', '#2c4a34', '#a8a268', '#a98a5e'].map((c) => pintura(c, 1))
 const AUTOS = ['#e4e4e2', '#b9bcbf', '#3a3d42', '#8a1f1f', '#2f4a73', '#c9c4b8'].map((c) => pintura(c, 0.4, 0.2))
 const PINO = pintura('#8f8a84', 1)
 
-/** Center, half size and turn. */
 const CANCHAS: readonly (readonly [number, number, number, number, number, Pintura])[] = [
   [-50, -150, 48, 30, Math.PI / 4, CANCHA], [1.4, -108, 25, 15.5, 0, SINTETICO], [63, -141, 27, 46, 0, HOCKEY], [741, -182, 50, 40, 0, SECA],
 ]
@@ -37,7 +35,6 @@ function* corrales(k: Kit, fino: boolean): Generator<void> {
   for (let x = x0; x < x1; x += 29) {
     for (let z = z0; z < z1 - 40; z += 46) {
       if (galpon(x, z + 20, 22)) continue
-      // A long roof over the fence, then the pens on both sides.
       k.tramo('liso', x - 1.6, x + 1.6, 3.4, 3.65, z, z + 40, rng() < 0.6 ? OXIDO : CHAPA)
       if (fino) for (let i = 0; i <= 5; i++) k.caja('liso', x, 1.8, z + i * 8, 0.2, 3.4, 0.2, PINO, 'XxZz').caja('liso', x + 13, 1, z + i * 8, 23, 0.16, 0.12, MURO, 'YZz').caja('liso', x + 13, 1.5, z + i * 8, 23, 0.16, 0.12, MURO, 'YZz')
       for (let i = 0; i < 5; i++) for (let j = 0; j < 7; j++) if (rng() < 0.42) auto(k, rng, x + 4.5 + j * 2.9, z + 4 + i * 8, fino)
@@ -46,7 +43,6 @@ function* corrales(k: Kit, fino: boolean): Generator<void> {
   }
 }
 
-/** Near and far draw the same places; far away the cars, fences and trees are simpler. `borde` is the outline of the block. */
 export function* predio(k: Kit, borde: readonly P2[], fino: boolean): Generator<void> {
   k.piso('liso', borde, 0.18, TIERRA)
   k.tramo('liso', -372, -122, 0.2, 0.42, -345, -6, PASTO, 'Y').tramo('liso', -122, 72, 0.2, 0.42, -345, -46, PASTO, 'Y').tramo('liso', -112, -66, 0.2, 0.62, -100, -5, ASFALTO, 'Y').tramo('liso', 545, 690, 0.2, 0.42, -345, -62, PASTO, 'Y')
@@ -66,7 +62,6 @@ export function* predio(k: Kit, borde: readonly P2[], fino: boolean): Generator<
   for (let x = -108; x < -68; x += 3) for (const z of [-55, -66, -80, -92]) if (rng() < 0.75) auto(k, rng, x, z, fino)
   yield
   yield* corrales(k, fino)
-  // The wall on the street, in short pieces and open in front of the square.
   for (let i = 0; i < borde.length; i++) {
     const [a, b] = [borde[i], borde[(i + 1) % borde.length]]
     const l = Math.hypot(b[0] - a[0], b[1] - a[1])

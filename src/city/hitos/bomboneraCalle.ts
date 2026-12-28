@@ -17,7 +17,6 @@ const GASTADO = ['#143a94', '#1a429a', '#0c2562'].map((c) => pintura(c, 0.95))
 const TOLDO = pintura('#12357f', 0.85)
 const [Y0, Y1] = [0.7, 4.05]
 
-/** Flat shape on the wall, at height z over it. Corners go against the clock. */
 const plano = (k: Kit, z: number, p: Pintura, a: P2, b: P2, c: P2, d: P2) => k.quad('liso', [a[0], a[1], z], [b[0], b[1], z], [c[0], c[1], z], [d[0], d[1], z], p)
 const franja = (k: Kit, z: number, p: Pintura, a: P2, b: P2, g: number) => {
   const l = Math.hypot(b[0] - a[0], b[1] - a[1])
@@ -29,7 +28,6 @@ function obrero(k: Kit, x: number, y: number, e: number, rng: Rng) {
   const [ropa, piel, s] = [pick(rng, ROPA), pick(rng, PIELES), rng() < 0.5 ? -1 : 1]
   for (const q of [-1, 1]) franja(k, 0.125, CARBON, [x + q * 0.24 * e, y], [x + q * 0.1 * e, y + 0.85 * e], 0.24 * e)
   plano(k, 0.13, ropa, [x - 0.24 * e, y + 0.8 * e], [x + 0.24 * e, y + 0.8 * e], [x + 0.38 * e, y + 1.5 * e], [x - 0.38 * e, y + 1.5 * e])
-  // One arm holds a sack on the shoulder, the other one hangs.
   franja(k, 0.135, piel, [x + s * 0.34 * e, y + 1.4 * e], [x + s * 0.52 * e, y + 1.85 * e], 0.15 * e)
   franja(k, 0.135, piel, [x - s * 0.34 * e, y + 1.42 * e], [x - s * 0.48 * e, y + 0.85 * e], 0.15 * e)
   plano(k, 0.14, CREMA, [x + s * 0.4 * e - 0.4 * e, y + 1.76 * e], [x + s * 0.4 * e + 0.4 * e, y + 1.68 * e], [x + s * 0.4 * e + 0.34 * e, y + 2.05 * e], [x + s * 0.4 * e - 0.34 * e, y + 2.1 * e])
@@ -61,7 +59,6 @@ function grua(k: Kit, x: number, y: number) {
   plano(k, 0.1, SOL, [x + 1.1, y + 0.85], [x + 1.6, y + 0.85], [x + 1.6, y + 1.2], [x + 1.1, y + 1.2])
 }
 
-/** One painted panel between two pillars. From far away only its big color blocks. */
 export function mural(k: Kit, w: number, i: number, fino: boolean): void {
   const rng = seeded(1905 + i * 37)
   const r = w / 2
@@ -71,7 +68,6 @@ export function mural(k: Kit, w: number, i: number, fino: boolean): void {
   k.tramo('liso', -r - 0.08, r + 0.08, Y0 - 0.08, Y1 + 0.08, 0, 0.07, MARCO)
   plano(k, 0.08, cielo, [-r, agua], [r, agua], [r, Y1], [-r, Y1])
   plano(k, 0.08, mar, [-r, Y0], [r, Y0], [r, agua], [-r, agua])
-  // Wide rays of light behind the ships.
   for (let j = 0; j < 4; j++) { const x = -r + (w * (j + 0.2)) / 4; plano(k, 0.085, j % 2 ? CREMA : SOL, [x, agua], [x + w * 0.05, agua], [x + w * 0.12, Y1], [x + w * 0.02, Y1]) }
   if (i % 2) puente(k, w, agua)
   else grua(k, w * 0.18, agua)
@@ -81,7 +77,6 @@ export function mural(k: Kit, w: number, i: number, fino: boolean): void {
   for (let j = 0; j < n; j++) obrero(k, -r + (w * (j + 0.5)) / n + (rng() - 0.5) * 0.3, Y0 + 0.02, 0.95 + rng() * 0.25, rng)
 }
 
-/** What years of use leave on the wall: patches of paint, air conditioners and cables. l is the full width of the bay. */
 export function desgaste(k: Kit, l: number, i: number): void {
   const rng = seeded(1940 + i)
   for (let j = 0; j < 4; j++) {
@@ -100,7 +95,6 @@ export function desgaste(k: Kit, l: number, i: number): void {
   }
 }
 
-/** Long blue awning over the doors, all along the street. */
 export function toldo(k: Kit, l: number): void {
   k.tramo('liso', -l / 2 - 0.15, l / 2 + 0.15, 4.45, 4.75, 0, 1.75, TOLDO)
 }

@@ -42,7 +42,6 @@ const PARK: Mix = [['tipa', 0.3], ['platano', 0.5], ['fresno', 0.66], ['ficus', 
 const pick = (mix: Mix, v: number): Species => mix.find(([, until]) => v < until)![0]
 export const parkTree = (roll: number): Species => pick(PARK, roll)
 const digit = (at: number): number => { const c = CENSO.charCodeAt(at); return c > 96 ? c - 71 : c > 64 ? c - 65 : c > 47 ? c + 4 : c === 45 ? 62 : 63 }
-/** The tree the real street has here, or null where it has none. `roll` 0 to 1. */
 export function streetTree(edge: Edge | null, street: number, roll: number): Species | null {
   if (!edge || CENSO[edge.id * 2] === '.') return pick(STREET, roll < 0.2 ? hash(roll * 977 + street) : hash(street * 3 + 1))
   const [pair, much] = [digit(edge.id * 2), digit(edge.id * 2 + 1)]

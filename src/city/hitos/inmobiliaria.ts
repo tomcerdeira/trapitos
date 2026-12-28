@@ -8,7 +8,6 @@ import { BALDOSA, HIERRO, PIZARRA, VIDRIO, vidrio } from './paleta'
 import type { Hito } from './sitios'
 import { vecinos, vecinosLejos } from './vecinos'
 
-// La Inmobiliaria (1910), next to the Barolo: one long front on Av. de Mayo and a tower with a red dome on each corner.
 const MURO = pintura('#cbc2ae', 1)
 const CLARO = pintura('#ded7c7', 0.9)
 const OSCURO = pintura('#9b8f7d', 1)
@@ -19,12 +18,9 @@ const HOJA = pintura('#6b5138', 0.7)
 const LOCAL = pintura('#2c3230', 0.4, 0.2, '#ffc98a', 0.25)
 
 const FONDO = 24
-/** The corner towers cut this much from both streets. */
 const OCHAVA = 7
-/** Floor heights: shops, mezzanine, arcade, two floors with balconies, open gallery and roof. */
 const [ENTREPISO, LOGIA, TERCERO, CUARTO, GALERIA, TECHO] = [5.2, 9.6, 14.4, 18.4, 22.4, 26]
 
-/** One street front, centered on x = 0 and facing +z. */
 function* frente(k: Kit, largo: number, fino: boolean, rng: Rng): Generator<void> {
   const [n, r] = [Math.max(3, Math.round(largo / 3.3)), largo / 2]
   const paso = largo / n
@@ -38,7 +34,6 @@ function* frente(k: Kit, largo: number, fino: boolean, rng: Rng): Generator<void
     k.caja('liso', x(i), 2.3, 0.04, paso * 0.78, 4.2, 0.08, LOCAL, 'XxZY').caja('liso', x(i), 3.5, 0.1, paso * 0.78, 0.12, 0.1, HIERRO)
     k.caja('plaster', x(i) - paso / 2, 2.6, 0.12, paso * 0.2, 5, 0.24, OSCURO, 'XxZ')
     vano(k, x(i), ENTREPISO + 0.6, 0, 1.5, 2.9, { hoja: HOJA, piedra: CLARO, vidrio: vidrio(rng, 0.4), arco: i % 3 === 1 })
-    // The arcade is open in groups of three arches; a plain window stands between the groups.
     if (i % 4 === 3) vano(k, x(i), LOGIA + 0.8, 0, 1.4, 2.8, { hoja: HOJA, piedra: CLARO, vidrio: vidrio(rng, 0.4), corona: 'recta' })
     else {
       k.caja('liso', x(i), LOGIA + 2, 0.02, paso * 0.9, 3.2, 0.04, OSCURO, 'Z').caja('liso', x(i), LOGIA + 1.7, 0.05, 1.1, 2.6, 0.06, vidrio(rng, 0.5), 'Z')
@@ -62,7 +57,6 @@ function* frente(k: Kit, largo: number, fino: boolean, rng: Rng): Generator<void
   yield
 }
 
-/** The attic rooms that rise over the long front. */
 function mirador(k: Kit, x: number, fino: boolean): void {
   k.tramo(fino ? 'plaster' : 'liso', x - 5, x + 5, TECHO, 32, -9, 0.3, MURO, 'XxZz').tramo('liso', x - 5.7, x + 5.7, 32, 32.6, -9.7, 1, OSCURO)
   for (let i = -2; i <= 2; i++) {
@@ -77,7 +71,6 @@ function* torre(k: Kit, fino: boolean, rng: Rng): Generator<void> {
   const [a, seg, muro] = [4.4, fino ? 24 : 12, fino ? 'plaster' : 'liso'] as const
   k.tramo(muro, -a, a, 0.1, 28.4, -a, a, CLARO, 'XxZz').tramo(muro, -a + 0.3, a - 0.3, 28.4, 35, -a + 0.3, a - 0.3, OSCURO, 'XxZz')
   k.tramo('liso', -a - 0.5, a + 0.5, 28, 28.6, -a - 0.5, a + 0.5, CLARO)
-  // The wide dark eave, then the open lantern with eight arches.
   k.tramo('liso', -a - 1.7, a + 1.7, 35, 35.5, -a - 1.7, a + 1.7, ALERO).tramo('liso', -a - 1, a + 1, 35.5, 36, -a - 1, a + 1, ALERO).tramo('liso', -3.7, 3.7, 36, 37.6, -3.7, 3.7, CLARO)
   k.torno('liso', [[3.2, 37.6], [3.2, 44.4], [3.6, 44.5], [4.2, 45], [4.2, 45.3], [3.2, 45.6]], 0, 0, 0, CLARO, 8, false, Math.PI / 8, Math.PI * 2 + Math.PI / 8)
   yield
@@ -102,7 +95,6 @@ function* torre(k: Kit, fino: boolean, rng: Rng): Generator<void> {
     for (const y of [5, LOGIA - 0.3, TERCERO - 0.2, GALERIA + 0.2]) k.tramo('liso', -a - 0.25, a + 0.25, y, y + 0.35, a, a + 0.25, CLARO)
     for (let x = -a - 1.2; x <= a + 1.2; x += 0.8) k.caja('liso', x, 34.75, a + 0.6, 0.25, 0.45, 1.6, OSCURO)
     balaustrada(k, -3.7, 3.7, 36.2, 4.4, CLARO, 1.3)
-    // Round window of the dome.
     k.con(k.giro(0, 47.5, 2.95, 0, Math.PI / 2 - 0.25), () => k.torno('liso', [[0.62, 0], [0.55, 0.3], [0.36, 0.3], [0.36, 0.12], [0.01, 0.12]], 0, 0, 0, CLARO, 14))
   }
   for (let i = 0; i < 4; i++) { k.en(0, 0, 0, (i * Math.PI) / 2, cara); yield }
@@ -133,7 +125,6 @@ export function inmobiliaria(city: City): Hito {
   const borde = contorno(m).map(([x, z]): P2 => [x - m.cx, z - m.cz])
   const { l, i: norte } = lados(borde).map((l, i) => ({ l, i })).sort((a, b) => a.l.z - b.l.z)[0]
   const W = l.largo - 1
-  // The other half of the block, behind the building, keeps ordinary houses.
   const [a, b, c, d] = [0, 1, 2, 3].map((j) => borde[(norte + j) % borde.length])
   const corte = (p: P2, q: P2): P2 => { const t = (FONDO + 0.5) / Math.hypot(q[0] - p[0], q[1] - p[1]); return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t] }
   const resto = [corte(a, d), corte(b, c), c, d]

@@ -10,7 +10,6 @@ import { HIERRO, vidrio } from './paleta'
 import { inscripcion } from './plaza'
 import type { Hito } from './sitios'
 
-// Abasto market of 1934, a shopping center today. Every vault and its height come from OpenStreetMap.
 const PIEDRA = pintura('#bda683', 1)
 const CLARA = pintura('#cbb692', 1)
 const SOMBRA = pintura('#98835f', 1)
@@ -29,7 +28,6 @@ const CARTELES = ['#8c2f39', '#27506e', '#c98a2b', '#3c3f45', '#6a3d6f'].map((c)
 
 const O = { x: 2113, z: -1234, giro: 0.0474 }
 const l = (x: number, z: number): P2 => aLocal(O, x, z)
-/** Front corners seen from the street, left then right, then the back corners, right then left. Height at the top. */
 interface Nave { a: P2; b: P2; c: P2; d: P2; h: number; reloj?: boolean }
 const nave = (h: number, p: readonly number[], reloj = false): Nave => ({ a: l(p[0], p[1]), b: l(p[2], p[3]), c: l(p[4], p[5]), d: l(p[6], p[7]), h, reloj })
 const NAVES: readonly Nave[] = [
@@ -48,15 +46,12 @@ const NAVES: readonly Nave[] = [
 const BAJO = 15.8
 const FONDO = 1.5
 const mezcla = (a: P2, b: P2, t: number): P2 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
-/** Frame of a wall from a to b, seen from outside with a on the left. */
 const frente = (a: P2, b: P2) => ({ x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, giro: Math.atan2(-(b[1] - a[1]), b[0] - a[0]), w: Math.hypot(b[0] - a[0], b[1] - a[1]) })
 
-/** Barrel roof between its front and its back, with rows of glass blocks. */
 function boveda(k: Kit, n: Nave, fino: boolean): void {
   const w = Math.hypot(n.b[0] - n.a[0], n.b[1] - n.a[1])
   const [r, s] = [w / 2, n.h - w / 2]
   const L = Math.hypot(n.d[0] - n.a[0], n.d[1] - n.a[1])
-  // The stone front fills the first meters.
   const [a, b] = [mezcla(n.a, n.d, FONDO / L), mezcla(n.b, n.c, FONDO / L)]
   k.prisma('liso', [b, a, n.d, n.c], 0.1, s, PIEDRA, null)
   const seg = fino ? 18 : 8
@@ -75,7 +70,6 @@ function boveda(k: Kit, n: Nave, fino: boolean): void {
   }
 }
 
-/** Iron window grid with a round top; it opens to the street at the foot. */
 function enrejado(k: Kit, r: number, s: number, y0: number, z: number, fino: boolean): void {
   k.tramo('liso', -r, r, y0, s, z, z + 0.05, CRISTAL, 'Z')
   anillo(k, 0, s, z, 0.001, r, 0.05, CRISTAL, fino ? 16 : 8)
@@ -105,7 +99,6 @@ function planta(k: Kit, r: number, fino: boolean, rng: Rng): void {
   k.tramo('liso', -r, r, 3.95, 4.15, -FONDO, -FONDO + 0.4, HIERRO, 'ZYy')
 }
 
-/** Stone front of a vault: two piers, a great arch and its window. */
 function portada(k: Kit, w: number, h: number, reloj: boolean, letrero: boolean, fino: boolean, rng: Rng): void {
   const R = w / 2
   const [r, s] = [R * 0.62, h - R]
@@ -117,7 +110,6 @@ function portada(k: Kit, w: number, h: number, reloj: boolean, letrero: boolean,
   for (const q of [-1, 1]) k.tramo('liso', q < 0 ? -R : r, q < 0 ? -r : R, 0.1, 4.9, 0, 0.14, GRANITO, 'XxZY')
   if (reloj) { anillo(k, 0, s + r * 0.42, -FONDO + 0.6, 0.001, 1.25, 0.1, ESFERA, fino ? 24 : 8, 0, Math.PI * 2); if (fino) k.barra('liso', V(0, s + r * 0.42, -0.7), V(0.5, s + r * 0.42 + 0.5, -0.7), 0.12, HIERRO, 0.04).barra('liso', V(0, s + r * 0.42, -0.7), V(-0.25, s + r * 0.42 + 0.95, -0.7), 0.09, HIERRO, 0.04) }
   if (letrero) inscripcion(k, 'ABASTO', 8.2, 1.5, r * 1.7, LETRA, (x, y) => [x, y, 0.35], 0.9)
-  // Wide moulding of the arch, and the ribs of the piers under their band.
   anillo(k, 0, s + 0.1, 0, R - 0.9, R + 0.12, 0.3, CLARA, fino ? 22 : 8)
   if (!fino) return
   anillo(k, 0, s + 0.1, 0, r, r + 0.5, 0.16, CLARA, 22)
@@ -131,7 +123,6 @@ function portada(k: Kit, w: number, h: number, reloj: boolean, letrero: boolean,
   }
 }
 
-/** Low wall with a row of smaller arches. */
 function ala(k: Kit, w: number, fino: boolean, rng: Rng, n = Math.max(1, Math.round(w / 7.4))): void {
   k.tramo('liso', -w / 2, w / 2, 0.1, 3.4, 0, 0.14, GRANITO, 'XxZY').tramo('liso', -w / 2, w / 2, BAJO - 2.6, BAJO - 2.3, 0, 0.3, CLARA)
   cornisa(k, -w / 2, w / 2, BAJO - 0.5, 0, 0.5, 0.7, CLARA)
@@ -146,7 +137,6 @@ function ala(k: Kit, w: number, fino: boolean, rng: Rng, n = Math.max(1, Math.ro
   })
 }
 
-/** Rounded corner with one big arch and the name. */
 function esquina(k: Kit, w: number, fino: boolean, rng: Rng): void {
   const [r, s] = [4.1, 8.8]
   const f = new THREE.Shape()
@@ -179,7 +169,6 @@ function* mercado(k: Kit, fino: boolean, rng: Rng): Generator<void> {
   }
   for (const [p, lados] of [[SE, [[1, 0], [2, 1]]], [SO, [[2, 3], [1, 2]]]] as const) {
     k.piso('liso', p, BAJO, TECHO)
-    // Seen from outside, a is on the left.
     const [largo, chaflan] = lados.map(([a, b]) => (p === SO ? frente(p[b], p[a]) : frente(p[a], p[b])))
     k.prisma('liso', p, 5, BAJO - 0.1, PIEDRA, null)
     k.en(largo.x, 0, largo.z, largo.giro, () => { k.tramo('liso', -largo.w / 2, largo.w / 2, 0.1, 5, -0.3, 0, PIEDRA, 'Z'); ala(k, largo.w, fino, rng) })
@@ -188,7 +177,6 @@ function* mercado(k: Kit, fino: boolean, rng: Rng): Generator<void> {
   }
 }
 
-/** The modern part behind: shops and cinemas. */
 function* nuevo(k: Kit, fino: boolean): Generator<void> {
   k.prisma('liso', PATIO, 0.1, 17, NUEVO, 'liso', TECHO)
   k.prisma('liso', CINES, 0.1, 26, NUEVO, 'liso', TECHO)
@@ -208,7 +196,6 @@ function* nuevo(k: Kit, fino: boolean): Generator<void> {
 }
 
 const LUZ = '#ffa63e'
-/** At night, floods light the arches from the bands of the piers. */
 const foco = (_x: number, y: number, z: number, ny: number) => (z < -104 ? 0.05 : y < 5 ? 0.12 : y > 17 ? (ny > 0.75 ? 0.1 : 0.85) : 0.12 + 0.5 * Math.exp(-(y - 5) / 4))
 export function abasto(city: City): Hito {
   const luces = [[2076, -1229], [2092, -1229], [2113, -1229], [2132, -1231], [2147, -1232], [2166, -1238], [2186, -1294], [2064, -1310]]

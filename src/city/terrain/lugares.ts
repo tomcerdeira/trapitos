@@ -19,7 +19,6 @@ const VIAS: P2[] = [
 ]
 export const playas = (city: City): Block[] => VIAS.map(([lon, lat]) => manzanaEn(city, lon, lat))
 interface Limite { lon: number; lat: number; nx: number; nz: number; d: number; eje?: { x: number; z: number; ux: number; uz: number } }
-/** A station lays its own rails: those of the yard stop on this line (world meters, normal toward the yard). In Retiro they run along the sheds, not along the block. */
 const LIMITES: Limite[] = [
   { lon: -58.3803, lat: -34.5847, nx: -0.8296, nz: -0.5585, d: -2560, eje: { x: 5004, z: -3040, ux: -0.8296, uz: -0.5585 } },
   { lon: -58.3802, lat: -34.6297, nx: 0.0238, nz: 0.9997, d: 1977 },

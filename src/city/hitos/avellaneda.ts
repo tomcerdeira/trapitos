@@ -21,7 +21,6 @@ const PLANO = 8.4
 const TOPE = 27
 const CORDON = 43
 const PANOS = 10
-/** Half of the part that goes up to let ships through. */
 const MOVIL = 30
 const arriba = (x: number) => 48.2 + 6.8 * (1 - (x / MEDIO) ** 2)
 
@@ -116,16 +115,13 @@ export function puenteAvellaneda(_city: City): Hito {
   }
 }
 
-/** The block where the north ramp comes down: a green yard with no buildings. */
 const llegada = (city: City): Block => { const p = NORTE[NORTE.length - 9]; return city.blocksNear(p.x, p.z, 5).find((b) => city.toBlock(b, p.x, p.z).dist < 0)! }
 
 const COLUMNA = 0.8
 const TRAMO = 22
 const PARED = 0.5
-/** A pair of columns: how far each one stands from the road line. */
 interface Portico { p: Punto; lados: [number, number] }
 
-/** Columns every 22 m, moved along the ramp until they clear the streets, and pressed against the buildings. */
 function porticos(city: City, ramal: readonly Punto[]): Portico[] {
   const en = (p: Punto, d: number) => ({ x: p.x - p.dz * d, z: p.z + p.dx * d })
   const libre = (p: Punto) => [-1, 0, 1].every((k) => {
@@ -150,7 +146,6 @@ function porticos(city: City, ramal: readonly Punto[]): Portico[] {
   return out
 }
 
-
 function* rampa(k: Kit, ramal: readonly Punto[], apoyos: readonly Portico[], o: { x: number; z: number }, fino: boolean): Generator<void> {
   const en = (p: Punto, d: number, y: number): P3 => [p.x - p.dz * d - o.x, Math.max(0, p.y + y), p.z + p.dx * d - o.z]
   const piedra = fino ? 'concrete' : 'liso'
@@ -164,7 +159,6 @@ function* rampa(k: Kit, ramal: readonly Punto[], apoyos: readonly Portico[], o: 
       const suelo = j === 9
       k.quad(suelo && fino ? 'asphalt' : piedra, en(a, d, y), en(b, d, y), en(b, d1, y1), en(a, d1, y1), suelo ? (fino ? ASFALTO : CALZADA) : CEMENTO)
     })
-    // Where the ramp is too low to walk under, a wall closes it.
     if (a.y < 3.2) for (const s of [-1, 1]) {
       const q = [en(a, s * (ANCHO / 2 - 0.1), -20), en(b, s * (ANCHO / 2 - 0.1), -20), en(b, s * (ANCHO / 2 - 0.1), -0.5), en(a, s * (ANCHO / 2 - 0.1), -0.5)] as const
       if (s > 0) k.quad(piedra, q[1], q[0], q[3], q[2], CEMENTO)
@@ -224,7 +218,6 @@ const ramal = (id: string, puntos: readonly Punto[], conLuces: boolean) => (city
 export const rampaNorte = ramal('rampa-norte', NORTE, true)
 export const rampaSur = ramal('rampa-sur', SUR, false)
 
-/** The columns that stand on the sidewalks, so that people walk around them. */
 export function columnas(city: City): Box[] {
   return porticos(city, NORTE).flatMap(({ p, lados }) => lados.map((d, i) => ({ x: p.x - p.dz * d * (i ? 1 : -1), z: p.z + p.dx * d * (i ? 1 : -1), heading: Math.atan2(p.dx, p.dz), halfWidth: COLUMNA / 2, halfLen: COLUMNA / 2 })))
 }

@@ -31,7 +31,6 @@ const DOCKS = zone('docks', 'paris', 3.4, 0.7, 0.1, 0.3, [c(dock, 1, 3, 3)], 0.6
 const TORRES = zone('torres', 'gris', 2.7, 0.5, 0.02, 0.9, [c(vidrio, 3, 14, 40), c(balconero, 2, 10, 26)], 0.5, 0, 0, 0.6)
 const BARRIO = zone('barrio', 'barrio', 1, 0.32, 0.5, 0.6, [c(ph, 7.5, 0, 1), c(colonial, 1, 0, 0), c(racional, 0.9, 2, 4), c(galpon, 0.55, 0, 0), c(balconero, 0.22, 4, 8)], 0.5, 0.36, 0.45, 0.55)
 const FABRIL = zone('fabril', 'barrio', 1.5, 0.15, 0.85, 0.3, [c(galpon, 4, 0, 1), c(ph, 4, 0, 1), c(racional, 0.5, 1, 3)], 0.3, 0.15, 0.3, 0.4)
-// Barrio River: only low houses with tile roofs, next to the towers of Núñez. Outline in world meters.
 const CHALETS = zone('chalets', 'norte', 1.15, 0.04, 0.15, 1, [c(ph, 6, 0, 1), c(colonial, 2, 0, 1)], 0.8, 0.5, 0.1, 0.3)
 const BARRIO_RIVER = [-1790, -7390, -1620, -7650, -1190, -7570, -1190, -7330, -1260, -7130, -1440, -7030, -1590, -6990, -1700, -7180]
 

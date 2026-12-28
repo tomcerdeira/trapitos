@@ -8,7 +8,6 @@ import { GRANITO, HIERRO_VERDE, MADERA, PASTO } from './paleta'
 import { arboleda, banco, camino, copasLejos, farol } from './parque'
 import type { Hito } from './sitios'
 
-// Parque del Bajo, behind the Casa Rosada. Paths in world meters, taken from OpenStreetMap and cut at the street that the game has in the middle.
 const O = { x: 5960, z: -985 }
 const o = ([x, z]: P2): P2 => [x - O.x, z - O.z]
 const PASEOS = ([
@@ -37,7 +36,6 @@ function suelo(k: Kit, bordes: readonly P2[][], fino: boolean): void {
   k.caja('liso', x, 0.18 + alto / 2, z, ancho, alto, largo, MURO).caja('liso', x, alto + 0.3, z, ancho + 2, 0.25, largo + 2, GRANITO).caja('liso', x - ancho / 2, 1.9, z, 0.08, 1.6, largo - 2, VIDRIO)
   for (const [i, [a, b]] of MESAS.entries()) k.tubo('liso', V(a, 0.2, b), V(a, 2.6, b), 0.05, GRANITO, 5).torno('liso', [[1.5, 0], [0.01, 0.55]], a, 2.25, b, LONAS[i % 4], 8, true)
 }
-/** Points every 5 m on the paths, so that no tree grows on them. */
 const claros = [...PASEOS.map((s) => [s, 6] as const), ...SENDAS.map((s) => [s, 4] as const)].flatMap(([s, r]) => s.slice(1).flatMap((b, i) => {
   const a = s[i]
   const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 5)

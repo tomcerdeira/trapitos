@@ -588,7 +588,6 @@ const f: Frame = { dt: 0, t: 0, camera, focus: new THREE.Vector3(center.x, 0, ce
 
 const CALM_AGAIN = 150
 let warnedFar = false
-/** One warning at the limit. It comes again only after you went back some meters. */
 function warnFar() {
   const home = cuadras.get(here)!
   if (warnedFar) { warnedFar = farAway(home, player.pos, CALM_AGAIN); return }

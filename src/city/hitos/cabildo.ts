@@ -11,11 +11,9 @@ import { type Bandera, banderaQuieta } from './plaza'
 import type { Hito } from './sitios'
 import { vecinos, vecinosLejos } from './vecinos'
 
-// The Cabildo (1725), as rebuilt in 1940: two floors of arches, a long balcony and the clock tower. Size and place from OpenStreetMap.
 const CAL = pintura('#e0ddd4', 0.95)
 const CAL_L = pintura('#ece9e1', 0.9)
 const SOMBRA = pintura('#b5b1a7', 1)
-/** Walls inside the galleries, always in the shade. */
 const INTERIOR = pintura('#8f8b82', 1)
 export const TEJA = pintura('#a5533a', 0.95)
 const TEJA_L = pintura('#b9674a', 0.95)
@@ -27,15 +25,12 @@ const ESFERA = pintura('#f7f5ec', 0.5, 0, '#fff2d2', 0.9)
 const NEGRO = pintura('#16181a', 0.6)
 const FAROL = pintura('#fff1d0', 0.4, 0, '#ffd08a', 6)
 
-/** Half width of the front, half width of the middle body, depth, and heights: balcony, eave, middle body, tower. */
 const [R, C, FONDO] = [17.6, 5.9, 14.2]
 const [PISO, ALERO, CUERPO, TORRE] = [6.9, 12.3, 16.4, 27.2]
 const GALERIA = 4.2
 const T = 3.5
-/** Center of the tower, from the front line. */
 const TZ = -3.2
 
-/** Two slopes of tiles over a box, with the ridge along x. */
 export function tejado(k: Kit, x0: number, x1: number, z0: number, z1: number, y: number, sube: number, fino: boolean, muro: Pintura): void {
   const m = (z0 + z1) / 2
   k.quad('liso', [x0, y, z1], [x1, y, z1], [x1, y + sube, m], [x0, y + sube, m], TEJA).quad('liso', [x1, y, z0], [x0, y, z0], [x0, y + sube, m], [x1, y + sube, m], TEJA)
@@ -65,7 +60,6 @@ function* galerias(k: Kit, fino: boolean, rng: Rng): Generator<void> {
         else k.caja('liso', c, y + 2, -GALERIA + 0.04, 1.6, 3.6, 0.06, VERDE, 'Z')
       }
     }
-    // The end pier leans out at the bottom.
     k.tramo('liso', s * (R - 0.45) - 0.6, s * (R - 0.45) + 0.6, 0, PISO - 0.4, -0.9, 0.14, CAL, 'XxZY').tramo('liso', s * (R - 0.45) - 0.45, s * (R - 0.45) + 0.45, PISO, ALERO, -0.9, 0.05, CAL, 'XxZ')
     tejado(k, s < 0 ? -R - 0.7 : C - 0.4, s < 0 ? -C + 0.4 : R + 0.7, -FONDO - 0.7, 0.85, ALERO + 0.14, 2.9, fino, CAL)
     yield
@@ -79,7 +73,6 @@ function* galerias(k: Kit, fino: boolean, rng: Rng): Generator<void> {
 }
 
 const lomo = (): THREE.Shape => {
-  // The wavy top of the middle body.
   const s = new THREE.Shape()
   s.moveTo(-C, 0).lineTo(C, 0).lineTo(C, 0.35).lineTo(3.3, 0.35).bezierCurveTo(2.7, 0.35, 2.7, 2.2, 0, 2.2).bezierCurveTo(-2.7, 2.2, -2.7, 0.35, -3.3, 0.35).lineTo(-C, 0.35).closePath()
   return s
@@ -115,7 +108,6 @@ function* torre(k: Kit, fino: boolean): Generator<void> {
     arqueria(k, 'liso', 0, vano0, T, 1, T * 2, TORRE - vano0, 2.1, 0.8, CAL, 2.3)
     k.tramo('liso', -T - 0.12, T + 0.12, vano0 - 0.5, vano0 - 0.2, T, T + 0.14, CAL_L)
     cornisa(k, -T, T, TORRE - 0.1, T, 0.5, 0.7, CAL_L)
-    // Parapet with a small curved top on each side.
     k.tramo('liso', -T, T, TORRE + 0.6, TORRE + 1.1, T - 0.5, T, CAL)
     k.recorte('liso', (() => { const s = new THREE.Shape(); s.moveTo(-1.7, 0).lineTo(1.7, 0).absarc(0, -0.4, 1.75, 0.23, Math.PI - 0.23, false).closePath(); return s })(), 0.45, 0, TORRE + 1.1, T - 0.48, CAL_L, 10)
     k.con(k.giro(T - 0.35, TORRE + 1.05, T - 0.35, 0, 0), () => urna(k, 0, 0, 0, 2.2, CAL_L, fino ? 10 : 5))
@@ -128,7 +120,6 @@ function* torre(k: Kit, fino: boolean): Generator<void> {
   k.torno('liso', [[2.9, 0], [2.85, 0.8], [2.55, 1.7], [1.9, 2.5], [1, 3], [0.4, 3.15]], 0, TORRE + 0.7, 0, CUPULA, fino ? 20 : 8, true)
   k.torno('liso', [[0.5, 0], [0.32, 0.3], [0.42, 0.55], [0.2, 0.8], [0.26, 1], [0.05, 1.5]], 0, TORRE + 3.75, 0, CAL_L, 8)
   k.tubo('liso', V(0, TORRE + 5, 0), V(0, TORRE + 7, 0), 0.05, HIERRO, 5).tubo('liso', V(-0.55, TORRE + 6.3, 0), V(0.55, TORRE + 6.3, 0), 0.05, HIERRO, 5)
-  // Clock, only on the side of the square.
   const y = 20.5
   k.con(k.giro(0, y, T, 0, Math.PI / 2), () => k.torno('liso', [[1.02, 0], [1.02, 0.14], [0.86, 0.14], [0.86, 0.06], [0.001, 0.06]], 0, 0, 0, NEGRO, fino ? 28 : 12))
   anillo(k, 0, y, T, 0.001, 0.84, 0.09, ESFERA, fino ? 28 : 12, 0, Math.PI * 2)
@@ -138,7 +129,6 @@ function* torre(k: Kit, fino: boolean): Generator<void> {
 }
 
 const BANDERA: Bandera = { x: 0.1, y: PISO + 2, z: 2, giro: -0.9, ancho: 2.2, alto: 1.4, tipo: 'argentina' }
-/** The whole building: x along the front, the square on +z. */
 function* edificio(k: Kit, fino: boolean): Generator<void> {
   yield* galerias(k, fino, seeded(1725))
   yield* centro(k, fino)
@@ -153,7 +143,6 @@ function* edificio(k: Kit, fino: boolean): Generator<void> {
   yield
 }
 
-/** The courtyard behind, with its low wings, the well and the big tree. `n` is north, x runs along the front. */
 function* patio(k: Kit, x0: number, x1: number, z0: number, fino: boolean): Generator<void> {
   const [a, b] = [x0 + 6.5, x1 - 6.5]
   k.tramo(fino ? 'tiles' : 'liso', a, b, 0.1, 0.24, z0, -FONDO, LADRILLO, 'Y')
@@ -171,7 +160,6 @@ function* patio(k: Kit, x0: number, x1: number, z0: number, fino: boolean): Gene
 
 const LUZ = '#fff0d6'
 const foco = (_x: number, y: number, _z: number, ny: number) => (ny > 0.8 ? 0.02 : 0.16 + 0.3 * Math.exp(-Math.abs(y - PISO - 1) / 5) + (y > CUERPO ? 0.16 : 0))
-/** From the front line back to the ordinary houses. */
 const HASTA = 40
 
 export function cabildo(city: City): Hito {
@@ -181,7 +169,6 @@ export function cabildo(city: City): Hito {
   const [c, s] = [Math.cos(l.giro), Math.sin(l.giro)]
   const local = ([x, z]: P2): P2 => [c * (x - l.x) - s * (z - l.z), s * (x - l.x) + c * (z - l.z)]
   const [adelante, atras] = [borde.map(local).filter(([, z]) => z > -HASTA), borde.map(local).filter(([, z]) => z <= -HASTA)]
-  // Where the line behind the courtyard crosses the two long sides of the block.
   const [norte, sur] = [1, -1].map((q) => {
     const [u, v] = [adelante.filter(([x]) => x * q > 0).sort((a, b) => a[1] - b[1])[0], atras.filter(([x]) => x * q > 0)[0]]
     return u[0] + ((v[0] - u[0]) * (-HASTA - u[1])) / (v[1] - u[1])

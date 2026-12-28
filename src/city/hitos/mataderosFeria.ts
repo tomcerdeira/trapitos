@@ -63,7 +63,6 @@ export function banderines(k: Kit, a: THREE.Vector3, b: THREE.Vector3, cae: numb
 
 const [NEGRO, CUERO, BOTA, ROJO] = ['#1d1a19', '#6b4426', '#2a1c14', '#9c2f26'].map((c) => pintura(c, 0.85))
 const [MANTA, LANA] = [pintura('#96502f', 0.95), pintura('#4c5a50', 0.95)]
-/** Two rows of stalls that look at the statue: x, z and turn. */
 export const PUESTOS = [-1, 1].flatMap((s) => [-6, -11, -16, -21, -26].map((z) => [s * 25, z, (-s * Math.PI) / 2] as const))
 export const TECHOS = ['#7c2a26', '#e6dfd0', '#7c2a26', '#2f4d6e'].map((c) => pintura(c, 0.95))
 export const MANTELES = ['#8f3a2c', '#c9b48a', '#3c5a48', '#b0a088'].map((c) => pintura(c, 0.95))

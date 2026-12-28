@@ -1,7 +1,6 @@
 import type { Vector3 } from 'three'
 import { type Kit, type Pintura, V } from './kit'
 
-/** Square lattice column: four bars and zigzag lacing on every face. */
 export function cajon(k: Kit, a: Vector3, b: Vector3, w: number, p: Pintura, paso = 1.1): void {
   const d = b.clone().sub(a)
   const L = d.length()
@@ -19,7 +18,6 @@ export function cajon(k: Kit, a: Vector3, b: Vector3, w: number, p: Pintura, pas
   })
 }
 
-/** Flat lattice bar: two rails and zigzag lacing. */
 export function viguita(k: Kit, a: Vector3, b: Vector3, w: number, p: Pintura, paso = 0.8): void {
   const d = b.clone().sub(a)
   const L = d.length()

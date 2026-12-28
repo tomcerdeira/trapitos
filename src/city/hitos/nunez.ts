@@ -8,10 +8,8 @@ import { ACERO, HIERRO, HORMIGON, VIDRIO } from './paleta'
 import { camino } from './parque'
 import type { Hito } from './sitios'
 
-// The grounds around the Monumental: River's fields, the clubs, the campus and the innovation park. The places come from the map table; here is how each one looks.
 const [PASTO, LOSETA, TIERRA, YUYO, ASFALTO, LINEA, AGUA, BORDE] = ['#5a6b38', '#968f80', '#9a7d5b', '#8b8455', '#6d6a66', '#ecebe4', '#2b6f92', '#b5b0a4'].map((c) => pintura(c, 0.95))
 const PASTO_CERCA = pintura('#64763c', 1, 0.35)
-/** Grass, artificial grass, clay, hockey blue, hard court, hard tennis and sand. */
 const CANCHA = ['#4f7332', '#2b4a2c', '#b5633a', '#284c8c', '#46705f', '#3b6494', '#d8c08c'].map((c) => pintura(c, 0.95))
 const [TARTAN, CHAPA, BLANCO, TEJA, REVOQUE, CERCO, OBRA, GRUA] = ['#a5503f', '#a9adae', '#e4e1d9', '#a4553a', '#d8d1c2', '#4d6238', '#dfe3e4', '#dba726'].map((c) => pintura(c, 0.9))
 const COPAS = ['#3f5226', '#4a5f2c', '#364a22', '#55672f'].map((c) => pintura(c, 1))
@@ -38,7 +36,6 @@ function cancha(k: Kit, a: number, b: number, tipo: number, fino: boolean): void
     }
     return
   }
-  // One rectangle can hold several tennis courts side by side.
   const [largo, filas] = [Math.min(11.9, a - 1), Math.max(1, Math.round((b * 2) / 17))]
   const columnas = Math.max(1, Math.round((a * 2) / 36))
   for (let c = 0; c < columnas; c++) for (let f = 0; f < filas; f++) k.en(-a + ((c + 0.5) * a * 2) / columnas, 0, -b + ((f + 0.5) * b * 2) / filas, 0, () => {
@@ -59,7 +56,6 @@ function edificio(k: Kit, [alto, clase]: readonly number[], pts: readonly P2[], 
   }
   const muro = [REVOQUE, BLANCO, HORMIGON, HORMIGON, REVOQUE][clase]
   k.prisma('liso', pts, 0.1, alto, muro, 'liso', [BORDE, CHAPA, BORDE, HORMIGON, TEJA][clase])
-  // Windows in long bands, as in the campus blocks; a sports hall only has the high one.
   const pisos = Math.max(1, Math.round(alto / PISO))
   if (!fino && clase !== 2) return
   pts.forEach((a, i) => {
@@ -77,7 +73,6 @@ function edificio(k: Kit, [alto, clase]: readonly number[], pts: readonly P2[], 
   })
 }
 
-/** A building lot: bare ground behind a white hoarding, or a concrete frame that goes up. */
 function lote(k: Kit, pisos: number, pts: readonly P2[], fino: boolean, seco: boolean): void {
   k.piso('liso', pts, 0.3, seco ? TIERRA : YUYO)
   pts.forEach((a, i) => {
@@ -104,7 +99,6 @@ const paralela = (eje: readonly P2[], d: number): P2[] => eje.map((p, i): P2 => 
   const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
   return [p[0] - ((b[1] - a[1]) / l) * d, p[1] + ((b[0] - a[0]) / l) * d]
 })
-/** Lane marks and guard rails of the motorway. */
 function marcas(k: Kit, eje: readonly P2[], ancho: number): void {
   for (let i = 0; i < eje.length - 1; i++) {
     const [a, b] = [eje[i], eje[i + 1]]

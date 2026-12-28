@@ -11,7 +11,6 @@ import { arboleda, camino, copasLejos, farol } from './parque'
 import type { Hito } from './sitios'
 import { alMundo } from './sitios'
 
-// Law School of the University of Buenos Aires, 1949. Columns, blocks and place from OpenStreetMap.
 const PIEDRA = pintura('#8d8677', 1)
 const CLARA = pintura('#9c9585', 1)
 const OSCURA = pintura('#736c5f', 1)
@@ -22,11 +21,9 @@ const LADRILLO = pintura('#a2553c', 1)
 const CESPED = pintura('#6f8a3e', 1)
 
 const O = { x: 3839.5, z: -3578.8, giro: -0.506 }
-/** Floor of the porch, top of the columns, top of the porch, attic, side wings. */
 const [T, COL, PORCHE, ATICO, LADO] = [5.5, 20, 24, 26.8, 22.5]
 const [PILAR0, PILAR1, FRENTE, LARGO] = [36.2, 43, 49, 60]
 
-/** Fluted column with no base, like the old Greek ones. */
 function estriada(k: Kit, x: number, z: number, fino: boolean): void {
   const h = COL - T
   if (!fino) { k.torno('liso', [[1.18, 0], [0.98, h]], x, T, z, CLARA, 8); return }
@@ -37,14 +34,12 @@ function estriada(k: Kit, x: number, z: number, fino: boolean): void {
 }
 
 function* portico(k: Kit, fino: boolean, rng: Rng): Generator<void> {
-  // Tall front body behind the columns, with an attic.
   k.tramo('liso', -FRENTE, FRENTE, 0.1, ATICO, -20, -4, PIEDRA, 'XxZz').tramo('liso', -FRENTE, FRENTE, ATICO - 0.05, ATICO, -20, -4, TECHO, 'Y')
   cornisa(k, -FRENTE, FRENTE, ATICO - 0.9, -4, 0.5, 0.9, CLARA)
   for (const s of [-1, 1]) {
     k.tramo('liso', s < 0 ? -PILAR1 : PILAR0, s < 0 ? -PILAR0 : PILAR1, 0.1, COL, -4.1, 1, PIEDRA, 'XxZ')
     if (fino) {
       hiladas(k, s < 0 ? -PILAR1 : PILAR0, s < 0 ? -PILAR0 : PILAR1, T, COL, 1, OSCURA, 0.95)
-      // Stone grille in the setback.
       k.tramo('liso', s * 46 - 0.8, s * 46 + 0.8, T + 1.5, 20, -4, -3.96, VIDRIO, 'Z')
       for (let y = T + 1.6; y < 20; y += 1.3) { k.caja('liso', s * 46, y, -3.92, 1.6, 0.16, 0.12, CLARA, 'ZYy'); k.caja('liso', s * 46, y + 0.65, -3.92, 0.5, 0.5, 0.12, CLARA, 'XxZYy') }
       for (const d of [-0.45, 0.45]) k.tramo('liso', s * 46 + d - 0.07, s * 46 + d + 0.07, T + 1.5, 20, -4, -3.86, CLARA, 'XxZ')
@@ -57,7 +52,6 @@ function* portico(k: Kit, fino: boolean, rng: Rng): Generator<void> {
   for (let i = 0; i < 15; i++) {
     const x = (i - 7) * 5.02
     if (i < 14) estriada(k, x + 2.51, -0.2, fino)
-    // Dark glass between the columns, over the doors.
     const w = i === 0 || i === 14 ? 1.2 : 3
     if (Math.abs(x) > PILAR0 - 1) continue
     k.caja('liso', x, (T + 18.6) / 2, -3.96, w, 18.6 - T, 0.06, fino ? vidrio(rng, 0.7) : VIDRIO, 'Z')
@@ -80,7 +74,6 @@ function escalinata(k: Kit, fino: boolean): void {
   k.tramo('liso', -41, 41, 0.1, 1.6, 18, 22.5, OSCURA, 'XxZY')
   tramo(41, 1.6, 0.2, 22.5, 33, 10)
   for (const s of [-1, 1]) {
-    // Big block with a lamp, and the car ramp.
     k.tramo('liso', s * 37 - 4, s * 37 + 4, 0.1, T + 0.4, 9, 17, CLARA, 'XxZzY')
     if (fino) { hiladas(k, s * 37 - 4, s * 37 + 4, 0.8, T, 17, OSCURA, 0.95); candelabro(k, s * 37, T + 0.4, 13, 8.5, 2) } else k.tramo('liso', s * 37 - 0.12, s * 37 + 0.12, T, T + 8, 12.9, 13.1, HIERRO, 'XxZz')
     const [a, b] = [s * 36, s * 66]
@@ -93,7 +86,6 @@ function escalinata(k: Kit, fino: boolean): void {
   }
 }
 
-/** Long wall of a side wing: small base windows, tall windows in two floors, square ones on top with green awnings. */
 function pared(k: Kit, x0: number, x1: number, fino: boolean, rng: Rng): void {
   const n = Math.round((x1 - x0) / 4.9)
   k.tramo('liso', x0, x1, 0.1, 0.9, 0, 0.3, OSCURA, 'XxZY').tramo('liso', x0, x1, 4.6, 4.95, 0, 0.18, CLARA)
@@ -119,7 +111,6 @@ function* cuerpos(k: Kit, fino: boolean, rng: Rng): Generator<void> {
     k.en(s * LARGO, 0, (Z0 + Z1) / 2, (s * Math.PI) / 2, () => pared(k, -(Z0 - Z1) / 2, (Z0 - Z1) / 2, fino, rng))
     yield
   }
-  // Back body, great hall and the low floor between them.
   k.tramo('liso', -FRENTE, FRENTE, 0.1, LADO, Z1, -73, PIEDRA, 'Zz').tramo('liso', -FRENTE, FRENTE, LADO - 0.05, LADO, Z1, -73, TECHO, 'Y')
   k.en(0, 0, Z1, Math.PI, () => pared(k, -LARGO, LARGO, fino, rng))
   k.tramo('liso', -FRENTE, FRENTE, 8.9, 9, -73, -20, TECHO, 'Y').tramo('liso', -19.4, 18.6, 9, 18.5, -73, -20, PIEDRA, 'XxY')
@@ -133,7 +124,6 @@ const SENDAS: readonly { pts: readonly P2[]; w: number }[] = [
 function suelo(k: Kit, borde: readonly P2[], fino: boolean): void {
   k.piso(fino ? 'grass' : 'liso', borde, 0.17, fino ? PASTO : CESPED)
   for (const [i, s] of SENDAS.entries()) camino(k, fino ? 'concrete' : 'liso', s.pts, [s.w], fino ? BALDOSA : TECHO, 0.19 + i * 0.004)
-  // Red gravel strip along the avenue.
   k.tramo('liso', -73, 73, 0.18, 0.2, 43, 50, LADRILLO, 'Y')
 }
 

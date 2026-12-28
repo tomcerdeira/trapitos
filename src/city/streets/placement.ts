@@ -228,8 +228,7 @@ function plantHomeKiosk(p: Planter, b: Block, s: Side, { kiosco }: FurniturePool
   }
 }
 
-/** Two blocks can share a border with no street between them: nothing grows there. */
-export function touches(city: City, b: Block, s: Side): boolean {
+function touches(city: City, b: Block, s: Side): boolean {
   const m = at(s, s.len / 2, 1)
   const [x, z] = [b.cx + m.x, b.cz + m.z]
   return city.blocksNear(x, z, 5).some((o) => o !== b && city.toBlock(o, x, z).dist < 0)

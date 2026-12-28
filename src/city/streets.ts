@@ -139,7 +139,6 @@ class Streamer {
     this.root.add(m)
     return [m]
   }
-  /** Nothing taller than the space under the bridge ramps: no trees at all, and lamps only where they fit. */
   private underRamp(p: Planting): Planting {
     const { kind } = this.furniture
     const tall = new Map([[kind.led, 9.5], [kind.sodio, 9.5], [kind.poste, 9.5], [kind.semaforoA, 6], [kind.semaforoB, 4]])

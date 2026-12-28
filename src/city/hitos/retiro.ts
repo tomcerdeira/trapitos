@@ -11,7 +11,6 @@ import { BALDOSA, VIDRIO, vidrio } from './paleta'
 import { inscripcion } from './plaza'
 import type { Hito } from './sitios'
 
-// Retiro Mitre station (1915): the long stone front on the square, the zinc dome and two arched train sheds. Place from OpenStreetMap.
 const PIEDRA = pintura('#a6997f', 1)
 const CLARA = pintura('#bbaf97', 0.95)
 const OSCURA = pintura('#7d735f', 1)
@@ -30,16 +29,13 @@ const ASFALTO = pintura('#5a595c', 1)
 
 export const YARDA: P2 = [-58.3803, -34.5847]
 const O = { x: 5441, z: -2614, giro: 0.97827 }
-/** Center of the low front, the dome and the letters. */
 const E = 32
-/** Offices from -W to A, low front from A to B, small wing from B to W. */
 const [W, A, B] = [121.3, -62, 98]
 const [TERRAZA_Y, ALTO, PRETIL] = [8.6, 15.4, 17]
 const ATRAS = -4.6
 
 function* bajo(k: Kit, fino: boolean, rng: Rng): Generator<void> {
   k.tramo('liso', A, B, TERRAZA_Y - 0.5, TERRAZA_Y, ATRAS, -0.4, PIEDRA, 'Y').tramo('liso', A, B, 0.1, PRETIL, -16, ATRAS, PIEDRA, 'XxZz').tramo('liso', A, B, ALTO, ALTO + 0.1, -16, ATRAS - 0.3, TERRAZA, 'Y')
-  // Street floor: the colonnade in the middle, arches and carriage doors on the sides.
   const C = 22
   k.tramo('liso', E - C, E + C, 6.6, TERRAZA_Y - 0.5, ATRAS, -0.6, PIEDRA, 'XxZy').caja('liso', E, 3.6, -2.2, C * 2, 6.4, 0.1, HUECO, 'Z')
   for (let i = 0; i <= 8; i++) {
@@ -64,7 +60,6 @@ function* bajo(k: Kit, fino: boolean, rng: Rng): Generator<void> {
   if (fino) balaustrada(k, A, B, TERRAZA_Y, -0.5, CLARA, 1.1)
   else k.tramo('liso', A, B, TERRAZA_Y, TERRAZA_Y + 1, -0.7, -0.4, CLARA, 'ZzY')
   yield
-  // Upper floor, set back behind the terrace.
   for (const s of [-1, 1]) for (const d of [13, 27, 41, 55, 69, 83]) {
     const x = E + s * d
     if (x < A + 5 || x > B - 5) continue
@@ -101,7 +96,6 @@ function* domo(k: Kit, fino: boolean): Generator<void> {
   yield
 }
 
-/** Front of the office wings: a floor of arches and rows of windows, centered on x = 0. */
 function* oficina(k: Kit, largo: number, pisos: number, fino: boolean, rng: Rng): Generator<void> {
   const n = Math.max(2, Math.round(largo / 5))
   const alto = 5.4 + pisos * 3.65
@@ -125,7 +119,6 @@ function* oficina(k: Kit, largo: number, pisos: number, fino: boolean, rng: Rng)
 
 function* alas(k: Kit, fino: boolean, rng: Rng): Generator<void> {
   const H = 20
-  // Offices around a yard, on the corner of Av. del Libertador.
   for (const [x0, x1, z0, z1] of [[-W, A, -15, -0.6], [-W, -105, -57, -15]] as const) k.tramo('liso', x0, x1, 0.1, H, z0, z1, PIEDRA, 'XxZz')
   mansarda(k, [-W, A, -15, -0.6], H + 0.3, 4.4, 2.6, ZINC, ZINC_L)
   mansarda(k, [-W, -105, -57, -12], H + 0.3, 4.4, 2.6, ZINC, ZINC_L)
@@ -143,7 +136,6 @@ function* alas(k: Kit, fino: boolean, rng: Rng): Generator<void> {
   yield
 }
 
-/** The great hall across the end of the platforms. */
 function hall(k: Kit): void {
   const [x0, x1, z0, z1, y] = [-71, 77, -60, -16, 13]
   k.tramo('liso', x0, x1, 0.1, y, z0, z1, PIEDRA, 'XxZz').tramo('liso', x0, x1, y - 0.1, y, z0, z1, TERRAZA, 'Y').tramo('liso', x1, 91, 0.1, 9, -60, -15, PIEDRA)
@@ -170,7 +162,6 @@ function* nave(k: Kit, x0: number, x1: number, fino: boolean): Generator<void> {
     cajon(k, V(x0 + 0.9, 1, z), V(x0 + 0.9, ALERO + 1, z), 0.9, VIGA, 1.6)
     yield
   }
-  // Glass end walls above the trains, with a rust colored arch and crest.
   for (const [z, s] of [[Z0, -1], [Z1 + 0.2, 1]]) {
     for (let i = 1; i < n - 1; i++) {
       const [a, b] = [at(i, z, 0.2), at(i + 1, z, 0.2)]
@@ -184,7 +175,6 @@ function* nave(k: Kit, x0: number, x1: number, fino: boolean): Generator<void> {
   yield
 }
 
-/** Centers and widths of the nine platforms, platform 9 first. */
 const PLATAFORMAS: readonly P2[] = [[-17.8, 4.4], [-8.4, 4.8], [2.8, 9], [14.6, 5], [28.2, 11.4], [40.6, 6.6], [52, 8.4], [63.8, 7.2], [74.2, 6]]
 const VIAS = PLATAFORMAS.slice(1).map(([x, w], i) => (PLATAFORMAS[i][0] + PLATAFORMAS[i][1] / 2 + x - w / 2) / 2)
 const TRENES = [[0, 6], [2, 7], [3, 4], [5, 7], [6, 5]] as const
@@ -199,7 +189,6 @@ function* andenes(k: Kit, fino: boolean, curvas: readonly P2[][]): Generator<voi
   yield
   for (const c of curvas) { via(k, c, fino); yield }
   for (const [i, n] of TRENES) { tren(k, VIAS[i], Z1 - 8 - (i % 3) * COCHE_L, n, fino, CELESTE); yield }
-  // Side walls of the sheds: stone below, glass above.
   for (const [x, s] of [[-20.8, -1], [77.6, 1]]) {
     k.tramo('liso', x - 0.4, x + 0.4, 0.1, 3.4, Z0, Z1, PIEDRA, 'XxzY').tramo('liso', x - 0.15, x + 0.15, 3.4, ALERO + 0.4, Z0, Z1, PARED, 'Xx')
     for (let z = Z0 + 0.6; z < Z1; z += 12.7) k.tramo('liso', x - 0.7, x + 0.7, 0.1, ALERO + 0.6, z - 0.7, z + 0.7, z < Z0 + 2 ? CLARA : PIEDRA, 'XxZzY')
@@ -208,7 +197,6 @@ function* andenes(k: Kit, fino: boolean, curvas: readonly P2[][]): Generator<voi
   yield
 }
 
-/** Parking lot between this station and the next one. */
 function* playon(k: Kit, fino: boolean, rng: Rng): Generator<void> {
   k.piso('liso', [[92, -26], [118, -26], [128, -60], [128, -215], [84, -215], [84, -62], [92, -62]], 0.2, ASFALTO)
   if (!fino) return

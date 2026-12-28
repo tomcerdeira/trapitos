@@ -37,13 +37,11 @@ export function reja(k: Kit, pts: readonly P2[], alto: number, fino: boolean, pa
     for (let j = 0; j < n; j++) barrote(k, a[0] + ((b[0] - a[0]) * j) / n, a[1] + ((b[1] - a[1]) * j) / n, 0.15, alto, fino && j ? 0.03 : 0.1)
   }
 }
-/** Tall date palm; the crown is wider than the one in the parks. */
 function palma(k: Kit, x: number, z: number, h: number, fino: boolean): void {
   if (fino) k.con(new THREE.Matrix4().makeScale(1.55, 1, 1.55).setPosition(x, 0.15, z), () => { for (const i of [0, 1]) palmera(k, 0, 0, h - i * 0.4, seeded(Math.abs(Math.round(x * 7 + z)) + i)) })
   else k.tubo('liso', V(x, 0.15, z), V(x, h, z), 0.38, TRONCO, 5).torno('liso', [[4.2, -1], [3, 1.2], [0.01, 2]], x, h, z, PALMA, 7).torno('liso', [[0.4, 0], [4.2, -1.1]], x, h, z, PALMA, 7)
 }
 
-// Plaza de Mayo. Positions are meters from the center of the block, taken from OpenStreetMap.
 const PIRAMIDE: P2 = [1, -3]
 const FUENTES: readonly P2[] = [[-39, -22], [-36, 25], [38, -28], [41, 19]]
 const BELGRANO: P2 = [91, -9]
@@ -59,7 +57,6 @@ const VEREDAS: readonly (readonly [number, readonly P2[]])[] = [
 function suelo(k: Kit, borde: readonly P2[], fino: boolean): void {
   const [piedra, verde] = fino ? ['tiles', 'grass'] as const : ['liso', 'liso'] as const
   const [losa, pasto] = fino ? [LOSA, PASTO] : [LOSA_LEJOS, CESPED]
-  // A rounded lawn inside a stone edge; the paths and the round space go on top.
   const jardin = new THREE.Shape(encoger(borde, 7).map(([x, z]) => new THREE.Vector2(x, z))).getPoints()
   const redondo = jardin.slice(0, 4).flatMap((p, i, l) => { const [a, b] = [l[(i + 3) % 4], l[(i + 1) % 4]]; return new THREE.QuadraticBezierCurve(p.clone().lerp(a, 24 / p.distanceTo(a)), p, p.clone().lerp(b, 24 / p.distanceTo(b))).getPoints(8) })
   k.piso(piedra, borde, 0.18, losa).piso(verde, redondo.map((p): P2 => [p.x, p.y]), 0.21, pasto)
@@ -67,7 +64,6 @@ function suelo(k: Kit, borde: readonly P2[], fino: boolean): void {
   k.piso(piedra, circulo(...PIRAMIDE, 27), 0.25, losa)
   k.piso(verde, circulo(...PIRAMIDE, 10.5), 0.28, pasto)
 }
-/** The white headscarves of the Mothers of Plaza de Mayo, painted on the floor around the pyramid. */
 function panuelos(k: Kit): void {
   const forma = new THREE.Shape().moveTo(-0.3, -0.62).quadraticCurveTo(-1.05, 0.1, -0.62, 0.72).quadraticCurveTo(0, 1.3, 0.62, 0.72).quadraticCurveTo(1.05, 0.1, 0.3, -0.62).lineTo(0.62, -1.15).lineTo(0.2, -1).lineTo(0, -0.72).lineTo(-0.2, -1).lineTo(-0.62, -1.15).closePath()
   const cara = new THREE.Path().moveTo(0, -0.5).quadraticCurveTo(-0.85, 0.05, -0.38, 0.5).quadraticCurveTo(0, 0.78, 0.38, 0.5).quadraticCurveTo(0.85, 0.05, 0, -0.5)
@@ -162,7 +158,6 @@ export function plazaDeMayo(city: City): Hito {
   }
 }
 
-// Parque Colón. The avenue of the game takes the place of the museum, so its glass roof is 26 m to the east of the real one.
 const COLON = { x: 5988, z: -753 }
 const o = (x: number, z: number): P2 => [x - COLON.x, z - COLON.z]
 const MUSEO = { x0: 5924 - COLON.x, x1: 5938 - COLON.x, z0: -808 - COLON.z, z1: -696 - COLON.z }
@@ -185,7 +180,6 @@ function parque(k: Kit, borde: readonly P2[], fino: boolean): void {
   const n = fino ? 38 : 12
   for (let i = 0; i <= n; i++) { const t = i / n; k.barra('liso', V(x0 + 0.5, 1.16 + t * 0.78, z1 - 0.5 + t * (z0 - z1 + 1)), V(x1 - 0.5, 1.16 + t * 0.78, z1 - 0.5 + t * (z0 - z1 + 1)), 0.09, ACERO) }
   for (const q of [0.5, 5, 9.5, 13.5]) k.barra('liso', V(x0 + q, 1.16, z1 - 0.5), V(x0 + q, 1.94, z0 + 0.5), 0.09, ACERO)
-  // The two low stone arcs around the round space where the statue of Columbus was.
   const [cx, cz] = o(5953, -748)
   k.piso(piedra, circulo(cx, cz, 10, 32), 0.23, losa)
   for (const [a, b] of ARCOS) k.torno('liso', [[15.5, 0], [15.5, 1.1], [13, 1.1], [13, 0]], cx, 0.18, cz, BORDE, 10, false, a, b)
@@ -220,7 +214,6 @@ export function parqueColon(city: City): Hito {
   }
 }
 
-/** What a person cannot walk through in the two squares. */
 export function monumentos(city: City): Box[] {
   const m = manzanaEn(city, -58.3722, -34.6083)
   const caja = (x: number, z: number, w: number, l: number): Box => ({ x, z, heading: 0, halfWidth: w / 2, halfLen: l / 2 })

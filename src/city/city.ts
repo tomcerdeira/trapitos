@@ -192,10 +192,9 @@ export class City {
     }
     return res
   }
-  /** Keeps a circle on the land of the city. The camera does not use it: it can float over the river. */
+  /** The camera does not use this: it can float over the river. */
   shore(p: Vec2, r: number): { hit: boolean; nx: number; nz: number } {
     const far = { hit: false, nx: 0, nz: 0 }
-    // The full outline is long: only its closest sides say if it is worth a look.
     const sides = this.shoreGrid.get(cellKey(Math.floor(p.x / CELL), Math.floor(p.z / CELL)))
     if (!sides?.some((i) => this.sideDistance(i, p) < SHORE_REACH)) return far
     const q = this.toBlock(this.land, p.x, p.z)

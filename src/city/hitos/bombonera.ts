@@ -81,7 +81,6 @@ function* anillo(k: Kit, fino: boolean): Generator<void> {
   }
 }
 
-/** Every wide bay of the street wall, each one in its own frame. */
 function* tramos(k: Kit, dibujar: (l: number, i: number) => void): Generator<void> {
   for (let i = 0; i + 1 < C.length; i++) {
     const [p, q] = [C[i], C[i + 1]]

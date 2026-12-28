@@ -30,7 +30,6 @@ const PATINA = pintura('#56635a', 0.5, 0.55)
 const MATAS = ['#4c6b33', '#3b5729', '#648044'].map((c) => pintura(c, 0.95))
 const CELESTE = pintura('#7db4dc', 0.85)
 const [SAL, AP, PASO, PB, ALTO, ALTO_C] = [3.5, 11.2, 4.4, 5.7, 10.4, 11.8]
-// Plan of the real place: two wings with arcades on both sides of the square, and the building with the tower at the back.
 const [PATIO, ANCHO, LARGO] = [34.8, 6 * PASO, 9 * PASO]
 const CENTRO = { x: 1, z: -28.6 }
 const ESTATUA: P2 = [0, -7.4]
@@ -64,7 +63,6 @@ const antepecho = (k: Kit, x0: number, x1: number, y: number, z: number) => {
 }
 const mensulas = (k: Kit, x0: number, x1: number, y: number, z: number, paso = 0.9) => { for (let x = x0 + paso / 2; x < x1; x += paso) k.caja('liso', x, y, z + 0.14, 0.16, 0.24, 0.28, CREMA, 'XxZy') }
 
-/** One arcade that faces +z. `esq` is the end that turns the corner into the other arcade of the same wing. */
 function* arcada(k: Kit, n: number, esq: number): Generator<void> {
   const rng = seeded(1900 + n + esq)
   const m = (n * PASO) / 2
@@ -99,16 +97,13 @@ function* arcada(k: Kit, n: number, esq: number): Generator<void> {
   antepecho(k, a0, a1, ALTO + 0.05, -1.4)
   yield
 }
-/** Where the two arcades of a wing go: center, turn, number of arches and corner end. */
 const arcadas = (s: number) => [[s * PATIO, -LARGO / 2, (-s * Math.PI) / 2, 9, s], [s * (PATIO + ANCHO / 2), 0, 0, 6, -s]] as const
-/** The body of a wing behind its arcades, with the two courts on the roof. */
 function cuerpo(k: Kit, s: number, fino: boolean): void {
   const [muro, plano, techo, bajo, alto] = fino ? ['plaster', 'plaster', 'concrete', MURO, ROSA] as const : ['liso', 'liso', 'liso', SOMBRA, ROSA_L] as const
   const x = (d0: number, d1: number): [number, number] => (s > 0 ? [PATIO + d0, PATIO + d1] : [-PATIO - d1, -PATIO - d0])
   k.tramo(muro, ...x(4.4, ANCHO), 0.1, PB, -LARGO, -4.4, bajo, s > 0 ? 'xZ' : 'XZ')
   k.tramo(plano, ...x(1.5, ANCHO), PB, ALTO, -LARGO, -1.5, alto, s > 0 ? 'xZ' : 'XZ')
   k.tramo(plano, ...x(ANCHO - 0.3, ANCHO), 0.1, ALTO, -LARGO, -1.5, alto, 'Xx').tramo(plano, ...x(1.5, ANCHO), 0.1, ALTO, -LARGO, -LARGO + 0.3, alto, 'Zz')
-  // The two open ends of the galleries.
   k.tramo(plano, ...x(0.3, 4.4), 0.1, PB, -LARGO, -LARGO + 0.4, alto).tramo(plano, ...x(ANCHO - 0.4, ANCHO), 0.1, PB, -4.4, -0.3, alto)
   k.tramo(techo, ...x(1.5, ANCHO), ALTO, ALTO + 0.05, -LARGO, -1.5, CEMENTO, 'Y')
   k.tramo('liso', ...x(ANCHO - 0.35, ANCHO + 0.05), ALTO, ALTO + 0.75, -LARGO, -1.5, alto).tramo('liso', ...x(1.5, ANCHO), ALTO, ALTO + 0.75, -LARGO - 0.05, -LARGO + 0.3, alto)
@@ -278,9 +273,7 @@ function* plaza(k: Kit, isla: readonly P2[]): Generator<void> {
 }
 const enEstatua = [ESTATUA[0], 0, ESTATUA[1], 0] as const
 
-// The middle of the front line between the two wings, on Av. Lisandro de la Torre. The avenue runs at 45 degrees.
 const O = { x: -6052.5, z: 5284.5, giro: -Math.PI / 4 }
-/** What a person cannot walk through in the square: the statue, the trunks, the stalls and the horses. */
 export const solidosDeMataderos = (): Box[] => {
   const caja = (x: number, z: number, halfWidth: number, halfLen: number, giro = 0): Box => ({ ...alMundo(O, x, z), heading: O.giro + giro, halfWidth, halfLen })
   return [caja(...ESTATUA, 3.4, 2.1), ...TIPAS.map(([x, z]) => caja(x, z, 0.4, 0.4)), ...PUESTOS.map(([x, z, g]) => caja(x, z, 1.45, 0.9, g)), caja(-13.4, -4.8, 0.5, 1.3, 0.7), caja(-18.9, -8.9, 0.5, 1.3, -0.5)]
