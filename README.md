@@ -76,9 +76,11 @@ The scripts read from `assets-raw/`, which is not in the repo because it is over
 
 ## Accounts
 
-`/online` uses five routes in `api/auth`: `POST signup`, `POST login`, `POST logout`, `GET me` and `POST look`. The session is a signed token in an HttpOnly cookie that lasts 7 days. The server needs `DATABASE_URL` and `JWT_SECRET`. `bun run users` makes the `users` table if it is missing and lists the accounts.
+`/online` uses five routes in `api/auth`: `POST signup`, `POST login`, `POST logout`, `GET me` and `POST look`. The test room uses a sixth, `GET room`. The session is a signed token in an HttpOnly cookie that lasts 7 days. The server needs `DATABASE_URL` and `JWT_SECRET`. `bun run users` makes the `users` table if it is missing and lists the accounts.
 
 The first time that a player enters, the page asks for a trapito: a man or a woman, hair, face, skin marks, body and colors. The account keeps it in the `look` column. [src/persona.ts](src/persona.ts) has the options and the limits, and the server uses the same file to check them. Add new options at the end of a list, or the accounts change their look. Put a new option in `ADDED_LATER` too, or the accounts that do not have it lose their trapito. `node scripts/build-face.mjs` makes the clean face, `src/people/cara.webp`, from the head in `public/a/trapito.glb`.
+
+A player needs an account and a trapito to enter a room. `GET room` gives a ticket that lasts two minutes and carries the look. The game signs it with a key that it makes from `JWT_SECRET`, and the [room server](https://github.com/tomcerdeira/trapitos-server) checks it with the public half. If `JWT_SECRET` changes, change `TICKET_PUBLIC_KEY` there too. `bun run dev` does not serve `api`, so a room does not open there.
 
 ## Hosting
 

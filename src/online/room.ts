@@ -1,5 +1,6 @@
 import { Group } from 'three'
 import type { Edge } from '../city/city'
+import { turn } from '../core/spread'
 import type { Frame, Vec2 } from '../core/types'
 import { clamp } from '../hud/dom'
 import { roomHud } from '../hud/room'
@@ -8,32 +9,30 @@ import { createPlayer } from '../people/player'
 import { damp } from '../people/solid'
 import type { Player } from '../people/types'
 import type { World } from '../play/world'
-import type { Puesta } from '../ropa'
-import { connectRoom, type Position } from './socket'
+import { type Persona, START, unpackLook } from '../persona'
+import { connectRoom, type Looks, type Position } from './socket'
 
 const MOVE_MS = 50
 const FOLLOW_SPEED = 7.5
 const SHOW_PIN_AT = 12
 const GUEST_TEXTURE_SIZE = 256
-const OUTFITS: Puesta[] = [
-  { torso: 'chaleco' }, { torso: 'camiseta', cabeza: 'gorra' },
-  { torso: 'camisa', piernas: 'jean' }, { torso: 'saco', piernas: 'pantalon' },
-  { torso: 'luces', cara: 'anteojos' }, { cabeza: 'boina', piernas: 'jean' },
-  { torso: 'camiseta', piernas: 'jean' }, { torso: 'chaleco', cabeza: 'boina' },
-  { torso: 'saco', cabeza: 'navidad' }, { torso: 'camisa', cabeza: 'gorra' },
-  { cabeza: 'navidad', cara: 'anteojos' }, { torso: 'luces', cabeza: 'gorra', piernas: 'pantalon' },
-]
 type Project = (x: number, y: number, z: number) => { x: number; y: number; visible: boolean; behind: boolean }
+
+const readLook = (look: string): Persona => unpackLook(Uint8Array.from(atob(look.replaceAll('-', '+').replaceAll('_', '/')), c => c.charCodeAt(0))) ?? START
 
 export function createRoom(world: World, edge: Edge, ui: HTMLElement, invite: string | null, project: Project) {
   const { city, rig, input, player, sound } = world
   const page = window.frameElement ? parent : window
   const root = new Group()
+  player.root.visible = false
   const guests = new Map<number, { actor: Player; pinUntil: number }>()
+  const looks = new Map<number, string>()
+  const worn = new Map<number, string>()
+  let present: Position[] = []
+  let dressing = Promise.resolve()
   const yaw = Math.atan2(edge.dx, edge.dz)
   const center = edge.length / 2
   const point = (p: Position) => city.pointOn(edge, center + p.x, p.z)
-  const dress = (p: Player, seat: number) => p.setGear(0, 0, OUTFITS[seat % OUTFITS.length])
   let seat = 0
   let link = ''
   let halfLength = 0, halfWidth = 0
@@ -49,16 +48,37 @@ export function createRoom(world: World, edge: Edge, ui: HTMLElement, invite: st
   const whistle = () => { if (target) connection.send({ type: 'whistle' }) }
   const hud = roomHud(ui, leave, whistle)
 
-  function positionGuest(p: Position) {
-    let guest = guests.get(p.seat)
-    if (!guest) {
-      const actor = createPlayer(city, input, () => 0, GUEST_TEXTURE_SIZE)
-      void dress(actor, p.seat)
+  async function dress(id: number, look: string) {
+    await turn()
+    if (looks.get(id) !== look) return
+    let actor = id === seat ? player : guests.get(id)?.actor
+    if (!actor) {
+      actor = createPlayer(city, input, () => 0, GUEST_TEXTURE_SIZE)
       actor.root.visible = false
       root.add(actor.root)
-      guest = { actor, pinUntil: 0 }
-      guests.set(p.seat, guest)
+      guests.set(id, { actor, pinUntil: 0 })
+      await turn()
     }
+    try { await actor.wear(readLook(look)) } catch (e) { console.error('A trapito has no look', e) }
+    worn.set(id, look)
+    if (id === seat) player.root.visible = true
+    else positionGuest(id)
+  }
+
+  /** One trapito after the other, so that the game does not stop. */
+  function dressAll(list: Looks) {
+    for (const [id, look] of [...list].sort(([a], [b]) => Number(b === seat) - Number(a === seat))) {
+      if (looks.get(id) === look) continue
+      looks.set(id, look)
+      const old = guests.get(id)
+      if (old) old.actor.root.visible = false
+      dressing = dressing.then(() => dress(id, look))
+    }
+  }
+
+  function positionGuest(id: number) {
+    const guest = guests.get(id), p = present.find(p => p.seat === id)
+    if (!guest || !p?.connected || worn.get(id) !== looks.get(id)) return
     const { actor } = guest
     const at = point(p)
     const heading = yaw - p.heading
@@ -71,6 +91,8 @@ export function createRoom(world: World, edge: Edge, ui: HTMLElement, invite: st
   }
 
   function state(players: Position[]) {
+    present = players
+    dressAll(players.filter(p => !looks.has(p.seat)).map(p => [p.seat, '']))
     const me = players.find(p => p.seat === seat)!
     const first = !target
     target = point(me)
@@ -88,7 +110,7 @@ export function createRoom(world: World, edge: Edge, ui: HTMLElement, invite: st
     for (const [id, { actor }] of guests) {
       if (!online.some(p => p.seat === id)) actor.root.visible = false
     }
-    for (const p of online) if (p.seat !== seat) positionGuest(p)
+    for (const p of online) if (p.seat !== seat) positionGuest(p.seat)
   }
 
   const connection = connectRoom(invite, message => {
@@ -100,8 +122,8 @@ export function createRoom(world: World, edge: Edge, ui: HTMLElement, invite: st
         halfWidth = message.half_width
         link = new URL('/play/#sala=' + message.room_id, location.origin).href
         page.history.replaceState(null, '', link)
-        void dress(player, seat)
         break
+      case 'looks': dressAll(message.looks); break
       case 'state': state(message.players); break
       case 'whistle': {
         const guest = guests.get(message.seat)
@@ -114,9 +136,10 @@ export function createRoom(world: World, edge: Edge, ui: HTMLElement, invite: st
     }
   }, label => {
     target = null
+    present = []
     for (const { actor } of guests.values()) actor.root.visible = false
     hud.status(label)
-  })
+  }, () => page.location.replace('/online?sala=' + encodeURIComponent(invite ?? '')))
 
   function move(f: Frame, at: Vec2, now: number) {
     const pos = player.pos

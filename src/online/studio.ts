@@ -4,15 +4,13 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { SMALL } from '../core/device'
 import { spread } from '../core/spread'
 import { fromFiles } from '../files'
-import cleanFace from '../people/cara.webp?url'
+import { Aspecto, loadFace } from '../people/aspecto'
 import { Cloth } from '../people/cloth'
 import { fitClip } from '../people/motion'
 import { Head, Outfit } from '../people/outfit'
-import { hairstyle } from '../people/peinados'
 import { hairMaterial } from '../people/pelo'
-import { Features } from '../people/rasgos'
-import { Rig, SIDES, detach } from '../people/rig'
-import { HAIRS, type Persona, REACH, isWoman } from '../persona'
+import { Rig, detach } from '../people/rig'
+import type { Persona } from '../persona'
 
 /** The camera that took street.webp. */
 const STREET = { width: 1920, height: 1080, fov: 41, far: 4.206, up: 1, tilt: 0.0382, side: 0.0313 }
@@ -20,7 +18,6 @@ const PIECE = [670, 200, 640, 820] as const
 const TEXTURE = SMALL ? 512 : 1024
 const FRAME_MS = 1000 / 30
 const SLOW_FRAME_MS = 45
-const SMILE = 2
 const PIXEL_BOUND = 2_400_000
 
 export type View = 'body' | 'head'
@@ -29,7 +26,7 @@ const gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
 const load = () => Promise.all([
   fromFiles('trapito.glb', (url) => gltf.loadAsync(url)),
   fromFiles('clips.glb', (url) => gltf.loadAsync(url)),
-  new THREE.TextureLoader().loadAsync(cleanFace),
+  loadFace(),
 ])
 let files: ReturnType<typeof load> | null = null
 export function warm(): void {
@@ -41,9 +38,6 @@ export async function openStudio(canvas: HTMLCanvasElement) {
   const mine = files ?? load()
   files = null // a studio changes its files, and a failed load must not stay
   const [person, moves, clean] = await mine
-  clean.flipY = false
-  clean.colorSpace = THREE.SRGBColorSpace
-  clean.anisotropy = 4
 
   const { meshes, bones } = detach(person.scene)
   const part = (name: string) => meshes.find((m) => (m.material as THREE.Material).name.includes(name))!
@@ -53,7 +47,7 @@ export async function openStudio(canvas: HTMLCanvasElement) {
   const whole = headMesh.geometry
   const face = new Head(headMesh, 64)
   const hair = new THREE.Mesh(new THREE.BufferGeometry(), hairMaterial())
-  const features = new Features(headMesh, bodyMesh, whole, clean, (bodyMesh.material as THREE.MeshStandardMaterial).roughnessMap!, hair.material, TEXTURE)
+  const aspecto = new Aspecto({ head: headMesh, body: bodyMesh, hair, whole }, clean, TEXTURE)
 
   for (const m of [bodyMesh, headMesh]) (m.material as THREE.Material).side = THREE.DoubleSide
   const rig = new Rig(bones)
@@ -77,26 +71,23 @@ export async function openStudio(canvas: HTMLCanvasElement) {
   const camera = new THREE.PerspectiveCamera(STREET.fov, 16 / 9, 0.1, 20)
   camera.position.set(0, STREET.up, STREET.far)
 
-  let persona: Persona | null = null
   let frameOf: readonly [number, number, number, number, number, number] = [16, 9, 0, 0, 16, 9]
   let close = 0, aim = 0, turn = 0, spin = 0
-  const hand = new THREE.Vector3(), down = new THREE.Vector3(), wind = new THREE.Vector2(0.5, 0.2), gaze = new THREE.Vector3(0.136, 0, 1), front = new THREE.Vector3(0, 0, 1), origin = new THREE.Vector3()
+  const hand = new THREE.Vector3(), down = new THREE.Vector3(), wind = new THREE.Vector2(0.5, 0.2), gaze = new THREE.Vector3(0.136, 0, 1), origin = new THREE.Vector3()
 
   function pose(dt: number, t: number) {
     rig.restore()
     mixer.update(dt)
     rig.save()
-    const wide = persona ? 1 + 0.1 * persona.muscle / REACH - (isWoman(persona) ? 0.3 : 0) : 1
-    for (const side of SIDES) rig.bones[rig.arm[side].a].position.multiplyScalar(wide)
+    aspecto.widen(rig)
     rig.fk()
     rig.place(skull, facing.copy(rig.rot[skull]).slerp(ahead, 0.8))
-    const open = persona ? (0.17 * Math.max(0, persona.weight) + 0.1 * Math.max(0, persona.muscle)) / REACH : 0
-    for (const [side, way] of [['L', 1], ['R', -1]] as const) rig.turn(rig.arm[side].a, front, way * open)
+    aspecto.openArms(rig)
     bones.updateMatrixWorld(true)
     hair.position.copy(rig.pos[skull])
     hair.quaternion.multiplyQuaternions(rig.rot[skull], rest)
     face.express(t, null, 0, 0, gaze, Math.max(dt, 0.001))
-    if (persona && isWoman(persona)) headMesh.morphTargetInfluences![SMILE] = 0.5
+    aspecto.smile()
     rig.gripPoint('R', hand, down)
     cloth.update(dt || 0.016, t, hand, down, 0, [], 0, wind)
     cloth.draw(origin, 0)
@@ -154,12 +145,8 @@ export async function openStudio(canvas: HTMLCanvasElement) {
       render()
     },
     wear(p: Persona) {
-      persona = p
-      features.wear(p)
-      const shape = hairstyle(HAIRS[p.hair], isWoman(p))
-      hair.visible = !!shape
-      if (shape) hair.geometry = shape
-      trapito.scale.setScalar(1 + 0.09 * p.height / REACH - (isWoman(p) ? 0.06 : 0))
+      aspecto.wear(p)
+      trapito.scale.setScalar(aspecto.height)
       if (calm) { pose(0, 0.4); render() }
     },
     show(view: View) { aim = view === 'head' ? 1 : 0; spin = 0 },

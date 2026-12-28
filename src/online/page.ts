@@ -140,7 +140,16 @@ function leave(done: boolean): void {
   visit++
 }
 
-const next = (): void => { if (after === 'wants') show('wants'); else void home(player!.look) }
+/** A player who opened a room without an account comes here first. Empty means a new room. */
+const room = new URLSearchParams(location.search).get('sala')
+if (room === null) find<HTMLElement>('.invited').remove()
+let loggedIn = false
+
+const next = (): void => {
+  // Without the answer of the server, an ended session would send the player from one page to the other forever.
+  if (room !== null && loggedIn && player!.look) return location.replace('/play/' + (room ? `#sala=${encodeURIComponent(room)}` : '#crear-sala'))
+  if (after === 'wants') show('wants'); else void home(player!.look)
+}
 
 save.addEventListener('click', async () => {
   if (!creator || !player) return
@@ -164,7 +173,7 @@ const enter = (user: Pick<User, 'username' | 'look'>, then: 'wants' | 'account')
   player = user
   after = then
   find('.tag span').textContent = user.username
-  history.replaceState(null, '', location.pathname)
+  history.replaceState(null, '', location.pathname + location.search)
   if (user.look) next()
   else void create(null)
 }
@@ -174,10 +183,11 @@ startAccount(signup, '/api/auth/signup', async (user) => {
   const answer = await post('/api/waitlist', { email: user.email, lang: document.documentElement.lang }).catch(() => null)
   if (!answer?.ok) console.error('Waitlist not saved')
   const voted = hasJoined()
+  loggedIn = true
   if (answer?.ok) markJoined()
   enter(user, voted || !answer?.ok ? 'account' : 'wants')
 })
-startAccount(login, '/api/auth/login', (user) => enter(user, 'account'))
+startAccount(login, '/api/auth/login', (user) => { loggedIn = true; enter(user, 'account') })
 startWants(wants, () => new FormData(signup).get('email'), () => { void home(player!.look) })
 root.querySelector('.close')!.addEventListener('click', () => { void home(player!.look) })
 
@@ -197,8 +207,10 @@ if (known) enter(known, 'account')
 else show(asked(), false)
 if (known) void currentUser().then((user) => {
   if (player !== known) return
+  loggedIn = !!user
   if (user === null) { leave(false); show(asked(), false) }
   else if (user && !sameLook(user.look, known.look) && !(creator && known.look)) { leave(false); enter(user, 'account') }
+  else if (user?.look && room !== null && !creator) next()
 })
 startCount(() => true)
 

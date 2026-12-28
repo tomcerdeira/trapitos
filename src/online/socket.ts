@@ -7,7 +7,8 @@ const SNAPSHOT_PLAYER_BYTES = 10
 
 export interface Position { seat: number; x: number; z: number; heading: number; connected: boolean }
 interface Joined { type: 'joined'; room_id: string; seat: number; token: string; capacity: number; half_length: number; half_width: number }
-type Message = Joined | { type: 'state'; players: Position[] } | { type: 'whistle'; seat: number } | { type: 'pong' }
+export type Looks = [seat: number, look: string][]
+type Message = Joined | { type: 'looks'; looks: Looks } | { type: 'state'; players: Position[] } | { type: 'whistle'; seat: number } | { type: 'pong' }
 type Action = { type: 'move'; x: number; z: number } | { type: 'whistle' | 'ping' | 'leave' }
 
 function decodeSnapshot(data: ArrayBuffer, identity: Joined | null): Message | null {
@@ -33,15 +34,23 @@ function decodeSnapshot(data: ArrayBuffer, identity: Joined | null): Message | n
   return seats.has(identity.seat) ? { type: 'state', players } : null
 }
 
-export function connectRoom(invite: string | null, receive: (message: Message) => void, status: (label: string) => void) {
-  let socket: WebSocket
+/** null: the player must log in or make a trapito first. */
+async function askTicket(): Promise<string | null> {
+  const answer = await fetch('/api/auth/room')
+  if (answer.status === 401 || answer.status === 409) return null
+  if (!answer.ok) throw new Error(`HTTP ${answer.status}`)
+  return (await answer.json() as { ticket: string }).ticket
+}
+
+export function connectRoom(invite: string | null, receive: (message: Message) => void, status: (label: string) => void, logIn: () => void) {
+  let socket: WebSocket | null = null
   let identity: Joined | null = null
   let deadline = performance.now() + JOIN_TIMEOUT_MS
   let left = false
   let timer = 0
 
   const send = (message: Action) => {
-    if (socket.readyState === WebSocket.OPEN && identity) socket.send(JSON.stringify(message))
+    if (socket?.readyState === WebSocket.OPEN && identity) socket.send(JSON.stringify(message))
   }
 
   function dropped(code: number) {
@@ -55,15 +64,24 @@ export function connectRoom(invite: string | null, receive: (message: Message) =
     timer = window.setTimeout(connect, 1500)
   }
 
-  function connect() {
+  async function connect() {
     if (left) return
+    let ticket: string | null = null
+    if (!identity) {
+      try { ticket = await askTicket() } catch (e) {
+        console.error('No ticket for the room', e)
+        return dropped(1006)
+      }
+      if (left) return
+      if (!ticket) return logIn()
+    }
     const ws = new WebSocket(ROOM_URL)
     ws.binaryType = 'arraybuffer'
     socket = ws
     let last = performance.now()
     ws.onopen = () => {
       const hello = identity ? { type: 'resume', room_id: identity.room_id, token: identity.token }
-        : invite === null ? { type: 'create' } : { type: 'join', room_id: invite }
+        : invite === null ? { type: 'create', ticket } : { type: 'join', room_id: invite, ticket }
       ws.send(JSON.stringify(hello))
     }
     ws.onmessage = e => {
@@ -87,9 +105,9 @@ export function connectRoom(invite: string | null, receive: (message: Message) =
     left = true
     clearInterval(timer)
     send({ type: 'leave' })
-    socket.close()
+    socket?.close()
   }
-  connect()
+  void connect()
   addEventListener('pagehide', leave)
   addEventListener('pageshow', e => { if (e.persisted) location.reload() })
   document.addEventListener('visibilitychange', () => { if (document.hidden) send({ type: 'move', x: 0, z: 0 }) })

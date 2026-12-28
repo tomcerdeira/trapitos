@@ -5,11 +5,13 @@ import type { City } from '../city/city'
 import type { Input } from '../core/inputTypes'
 import { spread } from '../core/spread'
 import type { Frame, Vec2 } from '../core/types'
+import type { Persona } from '../persona'
 import type { Puesta } from '../ropa'
 import { robado, type VentaId } from '../ventas'
 import { U } from '../core/uniforms'
 import { accessories } from './accessories'
 import { Acting } from './acting'
+import { Aspecto, loadFace } from './aspecto'
 import { extraClips } from './clips'
 import { type Capsule, Cloth } from './cloth'
 import { Locomotion, fitClip } from './motion'
@@ -36,6 +38,7 @@ const ACCEL = 17
 const FIRST_STEP = 0.52
 const STARTING = 0.35
 const BRAKE = 25
+const OWN_TEXTURE_SIZE = 1024
 
 const clamp = THREE.MathUtils.clamp
 
@@ -65,6 +68,8 @@ class Trapito implements Player {
   private outfit: Outfit
   private headLook: Head
   private hats = makeHats()
+  private aspecto: Aspecto | null = null
+  private makeAspecto: () => Promise<Aspecto>
   private headRest: THREE.Quaternion
   private vel: Vec2 = { x: 0, z: 0 }
   private speedBonus = 1
@@ -87,8 +92,11 @@ class Trapito implements Player {
     const { meshes, bones } = detach(cloneSkinned(model('trapito')))
     for (const o of meshes) { o.material = (o.material as THREE.Material).clone(); o.castShadow = o.receiveShadow = true }
     const [head, body] = [/head/, /body/].map((n) => meshes.find((o) => n.test((o.material as THREE.Material).name))!)
+    const whole = head.geometry
     this.outfit = new Outfit(body, textureSize)
     this.headLook = new Head(head, textureSize)
+    const hair = this.hats.pelo as THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial>
+    this.makeAspecto = async () => new Aspecto({ head, body, hair, whole }, await loadFace(), textureSize ?? OWN_TEXTURE_SIZE)
     this.body.add(...meshes)
     this.root.add(this.body, this.cloth.group)
     this.body.add(...Object.values(this.props), ...Object.values(this.hats))
@@ -146,6 +154,14 @@ class Trapito implements Player {
     this.hats.anteojos.visible = puesta.cara === 'anteojos'
     this.speedBonus = 1 + k * 0.03
     if (slowly) this.accessories.update() // here and not in the next frame, which has work of its own
+  }
+  async wear(look: Persona) {
+    if (!this.aspecto) {
+      await this.setGear(0, 0, {}, true)
+      this.aspecto = await this.makeAspecto()
+    }
+    this.aspecto.wear(look)
+    this.body.scale.setScalar(this.aspecto.height)
   }
   teleport(x: number, z: number, heading: number) {
     this.seat(null)
@@ -316,15 +332,18 @@ class Trapito implements Player {
     p[CH.spine] += this.lean.pitch + breath * 0.9
     p[CH.spine + 2] += -this.lean.roll * 0.55 + 9 * U.uMareo.value.x * Math.sin(t * 1.9)
     p[CH.hip + 1] += this.sink + breath * 0.0025 - (loco.warp - 1) * 0.09 * loco.moving
+    this.aspecto?.widen(rig)
     rig.fk()
     if (this.seated) p[CH.hip + 1] = this.seated.height - rig.pos[rig.id('Pelvis')].y
     poses.captureFeet()
     poses.body(p)
     this.lookAround(dt, turning)
     this.headLook.express(t, acting.current, this.bruise, this.effort, this.gaze, dt)
+    this.aspecto?.smile()
     this.plant(dt)
     poses.legs(p, { L: this.lift.L + this.sink, R: this.lift.R + this.sink }, THREE.MathUtils.lerp(1, loco.warp, loco.moving))
     poses.arms(p)
+    this.aspecto?.openArms(rig)
     const { R, L } = rig.arm
     this.outfit.sleeves(rig.pos[R.end].y - rig.pos[R.a].y, rig.pos[L.end].y - rig.pos[L.a].y)
     rig.skeletonRoot.updateMatrixWorld(true)

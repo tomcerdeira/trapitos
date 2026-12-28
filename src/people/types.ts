@@ -1,5 +1,6 @@
 import type * as THREE from 'three'
 import type { Frame, System, Vec2 } from '../core/types'
+import type { Persona } from '../persona'
 import type { Puesta } from '../ropa'
 import type { VentaId } from '../ventas'
 import type { Box, Car } from '../cars/types'
@@ -36,6 +37,8 @@ export interface Player extends System {
   lunge(at: Vec2): void
   teleport(x: number, z: number, heading: number): void
   setGear(trapo: number, zapatillas: number, puesta?: Puesta, slowly?: boolean): Promise<void>
+  /** In the basic clothes. `setGear` does not work after it. */
+  wear(look: Persona): Promise<void>
   setObstacles(near: (x: number, z: number, r: number) => Box[]): void
 }
 

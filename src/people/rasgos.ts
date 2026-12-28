@@ -250,8 +250,12 @@ function smoothSeam({ head, whole, all }: HeadParts) {
   head.setAttribute('normal', smooth)
 }
 
+const flat = new WeakMap<object, THREE.Texture>()
 function flattenFolds(m: THREE.MeshStandardMaterial) {
-  const image = m.normalMap!.image as ImageBitmap, c = document.createElement('canvas')
+  const image = m.normalMap!.image as ImageBitmap
+  const made = flat.get(image)
+  if (made) { m.normalMap = made; return }
+  const c = document.createElement('canvas')
   c.width = image.width
   c.height = image.height
   const g = c.getContext('2d')!
@@ -261,6 +265,7 @@ function flattenFolds(m: THREE.MeshStandardMaterial) {
   g.fillRect(0.2 * c.width, 0.8 * c.height, c.width, c.height)
   m.normalMap = new THREE.CanvasTexture(c)
   m.normalMap.flipY = false
+  flat.set(image, m.normalMap)
 }
 
 /** The average colors in outfit.ts and cara.webp. Change them with those files. */
@@ -268,7 +273,9 @@ const BODY_SKIN = '#7c563e', IRIS = '#4a2f1f'
 type Colors = Record<'uSkin' | 'uHair' | 'uIris', { value: THREE.Color }>
 function dye(m: THREE.MeshStandardMaterial, mask: THREE.Texture, colors: Colors, onlySkin: boolean) {
   const rest = onlySkin ? '' : ' * mix(vec3(1.), uIris, k.b); diffuseColor.rgb = mix(diffuseColor.rgb, uHair, 1. - pow(1. - k.g, 2.2))'
-  m.onBeforeCompile = (shader) => {
+  const shared = m.onBeforeCompile
+  m.onBeforeCompile = (shader, renderer) => {
+    shared.call(m, shader, renderer)
     Object.assign(shader.uniforms, colors, { uMask: { value: mask } })
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform sampler2D uMask;\nuniform vec3 uSkin, uHair, uIris;')
@@ -305,7 +312,9 @@ export class Features {
     this.skin = m
     dye(m, this.mask.texture, this.head, false)
     dye(body.material as THREE.MeshStandardMaterial, bare, this.body, true)
-    hair.onBeforeCompile = (shader) => {
+    const shared = hair.onBeforeCompile
+    hair.onBeforeCompile = (shader, renderer) => {
+      shared.call(hair, shader, renderer)
       Object.assign(shader.uniforms, this.strand)
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', '#include <common>\nuniform vec3 uStrand;\nuniform float uDepth;')

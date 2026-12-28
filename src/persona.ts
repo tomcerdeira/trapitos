@@ -33,6 +33,14 @@ export function readPersona(value: unknown): Persona | null {
   return ok ? Object.fromEntries([...Object.keys(CHOICES), ...SLIDERS].map((k) => [k, from[k]])) as Persona : null
 }
 
+const FIELDS = [...Object.keys(CHOICES), ...SLIDERS] as (Choice | Slider)[]
+const lowest = (k: Choice | Slider): number => k in CHOICES ? 0 : -REACH
+
+/** One byte for each option. */
+export const packLook = (p: Persona): Uint8Array => Uint8Array.from(FIELDS, (k) => p[k] - lowest(k))
+export const unpackLook = (bytes: Uint8Array): Persona | null =>
+  bytes.length === FIELDS.length ? readPersona(Object.fromEntries(FIELDS.map((k, i) => [k, bytes[i] + lowest(k)]))) : null
+
 const MARK_CHANCE = 0.4
 export function randomPersona(): Persona {
   const pick = (n: number): number => Math.floor(Math.random() * n)
