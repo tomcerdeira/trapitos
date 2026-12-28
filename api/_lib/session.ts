@@ -1,6 +1,6 @@
 import jwt from 'jsonwebtoken'
 
-const COOKIE = 'trapitos-session'
+const COOKIE = 'Authorization'
 const TTL_SECONDS = 60 * 60 * 24 * 7
 const ALGORITHM = 'HS256'
 
