@@ -94,12 +94,12 @@ const [maker, street, body] = [find<HTMLElement>('.maker'), find<HTMLElement>('.
 const [save, cancel, notSaved, notLoaded, notOut] = [find('.save'), find('.cancel'), find('.maker [data-error=look]'), find('.maker [data-error=studio]'), find('[data-error=logout]')]
 
 const studio = () => import('./creator')
-let player: Pick<User, 'username' | 'look'> | null = null, creator: Creator | null = null, turn = 0
+let player: Pick<User, 'username' | 'look'> | null = null, creator: Creator | null = null, visit = 0
 let after: 'wants' | 'account' = 'account'
 
 async function home(look: Persona | null): Promise<void> {
   show('account')
-  const now = ++turn
+  const now = ++visit
   body.classList.remove('on')
   lobby.classList.toggle('empty', !look)
   if (!look) return
@@ -110,7 +110,7 @@ async function home(look: Persona | null): Promise<void> {
       picture = await (await studio()).drawTrapito(look)
       await keepPicture(look, picture)
     }
-    if (now !== turn) return
+    if (now !== visit) return
     URL.revokeObjectURL(body.src)
     body.src = URL.createObjectURL(picture)
     await body.decode()
@@ -120,24 +120,24 @@ async function home(look: Persona | null): Promise<void> {
 
 async function create(from: Persona | null): Promise<void> {
   show('create')
-  const now = ++turn
+  const now = ++visit
   save.disabled = true
   cancel.hidden = !from
   notSaved.hidden = notLoaded.hidden = true
   try {
     const opened = await (await studio()).openCreator(maker, street, from)
-    if (now !== turn) return opened.close(false)
+    if (now !== visit) return opened.close(false)
     creator = opened
     save.disabled = false
   } catch (e) {
     console.error('The 3D did not start', e)
-    if (now === turn) notLoaded.hidden = false
+    if (now === visit) notLoaded.hidden = false
   }
 }
 function leave(done: boolean): void {
   creator?.close(done)
   creator = null
-  turn++
+  visit++
 }
 
 const next = (): void => { if (after === 'wants') show('wants'); else void home(player!.look) }

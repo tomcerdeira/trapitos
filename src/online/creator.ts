@@ -4,8 +4,8 @@ import { type Studio, type View, openStudio, warm } from './studio'
 export { warm }
 
 const DRAFT = 'trapitos-borrador'
-const TURN = 0.011
-const at = document.documentElement.lang === 'es' ? 1 : 0
+const TURN_PER_PIXEL = 0.011
+const language = document.documentElement.lang === 'es' ? 1 : 0
 
 type Text = readonly [en: string, es: string]
 type Knob = { slider: Slider; name: Text } | { choice: Choice; name: Text; options: readonly Text[]; colors?: readonly string[] }
@@ -70,14 +70,14 @@ export async function openCreator(panel: HTMLElement, street: HTMLElement, from:
     if ('slider' in k) {
       const input = make('input', { type: 'range', min: String(-REACH), max: String(REACH), value: String(look[k.slider]) })
       input.addEventListener('input', () => set(k.slider, input.valueAsNumber))
-      return make('label', { className: 'slide' }, k.name[at], input)
+      return make('label', { className: 'slide' }, k.name[language], input)
     }
-    const group = make('fieldset', { className: k.colors ? 'colors' : 'words' }, make('legend', { className: 'aloud' }, k.name[at]))
+    const group = make('fieldset', { className: k.colors ? 'colors' : 'words' }, make('legend', { className: 'aloud' }, k.name[language]))
     k.options.forEach((name, i) => {
       const input = make('input', { type: 'radio', name: k.choice, checked: look[k.choice] === i })
       input.addEventListener('change', () => set(k.choice, i))
       const color = k.colors?.[i]
-      const option = make('label', {}, input, make('span', { className: color ? 'aloud' : '' }, name[at]))
+      const option = make('label', {}, input, make('span', { className: color ? 'aloud' : '' }, name[language]))
       if (color) option.style.setProperty('--color', color)
       group.append(option)
     })
@@ -91,7 +91,7 @@ export async function openCreator(panel: HTMLElement, street: HTMLElement, from:
   }
 
   parts.replaceChildren(...PARTS.map((p) => {
-    const button = make('button', { type: 'button' }, p.name[at])
+    const button = make('button', { type: 'button' }, p.name[language])
     button.addEventListener('click', () => { part = p; draw() })
     return button
   }))
@@ -101,7 +101,7 @@ export async function openCreator(panel: HTMLElement, street: HTMLElement, from:
 
   let x = 0
   canvas.addEventListener('pointerdown', (e) => { x = e.clientX; canvas.setPointerCapture(e.pointerId) })
-  canvas.addEventListener('pointermove', (e) => { if (canvas.hasPointerCapture(e.pointerId)) { studio?.rotate((e.clientX - x) * TURN); x = e.clientX } })
+  canvas.addEventListener('pointermove', (e) => { if (canvas.hasPointerCapture(e.pointerId)) { studio?.rotate((e.clientX - x) * TURN_PER_PIXEL); x = e.clientX } })
   street.append(canvas)
   const size = new ResizeObserver(() => { if (canvas.clientWidth) studio?.place(street.getBoundingClientRect(), canvas.getBoundingClientRect()) })
   const close = (done: boolean): void => {

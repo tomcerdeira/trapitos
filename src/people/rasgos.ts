@@ -160,42 +160,66 @@ class Shape {
 
 const onSkull = (u: number, v: number) => u > 0.2 && v > 0.69
 const onTemple = (u: number, v: number) => v < 0.22 && Math.abs(u - 0.5) > 0.2
+interface HeadParts { head: THREE.BufferGeometry; whole: THREE.BufferGeometry; all: number[]; skull: number[] }
+
 function closeSkull(head: THREE.SkinnedMesh, whole: THREE.BufferGeometry) {
-  const { position, uv, normal } = head.geometry.attributes, was = whole.attributes.position
-  const key = (i: number) => [was.getX(i), was.getY(i), was.getZ(i)].map((v) => Math.round(v * 3000)).join()
-  const all = Array.from({ length: uv.count }, (_, i) => i), top = all.filter((i) => onSkull(uv.getX(i), uv.getY(i)))
-  const sides = new Map<string, [number, number]>(), index = whole.index!
+  const { uv } = head.geometry.attributes, all = Array.from({ length: uv.count }, (_, i) => i)
+  const parts = { head: head.geometry, whole, all, skull: all.filter((i) => onSkull(uv.getX(i), uv.getY(i))) }
+  joinSkullToFace(parts)
+  closeCrown(parts)
+  smoothSeam(parts)
+  flattenFolds(head.material as THREE.MeshStandardMaterial)
+}
+
+function faceRim(whole: THREE.BufferGeometry): THREE.Line3[] {
+  const { position, uv } = whole.attributes, index = whole.index!, open = new Map<string, [number, number]>()
   for (let t = 0; t < index.count; t += 3) for (const [a, b] of [[0, 1], [1, 2], [2, 0]]) {
     const ends: [number, number] = [index.getX(t + a), index.getX(t + b)]
     if (ends.some((i) => uv.getY(i) > 0.34 || onTemple(uv.getX(i), uv.getY(i)))) continue
     const id = ends.sort((x, y) => x - y).join()
-    if (!sides.delete(id)) sides.set(id, ends)
+    if (!open.delete(id)) open.set(id, ends)
   }
-  const rims = [...sides.values()].map(([a, b]) => new THREE.Line3(new THREE.Vector3().fromBufferAttribute(was, a), new THREE.Vector3().fromBufferAttribute(was, b)))
+  return [...open.values()].map(([a, b]) => new THREE.Line3(new THREE.Vector3().fromBufferAttribute(position, a), new THREE.Vector3().fromBufferAttribute(position, b)))
+}
+
+const HEM_REACH = 0.09
+function joinSkullToFace({ head, whole, skull }: HeadParts) {
+  const { position, uv } = head.attributes, rim = faceRim(whole)
   const spot = new THREE.Vector3(), best = new THREE.Vector3(), from = new THREE.Vector3()
-  for (const i of top) {
+  for (const i of skull) {
     if (uv.getY(i) < 0.95) continue
-    from.fromBufferAttribute(was, i)
-    let gap = 0.09
-    for (const rim of rims) {
-      const d = rim.closestPointToPoint(from, true, spot).distanceTo(from)
+    from.fromBufferAttribute(whole.attributes.position, i)
+    let gap = HEM_REACH
+    for (const side of rim) {
+      const d = side.closestPointToPoint(from, true, spot).distanceTo(from)
       if (d < gap) { gap = d; best.copy(spot) }
     }
-    if (gap < 0.09) position.setXYZ(i, best.x, best.y, best.z)
+    if (gap < HEM_REACH) position.setXYZ(i, best.x, best.y, best.z)
   }
+}
+
+function closeCrown({ head, skull }: HeadParts) {
+  const { position, uv } = head.attributes, spot = new THREE.Vector3()
   // The eyes use the same part of the texture, up to u 0.25.
-  const hole = top.filter((i) => uv.getY(i) < 0.74 && uv.getX(i) > 0.255), middle = hole.reduce((sum, i) => sum.add(spot.fromBufferAttribute(position, i)), new THREE.Vector3()).divideScalar(hole.length)
+  const hole = skull.filter((i) => uv.getY(i) < 0.74 && uv.getX(i) > 0.255)
+  const middle = hole.reduce((sum, i) => sum.add(spot.fromBufferAttribute(position, i)), new THREE.Vector3()).divideScalar(hole.length)
   for (const i of hole) position.setXYZ(i, middle.x, middle.y, middle.z)
-  const round = new Shape(head.geometry).normals()
-  const flat = new THREE.BufferAttribute(new Float32Array(uv.count * 3), 3)
-  const rim = new Set(all.filter((i) => onSkull(uv.getX(i), uv.getY(i)) || onTemple(uv.getX(i), uv.getY(i))).map(key))
+}
+
+function smoothSeam({ head, whole, all }: HeadParts) {
+  const { uv, normal } = head.attributes, { position } = whole.attributes
+  const key = (i: number) => [position.getX(i), position.getY(i), position.getZ(i)].map((v) => Math.round(v * 3000)).join()
+  const round = new Shape(head).normals(), seam = new Set(all.filter((i) => onSkull(uv.getX(i), uv.getY(i)) || onTemple(uv.getX(i), uv.getY(i))).map(key))
+  const smooth = new THREE.BufferAttribute(new Float32Array(uv.count * 3), 3)
   for (const i of all) {
-    if (rim.has(key(i))) flat.setXYZ(i, round[i * 3], round[i * 3 + 1], round[i * 3 + 2])
-    else flat.setXYZ(i, normal.getX(i), normal.getY(i), normal.getZ(i))
+    if (seam.has(key(i))) smooth.setXYZ(i, round[i * 3], round[i * 3 + 1], round[i * 3 + 2])
+    else smooth.setXYZ(i, normal.getX(i), normal.getY(i), normal.getZ(i))
   }
-  head.geometry.setAttribute('normal', flat)
-  const m = head.material as THREE.MeshStandardMaterial, folds = m.normalMap!, image = folds.image as ImageBitmap
-  const c = document.createElement('canvas')
+  head.setAttribute('normal', smooth)
+}
+
+function flattenFolds(m: THREE.MeshStandardMaterial) {
+  const image = m.normalMap!.image as ImageBitmap, c = document.createElement('canvas')
   c.width = image.width
   c.height = image.height
   const g = c.getContext('2d')!
@@ -322,7 +346,7 @@ function dye(m: THREE.MeshStandardMaterial, mask: THREE.Texture, colors: Colors,
   }
   m.customProgramCacheKey = () => `rasgos${onlySkin}`
 }
-const over = (color: string, base: string) => { const [a, b] = [new THREE.Color(color), new THREE.Color(base)]; return new THREE.Color(a.r / b.r, a.g / b.g, a.b / b.b) }
+const tint = (color: string, base: string) => { const [a, b] = [new THREE.Color(color), new THREE.Color(base)]; return new THREE.Color(a.r / b.r, a.g / b.g, a.b / b.b) }
 
 export class Features {
   private face: Shape
@@ -359,9 +383,9 @@ export class Features {
   wear(p: Persona) {
     const changed = (...keys: (keyof Persona)[]) => keys.some((k) => p[k] !== this.last[k])
     const s = share(p)
-    this.head.uSkin.value.copy(over(SKINS[p.skin], FACE_SKIN))
-    this.body.uSkin.value.copy(over(SKINS[p.skin], BODY_SKIN))
-    this.head.uIris.value.copy(over(EYE_COLORS[p.eyeColor], IRIS))
+    this.head.uSkin.value.copy(tint(SKINS[p.skin], FACE_SKIN))
+    this.body.uSkin.value.copy(tint(SKINS[p.skin], BODY_SKIN))
+    this.head.uIris.value.copy(tint(EYE_COLORS[p.eyeColor], IRIS))
     this.head.uHair.value.set(HAIR_COLORS[p.hairColor]).multiplyScalar(0.8)
     this.strand.uStrand.value.set(HAIR_COLORS[p.hairColor])
     this.strand.uDepth.value = lerp(1, 0.3, ease(this.strand.uStrand.value.g, 0.02, 0.3))

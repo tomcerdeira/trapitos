@@ -16,11 +16,11 @@ import { HAIRS, type Persona, REACH } from '../persona'
 
 /** The camera that took street.webp. */
 const STREET = { width: 1920, height: 1080, fov: 41, far: 4.206, up: 1, tilt: 0.0382, side: 0.0313 }
-export const PIECE = [670, 200, 640, 820] as const
+const PIECE = [670, 200, 640, 820] as const
 const TEXTURE = SMALL ? 512 : 1024
-const FRAME = 1000 / 30
-const SLOW = 45
-const PIXELS = 2_400_000
+const FRAME_MS = 1000 / 30
+const SLOW_FRAME_MS = 45
+const PIXEL_BOUND = 2_400_000
 
 export type View = 'body' | 'head'
 
@@ -98,7 +98,7 @@ export async function openStudio(canvas: HTMLCanvasElement) {
     cloth.draw(origin, 0)
   }
 
-  function look() {
+  function render() {
     const tall = trapito.scale.y
     const [w, h, x, y, cw, ch] = frameOf
     const eyes = (rig.pos[skull].y + 0.075) * tall
@@ -117,16 +117,16 @@ export async function openStudio(canvas: HTMLCanvasElement) {
   function tick(now: number) {
     if (!playing) return
     id = requestAnimationFrame(tick)
-    if (now - before < FRAME - 4) return
+    if (now - before < FRAME_MS - 4) return
     const dt = Math.min(0.1, (now - before) / 1000)
-    late = now - before > SLOW ? late + 1 : 0
+    late = now - before > SLOW_FRAME_MS ? late + 1 : 0
     if (late > 20 && ratio > 1) { ratio = Math.max(1, ratio - 0.5); late = 0; renderer.setPixelRatio(ratio) }
     before = now
     const k = calm ? 1 : 1 - Math.exp(-dt * 7)
     close += (aim - close) * k
     turn += (spin - turn) * (calm ? 1 : 1 - Math.exp(-dt * 14))
     if (!calm) { clock += dt; pose(dt, clock) }
-    look()
+    render()
   }
   const run = () => {
     cancelAnimationFrame(id)
@@ -144,10 +144,10 @@ export async function openStudio(canvas: HTMLCanvasElement) {
   return {
     place(street: DOMRect, box: DOMRect) {
       frameOf = [street.width, street.height, box.left - street.left, box.top - street.top, box.width, box.height]
-      ratio = Math.min(ratio, Math.sqrt(PIXELS / (box.width * box.height)))
+      ratio = Math.min(ratio, Math.sqrt(PIXEL_BOUND / (box.width * box.height)))
       renderer.setPixelRatio(ratio)
       renderer.setSize(box.width, box.height, false)
-      look()
+      render()
     },
     wear(p: Persona) {
       persona = p
@@ -156,7 +156,7 @@ export async function openStudio(canvas: HTMLCanvasElement) {
       hair.visible = !!shape
       if (shape) hair.geometry = shape
       trapito.scale.setScalar(1 + 0.09 * p.height / REACH)
-      if (calm) { pose(0, 0.4); look() }
+      if (calm) { pose(0, 0.4); render() }
     },
     show(view: View) { aim = view === 'head' ? 1 : 0; spin = 0 },
     rotate(by: number) { spin += by },
@@ -170,7 +170,7 @@ export async function openStudio(canvas: HTMLCanvasElement) {
       renderer.setPixelRatio(1)
       renderer.setSize(w, h, false)
       pose(0, 0.4)
-      look()
+      render()
       return new Promise((done, fail) => canvas.toBlob((b) => b ? done(b) : fail(new Error('No picture')), 'image/webp', 0.86))
     },
     close() {
@@ -180,7 +180,6 @@ export async function openStudio(canvas: HTMLCanvasElement) {
       renderer.dispose()
       renderer.forceContextLoss()
     },
-    info: () => ({ ...renderer.info.render, ratio }),
   }
 }
 export type Studio = Awaited<ReturnType<typeof openStudio>>
