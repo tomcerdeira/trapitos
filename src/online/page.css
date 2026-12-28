@@ -52,7 +52,7 @@ html[lang='en'] [lang='es'], html[lang='es'] [lang='en'] { display: none; }
 #waitlist legend { font-size: 44px; }
 #waitlist .close { position: static; margin: 6px 0 0; padding: 0; }
 #waitlist .play { margin-top: 26px; }
-.in #waitlist { width: min(420px, 38vw); }
+.in #waitlist { width: min(420px, 34vw); }
 .in #waitlist .failed { margin-top: 12px; }
 
 .coming p { margin-bottom: 14px; font-weight: 650; }
@@ -63,15 +63,18 @@ html[lang='en'] [lang='es'], html[lang='es'] [lang='en'] { display: none; }
 .coming button::before { content: ''; display: block; height: 4px; margin-bottom: 11px; background: linear-gradient(#ffc944 0 0) 0 / 0 100% no-repeat rgba(246, 238, 221, 0.35); }
 .coming [aria-current]::before { background-size: calc(var(--done) * 100%) 100%; }
 
+@media (orientation: portrait) {
+  .in { --view: 100svh - 270px; }
+  .in #waitlist { align-self: end; width: 100%; }
+  .yours { --at: 50cqw; inset: 0 0 auto; height: calc(var(--view)); }
+  .yours::after { background: linear-gradient(to top, var(--ink), transparent 24%), linear-gradient(to bottom, rgba(20, 18, 31, 0.6), transparent 26%); }
+}
 @media (max-width: 760px) and (orientation: portrait) {
   .lobby { --view: max(250px, 100svh - 610px); grid-template-rows: calc(var(--view) - 84px) auto 1fr; padding-top: max(16px, env(safe-area-inset-top)); }
   .view { inset: 0 0 auto; height: calc(var(--view) + 30px); }
   .view::after { background: linear-gradient(to top, var(--ink), rgba(20, 18, 31, 0.75) 22%, transparent 52%), linear-gradient(to bottom, rgba(20, 18, 31, 0.6), transparent 34%); }
   .in { --view: max(300px, 100svh - 195px); }
-  .yours { --at: 50cqw; inset: 0 0 auto; height: var(--view); }
-  .yours::after { background: linear-gradient(to top, var(--ink), transparent 24%), linear-gradient(to bottom, rgba(20, 18, 31, 0.6), transparent 26%); }
   .in #trailer { display: none; }
-  .in #waitlist { width: 100%; }
   .top .mark { font-size: min(29px, 7.4vw); }
   .links { gap: clamp(10px, 4.4vw, 18px); }
   .links button { font-size: min(16px, 4.1vw); }

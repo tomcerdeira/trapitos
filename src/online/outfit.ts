@@ -55,7 +55,7 @@ export function startOutfit(box: HTMLElement, failed: HTMLElement, ended: () => 
   back.addEventListener('click', () => turn(-1))
   next.addEventListener('click', () => turn(1))
   addEventListener('keydown', (e) => {
-    if (!box.offsetParent || film.open || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
+    if (!box.offsetParent || film.open || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
     if (e.key === 'ArrowLeft') turn(-1)
     if (e.key === 'ArrowRight') turn(1)
   })
