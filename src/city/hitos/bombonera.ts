@@ -151,6 +151,7 @@ function* palcos(k: Kit, fino: boolean): Generator<void> {
   k.tramo('liso', -56, 56, 0.2, 2.6, PZ1, PZ1 + 3.2, AZUL)
   for (const s of [-1, 1]) {
     k.tramo(muro, s < 0 ? -65 : 56, s < 0 ? -56 : 65, 0.1, 29.5, PZ0 - 1, PZ1 + 2.5, AZUL_MURO)
+    k.tramo('liso', s * 64 - 0.15, s * 64 + 0.15, 0.1, 3.2, PZ1 + 2.4, -38.8, AZUL)
     k.tramo('liso', s < 0 ? -65.3 : 55.7, s < 0 ? -55.7 : 65.3, 29.5, 30.3, PZ0 - 1.3, PZ1 + 2.8, AZUL)
     if (fino) for (let y = 6; y < 29; y += 3.6) k.caja('liso', s * 60.5, y, PZ1 + 2.55, 7, 1.7, 0.12, vidrio(seeded(y), 0.3), 'Z')
   }

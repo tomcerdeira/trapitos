@@ -14,7 +14,7 @@ function openLine(a: Vec2, b: Vec2, r: number, boxes: readonly Box[]): boolean {
 
 export function detour(city: City, from: Vec2, to: Vec2, r: number, reach: number, near: NearBoxes): Vec2[] {
   const boxes = near(from.x, from.z, reach + 1)
-  const blocks = city.blocksNear(from.x, from.z, reach + 1).filter((b) => b.kind !== 1)
+  const blocks = city.wallsNear(from.x, from.z, reach + 1)
   const walled = (x: number, z: number) => blocks.some((b) => Math.hypot(b.cx - x, b.cz - z) < b.radius + r && city.toBlock(b, x, z).dist < r)
   const clear = (a: Vec2, b: Vec2) => {
     const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.8)

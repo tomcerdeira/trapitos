@@ -3,11 +3,12 @@ import * as THREE from 'three'
 import { release } from '../../core/device'
 import type { Frame, Glow, System } from '../../core/types'
 import type { Box } from '../../cars/types'
-import type { Block } from '../city'
+import type { Block, City, Wall } from '../city'
 import { createTreePool } from '../streets/catalog'
 import { Solids, trunkBox } from '../streets/footprint'
 import type { Placed } from '../streets/pool'
 import { HUNDIDO } from '../terrain/tapa'
+import { huella } from './huella'
 import { type Arbol, Kit } from './kit'
 import { material } from './materiales'
 
@@ -35,14 +36,16 @@ const MS = 1.2
 const ARBOLES = 1200
 const ALTO_ARBOL = 11
 
+type Huella = { muros: Wall[]; cajas: Box[] }
 interface Detalle { sitio: Sitio; grupo: THREE.Group; obra: Generator<void> | null; mover: ((f: Frame) => void) | null; arboles: Arbol[]; plantados: Placed; troncos: Box[] }
 
 export const alMundo = (s: { x: number; z: number; giro: number }, x: number, z: number) =>
   ({ x: s.x + Math.cos(s.giro) * x + Math.sin(s.giro) * z, z: s.z - Math.sin(s.giro) * x + Math.cos(s.giro) * z })
 
-function* obra(s: Sitio, grupo: THREE.Group, arboles: Arbol[]): Generator<void> {
+function* obra(s: Sitio, grupo: THREE.Group, arboles: Arbol[], solido: ((h: Huella) => void) | null): Generator<void> {
   const k = new Kit()
   yield* s.cerca(k)
+  if (solido) solido(yield* huella(k, s))
   const piezas: THREE.Mesh[] = []
   for (const c of k.claves) for (const o of k.objetos(c)) {
     if (!o) { yield; continue }
@@ -82,7 +85,7 @@ function mallaLejana(sitios: Sitio[]) {
   return { lejos, ids }
 }
 
-export function createSitios(sitios: Sitio[], nombre: string): Sitios {
+export function createSitios(sitios: Hito[], nombre: string, city: City): Sitios {
   const root = new THREE.Group()
   root.name = nombre
   const { lejos, ids } = mallaLejana(sitios)
@@ -93,6 +96,14 @@ export function createSitios(sitios: Sitio[], nombre: string): Sitios {
   const bosque = createTreePool(ARBOLES)
   root.add(bosque.pool.root)
   const troncos = new Solids()
+  const hechos = new Set<Sitio>()
+  /** Water and pits have no floor to walk on, so a sunken place keeps its whole block closed. */
+  const solido = (s: Hito) => (h: Huella) => {
+    hechos.add(s)
+    city.addWalls(h.muros)
+    troncos.add(h.cajas)
+    for (const b of s.manzanas) if (sitios.every((q) => !q.manzanas.includes(b) || (hechos.has(q) && !q.hundido))) city.open(b)
+  }
   const plantar = (d: Detalle) => {
     const items = d.arboles.map((a) => {
       const p = alMundo(d.sitio, a.x, a.z)
@@ -102,14 +113,14 @@ export function createSitios(sitios: Sitio[], nombre: string): Sitios {
     troncos.add(d.troncos)
     return bosque.pool.add(items)
   }
-  const abrir = (s: Sitio) => {
+  const abrir = (s: Hito) => {
     const grupo = new THREE.Group()
     grupo.name = s.id
     grupo.position.set(s.x, 0, s.z)
     grupo.rotation.y = s.giro
     root.add(grupo)
     const arboles: Arbol[] = []
-    vivos.set(s, { sitio: s, grupo, obra: obra(s, grupo, arboles), mover: null, arboles, plantados: [], troncos: [] })
+    vivos.set(s, { sitio: s, grupo, obra: obra(s, grupo, arboles, !hechos.has(s) ? solido(s) : null), mover: null, arboles, plantados: [], troncos: [] })
   }
   const cerrar = (d: Detalle) => {
     root.remove(d.grupo)

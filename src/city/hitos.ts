@@ -44,5 +44,5 @@ const TODOS = [
 export function createHitos(city: City): ReturnType<typeof createSitios> & { skip: Set<number>; solids: Box[] } {
   const hitos = TODOS.flatMap((f) => f(city))
   const manzanas = [...hitos.flatMap((h) => h.manzanas), ...diques(city), ...playas(city), aeroparque(city)]
-  return Object.assign(createSitios(hitos, 'hitos'), { skip: new Set(manzanas.map((b) => b.id)), solids: [...columnas(city), ...monumentos(city), ...solidosDelBajo(), ...solidosDeMataderos(), ...solidosDeCaminito(), ...solidosDeDerecho(), ...solidosDeLaTerminal()] })
+  return Object.assign(createSitios(hitos, 'hitos', city), { skip: new Set(manzanas.map((b) => b.id)), solids: [...columnas(city), ...monumentos(city), ...solidosDelBajo(), ...solidosDeMataderos(), ...solidosDeCaminito(), ...solidosDeDerecho(), ...solidosDeLaTerminal()] })
 }

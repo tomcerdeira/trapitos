@@ -16,6 +16,8 @@ export interface Block {
   apron: number
   readonly walk: number
 }
+/** A solid outline. Its outside is the same as in a block. */
+export type Wall = Pick<Block, 'cx' | 'cz' | 'radius' | 'pts'>
 export interface RoadNode { id: number; x: number; z: number; edges: number[] }
 export interface Edge {
   id: number
@@ -53,6 +55,9 @@ export class City {
   readonly edges: Edge[] = []
   private blockGrid = new Map<number, number[]>()
   private edgeGrid = new Map<number, number[]>()
+  private opened = new Set<number>()
+  private shapes: Wall[] = []
+  private shapeGrid = new Map<number, number[]>()
   private land = { cx: 0, cz: 0, pts: Float32Array.from(CIUDAD) }
   private shoreGrid = new Map<number, number[]>()
 
@@ -142,6 +147,16 @@ export class City {
     const d = (b: Block) => Math.hypot(b.cx - x, b.cz - z) - b.radius
     return [...this.gather(x, z, r, this.blockGrid)].map((id) => this.blocks[id]).filter((b) => d(b) < r).sort((p, q) => d(p) - d(q))
   }
+  /** What stops people, cars and the camera: the built blocks, and the landmarks by their real outline. */
+  wallsNear(x: number, z: number, r: number): Wall[] {
+    const shapes = [...this.gather(x, z, r, this.shapeGrid)].map((id) => this.shapes[id]).filter((b) => Math.hypot(b.cx - x, b.cz - z) - b.radius < r)
+    return [...this.blocksNear(x, z, r).filter((b) => b.kind !== 1 && !this.opened.has(b.id)), ...shapes]
+  }
+  addWalls(list: readonly Wall[]) {
+    for (const b of list) this.cover(b.cx - b.radius, b.cz - b.radius, b.cx + b.radius, b.cz + b.radius, this.shapeGrid, this.shapes.push(b) - 1)
+  }
+  /** The block itself stops nobody: its landmark has its own walls. */
+  open(b: Block) { this.opened.add(b.id) }
   edgesNear(x: number, z: number, r: number): Edge[] {
     return [...this.gather(x, z, r, this.edgeGrid)].map((id) => this.edges[id]).filter((e) => this.onEdge(e, x, z).dist < r)
   }
@@ -182,8 +197,7 @@ export class City {
   /** Pushes a circle out of the buildings. Mutates and returns `p`; `hit` says whether it touched a wall. */
   collide(p: Vec2, r: number): { hit: boolean; nx: number; nz: number } {
     let res = { hit: false, nx: 0, nz: 0 }
-    for (const b of this.blocksNear(p.x, p.z, r + 1)) {
-      if (b.kind === 1) continue
+    for (const b of this.wallsNear(p.x, p.z, r + 1)) {
       const q = this.toBlock(b, p.x, p.z)
       if (q.dist >= r) continue
       p.x += q.nx * (r - q.dist)
