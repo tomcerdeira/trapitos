@@ -1,16 +1,17 @@
 import * as THREE from 'three'
 import type { City } from '../city'
 import { contorno, manzanaEn } from '../terrain/lugares'
-import { type Bandeja, FOCOS, cancha, cinta, grada, letrero, losa } from './estadio'
+import { type Bandeja, FOCOS, cancha, cinta, grada, letrero, losa, vacio } from './estadio'
 import { encoger } from './fachada'
 import { deUna, type Kit, type P2, type P3, type Pintura, V, pintura } from './kit'
-import { AFUERA, BLANCO, C, CORONA, FAROLES, GRIS, PISOS, ROJO, ROJO_LUZ, enNodo, enTramo, fachada, galerias, hall, marquesinas, planta, punto, tono, torres, vereda } from './monumentalCalle'
+import { AFUERA, BANDEJA, BLANCO, C, CORONA, FAROLES, GRIS, PASO, PISOS, PUERTA, ROJO, ROJO_LUZ, enNodo, enPaso, enTramo, fachada, galerias, hall, marquesinas, paso, planta, punto, tono, torres, vereda } from './monumentalCalle'
 import { ACERO, HIERRO, vidrio } from './paleta'
 import { seeded } from '../../rules'
 import type { Hito } from './sitios'
 
-export { C }
-export const BANDEJAS: Bandeja[] = [{ d0: 0, y0: 1, d1: 20, y1: 11, filas: 24 }, { d0: 17, y0: 13.5, d1: 31, y1: 23, filas: 18 }, { d0: 28, y0: 25.5, d1: 45, y1: 39, filas: 22 }]
+export { C, PUERTA }
+export const adentro = (x: number, z: number): boolean => (Math.abs(x) / 62) ** 2.78 + (Math.abs(z) / 44) ** 2.78 < 1 || enPaso(x, z)
+export const BANDEJAS: Bandeja[] = [BANDEJA, { d0: 17, y0: 13.5, d1: 31, y1: 23, filas: 18 }, { d0: 28, y0: 25.5, d1: 45, y1: 39, filas: 22 }]
 const BUTACA = pintura('#9ba0a3', 0.85)
 const BUTACA_OSCURA = pintura('#6d7479', 0.85)
 const ESCUDO = ([[-3.6, 3.4], [-3.4, -0.6], [0, -4.2], [3.4, -0.6], [3.6, 3.4], [0, 2.7]] as const).map(([x, y]) => new THREE.Vector2(x, y))
@@ -98,7 +99,7 @@ function pantallas(k: Kit, fino: boolean) {
 
 function campo(k: Kit) {
   const cartel = (x: number, z: number, giro: number, n: number) => k.en(x, 0, z, giro, () => { for (let i = 0; i < n; i++) k.caja('liso', (i - (n - 1) / 2) * 5, 0.75, 0, 4.94, 0.95, 0.14, CARTELES[(i * 5 + (giro ? 2 : 0)) % CARTELES.length]) })
-  cartel(0, 38.6, Math.PI, 15)
+  cartel(0, 38.6, Math.PI, 17)
   for (const s of [-1, 1]) { cartel(s * 57.4, 0, -s * Math.PI / 2, 9); cartel(s * 28, -38.6, 0, 4) }
   for (const s of [-1, 1]) k.en(s * 10.5, 0.25, -39.6, 0, () => {
     k.tramo('liso', -5, 5, 0, 0.12, -1.1, 1, GRIS).tramo('liso', -5, 5, 0.12, 2, -1.1, -1, ROJO).quad('liso', [-5, 2, -1.05], [-5, 2.3, 0.7], [5, 2.3, 0.7], [5, 2, -1.05], BLANCO).quad('liso', [-5, 2, -1.05], [5, 2, -1.05], [5, 2.3, 0.7], [-5, 2.3, 0.7], BLANCO)
@@ -126,7 +127,7 @@ export function monumental(city: City): Hito {
   const borde = local(contorno(m))
   const [a, b] = [contorno(m), contorno(manzanaEn(city, ...CAMPOS))]
   const club = local([...a.slice(1), ...b.slice(0, 6)])
-  const adentro = (x: number, y: number, z: number) => (Math.hypot(x / 108, z / 90) < 1 && y > 0.22 ? 0.95 : 0)
+  const brillo = (x: number, y: number, z: number) => (Math.hypot(x / 108, z / 90) < 1 && y > 0.22 ? 0.95 : 0)
   const afuera = (_x: number, y: number) => (y > 45 ? 0 : y > 35 ? 0.75 : y > 0.27 ? 0.16 + 0.34 * Math.exp(-y / 7) : 0)
   return {
     id: 'monumental', x: o.x, z: o.z, giro, radio: 125, cercania: 0.6, manzanas: [m],
@@ -137,15 +138,16 @@ export function monumental(city: City): Hito {
       for (const [i, b] of BANDEJAS.entries()) {
         const n = i ? 1 : 6
         const en = (j: number): P2 => [b.d0 + ((b.d1 - b.d0) * j) / n, b.y0 + ((b.y1 - b.y0) * j) / n]
-        for (let j = 0; j < n; j++) cinta(k, C, en(j), en(j + 1), (t) => asiento(i)(j * 4 + 1, t), false)
-        cinta(k, C, [b.d0, b.y0 - 1.1], [b.d0, b.y0 + 0.9], i ? ROJO : BLANCO, false)
+        for (let j = 0; j < n; j++) cinta(k, C, en(j), en(j + 1), (t) => (vacio(b, j * 4 + 1, t) ? null : asiento(i)(j * 4 + 1, t)), false)
+        cinta(k, C, [b.d0, b.y0 - 1.1], [b.d0, b.y0 + 0.9], (t) => (vacio(b, 0, t) ? null : i ? ROJO : BLANCO), false)
       }
+      paso(k)
       pantallas(k, false)
       bocas(k)
       pintadas(k)
-      k.bano(new Map(), '#eef2ff', adentro)
+      k.bano(new Map(), '#eef2ff', brillo)
       const luz = k.marca()
-      cinta(k, C, [AFUERA - 2.4, 0.1], [AFUERA - 2.4, PISOS[0]], (i) => ([4, 5, 6, 7].includes((i + 6) % 12) ? tono(ROJO, 0.7) : tono(GRIS, 0.8)))
+      cinta(k, C, [AFUERA - 2.4, 0.1], [AFUERA - 2.4, PISOS[0]], (i) => (i === PASO ? null : [4, 5, 6, 7].includes((i + 6) % 12) ? tono(ROJO, 0.7) : tono(GRIS, 0.8)))
       for (const [f, y] of PISOS.entries()) {
         cinta(k, C, [AFUERA - 4, y], [AFUERA - 4, PISOS[f + 1] ?? CORONA[0]], SOMBRA)
         cinta(k, C, [AFUERA, y], [AFUERA - 4, y], GRIS, false)
@@ -168,11 +170,12 @@ export function monumental(city: City): Hito {
       for (const [i, b] of BANDEJAS.entries()) {
         losa(k, C, b, GRIS, BLANCO)
         if (i) cinta(k, C, [b.d0 - 0.04, b.y0 - 0.6], [b.d0 - 0.04, b.y0 + 0.5], ROJO_LUZ, false)
-        cinta(k, C, [b.d0 + 0.06, b.y0 + 1.08], [b.d0 + 0.06, b.y0 + 1.18], ROJO, false)
+        cinta(k, C, [b.d0 + 0.06, b.y0 + 1.08], [b.d0 + 0.06, b.y0 + 1.18], (t) => (vacio(b, 0, t) ? null : ROJO), false)
         yield* grada(k, C, b, asiento(i), null)
         yield
       }
       pasillos(k)
+      paso(k)
       yield* fondo(k, 20, 11, 14.2, true)
       yield* fondo(k, 31, 23, 26.2, false)
       cinta(k, C, [45, 39], [45, 39.8], BLANCO, false)
@@ -182,7 +185,7 @@ export function monumental(city: City): Hito {
       pintadas(k)
       campo(k)
       yield
-      yield* k.banoPartes(new Map(), '#eef2ff', adentro)
+      yield* k.banoPartes(new Map(), '#eef2ff', brillo)
       let luz = k.marca()
       yield* galerias(k)
       yield* k.banoPartes(luz, '#ffc684', (_x, y) => 0.42 + 0.2 * Math.sin(y * 0.9))

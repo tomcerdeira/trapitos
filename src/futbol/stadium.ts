@@ -23,14 +23,12 @@ const SEE_PLAYERS = 190
 const FILL_SECONDS = 30
 const SEE_GATES = 420
 const GATE = { h: 3.1, thick: 0.3 }
-const BOARD = { x: 55, z: 35.7, h: 0.95, thick: 0.12 }
-const IN = { x: 58, z0: -42, z1: 39 }
+const BOARD = { h: 0.95, thick: 0.12 }
 const role = (p: Footballer) => (p.team === 2 ? 'referee' : p.team ? (p.keeper ? 'awayKeeper' : 'away') : p.keeper ? 'homeKeeper' : 'home')
 
-const holds = (at: Vec2 & { giro: number }, p: Vec2) => {
+const holds = (venue: Venue, at: Vec2 & { giro: number }, p: Vec2) => {
   const [c, s, dx, dz] = [Math.cos(at.giro), Math.sin(at.giro), p.x - at.x, p.z - at.z]
-  const [x, z] = [c * dx - s * dz, s * dx + c * dz]
-  return Math.abs(x) < (z < -36 ? 67 : IN.x) && z > IN.z0 && z < IN.z1
+  return venue.holds(c * dx - s * dz, s * dx + c * dz)
 }
 
 class Doors {
@@ -43,12 +41,13 @@ class Doors {
   constructor(readonly venue: Venue, private at: Vec2 & { giro: number }) {
     this.root.position.set(at.x, 0, at.z)
     this.root.rotation.y = at.giro
-    const paint = new THREE.MeshStandardMaterial({ color: '#0b2f86', roughness: 0.6 })
-    const wall = (x: number, z: number, halfWidth: number, halfLen: number, top?: number): Box => ({ ...alMundo(at, x, z), heading: at.giro, halfWidth, halfLen, ...(top && { top, low: true }) })
-    this.shut = venue.gates!.map((g) => wall(g.x, (g.z0 + g.z1) / 2, GATE.thick / 2, (g.z1 - g.z0) / 2))
-    this.fence = [-1, 1].flatMap((s) => [wall(0, s * BOARD.z, BOARD.x, BOARD.thick, BOARD.h), wall(s * BOARD.x, 0, BOARD.thick, BOARD.z, BOARD.h)])
-    this.leaves = venue.gates!.map((g) => {
-      const leaf = new THREE.Mesh(new THREE.BoxGeometry(GATE.thick, GATE.h, g.z1 - g.z0), paint)
+    const wall = (x: number, z: number, halfWidth: number, halfLen: number, more?: Partial<Box>): Box => ({ ...alMundo(at, x, z), heading: at.giro, halfWidth, halfLen, ...more })
+    const low = { top: BOARD.h, low: true }
+    const { gates, boards } = venue
+    this.shut = gates.map((g) => wall(g.x, g.z, g.half, GATE.thick / 2, { heading: at.giro + g.giro }))
+    this.fence = boards ? [-1, 1].flatMap((s) => [wall(0, s * boards.z, boards.x, BOARD.thick, low), wall(s * boards.x, 0, BOARD.thick, boards.z, low)]) : []
+    this.leaves = gates.map((g) => {
+      const leaf = new THREE.Mesh(new THREE.BoxGeometry(g.half * 2, GATE.h, GATE.thick), new THREE.MeshStandardMaterial({ color: g.paint, roughness: 0.6 }))
       leaf.castShadow = leaf.receiveShadow = true
       this.root.add(leaf)
       return leaf
@@ -56,17 +55,17 @@ class Doors {
     this.place()
   }
   private place() {
-    for (const [i, g] of this.venue.gates!.entries()) {
-      const half = (g.z1 - g.z0) / 2
-      this.leaves[i].position.set(this.open ? g.x + Math.sign(g.x) * half : g.x, GATE.h / 2 + 0.1, this.open ? g.z0 : g.z0 + half)
-      this.leaves[i].rotation.y = this.open ? Math.PI / 2 : 0
+    for (const [i, g] of this.venue.gates.entries()) {
+      const { x, z } = this.open ? alMundo(g, g.half, g.half) : g
+      this.leaves[i].position.set(x, GATE.h / 2 + 0.1, z)
+      this.leaves[i].rotation.y = g.giro + (this.open ? Math.PI / 2 : 0)
     }
     for (const b of this.shut) if (this.open) temporary.delete(b); else temporary.add(b)
     for (const b of this.fence) if (this.open) temporary.add(b); else temporary.delete(b)
   }
   set(open: boolean) { if (open !== this.open) { this.open = open; this.place() } }
   update(f: Frame, wanted: boolean) {
-    if (!wanted && !holds(this.at, f.focus)) this.set(false)
+    if (!wanted && !holds(this.venue, this.at, f.focus)) this.set(false)
     this.root.visible = Math.hypot(f.focus.x - this.at.x, f.focus.z - this.at.z) < SEE_GATES
   }
 }
@@ -96,7 +95,7 @@ export class Stadium implements System, Seat {
     this.show.add(this.inside)
     this.show.visible = false
     this.root.add(this.show)
-    this.doors = Object.values(VENUES).flatMap((v) => (v.gates ? [new Doors(v, v.lugar(city))] : []))
+    this.doors = Object.values(VENUES).map((v) => new Doors(v, v.lugar(city)))
     for (const d of this.doors) this.root.add(d.root)
   }
 
@@ -111,7 +110,8 @@ export class Stadium implements System, Seat {
     this.flags = createFlags(venue, this.mood)
     this.papers = createPapers(venue, this.mood)
     this.inside.add(this.stands, this.flags, this.papers)
-    this.inside.add(this.boards ??= this.fence())
+    this.boards?.removeFromParent()
+    if (venue.boards) this.inside.add(this.boards ??= this.fence(venue.boards))
     if (!this.ball) this.inside.add((this.ball = this.leather()))
   }
   private settle(venue: Venue) {
@@ -130,7 +130,7 @@ export class Stadium implements System, Seat {
       o.dispose()
     }
   }
-  private fence(): THREE.Group {
+  private fence({ x: long, z: wide }: NonNullable<Venue['boards']>): THREE.Group {
     const paint = document.createElement('canvas')
     paint.width = 1024; paint.height = 96
     const g = paint.getContext('2d')!
@@ -146,10 +146,10 @@ export class Stadium implements System, Seat {
     map.colorSpace = THREE.SRGBColorSpace
     map.wrapS = THREE.RepeatWrapping
     const group = new THREE.Group()
-    for (const [x, z, turn, long] of [[0, BOARD.z, 0, BOARD.x * 2], [0, -BOARD.z, Math.PI, BOARD.x * 2], [BOARD.x, 0, Math.PI / 2, BOARD.z * 2], [-BOARD.x, 0, -Math.PI / 2, BOARD.z * 2]]) {
+    for (const [x, z, turn, size] of [[0, wide, 0, long * 2], [0, -wide, Math.PI, long * 2], [long, 0, Math.PI / 2, wide * 2], [-long, 0, -Math.PI / 2, wide * 2]]) {
       const tile = map.clone()
-      tile.repeat.set(Math.round(long / 10), 1)
-      const board = new THREE.Mesh(new THREE.BoxGeometry(long, BOARD.h, BOARD.thick), new THREE.MeshStandardMaterial({ map: tile, roughness: 0.7 }))
+      tile.repeat.set(Math.round(size / 10), 1)
+      const board = new THREE.Mesh(new THREE.BoxGeometry(size, BOARD.h, BOARD.thick), new THREE.MeshStandardMaterial({ map: tile, roughness: 0.7 }))
       board.position.set(x, GRASS + BOARD.h / 2, z)
       board.rotation.y = turn
       group.add(board)
@@ -203,9 +203,9 @@ export class Stadium implements System, Seat {
     out.look.set(look.x, 1.5, look.z)
     out.fov = this.match?.goal != null ? 34 : 40 - Math.max(0, Math.abs(b.x) - 20) * 0.35
   }
-  holds(p: Vec2): boolean { return !!this.venue && holds(this.at, p) }
+  holds(p: Vec2): boolean { return !!this.venue && holds(this.venue, this.at, p) }
   gate(p: Vec2): Vec2 | null {
-    const list = this.open ? (this.venue?.gates ?? []).map((g) => alMundo(this.at, g.x + Math.sign(g.x) * 3, (g.z0 + g.z1) / 2)) : []
+    const list = this.open ? (this.venue?.gates ?? []).map((g) => { const out = alMundo(g, 0, 3); return alMundo(this.at, out.x, out.z) }) : []
     return list.sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0] ?? null
   }
   far(p: Vec2): number { return Math.hypot(p.x - this.at.x, p.z - this.at.z) }

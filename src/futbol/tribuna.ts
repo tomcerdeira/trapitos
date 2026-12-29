@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { vacio } from '../city/hitos/estadio'
 import { shareUniforms } from '../core/uniforms'
 import { weighted } from '../people/wardrobe'
 import { type Rng, seeded } from '../rules'
@@ -18,6 +19,7 @@ function* seats({ tiers, curve: C, boxes }: Venue, rng: Rng): Generator<{ x: num
       const [p, q] = [C[i], C[i + 1]]
       const [ax, az, bx, bz] = [p.x + p.nx * d, p.z + p.nz * d, q.x + q.nx * d, q.z + q.nz * d]
       const n = Math.floor(Math.hypot(bx - ax, bz - az) / PITCH)
+      if (vacio(b, f, i)) continue
       for (let j = 0; j < n; j++) {
         if ((i % 4 === 3 && j < 1) || (i % 4 === 2 && j === n - 1)) continue
         const k = (j + 0.5 + (rng() - 0.5) * 0.5) / n

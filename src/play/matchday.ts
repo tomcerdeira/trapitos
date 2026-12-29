@@ -64,7 +64,7 @@ export class Matchday {
     stadium.gates(this.venue, look.quality)
     this.crowd(RUSH, false)
     sound.play('bocina', this.home)
-    hud.shout(this.venue.hail, 'bien', this.venue.gates ? 'Las puertas están abiertas. Entrá a ver el partido' : 'Llegan autos de todos lados. Hay menos lugares y se paga más')
+    hud.shout(this.venue.hail, 'bien', 'Las puertas están abiertas. Entrá a ver el partido')
   }
   private kickoff() {
     const { w: { hud, sound, stadium } } = this

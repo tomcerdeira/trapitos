@@ -236,7 +236,7 @@ export const goalsFor = (day: number): Goal[] => {
     { id: 'regalo', text: 'Conseguí un regalo para Yamila', of: 1, count: (s) => s.regalos },
     { id: 'botellas', text: `Juntá ${n.botellas} botellas de la vereda`, of: n.botellas, count: (s) => s.botellas },
     { id: 'saludo', text: 'Saludá al trapito de otra cuadra', of: 1, count: (s) => s.saludos },
-    { id: 'cancha', text: 'Entrá a la Bombonera a ver el partido', of: 1, count: (s) => s.cancha },
+    { id: 'cancha', text: 'Entrá al estadio a ver el partido', of: 1, count: (s) => s.cancha },
   ]
 }
 const isOpen = (g: Goal, s: Stats): boolean => g.count(s) < g.of && !g.lost?.(s)
