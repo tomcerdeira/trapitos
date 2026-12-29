@@ -4,6 +4,7 @@ import type { Vec2 } from '../../core/types'
 import type { World } from '../world'
 
 const STAND_OFF = 0.44
+export const UP = new THREE.Vector3(0, 1, 0)
 
 export class Lado {
   readonly frame = new THREE.Matrix4()

@@ -6,7 +6,7 @@ import type { Rng } from '../../rules'
 import type { Foco, FocoName } from '../../sound/focos'
 import type { World } from '../world'
 import type { Juego, Punta } from './faena'
-import { aim, follow, onPlane } from './lado'
+import { UP, aim, follow, onPlane } from './lado'
 
 const ROUNDS = 2
 const HOLD_SECONDS = 1.4
@@ -17,7 +17,6 @@ const PLACES = [[0, 0, 0, 0], [0.02, 0.252, 0.44, 0.16], [-0.32, 0.852, 0.42, 0]
 const DECOYS: readonly FocoName[] = ['relator', 'tango', 'folclore']
 const [WIDE, TALL] = [512, 150]
 const FOV = 36
-const UP = new THREE.Vector3(0, 1, 0)
 const KNOB = new THREE.Vector3(0.155, 0.062, 0.078)
 const PINCH: Agarre = { at: new THREE.Vector3(-0.035, -0.09, 0.03), up: new THREE.Vector3(0, 0.25, 1), fingers: new THREE.Vector3(-0.1, 1, -0.2), curl: [0.55, 0.5, 0.62, 0.95, 1.05] }
 
@@ -74,7 +73,7 @@ export class Sintonizar implements Juego {
     this.mano = player.arm()
     puesto.tune(true)
     puesto.group('parlante')!.add(this.root)
-    w.crowd.root.add(this.tool, this.mano.root)
+    w.crowd.root.add(this.tool)
   }
 
   get part() { return Math.min(1, (this.round + this.held / HOLD_SECONDS) / ROUNDS) }
@@ -151,7 +150,7 @@ export class Sintonizar implements Juego {
   }
 
   close() {
-    for (const o of [this.root, this.tool, this.mano.root]) o.removeFromParent()
+    for (const o of [this.root, this.tool]) o.removeFromParent()
     this.heard?.foco.stop()
     this.texture.dispose()
     this.glass.geometry.dispose()

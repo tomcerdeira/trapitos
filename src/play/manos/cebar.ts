@@ -10,7 +10,7 @@ import { seeded } from '../../rules'
 import type { World } from '../world'
 import type { Cliente } from './elegir'
 import type { Juego, Punta } from './faena'
-import { follow, onPlane } from './lado'
+import { UP, follow, onPlane } from './lado'
 
 const ROUNDS = 2
 const FILL_SECONDS = 2.6
@@ -27,7 +27,7 @@ const GIVE_SECONDS = 1.7
 const APART = 0.62
 const MISS_PENALTY = 0.2
 const MATE = new THREE.Vector3(-0.06, TABLE + 0.05 * SIZE, 0)
-const HANDLE: Agarre = { at: new THREE.Vector3(0.084, 0, 0), up: new THREE.Vector3(0, 1, 0), fingers: new THREE.Vector3(-0.35, 0, -1), curl: [0.8, 1, 1.05, 1.05, 1.05] }
+const HANDLE: Agarre = { at: new THREE.Vector3(0.084, 0, 0), up: UP, fingers: new THREE.Vector3(-0.35, 0, -1), curl: [0.8, 1, 1.05, 1.05, 1.05] }
 
 const boardModel = once(() => new Model().add({ color: '#a8743f', rough: 0.8 }, box(0.6, 0.024, 0.36, 0.006)))
 
@@ -69,7 +69,7 @@ export class Cebar implements Juego {
     this.root.add(board)
     this.puddle.position.copy(MATE).setY(TABLE + 0.004)
     this.mano = player.arm()
-    crowd.root.add(this.root, this.mano.root)
+    crowd.root.add(this.root)
   }
 
   get gauge() { return this.giving || this.part >= 1 ? undefined : { at: this.level, from: this.from, to: FULL } }
@@ -157,7 +157,7 @@ export class Cebar implements Juego {
   }
 
   close() {
-    for (const o of [this.root, this.mano.root]) o.removeFromParent()
+    this.root.removeFromParent()
     for (const m of [this.stream, this.foam, this.puddle]) { m.geometry.dispose(); (m.material as THREE.Material).dispose() }
   }
 }

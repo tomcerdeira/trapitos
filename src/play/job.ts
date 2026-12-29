@@ -28,7 +28,7 @@ function gradeGuide(g: GuideState, { trapo, mate }: Save['self']): Grade {
 }
 
 const THANKS_CHANCE = 1 / 3
-const OBJECTION_MS = 450 // the key that chose the price must not answer the driver too
+const PRICE_KEY_RELEASE_MS = 450
 const SHOUT: Record<Grade, string[]> = {
   clavado: ['¡Clavado!', '¡Una pinturita!', '¡Ni con la mano!', '¡De manual!', '¡Para el cuadrito!', '¡Quirúrgico!', '¡Besó el cordón!'],
   bien: ['¡Ahí va bien!', '¡Entró!', '¡Joya!', '¡De una!', '¡Prolijito!', '¡Ahí quedó!'],
@@ -207,7 +207,7 @@ export class Job {
     const { w, car, terms } = this
     const no = { ok: false, amount: 0 }
     if (!w.save.self.labia || terms.rng() > CHAMUYO_CHANCE) return no
-    await pause(OBJECTION_MS)
+    await pause(PRICE_KEY_RELEASE_MS)
     if (this.phase !== 'cobrar' || !await chamuyar(w, terms.rng, car.plan.driver.name, () => this.phase === 'cobrar')) return no
     w.player.gesture('charla')
     w.sound.play('chamuyo', w.player.pos)

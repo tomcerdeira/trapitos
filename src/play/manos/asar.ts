@@ -6,7 +6,7 @@ import { choripan, pinza } from '../../puesto/parrilla'
 import { type Rng, pick, seeded } from '../../rules'
 import type { World } from '../world'
 import type { Juego, Punta } from './faena'
-import { aim, follow, onPlane } from './lado'
+import { UP, aim, follow, onPlane } from './lado'
 
 const CHORIS = 4
 const COOK_SECONDS = 3.6
@@ -72,7 +72,7 @@ export class Asar implements Juego {
     this.mano = player.arm()
     puesto.cook(true)
     puesto.group('chori')!.add(this.root)
-    w.crowd.root.add(this.tongs, this.mano.root)
+    w.crowd.root.add(this.tongs)
   }
 
   private place(i: number) { return new THREE.Vector3((i - (CHORIS - 1) / 2) * APART, 0, -0.03) }
@@ -97,12 +97,12 @@ export class Asar implements Juego {
     const { root, w, tongs } = this
     root.updateWorldMatrix(true, false)
     const floor = root.localToWorld(new THREE.Vector3(0, 0.02, 0))
-    const aimed = onPlane(p.ray, new THREE.Vector3(0, 1, 0), floor)
+    const aimed = onPlane(p.ray, UP, floor)
     const local = root.worldToLocal(aimed.clone())
     for (const c of this.choris) this.cook(c, rise >= 1 ? dt : 0)
     if (p.hit) this.click(local)
     if (!this.cooking && !this.good) this.sauced = true
-    this.at = follow(this.at, aimed.addScaledVector(new THREE.Vector3(0, 1, 0), p.down ? 0.005 : 0.05), dt * 22)
+    this.at = follow(this.at, aimed.addScaledVector(UP, p.down ? 0.005 : 0.05), dt * 22)
     tongs.position.copy(this.at)
     tongs.position.y += (rise - 1) * -0.4
     aim(tongs, new THREE.Vector3(-0.3, -0.5, -0.85).transformDirection(root.matrixWorld), new THREE.Vector3(0, 0.85, -0.5).transformDirection(root.matrixWorld))
@@ -188,7 +188,7 @@ export class Asar implements Juego {
   }
 
   close() {
-    for (const o of [this.root, this.tongs, this.mano.root]) o.removeFromParent()
+    for (const o of [this.root, this.tongs]) o.removeFromParent()
     for (const { mesh } of this.choris) { mesh.geometry.dispose(); mesh.material.dispose() }
     this.w.puesto.cook(false)
   }

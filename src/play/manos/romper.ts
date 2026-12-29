@@ -39,7 +39,7 @@ export class Romper implements Juego {
     rock.position.set(0, -0.036, 0)
     this.brick.add(rock)
     this.mano = w.player.arm()
-    w.crowd.root.add(this.brick, this.mano.root)
+    w.crowd.root.add(this.brick)
   }
   get part() { return this.blows / BLOWS }
   get text() { return this.part >= 1 ? '¡Crash!' : this.tip || 'Mantené apretado para tomar envión y soltá' }
@@ -104,5 +104,5 @@ export class Romper implements Juego {
     w.rig.punch(inward, last ? 0.5 : 0.3)
     w.rig.shake(last ? 0.45 : 0.25)
   }
-  close() { this.brick.removeFromParent(); this.mano.root.removeFromParent() }
+  close() { this.brick.removeFromParent() }
 }

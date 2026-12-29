@@ -41,7 +41,7 @@ export class Soplar implements Juego {
     this.whistle = models[level]().group(new THREE.Group())
     this.stand()
     this.mano = player.arm()
-    crowd.root.add(this.whistle, this.mano.root)
+    crowd.root.add(this.whistle)
   }
 
   get gauge() { return this.done ? undefined : { at: this.air, from: this.from, to: ZONE_TOP } }
@@ -98,5 +98,5 @@ export class Soplar implements Juego {
     rig.shake(0.35)
   }
 
-  close() { for (const o of [this.whistle, this.mano.root]) o.removeFromParent() }
+  close() { this.whistle.removeFromParent() }
 }

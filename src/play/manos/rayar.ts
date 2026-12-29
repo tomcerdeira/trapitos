@@ -47,7 +47,7 @@ export class Rayar implements Juego {
     blade.position.y = -KEY_TIP * KEY_SCALE
     this.key.add(blade)
     this.mano = w.player.arm()
-    w.crowd.root.add(this.paint.mesh, this.key, this.mano.root)
+    w.crowd.root.add(this.paint.mesh, this.key)
   }
 
   get part() { return Math.min(1, this.columns.size / this.total / DONE_AT) }
@@ -111,7 +111,6 @@ export class Rayar implements Juego {
 
   close() {
     this.key.removeFromParent()
-    this.mano.root.removeFromParent()
     if (this.part > STAYS_FROM) this.stay()
     else this.paint.dispose()
   }

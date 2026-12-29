@@ -6,9 +6,9 @@ import { Model, RUBBER, box, noise, bend, once, rod } from '../../people/shapes'
 import type { World } from '../world'
 import { Calco, type Toque } from './calco'
 import type { Juego, Punta } from './faena'
-import { follow } from './lado'
+import { UP, follow } from './lado'
 
-const [X, Y] = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0)]
+const ACROSS = new THREE.Vector3(1, 0, 0)
 const SOAPED = 0.84
 const WIPED = 0.92
 const SOAP_SHARE = 0.4
@@ -37,7 +37,7 @@ const bladeModel = once(() => {
   return m
 })
 const FLAT_HAND: Agarre = { at: new THREE.Vector3(0.005, -0.02, 0.058), up: new THREE.Vector3(-1, 0, 0), fingers: new THREE.Vector3(0.12, 1, 0), curl: [0.25, 0.3, 0.28, 0.28, 0.32] }
-const HANDLE: Agarre = { at: new THREE.Vector3(0, -0.17, 0), up: Y, fingers: new THREE.Vector3(-0.35, 0, -1) }
+const HANDLE: Agarre = { at: new THREE.Vector3(0, -0.17, 0), up: UP, fingers: new THREE.Vector3(-0.35, 0, -1) }
 
 export class Limpiar implements Juego {
   readonly seconds = 30
@@ -60,12 +60,12 @@ export class Limpiar implements Juego {
 
   constructor(private w: World, private car: Car) {
     const { front } = w.traffic.skin(car)
-    this.dirt = new Calco(front!, X, { roughness: 0.95 })
-    this.foam = new Calco(front!, X, { roughness: 0.6 })
+    this.dirt = new Calco(front!, ACROSS, { roughness: 0.95 })
+    this.foam = new Calco(front!, ACROSS, { roughness: 0.6 })
     this.foam.mesh.renderOrder++
     this.mano = w.player.arm()
     this.soil()
-    w.crowd.root.add(this.dirt.mesh, this.foam.mesh, this.mano.root, this.sponge, this.blade)
+    w.crowd.root.add(this.dirt.mesh, this.foam.mesh, this.sponge, this.blade)
     this.blade.visible = false
     w.traffic.react(car, 'ask')
   }
@@ -109,7 +109,7 @@ export class Limpiar implements Juego {
     this.w.traffic.place(this.car, this.frame)
     const tan = Math.tan(THREE.MathUtils.degToRad(FOV / 2))
     const far = Math.max((dirt.size.x * 0.56) / (tan * camera.aspect), (dirt.size.y * 0.75) / tan, 0.78)
-    const n = dirt.normal.clone().multiplyScalar(0.75).addScaledVector(Y, 0.12).add(new THREE.Vector3(0, 0, 0.4)).normalize()
+    const n = dirt.normal.clone().multiplyScalar(0.75).addScaledVector(UP, 0.12).add(new THREE.Vector3(0, 0, 0.4)).normalize()
     out.look.copy(dirt.center).addScaledVector(dirt.up, -0.03)
     out.pos.copy(out.look).addScaledVector(n, far)
     out.look.applyMatrix4(this.frame)
@@ -133,7 +133,7 @@ export class Limpiar implements Juego {
     const up = dirt.up.clone().transformDirection(this.frame)
     const across = dirt.across.clone().transformDirection(this.frame)
     const tool = this.wiping ? this.blade : this.sponge
-    tool.position.copy(this.at).addScaledVector(t.normal, this.lift).addScaledVector(Y, (rise - 1) * 0.6)
+    tool.position.copy(this.at).addScaledVector(t.normal, this.lift).addScaledVector(UP, (rise - 1) * 0.6)
     const lean = this.wiping ? up.clone().multiplyScalar(0.62).addScaledVector(t.normal, -0.78) : up
     if (this.wiping) lean.applyAxisAngle(t.normal, this.angle)
     const side = this.wiping ? across.applyAxisAngle(t.normal, this.angle) : across
@@ -228,7 +228,7 @@ export class Limpiar implements Juego {
   }
 
   close() {
-    for (const o of [this.mano.root, this.sponge, this.blade]) o.removeFromParent()
+    for (const o of [this.sponge, this.blade]) o.removeFromParent()
     this.dirt.dispose()
     this.foam.dispose()
   }

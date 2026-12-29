@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import type { Agarre, Mano } from '../../people/mano'
 import type { View } from '../../people/view'
 import { Model, ball, once, ring, rod } from '../../people/shapes'
-import { type Rng, pick } from '../../rules'
+import { type Rng, pick, shuffled } from '../../rules'
 import type { World } from '../world'
 import type { Juego, Punta } from './faena'
 
@@ -50,9 +50,9 @@ export class Elegir implements Juego {
 
   constructor(private w: World, private rng: Rng, private who: Cliente) {
     this.mano = w.player.arm()
-    this.fan = GUSTOS.map((g, i) => ({ ...g, root: models[i]().group(new THREE.Group()), up: 0 })).map((c) => ({ c, k: rng() })).sort((a, b) => a.k - b.k).map(({ c }) => c)
+    this.fan = shuffled(rng, GUSTOS.map((g, i) => ({ ...g, root: models[i]().group(new THREE.Group()), up: 0 })))
     for (const { root } of this.fan) this.hand.add(root)
-    w.crowd.root.add(this.hand, this.mano.root)
+    w.crowd.root.add(this.hand)
     this.wanted = this.ask()
   }
 
@@ -119,5 +119,5 @@ export class Elegir implements Juego {
     if (++this.given < ORDERS) this.wanted = this.ask()
   }
 
-  close() { for (const o of [this.hand, this.mano.root, ...this.fan.map((c) => c.root)]) o.removeFromParent() }
+  close() { for (const o of [this.hand, ...this.fan.map((c) => c.root)]) o.removeFromParent() }
 }

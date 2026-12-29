@@ -40,7 +40,7 @@ export class Rascar implements Juego {
     this.side = left.multiplyScalar(Math.sign(left.dot(player.pos.clone().sub(position))) || 1)
     this.mano = player.arm()
     dog.mimar(0)
-    w.crowd.root.add(this.tool, this.mano.root)
+    w.crowd.root.add(this.tool)
   }
 
   get part() { return Math.min(1, (this.round + this.fill) / ROUNDS) }
@@ -92,7 +92,7 @@ export class Rascar implements Juego {
   }
 
   close() {
-    for (const o of [this.tool, this.mano.root]) o.removeFromParent()
+    this.tool.removeFromParent()
     this.w.puesto.dog.mimar(null)
   }
 }

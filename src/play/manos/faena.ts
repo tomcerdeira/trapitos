@@ -36,6 +36,7 @@ export class Faena {
     this.from = car && { x: car.x, z: car.z }
     w.player.mode = 'quieto'
     w.input.pointing = true
+    w.crowd.root.add(w.player.arm().root)
     w.rig.film((v) => { juego.shot(v); v.roll = 0 }, true)
   }
 
@@ -78,6 +79,7 @@ export class Faena {
     this.over = true
     const { w } = this
     this.juego.close()
+    w.player.arm().root.removeFromParent()
     w.input.pointing = false
     w.hud.tarea(null)
     w.player.root.visible = true

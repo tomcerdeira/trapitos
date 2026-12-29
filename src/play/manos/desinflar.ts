@@ -3,7 +3,7 @@ import type { Agarre, Mano } from '../../people/mano'
 import type { View } from '../../people/view'
 import { BLACK, Model, STEEL, once, ring, rod } from '../../people/shapes'
 import type { Juego, Punta } from './faena'
-import { type Lado, aim, follow, onPlane } from './lado'
+import { type Lado, UP, aim, follow, onPlane } from './lado'
 
 const TURNS = [2.5, 1.5]
 const AIR_SECONDS = 2
@@ -13,7 +13,6 @@ const VALVE_HEIGHT = 0.6
 const PUFF_EVERY = 0.4
 const CAP_SCALE = 1.7
 const FOV = 40
-const UP = new THREE.Vector3(0, 1, 0)
 const PINCH: Agarre = { at: new THREE.Vector3(0.01, -0.13, 0.03), up: new THREE.Vector3(0, 0.25, 1), fingers: new THREE.Vector3(-0.1, 1, -0.2), curl: [0.55, 0.5, 0.62, 0.95, 1.05] }
 
 const capModel = once(() => {
@@ -43,7 +42,7 @@ export class Desinflar implements Juego {
     this.z = this.valve(0).z
     this.mano = lado.w.player.arm()
     for (const o of [this.cap, this.stem]) o.scale.setScalar(CAP_SCALE)
-    lado.w.crowd.root.add(this.tool, this.cap, this.stem, this.mano.root)
+    lado.w.crowd.root.add(this.tool, this.cap, this.stem)
   }
 
   private valve(i: number) {
@@ -131,5 +130,5 @@ export class Desinflar implements Juego {
     this.mano.hold(tool, PINCH, this.lado.w.camera)
   }
 
-  close() { for (const o of [this.tool, this.cap, this.stem, this.mano.root]) o.removeFromParent() }
+  close() { for (const o of [this.tool, this.cap, this.stem]) o.removeFromParent() }
 }

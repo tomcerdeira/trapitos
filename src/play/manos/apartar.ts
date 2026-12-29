@@ -5,7 +5,7 @@ import type { View } from '../../people/view'
 import { cono } from '../../puesto/muebles'
 import type { World } from '../world'
 import type { Juego, Punta } from './faena'
-import { follow, onPlane } from './lado'
+import { UP, follow, onPlane } from './lado'
 
 const START = -2.3
 const MARKS = [{ far: 2.4, off: -0.25 }, { far: 3.4, off: 0.3 }, { far: 4.2, off: 0 }] as const
@@ -17,7 +17,6 @@ const SLIDE = 3.4
 const BACK = 0.3
 const TIP = 0.5
 const FOV = 46
-const UP = new THREE.Vector3(0, 1, 0)
 const GRIP: Agarre = { at: new THREE.Vector3(0, 0, 0), up: new THREE.Vector3(0, 0.2, -1), fingers: new THREE.Vector3(-0.8, -0.6, -0.2), curl: [0.6, 0.65, 0.7, 0.75, 0.8] }
 
 interface Slide { cone: THREE.Group; from: THREE.Vector3; dir: THREE.Vector3; far: number; t: number }
@@ -47,7 +46,7 @@ export class Apartar implements Juego {
     this.mano = player.arm()
     this.cone = this.another()
     this.root.add(this.ring, this.hand)
-    crowd.root.add(this.root, this.mano.root)
+    crowd.root.add(this.root)
   }
 
   private another() {
@@ -130,7 +129,7 @@ export class Apartar implements Juego {
   }
 
   close() {
-    for (const o of [this.root, this.mano.root]) o.removeFromParent()
+    this.root.removeFromParent()
     this.ring.geometry.dispose()
     this.ring.material.dispose()
   }
