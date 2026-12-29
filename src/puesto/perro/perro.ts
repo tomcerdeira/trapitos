@@ -15,6 +15,7 @@ const { clamp, damp } = THREE.MathUtils
 
 export class Perro {
   readonly malla: THREE.SkinnedMesh
+  private molde: THREE.Mesh
   estado: Estado = 'echado'
   private huesos: Record<Hueso, THREE.Bone>
   private pose = ECHADO
@@ -28,10 +29,21 @@ export class Perro {
   constructor(material: THREE.Material) {
     const c = crearCuerpo(material)
     this.malla = c.malla
+    const { index, attributes: { position } } = c.malla.geometry
+    this.molde = new THREE.Mesh(new THREE.BufferGeometry().setIndex(index).setAttribute('position', new THREE.BufferAttribute(new Float32Array(position.count * 3), 3)), material)
     this.huesos = c.huesos
   }
   mimar(gusto: number | null) { this.gusto = gusto }
   hueso(h: Hueso, out: THREE.Vector3): THREE.Vector3 { return this.huesos[h].getWorldPosition(out) }
+  tocado(ray: THREE.Raycaster): THREE.Vector3 | null {
+    const { malla, molde } = this
+    const { position } = molde.geometry.attributes
+    const v = new THREE.Vector3()
+    for (let i = 0; i < position.count; i++) { malla.getVertexPosition(i, v); position.setXYZ(i, v.x, v.y, v.z) }
+    molde.geometry.computeBoundingSphere()
+    molde.matrixWorld.copy(malla.matrixWorld)
+    return ray.intersectObject(molde)[0]?.point ?? null
+  }
   ladrar() { this.pasar('ladra', LADRIDO * LADRIDOS + 0.5) }
   private pasar(e: Estado, dura: number) { this.estado = e; this.t = 0; this.cambio = dura }
 

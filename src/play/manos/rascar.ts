@@ -60,8 +60,8 @@ export class Rascar implements Juego {
   update(dt: number, p: Punta, rise: number) {
     const { w: { puesto: { dog }, camera }, tool, side } = this
     const back = dog.malla.position.clone().add(new THREE.Vector3(0, 0.3, 0)).addScaledVector(side, 0.1)
-    const hit = p.ray.intersectObject(dog.malla)[0]
-    const point = hit?.point ?? onPlane(p.ray, side, back)
+    const hit = dog.tocado(p.ray)
+    const point = hit ?? onPlane(p.ray, side, back)
     const speed = Math.hypot(p.x - this.lastX, p.y - this.lastY) / Math.max(dt, 1e-3)
     ;[this.lastX, this.lastY] = [p.x, p.y]
     this.rubbing = p.down && hit ? Math.max(0, (speed > RUB_SPEED ? 0.35 : this.rubbing) - dt) : 0
