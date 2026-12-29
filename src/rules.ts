@@ -374,7 +374,7 @@ export interface Save {
   media: Media | null
 }
 
-export const NOVEDAD = 13
+export const NOVEDAD = 14
 
 export const newSave = (): Save => ({
   money: 0, total: 0, day: 1, best: null,
