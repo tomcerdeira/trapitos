@@ -4,7 +4,7 @@ import type { HudState } from './types'
 
 export const KEY: Record<Action, string> = {
   silbar: 'Q', usar: 'E', ahi: 'Espacio', correr: 'Shift', latigazo: 'F', mapa: 'M', telefono: 'Tab',
-  pausa: 'Esc', foto: 'P', precio1: '1', precio2: '2', precio3: '3', precio4: '4', mirar: 'V',
+  pausa: 'Esc', precio1: '1', precio2: '2', precio3: '3', precio4: '4', mirar: 'V',
 }
 type Fija = 'mapa' | 'pausa' | 'telefono'
 const LABEL: Record<Fija, string> = { mapa: 'Mapa', pausa: 'Pausa', telefono: 'Celu' }

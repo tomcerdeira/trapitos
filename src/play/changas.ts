@@ -22,7 +22,8 @@ const LEAVE_SECONDS = 16
 const GONE = 30
 const WATCH_SECONDS = 8
 const LOOK_EVERY = 0.5
-const LOLLIPOP = 0.6
+const LOLLIPOP = 1.25
+const BOTTLE = 1000
 const TRIES = 12
 const NOT_THESE = ['ufo', 'bus']
 const YAMILA = 'Yamila'
@@ -32,7 +33,7 @@ const TAKES = ['Gracias, maestro.', 'Es de frutilla. Me hiciste el día.', 'Tom�
 const HELLOS = ['¡Colega! Acá está tranquilo. No lo digas fuerte.', 'Aguante, hermano. Hoy pagan todos.', 'Si ves al de la grúa, chiflá.', 'Linda franela. ¿Es nueva?']
 const LOVES = ['¿Flores? ¿Para mí? ¿Qué hiciste?', 'Ay, te acordaste. ¿Es mi cumpleaños?', 'Son hermosas. Se las voy a mostrar a mi vieja.']
 
-interface Deals { wants(id: ChangaId): boolean; clean(car: Car): void; did(what: 'chupetines' | 'regalos' | 'botellas' | 'saludos' | 'cancha', paid?: number): void }
+interface Deals { wants(id: ChangaId): boolean; open(id: ChangaId): boolean; clean(car: Car): void; did(what: 'chupetines' | 'regalos' | 'botellas' | 'saludos' | 'cancha', paid?: number): void }
 interface Spot { at: Vec2; label?: string; kind?: Blip['kind']; reach?: number; act(): void }
 interface Thing extends Vec2 { root: THREE.Object3D }
 
@@ -101,7 +102,7 @@ export class Changas {
     if (this.buyer) this.face(this.buyer)
     if (this.her) this.face(this.her)
     const spots = this.spots = this.find()
-    const far = spots.find((s) => s.kind && near(s.at, pos) > ROUTE_FROM)
+    const far = spots.find((s) => s.kind && (s.kind !== 'cliente' || this.deals.open('chupetines')) && near(s.at, pos) > ROUTE_FROM)
     if (!far) this.guia = null
     else {
       if (!this.guia || near(this.guia.to, far.at) > 12) this.guia = new Guia(w.city, { x: far.at.x, z: far.at.z })
@@ -136,10 +137,10 @@ export class Changas {
       this.bottles ??= Array.from({ length: 7 }, () => this.put(this.sidewalk(0, 110), bottle))
       for (const b of this.bottles) list.push({ at: b, label: 'Juntar la botella', act: () => void this.collect(b) })
       const [close] = [...this.bottles].sort((a, b) => near(a, w.player.pos) - near(b, w.player.pos))
-      if (close) list.push({ at: close, kind: 'mision', act() {} })
+      if (close && deals.open('botellas')) list.push({ at: close, kind: 'mision', act() {} })
     }
     const { car } = this
-    if (deals.wants('vidrios') && car?.state === 'estacionado' && !this.washed.has(car)) list.push({ at: car, kind: 'mision', label: 'Limpiar los vidrios', reach: CAR_REACH, act: () => { this.washed.add(car); this.look = 0; deals.clean(car) } })
+    if (deals.wants('vidrios') && car?.state === 'estacionado' && !this.washed.has(car)) list.push({ at: car, kind: deals.open('vidrios') ? 'mision' : undefined, label: 'Limpiar los vidrios', reach: CAR_REACH, act: () => { this.washed.add(car); this.look = 0; deals.clean(car) } })
     return list
   }
 
@@ -190,7 +191,7 @@ export class Changas {
       b.root.removeFromParent()
       this.bottles = this.bottles!.filter((x) => x !== b)
       w.sound.play('copas', w.player.pos)
-      this.deals.did('botellas')
+      this.deals.did('botellas', BOTTLE * this.home.barrio.mult)
     })
   }
   private async greet(other: Colega) {

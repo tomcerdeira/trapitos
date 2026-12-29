@@ -57,6 +57,7 @@ const WHIP_PAUSE = 0.55
 const COMBO = ['latigazo', 'reves', 'giro'] as const
 const COMBO_SECONDS = 1.6
 const VALET_PAY = 2.6
+const REPEAT: readonly GoalId[] = ['vidrios', 'chupetines', 'botellas']
 const CALL_EVERY = 55
 const FIRST_CALL = [20, 70] as const
 const HELP_DAYS = 3
@@ -188,11 +189,12 @@ export class Shift {
     const venue = VENUES[home.barrio.id]
     this.matchday = venue && matchDay(w.save.day) ? new Matchday(w, this.rng, venue, home, () => { this.encounters.gol(); if (!this.busy && w.player.mode === 'libre') w.player.gesture('baile') }) : null
     this.colegas = Colega.ofDay(w, home)
-    const possible: Partial<Record<GoalId, boolean>> = { ventas: lleva(w.save).length > 0, regalo: !!w.save.novia, saludo: this.colegas.length > 0, cancha: !!this.matchday?.venue.gates }
+    const possible: Partial<Record<GoalId, boolean>> = { ventas: lleva(w.save).length > 0, regalo: !!w.save.novia, saludo: this.colegas.length > 0, cancha: !!this.matchday }
     const metas = metasDe(w.save, this.rng, this.stats, (id) => possible[id] ?? true)
     w.update({ metas, ...marcar(w.save, ...metas.hoy.map((id) => metaId({ id }))) })
     this.changas = new Changas(w, this.rng, home, this.colegas, {
-      wants: (id) => (id !== 'regalo' || !this.novia || this.novia.over) && this.goals.some((g) => g.id === id),
+      wants: (id) => (id !== 'regalo' || !this.novia || this.novia.over) && (REPEAT.includes(id) ? !!w.save.metas?.hoy.includes(id) : this.goals.some((g) => g.id === id)),
+      open: (id) => this.goals.some((g) => g.id === id),
       clean: (car) => this.ventas.clean(car),
       did: (what, paid = 0) => {
         this.stats[what]++
@@ -455,7 +457,7 @@ export class Shift {
     this.w.update({ metas: { ...save.metas, pagas: [...save.metas.pagas, ...done.map((g) => g.id)] } })
     const bonus = goalBonus(this.home.barrio, save.day) * done.length
     this.earn(bonus)
-    this.w.hud.shout('¡Objetivo cumplido!', 'bien', [...done.map((g) => g.text), `+${plata(bonus)}`].join(' · '))
+    this.w.hud.shout('¡Objetivo cumplido!', 'meta', [...done.map((g) => g.text), `+${plata(bonus)}`].join(' · '))
     this.w.sound.play('objetivo', undefined, undefined, 0.5)
   }
 

@@ -631,10 +631,9 @@ function step(real: number) {
   if (mode === 'juego') {
     warnFar()
     if (!shift?.job?.choosingPrice) {
-      if (player.sitting && (input.pressed('mapa') || input.pressed('telefono') || input.pressed('foto'))) shift?.standUp()
+      if (player.sitting && (input.pressed('mapa') || input.pressed('telefono'))) shift?.standUp()
       if (input.pressed('mapa')) openMap()
       else if (input.pressed('telefono')) openPhone()
-      else if (input.pressed('foto')) openPhoto()
       else if (before === 'juego' && input.pressed('pausa')) openPause()
     }
     if (mode === 'juego' && !covered()) (shift ?? daily)?.update(f)

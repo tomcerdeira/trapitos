@@ -84,7 +84,7 @@ export interface Hud {
   askPrice(q: PriceAsk): Promise<Price>
   offer(q: OfferAsk): Promise<number | null>
   say(who: string, text: string, seconds?: number, turn?: Turn): boolean
-  shout(text: string, tone: 'bien' | 'mal' | 'plata' | 'neutro', sub?: string, turn?: 'ya'): void
+  shout(text: string, tone: 'bien' | 'mal' | 'plata' | 'neutro' | 'meta', sub?: string, turn?: 'ya'): void
   choice(title: string, text: string, options: string[], by?: readonly Autor[]): Promise<number>
   phone(save: Save, barrio: Barrio, a: { buy(group: Compra, id: SelfUp | SpotUp | RopaId | CosaId): void; wear(id: RopaId): void; order(o: Orden): void; fight(l: Lugar): void; call(c: Llamado): void; map(): void; photo(): void; close(): void }, open?: Compra): void
   kiosco(s: { money: number; energy: number; barrio: Barrio }, a: { buy(id: ProductoId): void; close(): void }): void

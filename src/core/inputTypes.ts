@@ -1,4 +1,4 @@
-export type Action = 'silbar' | 'usar' | 'ahi' | 'correr' | 'latigazo' | 'mapa' | 'telefono' | 'pausa' | 'foto' | 'precio1' | 'precio2' | 'precio3' | 'precio4' | 'mirar'
+export type Action = 'silbar' | 'usar' | 'ahi' | 'correr' | 'latigazo' | 'mapa' | 'telefono' | 'pausa' | 'precio1' | 'precio2' | 'precio3' | 'precio4' | 'mirar'
 export interface Input {
   readonly move: { x: number; y: number }
   readonly look: { dx: number; dy: number; zoom: number }
