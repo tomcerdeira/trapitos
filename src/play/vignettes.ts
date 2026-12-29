@@ -19,7 +19,9 @@ import {
 import type { FocoName } from '../sound/focos'
 import type { SfxName } from '../sound/sound'
 import { cream, gold, ink, propMaterial, red, sky, smoke } from './propTools'
+import type { Escena } from '../sabor'
 import { sceneSpot } from './sceneSpot'
+import { SCENES } from './sorpresas'
 import { carBow, collar, container, easel, garageDoor, leash, marchBanner, sofa, stall, terrace } from './streetProps'
 import { near, type Cuadra, type World } from './world'
 
@@ -37,7 +39,7 @@ const roomBeside = ({ city }: World, { edge }: Cuadra, { t, side }: Slot) => [-1
   return !solids.near(p.x, p.z, 1).some(b => !b.loose && overlaps(b, p.x, p.z, 0.3))
 })
 
-export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare) {
+export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare | Escena) {
   const { city, crowd, traffic, player } = w
   const { edge } = home
   const collectorCar = kind === 'coleccionista' ? traffic.cars
@@ -553,6 +555,7 @@ export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare) {
       confetti()
       break
     }
+    default: SCENES[kind]({ stage, animate, person, place, sync, held, carrying, wearHat, block, flagBearer, camera, loop, every, confetti })
   }
 
   for (const b of boxes) temporary.add(b)

@@ -21,6 +21,7 @@ const CHANCE = { barrio: 0.6, limo: 0.33, campeones: 0.17 }
 const UFO_CHANCE = 0.1
 const COMMON_CHANCE = 0.55
 const FIRST_WAIT = [20, 70] as const
+const surpriseId = (s: Sorpresa): string => `sorpresa/${s.title}`
 const sceneId = (r: Rare): string => `escena/${r}`
 
 export class Encounters {
@@ -42,7 +43,7 @@ export class Encounters {
   private info(k: Kind): Encounter { return k === 'barrio' ? this.local : ALL[k] }
 
   constructor(private w: World, private rng: Rng, level: number, firstDay: boolean, private home: Cuadra, private ritmo: Ritmo) {
-    this.local = SABOR[home.barrio.id].sorpresa
+    this.local = frescos(w.save, shuffled(rng, SABOR[home.barrio.id].sorpresas), surpriseId)[0]
     this.wet = home.barrio.id === 'madero'
     if (this.wet) w.look.env.weather = 'mojado'
     const ambient = seeded(w.save.day * 3989 + home.edge.id)
@@ -101,8 +102,9 @@ export class Encounters {
     this.w.update(marcar(this.w.save, this.id(k)))
     hud.shout(e.title, 'neutro', e.sub)
     if (k === 'barrio') {
+      this.w.update(marcar(this.w.save, surpriseId(this.local)))
       this.closeScene()
-      this.scene = vignette(this.w, this.home, this.home.barrio.id)
+      this.scene = vignette(this.w, this.home, this.local.scene ?? this.home.barrio.id)
     }
     if (e.car) this.special = e.car
     if (k === 'lluvia') { look.env.weather = 'lluvia'; look.env.flash(); sound.play('trueno', undefined, 0.8) }
