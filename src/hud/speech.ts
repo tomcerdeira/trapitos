@@ -37,6 +37,7 @@ function createLane(covered: () => boolean): { add(t: Text): void; clear(): void
     if (!now) return
     const hold = covered()
     now.el.style.animationPlayState = hold ? 'paused' : ''
+    now.el.style.visibility = hold ? 'hidden' : ''
     if (hold) return
     now.age += dt
     if (now.age >= (waiting.length ? now.text.least : now.text.seconds)) next()

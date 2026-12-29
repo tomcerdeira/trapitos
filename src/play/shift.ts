@@ -494,7 +494,7 @@ export class Shift {
       }
       return
     }
-    if (this.busy || this.heat.stars || this.threats.current || this.stats.parked < 2 || this.caller?.active || this.meada?.over === false || this.closing || (this.ring -= dt) > 0 || (!this.again && !this.ritmo.open)) return
+    if (this.busy || this.heat.stars || this.threats.current || this.stats.parked < 2 || this.caller?.active || this.meada?.over === false || this.closing || (this.ring -= dt) > 0 || !(this.again ? this.ritmo.calm : this.ritmo.open)) return
     this.ring = CALL_EVERY
     if (!this.again) this.telling = !this.telling
     if (this.telling && !this.again) { this.ritmo.start(); void this.story(this.stories.pop()); return }
