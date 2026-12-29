@@ -17,7 +17,7 @@ export class Ring {
   }
 }
 
-export const missed = (w: World, who: string): void => w.hud.say('Tu celu', `Llamada perdida de ${who}.`, 4)
+export const missed = (w: World, who: string): void => { w.hud.say('Tu celu', `Llamada perdida de ${who}.`, 4) }
 
 /** One of your people calls for help. While you are busy the phone waits. */
 export class Pedido implements Trouble {

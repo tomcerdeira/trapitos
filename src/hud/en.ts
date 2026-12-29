@@ -204,7 +204,7 @@ export const EN: Record<string, string> = {
   'Turista': 'Tourist', 'Jubilado': 'Retiree', 'Cheto': 'Posh kid', 'Recién recibida': 'New driver', 'Hincha': 'Football fan',
   'Porteño de ley': 'Die-hard local', 'Influencer': 'Influencer', 'Mamá al volante': 'Mom at the wheel', 'Economista de la tele': 'TV economist',
   'Tachero': 'Cabbie', 'Chofer de la quinceañera': "Birthday girl's driver", 'Marciano': 'Martian', 'Chofer del micro': 'Bus driver',
-  'El dueño de la cuadra': 'The owner of the block', 'Un remisero': 'A cab driver',
+  'El dueño de la cuadra': 'The owner of the block', 'Tu perro': 'Your dog', 'Un remisero': 'A cab driver',
   'Una vecina': 'A neighbor', 'El de la grúa': 'Tow truck guy', 'Tu celu': 'Your phone',
 
   'Esta cuadra tiene dueño, pichón.': 'This block has an owner, rookie.',

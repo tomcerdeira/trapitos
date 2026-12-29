@@ -37,7 +37,7 @@ export class Meada implements Trouble {
   private goal: { at: Vec2; face: Vec2 } | null = null
 
   constructor(private w: World, private done: (how: 'bien' | 'visto' | 'encima') => void) {
-    w.hud.shout('¡Me estoy meando!', 'mal', 'Buscá un árbol o algo que te tape')
+    w.hud.shout('¡Me estoy meando!', 'mal', 'Buscá un árbol o algo que te tape', 'ya')
     w.sound.play('mal')
   }
 

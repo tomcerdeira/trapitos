@@ -139,7 +139,7 @@ export class Encargo implements Trouble {
     w.player.root.visible = false
     w.rig.drive(car)
     w.sound.play('puerta', car)
-    w.hud.shout('Pisalo', 'neutro', `Tenés ${Math.round(this.left)} segundos`)
+    w.hud.shout('Pisalo', 'neutro', `Tenés ${Math.round(this.left)} segundos`, 'ya')
   }
   private drive(dt: number) {
     const { w, car } = this

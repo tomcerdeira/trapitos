@@ -119,7 +119,7 @@ export interface Driver {
   tarifa: number
   picante: number
   gracias: readonly string[]
-  chau: readonly string[]
+  chau: readonly string[] // the first one also fits a crash
   kind?: boolean
 }
 
@@ -315,8 +315,8 @@ export type Clientes = Readonly<Record<string, 'bien' | 'mal'>>
 export interface Volante { x: number; z: number; heading: number; total: number; damage: number }
 /** A mission you said yes to. After a reload it goes on from the search for the car, or at the wheel. */
 export interface Pendiente { call: Llamado; slot: string; to: { x: number; z: number }; left?: number; volante?: Volante }
-/** treat: the limo of day 1, null once it came. pitched: Rulo already got an answer. eventos: how many the day had. ataque: a corner that waits for your help. */
-export interface Media { day: number; barrio: BarrioId; t: number; stats: Stats; encargo?: Pendiente; ataque?: Lugar; treat?: 'espera' | 'llega' | null; pitched?: boolean; eventos?: number }
+/** treat: the limo of day 1, null once it came. pitched: Rulo already got an answer. eventos: how many the day had. chorros: how many thieves. ataque: a corner that waits for your help. */
+export interface Media { day: number; barrio: BarrioId; t: number; stats: Stats; encargo?: Pendiente; ataque?: Lugar; treat?: 'espera' | 'llega' | null; pitched?: boolean; eventos?: number; chorros?: number }
 export type Grupo = 'musica' | 'voces' | 'efectos' | 'calle'
 export type Volumen = Readonly<Record<Grupo, number>> // 0 to 1
 export const VOLUMEN: Volumen = { musica: 1, voces: 1, efectos: 1, calle: 1 }

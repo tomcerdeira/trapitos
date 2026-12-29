@@ -96,8 +96,8 @@ export class Gente {
       p.npc.heading = Math.atan2(pos.x - p.npc.x, pos.z - p.npc.z)
       p.npc.mood = 'habla'
       if (!free || w.save.memoria?.[this.id(p)] === w.save.day) continue
-      this.greeted(p)
-      w.hud.say(p.e.quien ? trapito(p.e.quien).name : BANDA, pick(this.rng, p.e.contra ? ENEMIGO : DICE[animo(p.e.leal)]), 3.5, 'charla')
+      const said = w.hud.say(p.e.quien ? trapito(p.e.quien).name : BANDA, pick(this.rng, p.e.contra ? ENEMIGO : DICE[animo(p.e.leal)]), 3.5, 'charla')
+      if (said) this.greeted(p)
     }
     const { enemy } = this
     if (enemy && free && w.input.pressed('usar')) this.fight(enemy.e)

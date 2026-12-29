@@ -167,7 +167,7 @@ export class Job {
     const result = { car, slot, plan: car.plan, grade, kerb: g.kerb }
     if (!terms.free && grade === 'choque') {
       const paid = -crashCost(terms.barrio, car.plan.spec)
-      w.hud.say(car.plan.driver.name, pick(terms.rng, car.plan.driver.chau), 3)
+      w.hud.say(car.plan.driver.name, car.plan.driver.chau[0], 3)
       this.release()
       return this.end({ ...result, price: 'voluntad', paid })
     }

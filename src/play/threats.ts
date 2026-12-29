@@ -97,8 +97,7 @@ export class Threats {
   private now: Trouble | null = null
   private next = 45
   private barked = false
-  private thieves = 0
-  constructor(private w: World, private rng: Rng, private money: (delta: number) => void, private dog: () => boolean, private ritmo: Ritmo) {}
+  constructor(private w: World, private rng: Rng, private money: (delta: number) => void, private dog: () => boolean, private ritmo: Ritmo, public thieves: number) {}
 
   update(dt: number, parked: Parked[], fee: number, busy: boolean, whipped: boolean): void {
     if (this.now) {
@@ -117,14 +116,14 @@ export class Threats {
     this.now = this.thief(pick(this.rng, parked), fee, this.dog())
   }
   private tow(target: Parked, fee: number) {
-    this.w.hud.say('Un remisero', '¡Ahí viene la grúa, pibe! ¡Por el que dejaste torcido!', 4)
+    this.w.hud.say('Un remisero', '¡Ahí viene la grúa, pibe! ¡Por el que dejaste torcido!', 4, 'ya')
     this.w.sound.play('bocinaBondi')
     return new Tow(this.w, target, this.settle(fee, '¡La grúa se fue sola!', '¡Se lo llevó la grúa!', 0.8, 2.2))
   }
   private thief(target: Parked, fee: number, dog: boolean) {
     const { car } = target
     const warn = pick(this.rng, WARN)
-    if (dog) { this.w.bark(); this.w.hud.say('Tu perro', '¡Grrr! Lo tengo del pantalón.', 4) } else this.w.hud.say('Una vecina', warn, 4)
+    if (dog) { this.w.bark(); this.w.hud.say('Tu perro', '¡Grrr! Lo tengo del pantalón.', 4, 'ya') } else this.w.hud.say('Una vecina', warn, 4, 'ya')
     this.w.sound.play('alarma', car)
     const npc = this.w.crowd.spawn('chorro', car.x + Math.sin(car.heading) * 38, car.z + Math.cos(car.heading) * 38)
     return new Thief(this.w, npc, target, dog, dog ? 1 : Math.max(1, 3 - this.w.save.self.silbato), this.settle(fee, '¡Tomatelás!', '¡Se llevó la rueda!', 1.2, 1.8))

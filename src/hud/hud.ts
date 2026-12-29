@@ -90,7 +90,7 @@ export function createHud(root: HTMLElement, city: City, front: Front = createFr
     cityMap(save, a) {
       if (a) map.open(save, a)
       else map.el.hidden = true
-      speech.hush()
+      speech.clear()
       mode()
     },
     placeBarrios: map.place,
@@ -110,7 +110,7 @@ export function createHud(root: HTMLElement, city: City, front: Front = createFr
       if (tray === mine) tray = null
       return picked
     },
-    say(who, line, seconds, turn) { if (turn !== 'charla') feed.add(who, line); speech.say(who, line, seconds, turn) },
+    say(who, line, seconds, turn) { if (turn !== 'charla') feed.add(who, line); return speech.say(who, line, seconds, turn) },
     shout(line, tone, sub, turn) { feed.add(line, sub, tone); speech.shout(line, tone, sub, turn) },
     choice(title, text, options, by) {
       cancelChoice?.()
@@ -132,7 +132,7 @@ export function createHud(root: HTMLElement, city: City, front: Front = createFr
     tele,
     mesa,
     cine,
-    photo(on, a) { shooting = on; photo.set(on, a); if (on) speech.hush(); mode() },
+    photo(on, a) { shooting = on; photo.set(on, a); if (on) speech.clear(); mode() },
     shot: showShot(sheets),
     close() {
       cancelChoice?.()

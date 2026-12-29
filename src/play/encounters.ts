@@ -50,10 +50,10 @@ export class Encounters {
       this.rareIn = 145 + ambient() * 85
     }
     this.next = firstDay ? 75 : 40
-    this.night = firstDay || rng() >= UFO
+    const recent = (k: Kind) => (w.save.memoria?.[this.id(k)] ?? -1) >= w.save.day - 1
+    this.night = firstDay || recent('ufo') || rng() >= UFO
     if (!this.night) ritmo.keep()
-    const yesterday = (k: Kind) => w.save.memoria?.[this.id(k)] === w.save.day - 1
-    this.kept = firstDay ? [] : (['barrio', 'limo', 'campeones'] as const).filter((k) => !yesterday(k) && rng() < CHANCE[k] && (k !== 'campeones' || level > 3))
+    this.kept = firstDay ? [] : (['barrio', 'limo', 'campeones'] as const).filter((k) => !recent(k) && rng() < CHANCE[k] && (k !== 'campeones' || level > 3))
     for (const _ of this.kept) ritmo.keep()
     const [common] = frescos(w.save, shuffled(rng, ['lluvia', 'filmando'] as const), (k) => this.id(k))
     this.bag = firstDay ? ['barrio', 'lluvia'] : shuffled(rng, [...this.kept, common])

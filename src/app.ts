@@ -253,11 +253,16 @@ const headline = ({ que, quien, barrio }: Novedad): string => {
   const { name } = trapito(quien)
   return que === 'traicion' ? `${name} te traicionó. Se llevó plata y la esquina de ${barrioById(barrio).name}.` : `La policía se llevó a ${name}.`
 }
-function tellFeats(): string[] {
-  const list = fresh
-  fresh = []
-  if (list.length > 2) return [`${list.length} hazañas nuevas. Están en el Álbum del celu.`]
-  return list.map((id) => `Hazaña nueva: ${HAZANAS.find((z) => z.id === id)!.text}`)
+/** One each day. The others wait for the next day. */
+function tellFeat(): string | undefined {
+  if (fresh.length > 2) {
+    const n = fresh.length
+    fresh = []
+    return `${n} hazañas nuevas. Están en el Álbum del celu.`
+  }
+  const [id, ...rest] = fresh
+  fresh = rest
+  return id && `Hazaña nueva: ${HAZANAS.find((z) => z.id === id)!.text}`
 }
 async function endShift() {
   const s = shift!
@@ -280,13 +285,14 @@ async function endShift() {
   const back = volver(save, today)
   const hot = zonaCaliente(save, new Date())
   const leave = () => { resting = false; hud.close(); restore(); s.quit() }
-  // The screen shows the first one only. Bad news goes first.
-  const news = [
-    ...night.pasó.map(headline), ...(save.rulo === 'llega' ? [`Mañana arranca Rulo. Te da ${plata(porNoche(save))} por noche.`] : []), ...tellFeats(),
-    ...(VENUES[b.id] && matchDay(save.day) ? [`Mañana hay partido en ${b.name}. Se paga más.`] : []), ...(save.day === 2 && save.conocidos.length ? ['Mañana vuelve alguien que te conoce.'] : []),
-    ...(hot ? [`Zona caliente hasta el domingo: ${barrioById(hot).name}. Pagan el doble que en El Obelisco.`] : []), ...(back ? [back] : []),
-  ]
-  hud.dayEnd({ stats: s.stats, day: save.day - 1, night: night.total, news: news[0], card }, {
+  // One line of news. But each loss in the night shows, because nothing else tells it.
+  const news = night.pasó.length ? night.pasó.map(headline) : [
+    save.rulo === 'llega' ? `Mañana arranca Rulo. Te da ${plata(porNoche(save))} por noche.` : tellFeat()
+      ?? (VENUES[b.id] && matchDay(save.day) ? `Mañana hay partido en ${b.name}. Se paga más.` : null)
+      ?? (save.day === 2 && save.conocidos.length ? 'Mañana vuelve alguien que te conoce.' : null)
+      ?? (hot ? `Zona caliente hasta el domingo: ${barrioById(hot).name}. Pagan el doble que en El Obelisco.` : back),
+  ].filter((line) => line !== null)
+  hud.dayEnd({ stats: s.stats, day: save.day - 1, night: night.total, news, card }, {
     share: () => share(card, text, best), tweet: () => void open(tweetUrl(text, challengeUrl(best)), '_blank', 'noopener'),
     daily: save.daily?.n === today ? undefined : () => { leave(); shift = null; here = base(); showTitle(); openDaily() },
     next() { leave(); startShift(); player.mode = 'libre'; mode = 'juego'; collect() },

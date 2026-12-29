@@ -15,7 +15,7 @@ const reading = (line: string) => Math.max(LEAST, 1 + line.length * 0.04)
 interface Text { seconds: number; least: number; turn?: Turn; show(): HTMLElement }
 
 /** One place on the screen. Texts wait here, so a new one does not erase one that nobody read yet. */
-function createLane(covered: () => boolean): { add(t: Text): void; clear(): void } {
+function createLane(covered: () => boolean): { add(t: Text): boolean; clear(): void } {
   let now: { el: HTMLElement; text: Text; age: number } | null = null
   let waiting: readonly Text[] = []
   let timer = 0
@@ -46,29 +46,27 @@ function createLane(covered: () => boolean): { add(t: Text): void; clear(): void
   return {
     clear,
     add(text) {
-      if (text.turn === 'charla' && now) return
+      if (text.turn === 'charla' && (now || covered())) return false
       const atOnce = text.turn === 'ya' || now?.text.turn === 'charla'
       waiting = atOnce ? [text] : [...waiting, text].slice(-WAITING)
       if (atOnce || !now) next()
-      if (timer) return
-      last = performance.now()
-      timer = window.setInterval(tick, TICK_MS)
+      if (!timer) { last = performance.now(); timer = window.setInterval(tick, TICK_MS) }
+      return true
     },
   }
 }
 
-interface Speech extends Pick<Hud, 'say' | 'shout'> { hush(): void; clear(): void }
+interface Speech extends Pick<Hud, 'say' | 'shout'> { clear(): void }
 
 export function createSpeech(host: HTMLElement, stack: HTMLElement, covered: () => boolean): Speech {
   const talk = createLane(() => covered() || stack.classList.contains('fuera'))
   const loud = createLane(covered)
 
   return {
-    hush: talk.clear,
     clear() { talk.clear(); loud.clear() },
     say(who, line, seconds = Math.min(6, 1.6 + line.length * 0.055), turn) {
       const least = reading(line)
-      talk.add({ seconds: Math.max(seconds, least), least, turn, show() {
+      return talk.add({ seconds: Math.max(seconds, least), least, turn, show() {
         const wave = h('span.onda', { 'aria-hidden': 'true' }, ...Array.from({ length: 7 }, () => h('i')))
         const el = h('div.subtitulo', { role: 'status' }, who ? h('header', {}, wave, who) : null, h('p', {}, line))
         stack.append(el)

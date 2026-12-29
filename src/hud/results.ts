@@ -23,7 +23,7 @@ export const showDayEnd = (sheets: Sheets): Hud['dayEnd'] => (r, a) => {
   const rows = lines.map(([k, v]) => h('div', {}, h('dt', {}, k), h('dd.fina', {}, v)))
   sheets.show({ kind: 'cierre', label: `Fin del día ${r.day}` }, h('section.hoja.cierre', {},
     h('div.tarjeta', {}, r.card),
-    h('div', {}, h('h2.fina', {}, stats.earned > 0 ? `Día ${r.day}. Te llevaste` : `Día ${r.day}. Ni para el bondi`), won, h('dl', {}, ...rows), !!r.news && h('p.vuelve', {}, r.news)),
+    h('div', {}, h('h2.fina', {}, stats.earned > 0 ? `Día ${r.day}. Te llevaste` : `Día ${r.day}. Ni para el bondi`), won, h('dl', {}, ...rows), ...r.news.map((line) => h('p.vuelve', {}, line))),
     h('div.cola', {}, h('button.btn.lleno', { type: 'button', onclick: a.next }, 'Mañana será otro día'), !!a.daily && h('button.btn', { type: 'button', onclick: a.daily }, 'Jugar el desafío de hoy'), ...shareButtons(a))))
   const steps = rows.length + 1
   animate(calm.matches ? 1 : 2100, (f) => {

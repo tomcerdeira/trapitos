@@ -124,7 +124,7 @@ export class Heat implements Trouble {
     for (const c of this.cops) c.mood = 'habla'
     this.add(1)
     w.sound.play('whoosh', w.player.pos)
-    w.hud.shout('¡Rajá!', 'mal', 'Corré antes de que reaccionen')
+    w.hud.shout('¡Rajá!', 'mal', 'Corré antes de que reaccionen', 'ya')
   }
   private jail() {
     const { cops, patrol } = this

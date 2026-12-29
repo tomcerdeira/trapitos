@@ -90,6 +90,8 @@ const IN_JAIL = { fianza: 45, visita: 75, truco: 60 }
 const GRUDGE = [40, 70] as const
 const GRUDGE_PART = 0.4
 const CARTA = 'carta/'
+const YAMILA_CAME = 'visita/yamila'
+const FAFA_CAME = 'visita/fafa'
 const cardId = (c: Card): string => CARTA + c.title
 const FED = { seconds: 90, pay: 1.2 }
 
@@ -168,7 +170,7 @@ export class Shift {
     this.greeted = !this.known.length
     this.rng = seeded(w.save.day * 977 + home.edge.id)
     this.ritmo = new Ritmo(half?.eventos)
-    this.threats = new Threats(w, this.rng, (d) => this.earn(d), () => this.spot.perro > 0, this.ritmo)
+    this.threats = new Threats(w, this.rng, (d) => this.earn(d), () => this.spot.perro > 0, this.ritmo, half?.chorros ?? 0)
     this.heat = new Heat(w, this.law)
     this.energia = new Energia(w)
     this.encounters = new Encounters(w, this.rng, level, firstDay, home, this.ritmo)
@@ -180,9 +182,10 @@ export class Shift {
     if (firstDay) { this.telling = false; this.ring = 70 }
     w.look.env.hours = this.hours
     this.card = frescos(w.save, shuffled(this.rng, [...CARDS, SABOR[home.barrio.id].historia]), cardId)[0]
-    if (w.save.novia ? !firstDay && this.rng() < VISIT_DAYS : w.save.day >= VISIT_FROM_DAY) { const [a, b] = w.save.novia ? VISIT_AGAIN : VISIT_FIRST; this.visit = a + this.rng() * (b - a); this.ritmo.keep() }
+    const today = (id: string) => w.save.memoria?.[id] === w.save.day
+    if (!today(YAMILA_CAME) && (w.save.novia ? !firstDay && this.rng() < VISIT_DAYS : w.save.day >= VISIT_FROM_DAY)) { const [a, b] = w.save.novia ? VISIT_AGAIN : VISIT_FIRST; this.visit = a + this.rng() * (b - a); this.ritmo.keep() }
     const met = w.save.fafafa || w.save.fafa
-    if (met ? !firstDay && this.rng() < DEALER_DAYS : w.save.day >= DEALER_FROM_DAY && w.save.novia) { const [a, b] = met ? DEALER_AGAIN : DEALER_FIRST; this.dealer = a + this.rng() * (b - a); this.ritmo.keep() }
+    if (!today(FAFA_CAME) && (met ? !firstDay && this.rng() < DEALER_DAYS : w.save.day >= DEALER_FROM_DAY && w.save.novia)) { const [a, b] = met ? DEALER_AGAIN : DEALER_FIRST; this.dealer = a + this.rng() * (b - a); this.ritmo.keep() }
     this.alarm = ALARM[0] + this.rng() * (ALARM[1] - ALARM[0])
     this.gente = new Gente(w, this.rng, home, (l) => this.takeOn(l, false))
     this.openSlots()
@@ -263,7 +266,7 @@ export class Shift {
   private get hours() { return (DAY_START + Math.min(MIDNIGHT, this.t / this.seconds) * DAY_HOURS) % 24 }
   get media(): Media {
     const asked = this.pitched && !(this.caller instanceof Rulo && this.caller.active)
-    return { day: this.w.save.day, barrio: this.home.barrio.id, t: this.t, stats: { ...this.stats }, encargo: this.encargo?.saved ?? this.pending, ataque: this.attack, treat: this.treat, pitched: asked, eventos: this.ritmo.count }
+    return { day: this.w.save.day, barrio: this.home.barrio.id, t: this.t, stats: { ...this.stats }, encargo: this.encargo?.saved ?? this.pending, ataque: this.attack, treat: this.treat, pitched: asked, eventos: this.ritmo.count, chorros: this.threats.thieves }
   }
   /** Where the car waits that you were driving before the reload. */
   get wheel() { return this.pending?.volante }
@@ -285,7 +288,7 @@ export class Shift {
   private get busy() { return this.jailed || !!this.job || !!this.valet || !!this.duel || !!this.encargo?.driving || this.avenging || !!this.meada?.peeing || !!this.novia?.talking || !!this.caller?.talking || this.asking || this.ventas.busy }
 
   private get avenging() { return !!this.desquite && !this.desquite.waiting }
-  private get canAvenge() { return !!this.desquite?.waiting && this.desquite.ready && !this.busy && !this.trouble && !this.w.player.sitting && this.w.player.mode === 'libre' }
+  private get canAvenge() { return !!this.desquite?.waiting && this.desquite.ready && !this.busy && !this.trouble?.prompts.some((p) => p.action === 'usar') && !this.w.player.sitting && this.w.player.mode === 'libre' }
   /** Something is happening now. It holds the quiet time of the day clock. */
   private get eventful() { return !!this.trouble || !!this.caller?.active || !!this.ride || !!this.rival || this.asking || this.encounters.showing }
 
@@ -339,7 +342,7 @@ export class Shift {
     const pay = r.grade === 'choque' ? -crashCost(barrio, spec) : priceFor(barrio, spec, 'voluntad') * VALET_PAY * (r.grade === 'clavado' ? 1.4 : 1) * this.boost(r.grade === 'clavado') * Math.max(0.2, 1 - r.damage * 0.5)
     const paid = Math.round(pay / 100) * 100
     this.w.hud.shout(r.late ? '¡Volvió el dueño!' : r.grade === 'choque' ? '¿Qué le hiciste?' : `+${plata(paid)}`, paid > 0 ? 'plata' : 'mal', r.damage > 0.2 ? 'Te descontó los rayones' : undefined)
-    this.w.hud.say(r.car.plan.driver.name, pick(this.rng, paid > 0 ? [...r.car.plan.driver.gracias, ...SABOR[barrio.id].gracias] : r.car.plan.driver.chau), 3)
+    this.w.hud.say(r.car.plan.driver.name, paid > 0 ? pick(this.rng, [...r.car.plan.driver.gracias, ...SABOR[barrio.id].gracias]) : r.car.plan.driver.chau[0], 3)
     this.w.sound.play(paid > 0 ? 'billete' : 'mal')
     if (r.grade === 'clavado') this.w.crowd.applaud(r.car)
     if (r.late) this.heat.add(0.6)
@@ -622,7 +625,7 @@ export class Shift {
     this.threats.update(f.dt, this.parked, 2500 * this.home.barrio.mult, handsFull || this.heat.stars > 0 || this.closing, whipped)
     this.heat.update(f.dt, !!this.encargo?.stolen)
     if (this.lesson === 'guardado' && (this.savedFor += f.dt) > SAVED_SECONDS) w.update(learn(w.save, 'guardado'))
-    if (!this.ended && this.closing && !this.busy && !this.trouble) { this.ended = true; this.mareo.stop(); this.standUp(); this.over() }
+    if (!this.ended && this.closing && !this.busy && !this.trouble && !this.desquite) { this.ended = true; this.mareo.stop(); this.standUp(); this.over() }
   }
 
   /** The day is out of time. What already started goes on to its end, and nothing new starts. */
@@ -653,6 +656,7 @@ export class Shift {
     if (handsFull || this.job || this.trouble || this.closing || this.w.player.mode !== 'libre' || !this.ritmo.calm) return
     this.visit = Infinity
     this.ritmo.startKept()
+    this.w.update(marcar(this.w.save, YAMILA_CAME))
     this.novia = new Novia(this.w, this.rng, this.home.barrio.mult, () => ({ save: this.w.save, parked: this.stats.parked, earned: this.stats.earned, partido: this.matchday?.phase === 'juega' }), (d) => this.earn(d), (how) => {
       if (how === 'mal') this.combo = 0
       if (how === 'bien') this.fed = FED.seconds
@@ -687,6 +691,7 @@ export class Shift {
     if (handsFull || this.job || this.trouble || this.closing || w.player.mode !== 'libre' || this.caller?.over === false || !this.ritmo.calm) return
     this.dealer = Infinity
     this.ritmo.startKept()
+    w.update(marcar(w.save, FAFA_CAME))
     if (this.rng() < DEALER_BY_CAR) this.ride = { car: w.traffic.hail('transa', w.player.pos), left: RIDE_SECONDS }
     else this.offerDrugs(null)
   }
