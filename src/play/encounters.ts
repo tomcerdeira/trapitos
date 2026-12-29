@@ -18,9 +18,9 @@ const ALL: Record<Exclude<Kind, 'barrio'>, Encounter> = {
 
 const QUIET = 30
 const CHANCE = { barrio: 0.6, limo: 0.33, campeones: 0.17 }
-const UFO = 0.1
-const COMMON = 0.55
-const FIRST = [20, 70] as const
+const UFO_CHANCE = 0.1
+const COMMON_CHANCE = 0.55
+const FIRST_WAIT = [20, 70] as const
 const sceneId = (r: Rare): string => `escena/${r}`
 
 export class Encounters {
@@ -50,14 +50,14 @@ export class Encounters {
       this.rare = frescos(w.save, shuffled(ambient, RARE), sceneId)[0]
       this.rareIn = 145 + ambient() * 85
     }
-    this.next = firstDay ? 75 : between(rng, FIRST)
+    this.next = firstDay ? 75 : between(rng, FIRST_WAIT)
     const recent = (k: Kind) => (w.save.memoria?.[this.id(k)] ?? -1) >= w.save.day - 1
-    this.night = firstDay || recent('ufo') || rng() >= UFO
+    this.night = firstDay || recent('ufo') || rng() >= UFO_CHANCE
     if (!this.night) ritmo.keep()
     this.kept = firstDay ? [] : (['barrio', 'limo', 'campeones'] as const).filter((k) => !recent(k) && rng() < CHANCE[k] && (k !== 'campeones' || level > 3))
     for (const _ of this.kept) ritmo.keep()
     const [common] = frescos(w.save, shuffled(rng, ['lluvia', 'filmando'] as const), (k) => this.id(k))
-    this.bag = firstDay ? ['barrio', 'lluvia'] : shuffled(rng, rng() < COMMON ? [...this.kept, common] : this.kept)
+    this.bag = firstDay ? ['barrio', 'lluvia'] : shuffled(rng, rng() < COMMON_CHANCE ? [...this.kept, common] : this.kept)
   }
 
   update(dt: number, busy: boolean): void {

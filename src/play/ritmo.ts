@@ -1,8 +1,8 @@
 import type { Rng } from '../rules'
 
-const FIRST = [15, 55] as const
+const FIRST_QUIET = [15, 55] as const
 const QUIET = [25, 90] as const
-const A_DAY = [2, 5] as const
+const EVENTS_A_DAY = [2, 5] as const
 
 export const between = (rng: Rng, [least, most]: readonly [number, number]): number => least + rng() * (most - least)
 
@@ -13,8 +13,8 @@ export class Ritmo {
   private readonly most: number
   /** `rng` starts from the day, so a page reload gives the same number of events. */
   constructor(private rng: Rng, private seen = 0) {
-    this.most = Math.floor(between(rng, [A_DAY[0], A_DAY[1] + 1]))
-    this.pause = this.quiet = between(rng, FIRST)
+    this.most = Math.floor(between(rng, [EVENTS_A_DAY[0], EVENTS_A_DAY[1] + 1]))
+    this.pause = this.quiet = between(rng, FIRST_QUIET)
   }
 
   get count(): number { return this.seen }

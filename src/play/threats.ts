@@ -91,7 +91,7 @@ class Tow implements Trouble {
   get prompts() { return this.truck.state === 'listo' && this.reach() ? [{ action: 'usar' as const, label: '¡Ya sale, jefe!' }] : [] }
 }
 
-const FIRST = [25, 80] as const
+const FIRST_WAIT = [25, 80] as const
 const WARN = [
   '¡Ese le está mirando las ruedas!', '¡Ojo con ese, que no viene a pasear!', '¡Che, el del auto! ¡Te lo están desarmando!',
   '¡Trapito! ¡Ese trajo un gato y no hace miau!', '¡Eh, que ese no es el gomero!', '¡Miralo al vivo, ya está agachado!', '¡Te dejan el auto arriba de un cajón!',
@@ -105,7 +105,7 @@ export class Threats {
   private now: Trouble | null = null
   private next: number
   private barked = false
-  constructor(private w: World, private rng: Rng, private money: (delta: number) => void, private dog: () => boolean, private ritmo: Ritmo, public thieves: number) { this.next = between(rng, FIRST) }
+  constructor(private w: World, private rng: Rng, private money: (delta: number) => void, private dog: () => boolean, private ritmo: Ritmo, public thieves: number) { this.next = between(rng, FIRST_WAIT) }
 
   update(dt: number, parked: Parked[], fee: number, busy: boolean, whipped: boolean): void {
     if (this.now) {

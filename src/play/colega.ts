@@ -16,12 +16,12 @@ import { type Cuadra, type World, near } from './world'
 const [FROM, TO] = [45, 230]
 const SEES = 170
 const SPOTS = 4
-const CLOSEST = 6
-const EVERY = [9, 22] as const
+const NEAREST_BLOCKS = 6
+const CAR_EVERY = [9, 22] as const
 const WALK = 2.4
-const AHEAD = 5
-const PATIENCE = 12
-const ROOM = 14
+const METERS_AHEAD = 5
+const WALK_SECONDS = 12
+const NEAR_PLAYER = 14
 
 /** Reused each day: a new one each day fills the graphics card. */
 const rags: Pelea[] = []
@@ -50,7 +50,7 @@ export class Colega {
       const slots = spots.filter((s) => s.side === spots[0].side).slice(0, SPOTS)
       return slots.length < 2 ? [] : [{ edge, slots }]
     })
-    const blocks = shuffled(rng, all.sort((a, b) => near(a.slots[0], home) - near(b.slots[0], home)).slice(0, CLOSEST))
+    const blocks = shuffled(rng, all.sort((a, b) => near(a.slots[0], home) - near(b.slots[0], home)).slice(0, NEAREST_BLOCKS))
     const people = shuffled(rng, TRAPITOS.filter((p) => !mine.includes(p.id)))
     return blocks.slice(0, rng() < 0.5 ? 1 : 2).map((b, i) => new Colega(w, rng, b.edge, b.slots, people[i].look, rags[i] ??= new Pelea(), people[i].name))
   }
@@ -58,7 +58,7 @@ export class Colega {
   get spot(): Vec2 { return this.npc ?? this.beside(this.at) }
   get here(): boolean { return !!this.npc }
 
-  private beside(s: Slot) { return this.w.city.pointOn(this.edge, s.t + (s.side < 0 && !this.edge.oneWay ? -AHEAD : AHEAD), s.side * (this.edge.road / 2 + 0.8)) }
+  private beside(s: Slot) { return this.w.city.pointOn(this.edge, s.t + (s.side < 0 && !this.edge.oneWay ? -METERS_AHEAD : METERS_AHEAD), s.side * (this.edge.road / 2 + 0.8)) }
 
   update(dt: number): void {
     const { w } = this
@@ -67,8 +67,8 @@ export class Colega {
     this.t += dt
     const [work] = this.solos.list
     this.solos.update(dt)
-    if (work?.car.state === 'estacionado') { this.parked = [...this.parked, work]; this.next = EVERY[0] + this.rng() * (EVERY[1] - EVERY[0]) }
-    if (work && work.slot !== this.at) { this.at = work.slot; this.going = PATIENCE }
+    if (work?.car.state === 'estacionado') { this.parked = [...this.parked, work]; this.next = CAR_EVERY[0] + this.rng() * (CAR_EVERY[1] - CAR_EVERY[0]) }
+    if (work && work.slot !== this.at) { this.at = work.slot; this.going = WALK_SECONDS }
     if ((this.going -= dt) > 0) { npc.mood = 'camina'; if (w.crowd.goTo(npc, this.beside(this.at), WALK)) this.going = 0 }
     else {
       const at = work?.car ?? this.at
@@ -80,11 +80,11 @@ export class Colega {
   }
   private call() {
     const { w: { traffic, player }, rng } = this
-    this.next = EVERY[0]
+    this.next = CAR_EVERY[0]
     const free = this.slots.filter((s) => traffic.isFree(s))
     if (free.length) { const slot = pick(rng, free); this.solos.park(slot, planAt(rng, slot, 0)) }
     if (free.length > 1) return
-    const old = this.parked.find((p) => p.car.state === 'estacionado' && near(p.car, player.pos) > ROOM)
+    const old = this.parked.find((p) => p.car.state === 'estacionado' && near(p.car, player.pos) > NEAR_PLAYER)
     this.parked = this.parked.filter((p) => p !== old && p.car.state === 'estacionado')
     if (old) traffic.leave(old.car)
   }

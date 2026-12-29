@@ -23,7 +23,7 @@ const SWEET = 0.34
 const SOUR = 0.72
 const GONE = 30
 const LEAVE_SECONDS = 16
-const CLAIMS = 0.5
+const CLAIM_CHANCE = 0.5
 const SCENES = ['¡Vecinos! ¡Salgan a mirar! ¡Este es el señor que no contesta!', '¡Miren bien, chicas! ¡Este está soltero desde ahora!', '¡Me voy a lo de mi vieja! ¡Y me llevo el ventilador!'] as const
 const COLD = ['En casa seguimos hablando. Y llevá pan.', 'Te salvó que tengo turno en la peluquería.', 'No te perdoné. Te di una prórroga.'] as const
 const HUGS = ['Vení, tonto. Te hice un sánguche de milanesa.', 'Dale, vení. Te guardé tarta de la buena.', 'Sos un desastre, pero sos mi desastre. Tomá, una empanada.'] as const
@@ -66,7 +66,7 @@ export class Novia implements Trouble {
     const last = w.save.novia
     this.enojo = ENOJO[last ?? 'nueva']
     this.topics = shuffled(rng, preguntas).slice(0, rng() < 0.5 ? 1 : 2)
-    this.claims = last === 'promesa' || rng() < CLAIMS
+    this.claims = last === 'promesa' || rng() < CLAIM_CHANCE
     w.sound.play('telefono')
     navigator.vibrate?.(180)
     this.text = selfie ? '¿Y ese de la foto? Ya voy para allá.' : last === 'plantada' ? 'Ya sé en qué cuadra estás. No te muevas.' : '¿Dónde estás? Dejá, ya te vi.'

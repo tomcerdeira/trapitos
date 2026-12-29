@@ -13,7 +13,7 @@ import { type Trouble, type World, near } from './world'
 const FIND_SECONDS = 60
 const FIND: [number, number] = [25, 95]
 const TRIP: [number, number] = [420, 800]
-const LONGEST = 1500 // m by the streets
+const LONGEST_METERS = 1500
 const PACE = 9.5
 const SPARE = 16
 const ARRIVE = 9
@@ -71,7 +71,7 @@ export class Encargo implements Trouble {
       const far = near(to, car)
       if (far < TRIP[0] || far > TRIP[1]) continue
       const way = route(w.city, car, to, { drive: true })
-      if (way.length > 3 && pathLength(way) < LONGEST) return to
+      if (way.length > 3 && pathLength(way) < LONGEST_METERS) return to
     }
     return null
   }

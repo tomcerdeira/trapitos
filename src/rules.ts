@@ -210,7 +210,7 @@ export type GoalId = ChangaId | 'clavados' | 'sanos' | 'cerca' | 'seguidos' | 'p
 export interface Goal { id: GoalId; text: string; of: number; count: (s: Stats) => number; lost?: (s: Stats) => boolean }
 const FIRST_DAYS = 3
 const GOALS_A_DAY = 3
-export const PEGADITO = 25 // cm
+export const PEGADITO_CM = 25
 const PRICE_GOALS: readonly GoalId[] = ['picantes', 'voluntad', 'tarifa']
 const NOT_AT_FIRST: readonly GoalId[] = ['kiosco', 'desquite']
 const CHANGAS: readonly GoalId[] = ['cancha', 'vidrios', 'chupetines', 'regalo', 'botellas', 'saludo']
@@ -227,7 +227,7 @@ export const goalsFor = (day: number): Goal[] => {
     { id: 'ventas', text: `Vendé ${n.ventas} cosas`, of: n.ventas, count: (s) => s.sold },
     { id: 'voluntad', text: `Cobrá a voluntad ${n.voluntad} veces`, of: n.voluntad, count: (s) => s.voluntad },
     { id: 'tarifa', text: `Cobrá la tarifa ${n.tarifa} veces`, of: n.tarifa, count: (s) => s.tarifa },
-    { id: 'pegaditos', text: `Dejá ${n.pegaditos} a menos de ${PEGADITO} cm`, of: n.pegaditos, count: (s) => s.pegaditos },
+    { id: 'pegaditos', text: `Dejá ${n.pegaditos} a menos de ${PEGADITO_CM} cm`, of: n.pegaditos, count: (s) => s.pegaditos },
     { id: 'kiosco', text: 'Comprá algo en el kiosco', of: 1, count: (s) => s.kiosco },
     { id: 'desquite', text: 'Desquitate de uno que no te pagó', of: 1, count: (s) => s.desquites },
     { id: 'vidrios', text: n.vidrios > 1 ? `Limpiá los vidrios de ${n.vidrios} autos` : 'Limpiá los vidrios de un auto', of: n.vidrios, count: (s) => s.vidrios },

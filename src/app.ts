@@ -18,7 +18,7 @@ import { createFront } from './hud/front'
 import { createHud } from './hud/hud'
 import { keepPhoto } from './hud/scrapbook'
 import { Carcel } from './carcel/carcel'
-import { joined } from './city/route'
+import { gapBridges } from './city/route'
 import { Stadium } from './futbol/stadium'
 import { VENUES } from './futbol/venues'
 import { createLook } from './look/look'
@@ -724,7 +724,7 @@ for (const g of Object.keys(save.volumen) as Grupo[]) sound.setVolume(g, save.vo
 place(here)
 /** With the player's street and the sky already in the scene all shaders get built: afterwards nothing stutters. */
 async function warm() {
-  joined(city)
+  gapBridges(city)
   const soon = () => new Promise((r) => setTimeout(r))
   rig.follow(player)
   for (let i = 0; i < 90; i++) { step(1 / 30); if (i % 6 === 0) { hud.loading(0.6 + i / 900, 'Barriendo la vereda'); await soon() } }

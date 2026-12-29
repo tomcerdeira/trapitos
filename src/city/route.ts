@@ -2,16 +2,16 @@ import type { Vec2 } from '../core/types'
 import { clearLine } from '../people/solid'
 import type { City, Edge } from './city'
 
-const AVENUE = 0.8
-const WRONG_WAY = 20
-const U_TURN = 140
-const FAR = 2500
-const TO = -1
-export interface Going { drive?: boolean; heading?: number }
+const AVENUE_TOLL = 0.8
+const WRONG_WAY_TOLL = 20
+const U_TURN_TOLL = 140
+const SEARCH_RADIUS = 2500
+const GOAL = -1
+interface Going { drive?: boolean; heading?: number }
 
-const GAP = 120
+const LONGEST_GAP = 120
 const bridges = new WeakMap<City, Map<number, number[]>>()
-export function joined(city: City): Map<number, number[]> {
+export function gapBridges(city: City): Map<number, number[]> {
   const known = bridges.get(city)
   if (known) return known
   const { nodes, edges } = city
@@ -25,7 +25,7 @@ export function joined(city: City): Map<number, number[]> {
     size.push(queue.length)
   }
   const cells = new Map<string, number[]>()
-  const cell = (v: number) => Math.floor(v / GAP)
+  const cell = (v: number) => Math.floor(v / LONGEST_GAP)
   for (const n of nodes) if (n.edges.length) { const k = `${cell(n.x)},${cell(n.z)}`; const list = cells.get(k); if (list) list.push(n.id); else cells.set(k, [n.id]) }
   const main = size.indexOf(Math.max(...size))
   const out = new Map<number, number[]>()
@@ -33,7 +33,7 @@ export function joined(city: City): Map<number, number[]> {
   for (const n of nodes) {
     if (!n.edges.length || part[n.id] === main) continue
     for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const o of cells.get(`${cell(n.x) + i},${cell(n.z) + j}`) ?? []) {
-      if (part[o] === part[n.id] || (part[o] !== main && o < n.id) || Math.hypot(nodes[o].x - n.x, nodes[o].z - n.z) > GAP || !clearLine(city, n, nodes[o], 0.2)) continue
+      if (part[o] === part[n.id] || (part[o] !== main && o < n.id) || Math.hypot(nodes[o].x - n.x, nodes[o].z - n.z) > LONGEST_GAP || !clearLine(city, n, nodes[o], 0.2)) continue
       link(n.id, o)
       link(o, n.id)
     }
@@ -42,13 +42,13 @@ export function joined(city: City): Map<number, number[]> {
   return out
 }
 
-const toll = (e: Edge, dir: 1 | -1, drive?: boolean) => (e.road > 11 ? AVENUE : 1) * (drive && (e.road < 5 || (dir < 0 && e.oneWay)) ? WRONG_WAY : 1)
+const toll = (e: Edge, dir: 1 | -1, drive?: boolean) => (e.road > 11 ? AVENUE_TOLL : 1) * (drive && (e.road < 5 || (dir < 0 && e.oneWay)) ? WRONG_WAY_TOLL : 1)
 
 export function route(city: City, from: Vec2, to: Vec2, { drive, heading }: Going = {}): Vec2[] {
   const [a, b] = [city.nearestEdge(from.x, from.z), city.nearestEdge(to.x, to.z)]
   if (!a || !b) return []
   if (a.id === b.id) return [from, to]
-  const gaps = joined(city)
+  const gaps = gapBridges(city)
   const cost = new Map<number, number>()
   const back = new Map<number, number>()
   const open = new Set<number>()
@@ -58,20 +58,20 @@ export function route(city: City, from: Vec2, to: Vec2, { drive, heading }: Goin
     open.add(n)
     if (last !== undefined) back.set(n, last)
   }
-  const turns = (dir: 1 | -1) => (heading !== undefined && dir * (a.dx * Math.sin(heading) + a.dz * Math.cos(heading)) < 0 ? U_TURN : 0)
+  const turns = (dir: 1 | -1) => (heading !== undefined && dir * (a.dx * Math.sin(heading) + a.dz * Math.cos(heading)) < 0 ? U_TURN_TOLL : 0)
   const start = city.onEdge(a, from.x, from.z).t
   const end = city.onEdge(b, to.x, to.z).t
   reachNode(a.a, start * toll(a, -1, drive) + turns(-1))
   reachNode(a.b, (a.length - start) * toll(a, 1, drive) + turns(1))
   while (open.size) {
     // ponytail: linear scan of the frontier (tens of nodes); a heap if it ever has to cross the whole city
-    let at = TO, best = Infinity
+    let at = GOAL, best = Infinity
     for (const n of open) if (cost.get(n)! < best) { best = cost.get(n)!; at = n }
-    if (at === TO) return [from, ...trace(city, back), to]
+    if (at === GOAL) return [from, ...trace(city, back), to]
     open.delete(at)
-    if (Math.hypot(city.nodes[at].x - from.x, city.nodes[at].z - from.z) > FAR) continue
-    if (at === b.a) reachNode(TO, best + end * toll(b, 1, drive), at)
-    if (at === b.b) reachNode(TO, best + (b.length - end) * toll(b, -1, drive), at)
+    if (Math.hypot(city.nodes[at].x - from.x, city.nodes[at].z - from.z) > SEARCH_RADIUS) continue
+    if (at === b.a) reachNode(GOAL, best + end * toll(b, 1, drive), at)
+    if (at === b.b) reachNode(GOAL, best + (b.length - end) * toll(b, -1, drive), at)
     for (const id of city.nodes[at].edges) {
       const e = city.edges[id]
       const dir = e.a === at ? 1 : -1
@@ -83,19 +83,19 @@ export function route(city: City, from: Vec2, to: Vec2, { drive, heading }: Goin
 }
 function trace(city: City, back: Map<number, number>): Vec2[] {
   const list: Vec2[] = []
-  for (let n = back.get(TO); n !== undefined; n = back.get(n)) list.push({ x: city.nodes[n].x, z: city.nodes[n].z })
+  for (let n = back.get(GOAL); n !== undefined; n = back.get(n)) list.push({ x: city.nodes[n].x, z: city.nodes[n].z })
   return list.reverse()
 }
 export const pathLength = (p: readonly Vec2[]): number => p.reduce((s, q, i) => (i ? s + Math.hypot(q.x - p[i - 1].x, q.z - p[i - 1].z) : 0), 0)
 
-export interface Giro { side: 1 | -1 | 0; meters: number; street: Edge | null }
+interface Giro { side: 1 | -1 | 0; meters: number; street: Edge | null }
 
-const EVERY = 0.4
-const NO_WAY = 5
-const SAME = 1
-const LOST = 14
-const WRONG = 35
-const TURN = 0.5
+const REROUTE_SECONDS = 0.4
+const RETRY_SECONDS = 5
+const SAME_POINT = 1
+const OFF_ROUTE = 14
+const WRONG_DIRECTION = 35
+const TURN_ANGLE = 0.5
 
 export class Guia {
   private line: Vec2[] = []
@@ -113,11 +113,11 @@ export class Guia {
     const off = this.follow(at)
     const left = this.meters
     this.least = Math.min(this.least, left)
-    const street = off > LOST ? city.nearestEdge(at.x, at.z) : null
-    const lost = !this.line.length || off > Math.max(LOST, street ? street.width / 2 + 4 : 0) || left > this.least + WRONG
+    const street = off > OFF_ROUTE ? city.nearestEdge(at.x, at.z) : null
+    const lost = !this.line.length || off > Math.max(OFF_ROUTE, street ? street.width / 2 + 4 : 0) || left > this.least + WRONG_DIRECTION
     if (!lost || this.wait > 0) return
     this.line = route(city, { x: at.x, z: at.z }, this.to, { drive: this.drive, heading: this.drive ? heading : undefined })
-    this.wait = this.line.length ? EVERY : NO_WAY
+    this.wait = this.line.length ? REROUTE_SECONDS : RETRY_SECONDS
     this.least = Infinity
     this.follow(at)
   }
@@ -134,7 +134,7 @@ export class Guia {
       if (d < best.d - 0.01) best = { d, i, p }
     }
     const ahead = line.slice(best.i + 1)
-    if (ahead.length > 1 && Math.hypot(ahead[0].x - best.p.x, ahead[0].z - best.p.z) < SAME) ahead.shift()
+    if (ahead.length > 1 && Math.hypot(ahead[0].x - best.p.x, ahead[0].z - best.p.z) < SAME_POINT) ahead.shift()
     this.path = line.length ? [{ x: at.x, z: at.z }, best.p, ...ahead] : []
     return best.d
   }
@@ -148,7 +148,7 @@ export class Guia {
       meters += Math.hypot(b.x - a.x, b.z - a.z)
       const [h0, h1] = [Math.atan2(b.x - a.x, b.z - a.z), Math.atan2(c.x - b.x, c.z - b.z)]
       const turn = Math.atan2(Math.sin(h1 - h0), Math.cos(h1 - h0))
-      if (Math.abs(turn) < TURN || Math.hypot(c.x - b.x, c.z - b.z) < 1) continue
+      if (Math.abs(turn) < TURN_ANGLE || Math.hypot(c.x - b.x, c.z - b.z) < 1) continue
       return { side: turn < 0 ? 1 : -1, meters, street: city.nearestEdge((b.x + c.x) / 2, (b.z + c.z) / 2) }
     }
     return { side: 0, meters: pathLength(path), street: null }

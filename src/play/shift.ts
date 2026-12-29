@@ -8,7 +8,7 @@ import { VENUES } from '../futbol/venues'
 import type { Blip, HudState, LessonId } from '../hud/types'
 import { planAt } from '../cars/flota'
 import { tipOf } from '../cars/personality'
-import { BARRIOS, CARDS, type Card, type CarPlan, type Conocido, HOT_MULT, NO_SPOT, PEGADITO, type Goal, type GoalId, type Media, type Pendiente, type Rng, type Stats, aMedias, choriIncome, conHincha, crashCost, emptyStats, frescos, goalBonus, goalsFor, marcar, matchDay, metaId, metasDe, perdidasHoy, pick, planCar, planVuelta, plata, priceFor, recordar, seeded, shuffled, zonaCaliente } from '../rules'
+import { BARRIOS, CARDS, type Card, type CarPlan, type Conocido, HOT_MULT, NO_SPOT, PEGADITO_CM, type Goal, type GoalId, type Media, type Pendiente, type Rng, type Stats, aMedias, choriIncome, conHincha, crashCost, emptyStats, frescos, goalBonus, goalsFor, marcar, matchDay, metaId, metasDe, perdidasHoy, pick, planCar, planVuelta, plata, priceFor, recordar, seeded, shuffled, zonaCaliente } from '../rules'
 import { type Esquina, type Lugar, type TrapitoId, aguanta, costoBanda, fianza, defendida, esquinaDe, hayLugar, libre, mias, perdida, puedePedir, sucesoDe, trapito } from '../imperio'
 import { PRENDA_BONUS, falta, meta, puedeIr, prenda } from '../ropa'
 import { type Llamado, SABOR } from '../sabor'
@@ -427,7 +427,7 @@ export class Shift {
     if (r.grade === 'clavado') { s.perfect++; this.combo++ } else if (r.grade !== 'bien') this.combo = 0
     s.row = Math.max(s.row, this.row)
     if (r.grade === 'choque') s.crashes++
-    else { s.best = Math.min(s.best, cm); if (cm < PEGADITO) s.pegaditos++ }
+    else { s.best = Math.min(s.best, cm); if (cm < PEGADITO_CM) s.pegaditos++ }
     s.maxCombo = Math.max(s.maxCombo, this.combo)
     if (r.price === 'picante' && r.paid > 0) s.picantes++
     if (r.grade === 'choque' || !stays) this.remember(r.plan, false)

@@ -19,7 +19,7 @@ const WIPED = {
   dirty: ['Quedó más sucio que antes, maestro.', '¿Eso era agua o sopa?', 'Antes veía poco. Ahora no veo nada.', 'Me dibujaste una nube.'],
 }
 const HAND_OVER = 1100
-const ALONE = 0.6
+const ALONE_PAY = 0.6
 
 const SI = ['Justo lo que necesitaba.', 'Me salvaste.', '¿Cómo supiste?', 'Dame dos. Bueno, uno.']
 const NO = ['No, gracias, jefe.', 'No es lo que necesito.', 'Paso, maestro.']
@@ -41,7 +41,7 @@ export class Ventas {
     w.player.face(car)
     w.player.hold('vidrios')
     w.sound.play('cosa/vidrios', car)
-    this.wipe = { car, left: WIPE_SECONDS, n: 0, due: precio(this.barrio, venta('vidrios'), 1) * ALONE, alone: true }
+    this.wipe = { car, left: WIPE_SECONDS, n: 0, due: precio(this.barrio, venta('vidrios'), 1) * ALONE_PAY, alone: true }
   }
   arrive(car: Car) { this.fresh = { car, left: LINGER } }
 

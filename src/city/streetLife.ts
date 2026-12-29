@@ -34,7 +34,7 @@ const DOGS = [
   coat(0xa08059, 0x2b2623, MARKING.saddle), coat(0x292725, 0x8c6844, MARKING.under),
 ]
 const CATS = [coat(0x7f7466, 0x2f2a25, MARKING.tabby), coat(0xb07a45, 0x7d4620, MARKING.tabby), coat(0xd3cbbd, 0x2b2828, MARKING.patches), coat(0x242223, 0xd9d4ca, MARKING.under)]
-const STRAY = 0.1
+const STRAY_CHANCE = 0.1
 const LEAVES = [0x8d6130, 0xa88a4c, 0x74502d, 0x9a7437]
 const HAT_FIT = new THREE.Matrix4().makeRotationX(-.06).setPosition(0, -.085, .012)
 const PLUMAGE = [0xffffff, 0xd2d6dc, 0xb9b4b4, 0xe9e6e2]
@@ -184,7 +184,7 @@ export function createStreetLife(world: World, buildings: Buildings, streets: St
 
   const pets: Spot[] = [], flocks: Spot[] = []
   const dog = (p: Spot) => Math.floor(p.seed) % 12 >= 7
-  const comes = (p: Spot) => !dog(p) || (!pets.some(dog) && hash(p.seed + world.save.day * 7.3) < STRAY)
+  const comes = (p: Spot) => !dog(p) || (!pets.some(dog) && hash(p.seed + world.save.day * 7.3) < STRAY_CHANCE)
   function pet(p: Spot, f: Frame) {
     const t = f.t, cat = !dog(p)
     const k = p.seed % 1, scale = cat ? .64 : .76 + k * .56

@@ -26,7 +26,7 @@ function gradeGuide(g: GuideState, { trapo, mate }: Save['self']): Grade {
   return g.kerb <= 0.75 && g.angle < 10 + mate * 2 ? 'bien' : 'lejos'
 }
 
-const THANKS = 1 / 3
+const THANKS_CHANCE = 1 / 3
 const SHOUT: Record<Grade, string[]> = {
   clavado: ['¡Clavado!', '¡Una pinturita!', '¡Ni con la mano!', '¡De manual!', '¡Para el cuadrito!', '¡Quirúrgico!', '¡Besó el cordón!'],
   bien: ['¡Ahí va bien!', '¡Entró!', '¡Joya!', '¡De una!', '¡Prolijito!', '¡Ahí quedó!'],
@@ -191,7 +191,7 @@ export class Job {
     if (this.phase !== 'cobrar') return
     const tip = resolveTip(terms.rng, { barrio: terms.barrio, plan: car.plan, price, grade, combo: terms.combo, labia: w.save.self.labia + (terms.fear ?? 0), boost })
     w.traffic.react(car, tip.ok ? 'pay' : 'refuse')
-    if (!tip.ok || terms.rng() < THANKS) w.hud.say(car.plan.driver.name, pick(terms.rng, tip.ok ? [...car.plan.driver.gracias, ...SABOR[terms.barrio.id].gracias] : car.plan.driver.chau), 3)
+    if (!tip.ok || terms.rng() < THANKS_CHANCE) w.hud.say(car.plan.driver.name, pick(terms.rng, tip.ok ? [...car.plan.driver.gracias, ...SABOR[terms.barrio.id].gracias] : car.plan.driver.chau), 3)
     if (tip.ok) { w.hud.shout(`+${plata(tip.amount)}`, 'plata'); w.sound.play('billete') } else w.sound.play('mal')
     w.player.gesture(!tip.ok ? 'bronca' : grade === 'clavado' && terms.combo ? 'racha' : tip.amount >= amounts.tarifa ? 'contar' : 'recibir')
     this.release()
