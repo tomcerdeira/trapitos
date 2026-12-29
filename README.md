@@ -20,7 +20,7 @@ You start with a shirt, a pair of worn alpargatas and a torn rag. From there:
 |---|---|---|
 | ![Offer tray](docs/sales.jpg) | ![Phone shop](docs/phone.jpg) | ![City map](docs/map.jpg) |
 
-The menus are in English or Spanish. They start in English and you can switch on the title screen. The voices and what people say in the street are in Argentine Spanish, on purpose.
+The menus are in Spanish or English. They start in Spanish and you can switch on the title screen. The voices and what people say in the street are in Argentine Spanish, on purpose.
 
 ## Run it
 

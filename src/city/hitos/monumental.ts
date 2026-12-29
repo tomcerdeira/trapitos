@@ -1,40 +1,64 @@
+import * as THREE from 'three'
 import type { City } from '../city'
 import { contorno, manzanaEn } from '../terrain/lugares'
 import { type Bandeja, FOCOS, cancha, cinta, grada, letrero, losa } from './estadio'
 import { encoger } from './fachada'
-import { deUna, type Kit, type P2, type Pintura, V, pintura } from './kit'
-import { AFUERA, BLANCO, C, CORONA, FAROLES, GRIS, PISOS, ROJO, ROJO_LUZ, TECHO, enNodo, enTramo, fachada, galerias, hall, marquesinas, planta, predio, punto, tono, torres, vereda } from './monumentalCalle'
+import { deUna, type Kit, type P2, type P3, type Pintura, V, pintura } from './kit'
+import { AFUERA, BLANCO, C, CORONA, FAROLES, GRIS, PISOS, ROJO, ROJO_LUZ, enNodo, enTramo, fachada, galerias, hall, marquesinas, planta, punto, tono, torres, vereda } from './monumentalCalle'
 import { ACERO, HIERRO, vidrio } from './paleta'
 import { seeded } from '../../rules'
 import type { Hito } from './sitios'
 
 export { C }
 export const BANDEJAS: Bandeja[] = [{ d0: 0, y0: 1, d1: 20, y1: 11, filas: 24 }, { d0: 17, y0: 13.5, d1: 31, y1: 23, filas: 18 }, { d0: 28, y0: 25.5, d1: 45, y1: 39, filas: 22 }]
-const MEMBRANA = pintura('#f1f0ea', 0.55)
+const BUTACA = pintura('#9ba0a3', 0.85)
+const BUTACA_OSCURA = pintura('#6d7479', 0.85)
+const ESCUDO = ([[-3.6, 3.4], [-3.4, -0.6], [0, -4.2], [3.4, -0.6], [3.6, 3.4], [0, 2.7]] as const).map(([x, y]) => new THREE.Vector2(x, y))
 const SOMBRA = pintura('#8f8a80', 0.9, 0, '#ff9a40', 0.08)
 const BOCA = pintura('#1d1f21', 0.9, 0, '#ffb060', 0.12)
 const PANTALLA = pintura('#0b0f16', 0.25, 0.1, '#5f86ff', 0.25)
 const CIFRA = pintura('#dfe6ee', 0.5, 0, '#ffffff', 3)
 const CARTELES = ['#c3202a', '#e8e6e0', '#1d2126', '#d8b23c', '#2f6b45', '#2d5f9a'].map((c) => pintura(c, 0.5, 0, c, 0.8))
 const N = C.length - 1
-const asiento = (b: number) => (f: number, t: number): Pintura => (b === 1 ? ((t * 3 + f) % 24 < 10 ? ROJO : BLANCO) : f % 11 === 9 ? BLANCO : ROJO)
-function* techo(k: Kit, fino: boolean): Generator<void> {
-  const [d0, d1] = [16, AFUERA + 1.5]
-  cinta(k, C, [d1, TECHO + 1.4], [d0, TECHO - 1.6], (i) => (fino && i % 4 === 0 ? BLANCO : MEMBRANA), true)
-  cinta(k, C, [d0, TECHO - 1.75], [d1, TECHO + 1.2], MEMBRANA, true)
-  cinta(k, C, [d1, TECHO - 0.6], [d1, TECHO + 1.4], ROJO)
-  cinta(k, C, [d0, TECHO - 2.6], [d0, TECHO - 1.5], BLANCO, false)
-  if (!fino) return
-  for (const [i, p] of C.entries()) {
-    if (i === N) continue
-    if (i % 8 === 0) yield
-    const q = (d: number, y: number) => punto(i, d, y)
-    if (i % 4 === 0) {
-      k.barra('liso', q(AFUERA + 2.2, TECHO + 3), q(d0 + 1, TECHO - 0.6), 0.3, ACERO)
-      for (let j = 0; j < 4; j++) { const [a, b] = [j / 4, (j + 1) / 4]; const e = (t: number, y: number) => q(d1 + (d0 - d1) * t, TECHO + 1.2 - 2.9 * t + y); k.barra('liso', e(a, -1.7 * (1 - a)), e(b, -1.7 * (1 - b)), 0.18, ACERO).barra('liso', e(a, 0), e(b, -1.7 * (1 - b)), 0.12, ACERO) }
-    }
-    k.en(p.x + p.nx * (d0 + 0.4), TECHO - 2.9, p.z + p.nz * (d0 + 0.4), Math.atan2(-p.nx, -p.nz), () => k.caja('liso', 0, 0, 0, 2.1, 0.5, 0.3, HIERRO, 'Zy').caja('liso', 0, -0.02, 0.16, 1.9, 0.36, 0.02, FOCOS, 'Z'))
+const asiento = (b: number) => (f: number, t: number): Pintura => {
+  if (b === 2) return BUTACA
+  if (b === 1) return BUTACA_OSCURA
+  if (Math.min(Math.abs(t - 24), Math.abs(t - 72)) < 10) return f > 20 ? ROJO : BLANCO
+  return t > 33 && t < 63 ? ((t * 3 + f) % 24 < 10 ? ROJO : BLANCO) : BUTACA_OSCURA
+}
+function enGrada(k: Kit, i: number, b: Bandeja, parte: number, f: () => void): void {
+  const [dd, dy] = [b.d1 - b.d0, b.y1 - b.y0]
+  enNodo(k, i, 0, () => k.en(0, 0, 0, Math.PI, () => { k.con(k.giro(0, b.y0 + dy * parte + 0.75, -b.d0 - dd * parte, 0, -Math.atan2(dd, dy)), f) }))
+}
+function pintadas(k: Kit): void {
+  enGrada(k, 72, BANDEJAS[0], 0.3, () => letrero(k, '1901', 0, 0, 0, 8, ROJO, 0, 1.6))
+  enGrada(k, 24, BANDEJAS[0], 0.5, () => k.recorte('liso', new THREE.Shape(ESCUDO), 0.05, 0, 0, 0, ROJO).quad('liso', [-3.4, 2.6, 0.12], [-3.4, 0.6, 0.12], [3.2, -2.6, 0.12], [3.4, -0.6, 0.12], BLANCO))
+  for (const [j, l] of [...'RIVER PLATE'].entries()) if (l !== ' ') enGrada(k, 53 - j, BANDEJAS[1], 0.3, () => letrero(k, l, 0, 0, 0, 5, BLANCO, 0, 1.5))
+}
+function bocas(k: Kit): void {
+  const b = BANDEJAS[2]
+  for (let j = 0; j < 14; j++) enGrada(k, Math.round(((j + 0.5) * N) / 14), b, 0.34, () => k.tramo('liso', -2.6, 2.6, -1.4, 4, 0, 0.5, BLANCO, 'XxZYy').tramo('liso', -1.5, 1.5, -0.6, 3, 0.5, 0.56, BOCA, 'Z'))
+}
+function luminarias(k: Kit, fino: boolean): void {
+  const rampa = (i: number, y: number, d: number) => {
+    const [a, b] = [punto(i, d, y), punto(i + 1, d, y)]
+    k.barra('liso', a, b, 0.4, ACERO, 0.7)
+    enTramo(k, (i + N) % N, d, (l) => k.en(0, 0, 0, Math.PI, () => { k.con(k.giro(0, y - 0.9, 0.3, 0, 0.5), () => k.caja('liso', 0, 0, 0, l * 0.92, 1.1, 0.35, HIERRO).caja('liso', 0, 0, 0.2, l * 0.86, 0.85, 0.03, FOCOS, 'Z')) }))
   }
+  for (let i = -9; i < 9; i++) { rampa(i, 43.4, 44.5); if (fino || i % 2) k.barra('liso', punto(i, 46, 39.4), punto(i, 44.5, 43.4), 0.28, ACERO) }
+  for (let i = 38; i < 59; i++) rampa(i, 47.6, 43)
+  for (let i = 38; i < 60; i++) k.barra('liso', punto(i, 45.6, 39.4), punto(i, 45.6, 48.4), 0.55, BLANCO).barra('liso', punto(i, 45.6, 48), punto(i, 43, 47.8), 0.3, ACERO)
+}
+function ala(k: Kit): void {
+  const [largo, n] = [34, 9]
+  const q = (j: number, s: number, y: number): P3 => { const t = j / n; return [s * (22 * (1 - t) ** 1.7 + 2.5), 11 - 1.5 * Math.sin(t * Math.PI) + y, 3 + largo * t] }
+  enNodo(k, 49, AFUERA, () => {
+    for (let j = 0; j < n; j++) {
+      k.quad('liso', q(j, -1, 0.5), q(j + 1, -1, 0.5), q(j + 1, 1, 0.5), q(j, 1, 0.5), BLANCO).quad('liso', q(j, 1, 0), q(j + 1, 1, 0), q(j + 1, -1, 0), q(j, -1, 0), GRIS)
+      k.quad('liso', q(j + 1, 1, 0), q(j, 1, 0), q(j, 1, 0.5), q(j + 1, 1, 0.5), BLANCO).quad('liso', q(j, -1, 0), q(j + 1, -1, 0), q(j + 1, -1, 0.5), q(j, -1, 0.5), BLANCO)
+    }
+    for (const [x, z] of [[-9, 11], [9, 11], [0, 24], [0, 35]]) k.barra('liso', V(x, 0.1, z), V(x, 10.6, z), 0.5, BLANCO)
+  })
 }
 
 function pasillos(k: Kit) {
@@ -63,12 +87,12 @@ function* fondo(k: Kit, d: number, y0: number, y1: number, palcos: boolean): Gen
 }
 
 function pantallas(k: Kit, fino: boolean) {
-  for (const i of [24, 72]) enNodo(k, i, 18.2, () => k.en(0, 0, 0, Math.PI, () => {
-    k.tramo('liso', -9.5, 9.5, 35.6, 43.8, -1, 0, HIERRO).tramo('liso', -9.1, 9.1, 36, 43.4, 0, 0.1, PANTALLA, 'Z')
+  for (const [i, x1] of [[24, 9.5], [72, 0]]) enNodo(k, i, 46, () => k.en(0, 0, 0, Math.PI, () => {
+    for (const x of [-8, x1 - 1.5]) k.barra('liso', V(x, 38, -0.7), V(x, 41, -0.7), 0.5, HIERRO)
+    k.tramo('liso', -9.5, x1, 40.6, 48.8, -1, 0, HIERRO).tramo('liso', -9.1, x1 - 0.4, 41, 48.4, 0, 0.1, PANTALLA, 'Z')
     if (!fino) return
-    letrero(k, 'MONUMENTAL', 0, 39, 0.16, 1.4, CIFRA)
-    k.tramo('liso', -9.1, 9.1, 36, 36.35, 0.1, 0.18, ROJO_LUZ, 'ZY')
-    for (const x of [-7, 7]) k.barra('liso', V(x, 43.8, -0.5), V(x, 45.6, -2.4), 0.25, ACERO)
+    letrero(k, i === 24 ? 'MONUMENTAL' : 'RIVER', (x1 - 9.5) / 2, 44, 0.16, 1.4, CIFRA)
+    k.tramo('liso', -9.1, x1 - 0.4, 41, 41.35, 0.1, 0.18, ROJO_LUZ, 'ZY')
   }))
 }
 
@@ -87,17 +111,21 @@ function campo(k: Kit) {
   })
 }
 
+const CAMPOS = [-58.44753, -34.54445] as const
 const manzana = (city: City) => manzanaEn(city, -58.4498, -34.5453)
 export function lugar(city: City): { x: number; z: number; giro: number } {
   const m = manzana(city)
-  return { x: m.cx - 48, z: m.cz - 28, giro: -0.577 }
+  return { x: m.cx - 66, z: m.cz - 41, giro: 1.39 - Math.PI }
 }
 
 export function monumental(city: City): Hito {
   const m = manzana(city)
   const { giro, ...o } = lugar(city)
   const [c, s] = [Math.cos(giro), Math.sin(giro)]
-  const borde = contorno(m).map(([x, z]): P2 => { const [dx, dz] = [x - o.x, z - o.z]; return [c * dx - s * dz, s * dx + c * dz] })
+  const local = (pts: P2[]) => pts.map(([x, z]): P2 => { const [dx, dz] = [x - o.x, z - o.z]; return [c * dx - s * dz, s * dx + c * dz] })
+  const borde = local(contorno(m))
+  const [a, b] = [contorno(m), contorno(manzanaEn(city, ...CAMPOS))]
+  const club = local([...a.slice(1), ...b.slice(0, 6)])
   const adentro = (x: number, y: number, z: number) => (Math.hypot(x / 108, z / 90) < 1 && y > 0.22 ? 0.95 : 0)
   const afuera = (_x: number, y: number) => (y > 45 ? 0 : y > 35 ? 0.75 : y > 0.27 ? 0.16 + 0.34 * Math.exp(-y / 7) : 0)
   return {
@@ -107,14 +135,16 @@ export function monumental(city: City): Hito {
       k.piso('liso', borde, 0.18, GRIS)
       cancha(k, 0.25, false, 8, 8)
       for (const [i, b] of BANDEJAS.entries()) {
-        const n = i === 1 ? 6 : 1
+        const n = i ? 1 : 6
         const en = (j: number): P2 => [b.d0 + ((b.d1 - b.d0) * j) / n, b.y0 + ((b.y1 - b.y0) * j) / n]
-        for (let j = 0; j < n; j++) cinta(k, C, en(j), en(j + 1), (t) => asiento(i)(j * 3 + 1, t), false)
-        cinta(k, C, [b.d0, b.y0 - 1.1], [b.d0, b.y0 + 0.9], BLANCO, false)
+        for (let j = 0; j < n; j++) cinta(k, C, en(j), en(j + 1), (t) => asiento(i)(j * 4 + 1, t), false)
+        cinta(k, C, [b.d0, b.y0 - 1.1], [b.d0, b.y0 + 0.9], i ? ROJO : BLANCO, false)
       }
       pantallas(k, false)
+      bocas(k)
+      pintadas(k)
       k.bano(new Map(), '#eef2ff', adentro)
-      let luz = k.marca()
+      const luz = k.marca()
       cinta(k, C, [AFUERA - 2.4, 0.1], [AFUERA - 2.4, PISOS[0]], (i) => ([4, 5, 6, 7].includes((i + 6) % 12) ? tono(ROJO, 0.7) : tono(GRIS, 0.8)))
       for (const [f, y] of PISOS.entries()) {
         cinta(k, C, [AFUERA - 4, y], [AFUERA - 4, PISOS[f + 1] ?? CORONA[0]], SOMBRA)
@@ -127,12 +157,9 @@ export function monumental(city: City): Hito {
       marquesinas(k, false)
       deUna(torres(k, false))
       deUna(hall(k, false))
-      deUna(predio(k, false))
+      ala(k)
       k.bano(luz, '#fff1de', (x, y) => afuera(x, y) * 0.62)
-      luz = k.marca()
-      deUna(techo(k, false))
-      for (let i = 0; i < N; i += 4) k.barra('liso', punto(i, AFUERA + 0.6, 39), punto(i, AFUERA + 2.2, TECHO + 3), 0.55, BLANCO, 0.8).barra('liso', punto(i, AFUERA + 2.2, TECHO + 3), punto(i, 17, TECHO - 0.6), 0.3, ACERO)
-      k.bano(luz, '#fff1de', () => 0.12)
+      luminarias(k, false)
     },
     *cerca(k) {
       k.piso('concrete', encoger(borde, 0.02), 0.18, GRIS)
@@ -140,6 +167,7 @@ export function monumental(city: City): Hito {
       yield
       for (const [i, b] of BANDEJAS.entries()) {
         losa(k, C, b, GRIS, BLANCO)
+        if (i) cinta(k, C, [b.d0 - 0.04, b.y0 - 0.6], [b.d0 - 0.04, b.y0 + 0.5], ROJO_LUZ, false)
         cinta(k, C, [b.d0 + 0.06, b.y0 + 1.08], [b.d0 + 0.06, b.y0 + 1.18], ROJO, false)
         yield* grada(k, C, b, asiento(i), null)
         yield
@@ -150,6 +178,8 @@ export function monumental(city: City): Hito {
       cinta(k, C, [45, 39], [45, 39.8], BLANCO, false)
       cinta(k, C, [45, 39.8], [AFUERA, 39.6], GRIS, false)
       pantallas(k, true)
+      bocas(k)
+      pintadas(k)
       campo(k)
       yield
       yield* k.banoPartes(new Map(), '#eef2ff', adentro)
@@ -163,12 +193,10 @@ export function monumental(city: City): Hito {
       yield* torres(k, true)
       yield* planta(k)
       yield* hall(k, true)
-      yield* predio(k, true)
-      yield* vereda(k, borde)
+      ala(k)
+      yield* vereda(k, club)
       yield* k.banoPartes(luz, '#fff1de', afuera)
-      luz = k.marca()
-      yield* techo(k, true)
-      yield* k.banoPartes(luz, '#fff1de', () => 0.12)
+      luminarias(k, true)
     },
   }
 }

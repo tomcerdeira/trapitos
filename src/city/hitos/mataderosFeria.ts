@@ -20,7 +20,7 @@ function recado(k: Kit, manta: Pintura, cojinillo: Pintura, bronce: boolean): vo
   tela(k, [0.05, 0.1].map((z) => Array.from({ length: 21 }, (_, j): P3 => { const t = ((j % 20) / 20) * Math.PI * 2; return [Math.cos(t) * 0.3, 1.12 + Math.sin(t) * 0.342, z] })), cincha)
   tela(k, [-0.3, -0.12, 0.08, 0.22].map((z, i) => Array.from({ length: 9 }, (_, j): P3 => { const t = (j / 4 - 1) * 1.1; return [Math.sin(t) * 0.2, 1.17 + Math.cos(t) * [0.4, 0.352, 0.36, 0.41][i], -z - 0.06] })), bronce ? manta : tono(MANEADOR, 1.6))
 }
-interface Gaucho { poncho: Pintura; bombacha: Pintura; bota: Pintura; piel: Pintura; sombrero: Pintura; cuero: Pintura }
+interface Gaucho { poncho: Pintura; bombacha: Pintura; bota: Pintura; piel: Pintura; sombrero?: Pintura; cuero: Pintura }
 const ESTRIBO = new THREE.TorusGeometry(0.062, 0.008, 5, 14)
 const LAZO = new THREE.TorusGeometry(0.17, 0.012, 5, 18)
 function montadas(k: Kit, g: Gaucho): void {
@@ -63,7 +63,7 @@ export function banderines(k: Kit, a: THREE.Vector3, b: THREE.Vector3, cae: numb
 
 const [NEGRO, CUERO, BOTA, ROJO] = ['#1d1a19', '#6b4426', '#2a1c14', '#9c2f26'].map((c) => pintura(c, 0.85))
 const [MANTA, LANA] = [pintura('#96502f', 0.95), pintura('#4c5a50', 0.95)]
-export const PUESTOS = [-42, -37.4, -28.4, -23.8, -19.2, 19.2, 23.8, 28.4, 37.4, 42]
+export const PUESTOS = [-1, 1].flatMap((s) => [-6, -11, -16, -21, -26].map((z) => [s * 25, z, (-s * Math.PI) / 2] as const))
 export const TECHOS = ['#7c2a26', '#e6dfd0', '#7c2a26', '#2f4d6e'].map((c) => pintura(c, 0.95))
 export const MANTELES = ['#8f3a2c', '#c9b48a', '#3c5a48', '#b0a088'].map((c) => pintura(c, 0.95))
 
@@ -113,23 +113,22 @@ function musicos(k: Kit): void {
   })
 }
 
-export function* feria(k: Kit, rng: Rng, y: number, libre: (x: number, z: number) => boolean): Generator<void> {
-  for (const [i, x] of PUESTOS.entries()) {
-    if (!libre(x, -3)) continue
-    puestoFeria(k, rng, x, -4.6, y, 0, TECHOS[i % 4], MANTELES[i % 4], i % 3 === 1 ? 'comida' : 'artesania')
-    if (!(i % 2)) persona(k, rng, x - 0.5, y, -2.6, Math.PI + 0.3)
+export function* feria(k: Kit, rng: Rng, y: number): Generator<void> {
+  for (const [i, [x, z, giro]] of PUESTOS.entries()) {
+    k.en(x, 0, z, giro, () => {
+      puestoFeria(k, rng, 0, 0, y, 0, TECHOS[i % 4], MANTELES[i % 4], i % 3 === 1 ? 'comida' : 'artesania')
+      if (!(i % 2)) persona(k, rng, -0.5, y, 2, Math.PI + 0.3)
+    })
     yield
   }
-  k.en(9.5, y, -6, -0.3, () => pareja(k))
-  k.en(14, y, -8.6, -0.5, () => musicos(k))
-  for (const [x, z, a] of [[6.6, -3.6, 2.3], [11.6, -3, 3.5]]) persona(k, rng, x, y, z, a, { papel: 'mira' })
+  k.en(14, y, -6, -0.3, () => pareja(k))
+  k.en(17, y, -10.5, -0.5, () => musicos(k))
+  for (const [x, z, a] of [[12, -3.4, 2.6], [16.4, -3, 3.5]]) persona(k, rng, x, y, z, a, { papel: 'mira' })
   yield
-  k.en(-9.6, y, -5.4, 0.7, () => { caballo(k, PELAJES[0], NEGRO, false, 0.8); jinete(k, { poncho: MANTA, bombacha: NEGRO, bota: BOTA, piel: PIEL[1], sombrero: NEGRO, cuero: CARETA }, false) })
-  k.en(-14.2, y, -8.4, -0.5, () => { caballo(k, PELAJES[1], NEGRO, false, 0.2); recado(k, MANTA, CARETA, false)
+  k.en(-14, y, -5.4, 0.7, () => { caballo(k, PELAJES[0], NEGRO, false, 0.8); jinete(k, { poncho: MANTA, bombacha: NEGRO, bota: BOTA, piel: PIEL[1], sombrero: NEGRO, cuero: CARETA }, false) })
+  k.en(-18.6, y, -9.4, -0.5, () => { caballo(k, PELAJES[1], NEGRO, false, 0.2); recado(k, MANTA, CARETA, false)
     for (const s of [-1, 1]) correa(k, [V(s * 0.056, 1.6, 1.4), V(s * 0.12, 1.47, 0.9), V(s * 0.135, 1.44, 0.66), V(s * 0.08, 1.57, 0.52), V(0, 1.61, 0.47)], 0.007, MANEADOR)
   })
-  gente(k, -14.35, y, -6.8, 0.3, { torso: CARETA, piernas: TELAS[2], bota: BOTA, chaleco: NEGRO, panuelo: ROJO, piel: PIEL[0], pelo: PELOS[0], sombrero: NEGRO, mayor: true }, { papel: 'peon' })
+  gente(k, -18.75, y, -7.8, 0.3, { torso: CARETA, piernas: TELAS[2], bota: BOTA, chaleco: NEGRO, panuelo: ROJO, piel: PIEL[0], pelo: PELOS[0], sombrero: NEGRO, mayor: true }, { papel: 'peon' })
   yield
 }
-export const adentro = (pts: readonly P2[], x: number, z: number, margen: number): boolean =>
-  pts.every((a, i) => { const b = pts[(i + 1) % pts.length]; const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return ((x - a[0]) * (b[1] - a[1]) - (z - a[1]) * (b[0] - a[0])) / l < -margen })

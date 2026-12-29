@@ -25,6 +25,7 @@ import { createRoom } from './online/room'
 import { ROOM_URL } from './online/socket'
 import { ARRIVALS } from './people/arrivals'
 import { createCamera } from './people/camera'
+import { farAway } from './people/correa'
 import { createCrowd } from './people/crowd'
 import type { PhotoPartner } from './people/types'
 import { createPlayer } from './people/player'
@@ -97,7 +98,7 @@ const look = createLook(canvas, scene, camera)
 canvas.addEventListener('webglcontextlost', loseImage)
 const hitos = createHitos(city)
 const terrain = createTerrain(city)
-const streets = createStreets(city, hitos.skip)
+const streets = createStreets(city, hitos.skip, hitos.solids)
 const buildings = createBuildings(city, hitos.skip, look.quality)
 const rig = createCamera(camera, city)
 const player = createPlayer(city, input, () => rig.yaw)
@@ -110,7 +111,7 @@ const elenco = createElenco(crowd, sound)
 const systems = [...scenery, traffic, crowd, player, puesto, stadium, elenco]
 for (const s of systems) scene.add(s.root)
 let carcel: Carcel | null = null
-for (const s of [player, crowd, rig]) s.setObstacles((x, z, r) => [...traffic.boxesNear(x, z, r), ...streets.solids(x, z, r), ...puesto.boxes(x, z, r), ...(carcel?.boxes(x, z, r) ?? [])])
+for (const s of [player, crowd, rig]) s.setObstacles((x, z, r) => [...traffic.boxesNear(x, z, r), ...streets.solids(x, z, r), ...hitos.trunks(x, z, r), ...puesto.boxes(x, z, r), ...(carcel?.boxes(x, z, r) ?? [])])
 traffic.onHonk = (c) => sound.play(c.plan.spec.kind === 'bus' ? 'bocinaBondi' : 'bocina', c)
 traffic.onBump = (c, force) => {
   sound.play(force > 5 ? 'choque' : 'toque', c, Math.min(1, force / 10))
@@ -607,6 +608,16 @@ function toScreen(x: number, y: number, z: number) {
 }
 const f: Frame = { dt: 0, t: 0, camera, focus: new THREE.Vector3(center.x, 0, center.z), altitude: 900, quality: look.quality }
 
+const CALM_AGAIN = 150
+let warnedFar = false
+function warnFar() {
+  const home = cuadras.get(here)!
+  if (warnedFar) { warnedFar = farAway(home, player.pos, CALM_AGAIN); return }
+  if (player.mode !== 'libre' || !farAway(home, player.pos)) return
+  warnedFar = true
+  hud.say('Una vecina', 'Hasta acá, trapito. Tu cuadra queda para el otro lado.', 5)
+}
+
 let shown = true
 let before: Mode = mode
 let slowly = { k: 1, left: 0 }
@@ -624,7 +635,9 @@ function step(real: number) {
   U.uTime.value = f.t
   if (covered()) late = true
   if (late && mode !== 'vuelo' && mode !== 'cancha' && !(mode === 'mapa' && !rig.still) && !(mode === 'juego' && hud.open)) { late = false; interrupt() }
+  player.home = mode === 'juego' ? cuadras.get(here)! : null
   if (mode === 'juego') {
+    warnFar()
     if (!shift?.job?.choosingPrice) {
       if (player.sitting && (input.pressed('mapa') || input.pressed('telefono') || input.pressed('foto'))) shift?.standUp()
       if (input.pressed('mapa')) openMap()
@@ -762,7 +775,7 @@ if (!lost) look.renderer.setAnimationLoop((now) => {
   const slow = covered() || ((mode === 'titulo' || mode === 'mapa' || hud.open) && rig.still)
   if (slow && now - last < MENU_GAP) return
   if (slow) look.adaptive.hold(now) // these gaps do not mean a slow device
-  const dt = Math.min(0.05, (now - last) / 1000)
+  const dt = Math.min(0.05, Math.max(0, now - last) / 1000) // the first frame can carry a time from before `last`
   last = now
   step(dt)
   if (!covered()) look.render(f)

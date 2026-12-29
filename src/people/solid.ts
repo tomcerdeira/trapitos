@@ -8,7 +8,7 @@ export const solids: { near: NearBoxes } = { near: () => [] }
 export const damp = (from: number, to: number, rate: number, dt: number) => from + (to - from) * (1 - Math.exp(-rate * dt))
 export const duty: { post: Vec2 | null } = { post: null }
 export const thin = (b: Box) => b.halfLen < 0.5 && b.halfWidth < 0.5
-export const topOf = (b: Box) => (b.halfLen < 1.4 || b.halfWidth > 1.15 ? 4 : 1.55)
+export const topOf = (b: Box) => b.top ?? (b.halfLen < 1.4 || b.halfWidth > 1.15 ? 4 : 1.55)
 
 export function toBox(b: Box, x: number, z: number) {
   const [s, c] = [Math.sin(b.heading), Math.cos(b.heading)]
@@ -68,7 +68,8 @@ export function slide(city: City, p: Vec2, dx: number, dz: number, r: number, bo
     for (let k = 0; k < 3; k++) {
       const a = pushBoxes(p, r, boxes)
       const b = city.collide(p, r).hit
-      if (!a && !b) break
+      const c = city.shore(p, r).hit
+      if (!a && !b && !c) break
       hit = true
     }
     if (insideBuilding(city, p.x, p.z, r * 0.8) && !insideBuilding(city, ox, oz, r * 0.8)) { p.x = ox; p.z = oz; return true }

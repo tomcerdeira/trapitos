@@ -18,6 +18,13 @@ const VIAS: P2[] = [
   [-58.3802, -34.6297], [-58.3806, -34.6362], [-58.5182, -34.6387], [-58.5251, -34.6384], [-58.4935, -34.6013], [-58.4672, -34.681],
 ]
 export const playas = (city: City): Block[] => VIAS.map(([lon, lat]) => manzanaEn(city, lon, lat))
+interface Limite { lon: number; lat: number; nx: number; nz: number; d: number; eje?: { x: number; z: number; ux: number; uz: number } }
+const LIMITES: Limite[] = [
+  { lon: -58.3803, lat: -34.5847, nx: -0.8296, nz: -0.5585, d: -2560, eje: { x: 5004, z: -3040, ux: -0.8296, uz: -0.5585 } },
+  { lon: -58.3802, lat: -34.6297, nx: 0.0238, nz: 0.9997, d: 1977 },
+]
+export const limite = (city: City, b: Block) => LIMITES.find((l) => manzanaEn(city, l.lon, l.lat) === b)
+
 export const aeroparque = (city: City): Block => manzanaEn(city, -58.413, -34.5608)
 
 export function adentro(x: number, z: number, xz: readonly number[]): boolean {

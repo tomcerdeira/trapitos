@@ -2,72 +2,60 @@ import type { Vector3 } from 'three'
 import { seeded } from '../../rules'
 import type { City } from '../city'
 import { toMeters } from '../city'
-import { type Kit, type Pintura, V, pintura } from './kit'
+import { cajon, viguita } from './hierros'
+import { type Kit, V, pintura } from './kit'
 import { HORMIGON, MADERA, vidrio } from './paleta'
 import type { Hito } from './sitios'
 
-const HIERRO = pintura('#4a4f4e', 0.62, 0.42)
+const HIERRO = pintura('#66727f', 0.6, 0.2)
 const OXIDO = pintura('#6b4a36', 0.85, 0.2)
 const FAROL = pintura('#fff0d0', 0.4, 0, '#ffcf8a', 8)
+const LADRILLO = pintura('#8c4a35', 0.9)
 const TORRE = 43
-const TABLERO = 38.5
-const VIGA = 6.2
-const ANCHO = 8.4
-const PUNTAS = 56
-
-function cajon(k: Kit, a: Vector3, b: Vector3, w: number, p: Pintura, paso = 1.1) {
-  const d = b.clone().sub(a)
-  const L = d.length()
-  d.normalize()
-  const u = V(0, 0, 0).crossVectors(Math.abs(d.y) > 0.9 ? V(1, 0, 0) : V(0, 1, 0), d).normalize()
-  const v = V(0, 0, 0).crossVectors(d, u)
-  const at = (t: number, i: number, j: number) => a.clone().addScaledVector(d, t).addScaledVector(u, (i * w) / 2).addScaledVector(v, (j * w) / 2)
-  const esquinas: [number, number][] = [[-1, -1], [1, -1], [1, 1], [-1, 1]]
-  for (const [i, j] of esquinas) k.barra('liso', at(0, i, j), at(L, i, j), 0.17, p)
-  const n = Math.max(1, Math.round(L / paso))
-  for (let s = 0; s < n; s++) esquinas.forEach(([i, j], q) => {
-    const [i2, j2] = esquinas[(q + 1) % 4]
-    const [t0, t1] = [(L * s) / n, (L * (s + 1)) / n]
-    k.barra('liso', at(s % 2 ? t0 : t1, i, j), at(s % 2 ? t1 : t0, i2, j2), 0.075, p, 0.035)
-  })
-}
+const TABLERO = 42
+const CORDON = TABLERO + 0.8
+const ANCHO = 9.2
+const PUNTAS = 52
+const PANOS = 12
+const NIVELES = [1.6, 8.6, 15.2, 21.4, 27.2, 32.6, 37.6, TABLERO]
+const arriba = (x: number) => 47.4 + 3.8 * (1 - (x / TORRE) ** 2)
 
 function* torre(k: Kit, x: number, fino: boolean): Generator<void> {
-  const ancho = (y: number) => 5.2 - (y / TORRE) * 2.9
-  const largo = (y: number) => ANCHO / 2 + 1.9 - (y / TORRE) * 1.9
-  const niveles = [1.6, 8.2, 14.4, 20.2, 25.6, 30.6, 35.1, TORRE]
-  const p = (y: number, i: number, j: number) => V(x + i * ancho(y), y, j * largo(y))
-  for (const i of [-1, 1]) for (const j of [-1, 1]) {
-    if (fino) cajon(k, p(1.6, i, j), p(TORRE, i, j), 0.85, HIERRO, 0.95)
-    else k.barra('liso', p(1.6, i, j), p(TORRE, i, j), 0.8, HIERRO)
-    k.tubo(fino ? 'concrete' : 'liso', V(x + i * 5.2, -5, j * (ANCHO / 2 + 1.9)), V(x + i * 5.2, 1.7, j * (ANCHO / 2 + 1.9)), 1.75, HORMIGON, fino ? 20 : 8, 1.75, true)
-    if (fino) k.caja('liso', x + i * 5.2, 1.85, j * (ANCHO / 2 + 1.9), 1.9, 0.35, 1.9, OXIDO)
-    yield
-  }
-  for (let q = 0; q < niveles.length - 1; q++) {
-    const [y0, y1] = [niveles[q], niveles[q + 1]]
-    const cruz = (a: Vector3, b: Vector3, w: number) => (fino ? viguita(k, a, b, w) : k.barra('liso', a, b, 0.22, HIERRO))
-    for (const j of [-1, 1]) { cruz(p(y0, -1, j), p(y1, 1, j), 0.42); cruz(p(y0, 1, j), p(y1, -1, j), 0.42); cruz(p(y1, -1, j), p(y1, 1, j), 0.5) }
-    yield
-    for (const i of [-1, 1]) {
-      if (y1 < 9 && fino) continue
-      cruz(p(y0, i, -1), p(y1, i, 1), 0.42); cruz(p(y0, i, 1), p(y1, i, -1), 0.42); cruz(p(y1, i, -1), p(y1, i, 1), 0.5)
+  for (const j of [-1, 1]) yield* pilar(k, x, j, fino)
+  const dentro = (y: number) => { const t = y / TABLERO; return 2.9 - t * 0.7 + (t - 1) * 0.6 }
+  for (const i of [-1, 1]) {
+    const p = (y: number, j: number) => V(x + i * (5.2 - (y / TABLERO) * 3.6), y, j * dentro(y))
+    for (let q = 2; q < NIVELES.length - 1; q++) {
+      const [y0, y1] = [NIVELES[q], NIVELES[q + 1]]
+      k.barra('liso', p(y1, -1), p(y1, 1), 0.34, HIERRO, 0.5).barra('liso', p(y0, -1), p(y1, 1), 0.2, HIERRO).barra('liso', p(y0, 1), p(y1, -1), 0.2, HIERRO)
     }
-    yield
-    if (fino) for (const j of [-1, 1]) roblones(k, V((p(y0, -1, j).x + p(y1, 1, j).x) / 2, (y0 + y1) / 2, j * largo((y0 + y1) / 2)), j)
-    yield
   }
+  yield
 }
 
-function viguita(k: Kit, a: Vector3, b: Vector3, w: number) {
-  const d = b.clone().sub(a)
-  const L = d.length()
-  d.normalize()
-  const u = V(0, 0, 0).crossVectors(Math.abs(d.z) > 0.7 ? V(1, 0, 0) : V(0, 0, 1), d).normalize()
-  const at = (t: number, s: number) => a.clone().addScaledVector(d, t).addScaledVector(u, (s * w) / 2)
-  for (const s of [-1, 1]) k.barra('liso', at(0, s), at(L, s), 0.1, HIERRO)
-  const n = Math.max(2, Math.round(L / 0.8))
-  for (let i = 0; i < n; i++) k.barra('liso', at((L * i) / n, i % 2 ? 1 : -1), at((L * (i + 1)) / n, i % 2 ? -1 : 1), 0.055, HIERRO, 0.03)
+function* pilar(k: Kit, x: number, lado: number, fino: boolean): Generator<void> {
+  const p = (y: number, i: number, j: number) => { const t = y / TABLERO; return V(x + i * (5.2 - t * 3.6), y, lado * (5.8 - t * 1.2) + j * (2.9 - t * 1.9)) }
+  for (const i of [-1, 1]) for (const j of [-1, 1]) {
+    if (fino) cajon(k, p(1.6, i, j), p(TABLERO, i, j), 0.62, HIERRO, 1.5)
+    else k.barra('liso', p(1.6, i, j), p(TABLERO, i, j), 0.62, HIERRO)
+    const q = p(0, i, j)
+    k.tubo(fino ? 'concrete' : 'liso', V(q.x, -5, q.z), V(q.x, 1.6, q.z), 1.4, HORMIGON, fino ? 18 : 8, 1.4, true)
+    if (fino) k.caja('liso', q.x, 1.7, q.z, 1.5, 0.3, 1.5, HIERRO)
+    yield
+  }
+  k.caja(fino ? 'concrete' : 'liso', x, -2.2, lado * 5.8, 10.4, 5.4, 6.4, HORMIGON)
+  const cruz = (a: Vector3, b: Vector3) => (fino ? viguita(k, a, b, 0.36, HIERRO, 1.2) : k.barra('liso', a, b, 0.22, HIERRO))
+  for (let q = 0; q < NIVELES.length - 1; q++) {
+    const [y0, y1] = [NIVELES[q], NIVELES[q + 1]]
+    for (const s of [-1, 1]) {
+      cruz(p(y0, -1, s), p(y1, 1, s)); cruz(p(y0, 1, s), p(y1, -1, s))
+      k.barra('liso', p(y1, -1, s), p(y1, 1, s), 0.3, HIERRO)
+      yield
+      cruz(p(y0, s, -1), p(y1, s, 1)); cruz(p(y0, s, 1), p(y1, s, -1))
+      k.barra('liso', p(y1, s, -1), p(y1, s, 1), 0.3, HIERRO)
+      yield
+    }
+  }
 }
 
 function roblones(k: Kit, c: Vector3, lado: number) {
@@ -76,35 +64,76 @@ function roblones(k: Kit, c: Vector3, lado: number) {
 }
 
 function* tablero(k: Kit, fino: boolean): Generator<void> {
-  const n = 28
-  const paso = (PUNTAS * 2) / n
-  const [y0, y1] = [TABLERO, TABLERO + VIGA]
+  const xs = Array.from({ length: PANOS + 1 }, (_, i) => -TORRE + (i * TORRE * 2) / PANOS)
+  const nudos = [V(-PUNTAS, CORDON + 0.8, 0), ...xs.map((x) => V(x, arriba(x), 0)), V(PUNTAS, CORDON + 0.8, 0)]
+  const en = (v: Vector3, z: number) => V(v.x, v.y, z)
   for (const z of [-ANCHO / 2, ANCHO / 2]) {
-    for (const y of [y0, y1]) { if (fino) cajon(k, V(-PUNTAS, y, z), V(PUNTAS, y, z), 0.7, HIERRO, 1.15); else k.barra('liso', V(-PUNTAS, y, z), V(PUNTAS, y, z), 0.65, HIERRO) }
-    for (let i = 0; i < n; i++) {
-      const [a, b] = [-PUNTAS + i * paso, -PUNTAS + (i + 1) * paso]
-      const [p, q] = i < n / 2 ? [V(a, y0, z), V(b, y1, z)] : [V(a, y1, z), V(b, y0, z)]
-      if (fino) { viguita(k, p, q, 0.4); viguita(k, V(a, y0, z), V(a, y1, z), 0.42) }
-      else k.barra('liso', p, q, 0.24, HIERRO).barra('liso', V(a, y0, z), V(a, y1, z), 0.24, HIERRO)
+    const lado = Math.sign(z)
+    k.caja('liso', 0, CORDON, z, PUNTAS * 2, 1.6, 0.5, HIERRO)
+    k.caja('liso', 0, CORDON - 0.55, z + lado * 1.1, PUNTAS * 2, 0.14, 1.7, HIERRO)
+    nudos.slice(1).forEach((b, i) => k.barra('liso', en(nudos[i], z), en(b, z), 0.62, HIERRO, 0.7))
+    yield
+    for (const [i, x] of xs.entries()) {
+      const pie = V(x, CORDON + 0.6, z)
+      const cima = V(x, arriba(x), z)
+      if (fino) viguita(k, pie, cima, 0.62, HIERRO, 0.7)
+      else k.barra('liso', pie, cima, 0.4, HIERRO)
+      if (fino) { roblones(k, V(x, CORDON + 0.1, z + lado * 0.24), lado); roblones(k, V(x, arriba(x) - 0.1, z + lado * 0.3), lado) }
+      yield
+      if (i === PANOS) break
+      const x1 = xs[i + 1]
+      const sube = i < PANOS / 2
+      const [bajo, alto] = sube ? [x, x1] : [x1, x]
+      k.barra('liso', V(bajo, CORDON + 0.6, z), V(alto, arriba(alto), z), 0.45, HIERRO, 0.5)
+      if (fino) viguita(k, V(alto, CORDON + 0.6, z), V(bajo, arriba(bajo), z), 0.4, HIERRO, 0.9)
+      else k.barra('liso', V(alto, CORDON + 0.6, z), V(bajo, arriba(bajo), z), 0.16, HIERRO)
       yield
     }
-    if (fino) for (let i = 0; i <= n; i++) { roblones(k, V(-PUNTAS + i * paso, y0, z), Math.sign(z)); if (i % 5 === 4) yield }
   }
-  for (let i = 0; i <= n; i++) {
-    const x = -PUNTAS + i * paso
-    for (const y of [y0, y1]) k.barra('liso', V(x, y, -ANCHO / 2), V(x, y, ANCHO / 2), 0.26, HIERRO, 0.34)
-    if (fino && i < n) for (const y of [y0, y1]) k.barra('liso', V(x, y, -ANCHO / 2), V(x + paso, y, ANCHO / 2), 0.1, HIERRO).barra('liso', V(x, y, ANCHO / 2), V(x + paso, y, -ANCHO / 2), 0.1, HIERRO)
-    if (i % 8 === 7) yield
+  for (const [i, x] of xs.entries()) {
+    k.barra('liso', V(x, arriba(x), -ANCHO / 2), V(x, arriba(x), ANCHO / 2), 0.26, HIERRO, 0.4).barra('liso', V(x, CORDON - 0.4, -ANCHO / 2), V(x, CORDON - 0.4, ANCHO / 2), 0.3, HIERRO, 0.7)
+    if (i === PANOS) break
+    const x1 = xs[i + 1]
+    k.barra('liso', V(x, arriba(x), -ANCHO / 2), V(x1, arriba(x1), ANCHO / 2), 0.14, HIERRO).barra('liso', V(x, arriba(x), ANCHO / 2), V(x1, arriba(x1), -ANCHO / 2), 0.14, HIERRO)
+    if (fino) k.barra('liso', V(x, CORDON - 0.4, -ANCHO / 2), V(x1, CORDON - 0.4, ANCHO / 2), 0.12, HIERRO).barra('liso', V(x, CORDON - 0.4, ANCHO / 2), V(x1, CORDON - 0.4, -ANCHO / 2), 0.12, HIERRO)
   }
-  for (const z of [-2.2, 2.2]) k.barra('liso', V(-PUNTAS, y0 - 0.3, z), V(PUNTAS, y0 - 0.3, z), 0.3, OXIDO, 0.5)
+  yield
+  for (const z of [-2.2, 2.2]) k.barra('liso', V(-PUNTAS, TABLERO - 0.3, z), V(PUNTAS, TABLERO - 0.3, z), 0.3, HIERRO, 0.6)
+  for (const x of [-PUNTAS, PUNTAS]) k.caja('liso', x, CORDON - 0.3, 0, 1.6, 0.9, ANCHO + 3.8, HIERRO)
   if (!fino) return
-  k.caja('liso', 0, y1 + 0.12, 0, PUNTAS * 2, 0.08, 1.6, MADERA)
-  for (const z of [-0.85, 0.85]) { k.barra('liso', V(-PUNTAS, y1 + 1.15, z), V(PUNTAS, y1 + 1.15, z), 0.06, HIERRO); for (let i = 0; i <= 56; i++) k.barra('liso', V(-PUNTAS + (PUNTAS * i) / 28, y1 + 0.1, z), V(-PUNTAS + (PUNTAS * i) / 28, y1 + 1.15, z), 0.05, HIERRO) }
+  const pasos = 60
+  for (const lado of [-1, 1]) {
+    const z = lado * (ANCHO / 2 + 1.9)
+    for (const y of [0.55, 1.05]) k.barra('liso', V(-PUNTAS, CORDON - 0.5 + y, z), V(PUNTAS, CORDON - 0.5 + y, z), 0.05, HIERRO)
+    for (let i = 0; i <= pasos; i++) {
+      const x = -PUNTAS + (PUNTAS * 2 * i) / pasos
+      k.barra('liso', V(x, CORDON - 0.5, z), V(x, CORDON + 0.55, z), 0.05, HIERRO).barra('liso', V(x, CORDON - 0.75, lado * (ANCHO / 2)), V(x, CORDON - 0.65, z), 0.12, HIERRO, 0.2)
+      if (i % 15 === 14) yield
+    }
+  }
+}
+
+function casilla(k: Kit, fino: boolean) {
+  const [x, y] = [-53, 10.4]
+  k.caja('liso', x, y, 0, 7.6, 0.4, 10.4, HIERRO)
+  for (const i of [-1, 1]) for (const j of [-1, 1]) k.barra('liso', V(x + i * 3.2, 0, j * 4.4), V(x + i * 3.2, y, j * 4.4), 0.3, HIERRO)
+  for (const j of [-1, 1]) k.barra('liso', V(x - 3.2, 0.3, j * 4.4), V(x + 3.2, y, j * 4.4), 0.14, HIERRO).barra('liso', V(x + 3.2, 0.3, j * 4.4), V(x - 3.2, y, j * 4.4), 0.14, HIERRO)
+  k.caja('liso', x, y + 0.75, 0, 5.4, 1.1, 8, LADRILLO).caja('liso', x, y + 3.35, 0, 5.4, 0.5, 8, LADRILLO).caja('liso', x, y + 3.72, 0, 6.6, 0.24, 9.2, HIERRO)
+  const rng = seeded(1908)
+  k.caja('liso', x, y + 2.2, 0, 5.2, 1.8, 7.8, vidrio(rng, 1))
+  if (!fino) return
+  for (let i = 0; i <= 4; i++) for (const z of [-4, 4]) k.caja('liso', x - 2.65 + i * 1.32, y + 2.2, z, 0.16, 1.9, 0.12, LADRILLO)
+  for (let i = 0; i <= 6; i++) for (const s of [-2.7, 2.7]) k.caja('liso', x + s, y + 2.2, -3.9 + i * 1.3, 0.12, 1.9, 0.16, LADRILLO)
+  for (const [a, b] of [[V(-3.7, 0, -5.1), V(3.7, 0, -5.1)], [V(3.7, 0, -5.1), V(3.7, 0, 5.1)], [V(3.7, 0, 5.1), V(-3.7, 0, 5.1)], [V(-3.7, 0, 5.1), V(-3.7, 0, -5.1)]]) {
+    const n = Math.round(a.distanceTo(b) / 1.2)
+    for (const h of [0.75, 1.2]) k.barra('liso', V(x + a.x, y + h, a.z), V(x + b.x, y + h, b.z), 0.05, HIERRO)
+    for (let i = 0; i < n; i++) { const q = a.clone().lerp(b, i / n); k.barra('liso', V(x + q.x, y + 0.2, q.z), V(x + q.x, y + 1.2, q.z), 0.05, HIERRO) }
+  }
 }
 
 function barquilla(k: Kit, x: number, fino: boolean) {
   const rng = seeded(1914)
-  k.caja('liso', x, TABLERO - 0.9, 0, 8.5, 0.6, 5.4, OXIDO)
+  k.caja('liso', x, TABLERO - 0.9, 0, 8.5, 0.6, 5.4, HIERRO)
   k.caja('liso', x, 0.55, 0, 12, 0.5, 8, HIERRO).caja('liso', x, 0.83, 0, 11.8, 0.08, 7.8, MADERA)
   for (const i of [-1, 1]) for (const j of [-1, 1]) {
     k.barra('liso', V(x + i * 4, TABLERO - 0.9, j * 2.4), V(x + i * 5.6, 4, j * 3.7), 0.07, HIERRO).barra('liso', V(x + i * 4, TABLERO - 0.9, j * 2.4), V(x - i * 2, 4, j * 3.7), 0.05, HIERRO)
@@ -125,15 +154,18 @@ export function transbordador(_city: City): Hito {
     id: 'transbordador', x: c.x, z: c.z, giro, radio: 60, hundido: true, manzanas: [],
     luces: [[-48, 0], [48, 0], [-20, 0]].map(([x, z]) => ({ x: c.x + Math.cos(giro) * x + Math.sin(giro) * z, z: c.z - Math.sin(giro) * x + Math.cos(giro) * z, radius: 26, color: '#ffc37a', power: 1 })),
     lejos(k) {
-      for (const g of [torre(k, -43, false), torre(k, 43, false), tablero(k, false)]) for (const _ of g) void _
+      for (const g of [torre(k, -TORRE, false), torre(k, TORRE, false), tablero(k, false)]) for (const _ of g) void _
       barquilla(k, -20, false)
+      casilla(k, false)
       k.bano(new Map(), '#ffb765', (_x, y) => (y > 1 ? 1.1 : 0))
     },
     *cerca(k) {
-      for (const x of [-43, 43]) yield* torre(k, x, true)
+      for (const x of [-TORRE, TORRE]) yield* torre(k, x, true)
       yield* tablero(k, true)
       yield
       barquilla(k, -20, true)
+      yield
+      casilla(k, true)
       yield
       yield* k.banoPartes(new Map(), '#ffb765', (_x, y) => (y > 1.8 ? 0.8 + 0.5 * Math.exp(-y / 20) : 0))
       for (const x of [-49.5, -36.5, 36.5, 49.5]) for (const z of [-7.4, 7.4]) k.barra('liso', V(x, 1.7, z), V(x, 4.4, z), 0.1, HIERRO).caja('liso', x, 4.5, z, 0.5, 0.24, 0.3, FAROL)

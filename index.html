@@ -8,8 +8,8 @@
     <meta name="description" content="You are a trapito in Buenos Aires. You have a rag, a street and eight barrios to win. A free 3D game in your browser." />
     <meta name="apple-mobile-web-app-title" content="Trapitos" />
     <link rel="canonical" href="https://www.trapitos.xyz/" />
-    <link rel="alternate" hreflang="en" href="https://www.trapitos.xyz/" />
-    <link rel="alternate" hreflang="es" href="https://www.trapitos.xyz/es/" />
+    <link rel="alternate" hreflang="en" href="https://www.trapitos.xyz/en/" />
+    <link rel="alternate" hreflang="es" href="https://www.trapitos.xyz/" />
     <link rel="alternate" hreflang="x-default" href="https://www.trapitos.xyz/" />
     <link rel="describedby" type="text/plain" href="/llms.txt" />
     <link rel="icon" type="image/png" href="/icon.png" />
@@ -37,7 +37,7 @@
         "browserRequirements": "Requires WebGL 2",
         "gamePlatform": "Web browser",
         "playMode": "https://schema.org/SinglePlayer",
-        "inLanguage": ["en", "es-AR"],
+        "inLanguage": ["es-AR", "en"],
         "isAccessibleForFree": true,
         "offers": { "@type": "Offer", "price": 0, "priceCurrency": "USD" },
         "author": { "@type": "Person", "name": "Tomás Cerdeira", "url": "https://x.com/t0m_c" },
@@ -48,7 +48,7 @@
       // The site that sent the player, only its host (src/origen.ts). Before any redirect.
       try { if (sessionStorage.getItem('trapitos-origen') === null) sessionStorage.setItem('trapitos-origen', document.referrer.split('/')[2] || '') } catch (e) {}
       // Same choice as the game (src/hud/idioma.ts), made before the first paint.
-      try { if (location.pathname === '/' && localStorage.getItem('trapitos-idioma') === 'es') location.replace('/es/' + location.search) } catch (e) {}
+      try { if (location.pathname === '/' && localStorage.getItem('trapitos-idioma') === 'en') location.replace('/en/' + location.search) } catch (e) {}
       if (/[?&]reto=/.test(location.search)) location.replace('/play/' + location.search) // old challenge links
     </script>
     <link rel="stylesheet" href="/src/landing/landing.css" />
@@ -84,7 +84,7 @@
       <h1><img src="/src/landing/logo.webp" width="1100" height="357" alt="Trapitos" /></h1>
       <nav>
         <a href="https://github.com/tomcerdeira/trapitos">GitHub</a>
-        <span lang="en"><a href="/es/" hreflang="es" data-lang="es">Español</a></span><span lang="es"><a href="/" hreflang="en" data-lang="en">English</a></span>
+        <span lang="en"><a href="/" hreflang="es" data-lang="es">Español</a></span><span lang="es"><a href="/en/" hreflang="en" data-lang="en">English</a></span>
       </nav>
       <div class="lead">
         <p class="line"><span lang="en">You have a rag.<br />The street is yours.</span><span lang="es">Tenés un trapo.<br />La calle es tuya.</span></p>

@@ -5,6 +5,7 @@ import type { Frame, Glow, Quality, System, Vec2 } from '../core/types'
 import type { Box } from '../cars/types'
 import { overlaps } from '../people/solid'
 import type { Block, City, Edge } from './city'
+import { bajoRampa } from './hitos/traza'
 import { furnitureMaterial } from './streets/furnitureMaterial'
 import { type FurniturePool, type TreePool, createFurniturePool, createTreePool } from './streets/catalog'
 import { LOOSE, Solids, boxesOf, trunkBox } from './streets/footprint'
@@ -138,9 +139,17 @@ class Streamer {
     this.root.add(m)
     return [m]
   }
+  private underRamp(p: Planting): Planting {
+    const { kind } = this.furniture
+    const tall = new Map([[kind.led, 9.5], [kind.sodio, 9.5], [kind.poste, 9.5], [kind.semaforoA, 6], [kind.semaforoB, 4]])
+    const fits = (t: Vec2, h: number) => (bajoRampa(t.x, t.z, 1) ?? Infinity) > h
+    const things = p.things.filter((t) => fits(t, t.kind === kind.cazuela ? 99 : tall.get(t.kind) ?? 0))
+    const gone = p.things.filter((t) => tall.has(t.kind) && !things.includes(t))
+    return { trees: p.trees.filter((t) => fits(t, 99)), tufts: p.tufts.filter((t) => fits(t, 99)), things, lamps: p.lamps.filter((l) => !gone.some((t) => Math.hypot(t.x - l.x, t.z - l.z) < 3)) }
+  }
   private seed(key: string, plant: () => Planting): Job {
     return { key, build: () => {
-      const p = clearStart(this.city, plant(), (t) => boxesOf(t, this.feet(t.kind)), (t) => { const r = this.forest.trunk(t.kind); return r ? [trunkBox(t, r)] : [] })
+      const p = clearStart(this.city, this.underRamp(plant()), (t) => boxesOf(t, this.feet(t.kind)), (t) => { const r = this.forest.trunk(t.kind); return r ? [trunkBox(t, r)] : [] })
       const boxes = [...p.things.flatMap((t) => boxesOf(t, this.feet(t.kind)).map((b) => ({ ...b, loose: this.loose.has(t.kind) }))), ...p.trees.flatMap((t) => { const r = this.forest.trunk(t.kind); return r ? [trunkBox(t, r)] : [] })]
       const potted = p.things.filter((t) => t.kind === this.furniture.kind.maceton).map((t) => ({ ...t, kind: this.forest.potted }))
       this.solids.add(boxes)
@@ -240,8 +249,9 @@ const interleave = <T,>(lists: T[][]): T[] => {
   return out
 }
 
-export function createStreets(city: City, skip: ReadonlySet<number> = new Set()): Streets {
+export function createStreets(city: City, skip: ReadonlySet<number> = new Set(), fixed: readonly Box[] = []): Streets {
   const streetName = createNames(city)
   const s = new Streamer(city, streetName, skip)
+  s.solids.add(fixed)
   return { root: s.root, kiosks: s.kiosks, shelters: s.shelters, bins: s.bins, update: (f) => s.update(f), glows: () => s.glows(), streetName, makeRoom: (stage) => s.makeRoom(stage), solids: (x, z, r) => s.solids.near(x, z, r) }
 }

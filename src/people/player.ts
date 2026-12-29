@@ -14,6 +14,7 @@ import { Acting } from './acting'
 import { Aspecto, loadFace } from './aspecto'
 import { extraClips } from './clips'
 import { type Capsule, Cloth } from './cloth'
+import { holdBack } from './correa'
 import { Locomotion, fitClip } from './motion'
 import { CH, PoseRig } from './pose'
 import { Head, Outfit } from './outfit'
@@ -47,6 +48,7 @@ class Trapito implements Player {
   readonly pos = new THREE.Vector3()
   heading = 0
   tired = false
+  home: Vec2 | null = null
   private _mode: PlayerMode = 'libre'
   private body = new THREE.Group()
   private rig: Rig
@@ -247,7 +249,8 @@ class Trapito implements Player {
     const v = (this.input.held('correr') && !this.tired ? SPRINT : m < 0.5 ? (WALK * m) / 0.5 : THREE.MathUtils.lerp(WALK, JOG, (m - 0.5) / 0.5) * start) * this.speedBonus
     const a = this.yaw() + 0.7 * U.uMareo.value.x * Math.sin(U.uTime.value * 1.3)
     const [s, c] = [Math.sin(a), Math.cos(a)]
-    return { x: ((s * y - c * x) / m) * v, z: ((c * y + s * x) / m) * v }
+    const want = { x: ((s * y - c * x) / m) * v, z: ((c * y + s * x) / m) * v }
+    return this.home ? holdBack(want, this.home, this.pos) : want
   }
 
   private toPost(): Vec2 {

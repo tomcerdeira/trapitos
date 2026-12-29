@@ -13,7 +13,6 @@ import type { Sound } from '../../sound/sound'
 import { Kit, type Pintura } from './kit'
 import { conBrillo } from './materiales'
 
-
 export type Papel = 'vende' | 'compra' | 'mira' | 'mesa' | 'tango' | 'tangoElla' | 'zamba' | 'bombo' | 'guitarra' | 'bandoneon' | 'jinete' | 'peon'
 export interface Vestuario {
   torso: Pintura; piernas: Pintura; pelo: Pintura; peinado?: 'corto' | 'rodete' | 'suelto'; mayor?: boolean
@@ -253,16 +252,17 @@ const PRESTADAS = {
 type Prenda = keyof typeof HECHAS | keyof typeof PRESTADAS
 const PIEZAS = 110
 
+function* coser(): Generator<readonly [string, THREE.BufferGeometry]> {
+  const suelto = new THREE.Group()
+  for (const [nombre, corta] of Object.entries(HECHAS)) yield [nombre, prop(suelto, `elenco-${nombre}`, corta, { detail: 0.8 }).geometry]
+  for (const [nombre, trae] of Object.entries(PRESTADAS)) yield [nombre, trae(suelto).geometry]
+}
 class Guardarropa {
   readonly mesh: THREE.BatchedMesh
   private readonly formas = new Map<Prenda, number>()
   private n = 0
   constructor() {
-    const suelto = new THREE.Group()
-    const formas = [
-      ...Object.entries(HECHAS).map(([nombre, corta]) => [nombre, prop(suelto, `elenco-${nombre}`, corta, { detail: 0.8 }).geometry] as const),
-      ...Object.entries(PRESTADAS).map(([nombre, trae]) => [nombre, trae(suelto).geometry] as const),
-    ]
+    const formas = [...coser()]
     const suma = (f: (g: THREE.BufferGeometry) => number) => formas.reduce((n, [, g]) => n + f(g), 0)
     this.mesh = new THREE.BatchedMesh(PIEZAS, suma((g) => g.getAttribute('position').count), suma((g) => g.index!.count), materialPrenda())
     this.mesh.sortObjects = this.mesh.perObjectFrustumCulled = this.mesh.frustumCulled = false
@@ -326,6 +326,7 @@ export function createElenco(crowd: Pick<Crowd, 'baked'>, sound: Pick<Sound, 'lo
   const tandas = new Map<FolkName, { batch: Batch; reposo: THREE.Matrix4 }>()
   const [m, cono, vista, bola] = [new THREE.Matrix4(), new THREE.Frustum(), new THREE.Matrix4(), new THREE.Sphere(new THREE.Vector3(), 1.3)]
   let ropero: Guardarropa | null = null
+  const costura = coser()
   const tanda = (modelo: FolkName) => {
     const ya = tandas.get(modelo)
     if (ya) return ya
@@ -339,7 +340,7 @@ export function createElenco(crowd: Pick<Crowd, 'baked'>, sound: Pick<Sound, 'lo
     root.add(...nueva.batch.meshes)
     return nueva
   }
-  const dibujar = (p: Persona, f: Frame) => {
+  const dibujar = (p: Persona, f: Frame, ropa: Guardarropa) => {
     const { batch, reposo } = tanda(p.modelo)!
     const playing = p.actuar(batch, f.dt)
     p.matriz(m, root.position, f.t)
@@ -347,13 +348,15 @@ export function createElenco(crowd: Pick<Crowd, 'baked'>, sound: Pick<Sound, 'lo
     // Close and out of view it is still drawn: its shadow may enter the frame.
     if (p.lejos > 9 && !cono.intersectsSphere(bola)) return
     p.vestir(p.lejos < NITIDO[f.quality] ? batch.near : batch.far, m, playing)
-    equipar(ropero ??= nuevoRopero(root), p, m, playing, reposo)
+    equipar(ropa, p, m, playing, reposo)
   }
   return {
     root,
     update(f) {
       for (const p of planteles) if (!p.grupo.parent) { p.cerrar(); planteles.delete(p) }
       for (const p of planteles) p.sonar(sound)
+      // One garment per frame, and the still figures wait for the last one: all at once stop a phone for 0.1 s.
+      if (!ropero && planteles.size && costura.next().done) root.add((ropero = new Guardarropa()).mesh)
       const cerca: Persona[] = []
       const { x, y, z } = f.camera.position
       root.position.set(Math.round(x), 0, Math.round(z))
@@ -367,17 +370,12 @@ export function createElenco(crowd: Pick<Crowd, 'baked'>, sound: Pick<Sound, 'lo
       const orden = [...cerca].sort((a, b) => a.lejos - (a.presencia > 0 ? SOBRA : 0) - b.lejos + (b.presencia > 0 ? SOBRA : 0))
       const elegidas = new Set(orden.slice(0, CUPO).filter((p) => p.lejos - (p.presencia > 0 ? SOBRA : 0) < LEJOS[f.quality]))
       for (const p of cerca) {
-        p.acercar(elegidas.has(p) && !!tanda(p.modelo), f.dt)
-        if (p.presencia > 0) dibujar(p, f)
+        p.acercar(!!ropero && elegidas.has(p) && !!tanda(p.modelo), f.dt)
+        if (ropero && p.presencia > 0) dibujar(p, f, ropero)
       }
       for (const { batch } of tandas.values()) batch.flush()
       ropero?.cerrar()
       for (const plantel of planteles) plantel.gente.forEach((p, i) => plantel.mostrar(i, p.presencia))
     },
   }
-}
-function nuevoRopero(root: THREE.Group): Guardarropa {
-  const g = new Guardarropa()
-  root.add(g.mesh)
-  return g
 }

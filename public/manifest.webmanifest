@@ -2,7 +2,7 @@
   "id": "/play/",
   "name": "Trapitos",
   "short_name": "Trapitos",
-  "description": "You are a trapito in Buenos Aires. A 3D game in your browser.",
+  "description": "Sos un trapito en Buenos Aires. Un juego 3D en tu navegador.",
   "start_url": "/play/",
   "scope": "/play",
   "display": "fullscreen",

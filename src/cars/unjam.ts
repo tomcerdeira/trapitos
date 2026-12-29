@@ -8,12 +8,13 @@ const CHAIN = 5
 const QUEUE = 16
 
 export const waits = (o: Auto) => o.state === 'listo' || o.state === 'guiado' || o.state === 'manejado'
+export const inTheWay = (o: Auto) => o.blocks || waits(o)
 
 export class Unjam {
   constructor(private on: (l: Lane) => readonly Auto[]) {}
 
-  watch(movers: readonly Auto[], dt: number) {
-    const stops = movers.filter(waits)
+  watch(movers: readonly Auto[], parked: readonly Auto[], dt: number) {
+    const stops = [...movers.filter(inTheWay), ...parked]
     for (const a of movers) {
       a.nudge = Math.max(0, a.nudge - dt)
       const [dx, dz] = [a.x - a.mark.x, a.z - a.mark.z]

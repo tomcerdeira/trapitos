@@ -1,4 +1,5 @@
 import type { Car } from '../cars/types'
+import { farAway } from '../people/correa'
 import type { Npc } from '../people/types'
 import type { Slot } from '../city/slots'
 import type { Frame } from '../core/types'
@@ -48,6 +49,7 @@ const TREAT_WAIT = 120
 const BACK = { bien: { pay: 1.5, fear: 4 }, mal: { pay: 0.7, fear: -5 } }
 const BACK_AGAIN = 0.2
 const FREE_SLOTS = 5
+const IN_THE_WAY = 4
 const WHIP_PAUSE = 0.55
 const COMBO = ['latigazo', 'reves', 'giro'] as const
 const COMBO_SECONDS = 1.6
@@ -246,6 +248,7 @@ export class Shift {
     this.fight(foe(hp, line), (won) => won && !alone ? this.fight(foe(hp, '¡Ahora te toca conmigo!'), end) : end(won))
   }
 
+  private get canReturn() { return !this.busy && !this.trouble && !this.w.player.sitting && this.w.player.mode === 'libre' && farAway(this.home, this.w.player.pos) && !this.atKiosk }
   private get atKiosk() { return !this.busy && !this.trouble && !this.w.player.sitting && this.w.player.mode === 'libre' && !practicing(this.w.save) && !this.ventas.prompts.length && !this.gente.prompts.length && this.energia.atKiosk && !this.chair() }
   consume(p: Producto): void {
     this.energia.add(p.energy)
@@ -520,6 +523,8 @@ export class Shift {
 
   private owners(dt: number) {
     for (const p of this.parked) {
+      const busy = this.desquite?.car === p.car || this.ventas.busy
+      if (!busy && this.w.traffic.blocks(p.car)) p.backIn = Math.min(p.backIn, IN_THE_WAY)
       if (p.victim || (p.backIn -= dt) > 0) continue
       if (p.dano) { this.complain(p); this.w.traffic.leave(p.car); continue }
       const extra = Math.round((p.paid * 0.35) / 100) * 100
@@ -559,6 +564,7 @@ export class Shift {
       }
     }
     if (using && !wasSeated && this.atKiosk) { w.openKiosk(); return }
+    if (using && !wasSeated && this.canReturn) { w.goHome(); return }
     const whipped = this.swing(f.dt)
     if (this.mareo.update(f.dt)) this.sober()
     if (!practicing(w.save)) this.energia.update(f.dt, !!this.trouble && this.trouble !== this.heat, !this.busy && !this.trouble)
@@ -853,7 +859,7 @@ export class Shift {
     if (this.job?.phase === 'guiar') return (this.job.state?.progress ?? 0) > 0.72 ? [{ action: 'ahi', label: '¡Ahí!' }] : []
     if (this.w.player.sitting) return [{ action: 'usar', label: 'Levantarse' }]
     if (this.ventas.busy) return this.ventas.prompts
-    const nearby = this.chair() ? [{ action: 'usar' as const, label: 'Sentarse' }] : this.atKiosk ? [{ action: 'usar' as const, label: 'Kiosco' }] : !this.trouble && !this.busy && !this.gente.prompts.length ? this.ventas.prompts : []
+    const nearby = this.chair() ? [{ action: 'usar' as const, label: 'Sentarse' }] : this.atKiosk ? [{ action: 'usar' as const, label: 'Kiosco' }] : this.canReturn ? [{ action: 'usar' as const, label: 'Volver a tu cuadra' }] : !this.trouble && !this.busy && !this.gente.prompts.length ? this.ventas.prompts : []
     return [...nearby, ...(slot ? [{ action: 'silbar' as const, label: 'Silbar' }] : []), ...(!this.trouble && !this.busy ? this.gente.prompts : []), ...(this.canPeek ? [{ action: 'mirar' as const, label: 'Mirar el partido' }] : []), ...(this.trouble?.prompts ?? []), ...this.freeWhip]
   }
   private get freeWhip(): HudState['prompts'] {
@@ -871,5 +877,5 @@ export class Shift {
       prompts: this.prompts(slot), objective: this.objective(slot), guide: g ? { ...g, perfect: perfectKerb(w.save.self.trapo) } : null,
     }
   }
-  quit(): void { this.standUp(); this.gone = true; this.w.player.tired = false; this.mareo.stop(); if (this.ride) this.w.traffic.dismiss(this.ride.car); this.job?.cancel(); this.valet?.close(); this.rival?.close(); this.desquite?.close(); this.meada?.clean(); this.novia?.close(); this.caller?.close(); this.gente.clear(); this.duel?.close(); this.encargo?.close(); this.threats.clear(); this.ventas.close(); this.heat.close(); this.encounters.clear(); this.matchday?.close() }
+  quit(): void { this.standUp(); this.gone = true; this.w.player.tired = false; this.mareo.stop(); if (this.ride) this.w.traffic.dismiss(this.ride.car); this.job?.cancel(); this.valet?.close(); this.rival?.close(); this.desquite?.close(); this.meada?.clean(); this.novia?.close(); this.caller?.close(); this.gente.clear(); this.duel?.close(); this.encargo?.close(); this.threats.clear(); this.ventas.close(); this.heat.close(); this.encounters.clear(); this.matchday?.close(); for (const p of this.parked) this.w.traffic.leave(p.car) }
 }

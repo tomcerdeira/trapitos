@@ -1,5 +1,4 @@
 import * as THREE from 'three'
-import { type Rng, pick } from '../../rules'
 import { type Kit, type P3, type Pintura, V, pintura } from './kit'
 import { type Color, PLATA, manga, tela, tono } from './santelmoCalle'
 
@@ -163,36 +162,4 @@ export function caballo(k: Kit, p: Pintura, crin: Pintura, baja: boolean, paso: 
   cola(k, crin, [1.38, -0.87])
 }
 
-const PELAJES = ['#5b3423', '#2a2320', '#8a5a3a', '#d9cbb6'].map((c) => pintura(c, 0.95))
-const [CARETA, UBRE, ASTA] = [pintura('#e9e2d6', 0.95), pintura('#c99a88', 0.8), pintura('#cfc3a2', 0.5)]
-const BARRIL: readonly Corte[] = [[-0.94, 1.12, 0.001, 0.001], [-0.91, 1.12, 0.14, 0.15], [-0.78, 1.1, 0.25, 0.26], [-0.5, 1.06, 0.29, 0.31], [-0.15, 1, 0.335, 0.37], [0.2, 1.01, 0.32, 0.37], [0.5, 1.05, 0.26, 0.35], [0.72, 1.1, 0.19, 0.28], [0.85, 1.13, 0.001, 0.001]]
-const PESCUEZO: readonly Corte[] = [[0.45, 1.12, 0.15, 0.27], [0.72, 1.17, 0.13, 0.24], [0.92, 1.24, 0.105, 0.18], [1.06, 1.3, 0.095, 0.13]]
-const HOCICO: readonly Corte[] = [[0.99, 1.41, 0.02, 0.02], [1.03, 1.39, 0.1, 0.065], [1.12, 1.31, 0.112, 0.115], [1.2, 1.22, 0.094, 0.105], [1.28, 1.13, 0.08, 0.09], [1.34, 1.06, 0.086, 0.085], [1.385, 1.01, 0.07, 0.062], [1.4, 0.995, 0.01, 0.01]]
 
-export function vaca(k: Kit, rng: Rng, x: number, z: number): void {
-  const p = pick(rng, PELAJES)
-  const overa = rng() < 0.4
-  const [f, g] = [rng() * 6, rng() * 6]
-  k.en(x, 0.18, z, rng() * 6.28, () => {
-    const [barril, pescuezo, hocico, ...patas] = molde('vaca', () => [
-      { x: 0, q: BARRIL, seg: 12 }, { x: 0, q: PESCUEZO, seg: 10 }, { x: 0, q: HOCICO, seg: 8 },
-      ...([[-0.17, 0.5, 0.1], [0.17, 0.5, -0.06], [-0.17, -0.62, -0.08], [0.17, -0.62, 0.12]] as const).map(([x, z, d]) => pata(x, z, d, z < 0, 0.86, 1.18)),
-    ])
-    const mancha = ({ filas }: Piel, i: number, j: number) => {
-      const [x, y, z] = filas[i][j]
-      return overa && Math.sin(z * 4.3 + f) + Math.sin(x * 7 + y * 4 + g) > 0.35 ? CARETA : p
-    }
-    cuero(k, barril, (i, j) => mancha(barril, i, j))
-    cuero(k, pescuezo, (i, j) => mancha(pescuezo, i, j))
-    cuero(k, hocico, (i, j) => (i > 5 ? UBRE : i < 2 ? p : overa ? mancha(hocico, i, j) : CARETA))
-    for (const q of patas) cuero(k, q, (i, j) => (i > 8 ? CASCO : i > 5 ? CARETA : mancha(q, i, j)))
-    for (const s of [-1, 1]) {
-      manga(k, [[V(s * 0.07, 1.42, 1.02), 0.02], [V(s * 0.15, 1.44, 1.01), 0.017], [V(s * 0.205, 1.48, 1.04), 0.011], [V(s * 0.21, 1.54, 1.07), 0.002]], ASTA, 6)
-      tela(k, [[0.08, 1.375, 0.018], [0.15, 1.37, 0.042], [0.22, 1.345, 0.034], [0.26, 1.325, 0.004]].map(([a, y, w]) => [-1, 0, 1].map((t): P3 => [s * a, y + t * w * s, 1 - (t ? 0 : 0.014)])), p, p)
-      k.con(new THREE.Matrix4().setPosition(s * 0.1, 1.31, 1.16), () => k.geo('liso', OJO, CASCO))
-    }
-    k.con(new THREE.Matrix4().makeScale(5, 4, 6).setPosition(0, 0.7, -0.42), () => k.geo('liso', OJO, UBRE))
-    manga(k, [[V(0, 1.32, -0.9), 0.03], [V(0, 1.24, -0.99), 0.022], [V(0.01, 0.9, -1), 0.014], [V(0.02, 0.66, -0.99), 0.013]], p, 6)
-    for (let i = 0; i < 4; i++) mechon(k, V(0.02, 0.68, -0.99), V(0.02 + 0.04 * Math.cos(i * 1.6), 0.56, -0.99 + 0.04 * Math.sin(i * 1.6)), V(0.02, 0.44, -0.99), 0.02, V(Math.sin(i * 1.6), 0, Math.cos(i * 1.6)), tono(p, 0.7))
-  })
-}

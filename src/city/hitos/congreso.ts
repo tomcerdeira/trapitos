@@ -36,7 +36,7 @@ const LUZ = '#ffe2ba'
 
 const vidrio = (rng: Rng) => VIDRIOS[Math.floor(rng() * VIDRIOS.length)]
 
-function corintia(k: Kit, x: number, y: number, z: number, r: number, h: number, estrias = 12) {
+export function corintia(k: Kit, x: number, y: number, z: number, r: number, h: number, estrias = 12) {
   k.caja('liso', x, y + r * 0.2, z, r * 2.7, r * 0.4, r * 2.7, PIEDRA, 'XxZzY').caja('liso', x, y + h - r * 0.16, z, r * 2.9, r * 0.32, r * 2.9, PIEDRA_L)
   k.torno('liso', [[r * 1.32, r * 0.4], [r * 1.3, r * 0.65], [r * 1.05, r * 0.9], [r, r * 1.1]], x, y, z, PIEDRA_L, 10)
   const [y0, y1, n] = [y + r * 1.1, y + h - r * 2.5, estrias * 2]

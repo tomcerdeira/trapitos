@@ -15,12 +15,15 @@ interface Habit {
   size: number
   belly: number
   litter: Art
+  green?: readonly [number, number, number]
 }
 const HABITS: Record<Species, Habit> = {
   platano: { bark: 'cortezaPlatano', leaves: ['platanoA', 'platanoB'], fork: 4.1, radius: 0.27, crown: [4.5, 4.3, 9.6], arms: 5, open: 0.5, cards: 1150, size: 1.12, belly: 0, litter: 'secas' },
   jacaranda: { bark: 'cortezaOscura', leaves: ['jacaA', 'jacaB'], fork: 2.7, radius: 0.2, crown: [4.7, 2.9, 7.1], arms: 4, open: 0.8, cards: 860, size: 1.05, belly: 0, litter: 'petalosVioleta' },
   tipa: { bark: 'cortezaOscura', leaves: ['tipaA', 'tipaB'], fork: 3.7, radius: 0.32, crown: [6.4, 3.3, 9.8], arms: 5, open: 0.86, cards: 1300, size: 1.3, belly: 0, litter: 'secas' },
   borracho: { bark: 'cortezaVerde', leaves: ['borrachoA', 'borrachoB'], fork: 3.4, radius: 0.27, crown: [3.7, 3.1, 7.6], arms: 6, open: 0.95, cards: 640, size: 1.1, belly: 0.34, litter: 'petalosRosa' },
+  fresno: { bark: 'cortezaOscura', leaves: ['tipaA', 'tipaB'], fork: 2.9, radius: 0.2, crown: [3.7, 3.7, 7.2], arms: 5, open: 0.58, cards: 900, size: 1.1, belly: 0, litter: 'secas', green: [0.88, 1.03, 0.92] },
+  ficus: { bark: 'cortezaPlatano', leaves: ['tipaA', 'tipaA'], fork: 2.3, radius: 0.15, crown: [2.7, 2.3, 4.6], arms: 5, open: 0.7, cards: 800, size: 0.9, belly: 0, litter: 'secas', green: [0.52, 0.72, 0.78] },
 }
 const WALL = 1.5
 
@@ -77,8 +80,8 @@ function grow(h: Habit, rng: Rng): Skeleton {
 
 class Builder {
   pos: number[] = []; nor: number[] = []; uv: number[] = []; col: number[] = []; hoja: number[] = []; idx: number[] = []
-  add(p: THREE.Vector3, n: THREE.Vector3, uv: [number, number], shade: number, leaf: number, sway: number): number {
-    this.pos.push(p.x, p.y, p.z); this.nor.push(n.x, n.y, n.z); this.uv.push(...uv); this.col.push(shade, shade, shade); this.hoja.push(leaf, sway)
+  add(p: THREE.Vector3, n: THREE.Vector3, uv: [number, number], shade: number, leaf: number, sway: number, green: Habit['green'] = [1, 1, 1]): number {
+    this.pos.push(p.x, p.y, p.z); this.nor.push(n.x, n.y, n.z); this.uv.push(...uv); this.col.push(shade * green[0], shade * green[1], shade * green[2]); this.hoja.push(leaf, sway)
     return this.pos.length / 3 - 1
   }
   geometry(): THREE.BufferGeometry {
@@ -137,7 +140,7 @@ function leafCard(b: Builder, q: Card, scale: number, h: Habit, c: THREE.Vector3
     const rel = p.clone().sub(c).divide(new THREE.Vector3(h.crown[0], h.crown[1], h.crown[0]))
     const depth = Math.min(1, rel.length())
     const shade = (0.42 + 0.58 * depth * depth) * (0.72 + 0.28 * THREE.MathUtils.clamp(rel.y * 0.7 + 0.6, 0, 1))
-    b.add(p, rel.clone().normalize().addScaledVector(UP, 0.28).addScaledVector(q.n, 0.3).normalize(), artUv(q.art, (i + 1) / 2, j / rows), shade, 1, 0.12 + Math.max(0, p.y - 3) * 0.05)
+    b.add(p, rel.clone().normalize().addScaledVector(UP, 0.28).addScaledVector(q.n, 0.3).normalize(), artUv(q.art, (i + 1) / 2, j / rows), shade, 1, 0.12 + Math.max(0, p.y - 3) * 0.05, h.green)
   }
   for (let j = 0; j < rows; j++) { const a = base + j * 2; b.idx.push(a, a + 1, a + 2, a + 2, a + 1, a + 3) }
 }

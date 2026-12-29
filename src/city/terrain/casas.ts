@@ -3,6 +3,7 @@ import type { Frame } from '../../core/types'
 import { shareUniforms } from '../../core/uniforms'
 import { type Rng, seeded } from '../../rules'
 import type { City } from '../city'
+import { bajoRampa } from '../hitos/traza'
 import { CIUDAD, NORTE_OESTE, SUR, SUR_LEJOS } from './costa'
 import { adentro } from './lugares'
 import { CALLE, CELDA, PASO_X, PASO_Z, giroDe } from './suelo'
@@ -115,7 +116,7 @@ export class Casas {
     }
   }
   private habitable(x: number, z: number): boolean {
-    if (adentro(x, z, CIUDAD) || this.city.blocksNear(x, z, 70).length) return false
+    if (adentro(x, z, CIUDAD) || this.city.blocksNear(x, z, 70).length || bajoRampa(x, z, 65) !== null) return false
     return [NORTE_OESTE, SUR, SUR_LEJOS].some((p) => [[-55, -46], [55, -46], [55, 46], [-55, 46]].every(([a, b]) => adentro(x + a, z + b, p)))
   }
   private vaciar(lugar: number) {

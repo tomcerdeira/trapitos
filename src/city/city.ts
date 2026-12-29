@@ -1,5 +1,6 @@
 import type { Vec2 } from '../core/types'
 import { insideKerb, narrowest } from './streets/kerb'
+import { CIUDAD } from './terrain/costa'
 
 // The real city in meters. x = east, z = south. No three.
 
@@ -39,6 +40,7 @@ export const toMeters = (lon: number, lat: number): Vec2 => ({ x: (lon - ORIGIN[
 const CELL = 120
 const KERB_REACH = 17
 const WALL_REACH = 40
+const SHORE_REACH = 4
 const WALK_LEAST = 1.5
 const ROAD_LEAST = 3
 const cellKey = (i: number, j: number) => i * 4096 + j + 8_388_608
@@ -51,6 +53,8 @@ export class City {
   readonly edges: Edge[] = []
   private blockGrid = new Map<number, number[]>()
   private edgeGrid = new Map<number, number[]>()
+  private land = { cx: 0, cz: 0, pts: Float32Array.from(CIUDAD) }
+  private shoreGrid = new Map<number, number[]>()
 
   constructor(a: Int16Array) {
     let i = 3
@@ -76,6 +80,10 @@ export class City {
     for (const e of this.edges) {
       const [p, q] = [this.nodes[e.a], this.nodes[e.b]]
       this.cover(Math.min(p.x, q.x) - e.width, Math.min(p.z, q.z) - e.width, Math.max(p.x, q.x) + e.width, Math.max(p.z, q.z) + e.width, this.edgeGrid, e.id)
+    }
+    for (let i = 0, j = CIUDAD.length - 2; i < CIUDAD.length; j = i, i += 2) {
+      const [ax, az, bx, bz] = [CIUDAD[j], CIUDAD[j + 1], CIUDAD[i], CIUDAD[i + 1]]
+      this.cover(Math.min(ax, bx) - SHORE_REACH, Math.min(az, bz) - SHORE_REACH, Math.max(ax, bx) + SHORE_REACH, Math.max(az, bz) + SHORE_REACH, this.shoreGrid, i)
     }
     for (const e of this.edges) this.fit(e)
     for (const b of this.blocks) {
@@ -155,7 +163,7 @@ export class City {
     for (const e of this.edgesNear(x, z, r)) { const q = this.onEdge(e, x, z).dist; if (q < d) { d = q; best = e } }
     return best
   }
-  toBlock(b: Block, x: number, z: number): { dist: number; nx: number; nz: number } {
+  toBlock(b: Pick<Block, 'cx' | 'cz' | 'pts'>, x: number, z: number): { dist: number; nx: number; nz: number } {
     const [px, pz] = [x - b.cx, z - b.cz]
     const p = b.pts
     const n = p.length / 2
@@ -183,6 +191,25 @@ export class City {
       res = { hit: true, nx: q.nx, nz: q.nz }
     }
     return res
+  }
+  /** The camera does not use this: it can float over the river. */
+  shore(p: Vec2, r: number): { hit: boolean; nx: number; nz: number } {
+    const far = { hit: false, nx: 0, nz: 0 }
+    const sides = this.shoreGrid.get(cellKey(Math.floor(p.x / CELL), Math.floor(p.z / CELL)))
+    if (!sides?.some((i) => this.sideDistance(i, p) < SHORE_REACH)) return far
+    const q = this.toBlock(this.land, p.x, p.z)
+    const over = q.dist + r
+    if (over <= 0) return far
+    p.x -= q.nx * over
+    p.z -= q.nz * over
+    return { hit: true, nx: -q.nx, nz: -q.nz }
+  }
+  private sideDistance(i: number, p: Vec2): number {
+    const j = (i || CIUDAD.length) - 2
+    const [ex, ez] = [CIUDAD[i] - CIUDAD[j], CIUDAD[i + 1] - CIUDAD[j + 1]]
+    const [px, pz] = [p.x - CIUDAD[j], p.z - CIUDAD[j + 1]]
+    const u = Math.min(1, Math.max(0, (px * ex + pz * ez) / (ex * ex + ez * ez || 1)))
+    return Math.hypot(px - ex * u, pz - ez * u)
   }
   groundAt(x: number, z: number): number {
     for (const b of this.blocksNear(x, z, KERB_REACH)) if (insideKerb(this, b, x, z)) return 0.15

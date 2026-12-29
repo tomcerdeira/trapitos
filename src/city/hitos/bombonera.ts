@@ -3,6 +3,7 @@ import type { Block, City } from '../city'
 import { manzanaEn } from '../terrain/lugares'
 import { type Bandeja, FOCOS, type Paso, cancha, cinta, grada, herradura, losa } from './estadio'
 import { barrioXeneize } from './bomboneraBarrio'
+import { desgaste, mural, toldo } from './bomboneraCalle'
 import { ventana } from './fachada'
 import { deUna, type Kit, type P2, type P3, type Pintura, V, pintura } from './kit'
 import { ACERO, HIERRO, vidrio } from './paleta'
@@ -80,25 +81,33 @@ function* anillo(k: Kit, fino: boolean): Generator<void> {
   }
 }
 
-function* calle(k: Kit): Generator<void> {
+function* tramos(k: Kit, dibujar: (l: number, i: number) => void): Generator<void> {
   for (let i = 0; i + 1 < C.length; i++) {
     const [p, q] = [C[i], C[i + 1]]
     const [a, b] = [en(p, BORDE, 0), en(q, BORDE, 0)]
     const l = Math.hypot(b[0] - a[0], b[2] - a[2])
     if (l < 2) continue
-    k.en((a[0] + b[0]) / 2, 0, (a[2] + b[2]) / 2, Math.atan2(p.nx + q.nx, p.nz + q.nz), () => {
-      const w = l - 1.3
-      k.caja('liso', 0, 10.4, 0.04, w, 2.5, 0.1, VENTANAL, 'Z')
-      for (let j = 0; j <= 4; j++) k.caja('liso', -w / 2 + (w * j) / 4, 10.4, 0.12, 0.09, 2.5, 0.1, BLANCO, 'XxZ')
-      for (const y of [9.15, 10.4, 11.65]) k.caja('liso', 0, y, 0.12, w, 0.09, 0.1, BLANCO, 'ZYy')
-      k.caja('liso', 0, 7.9, 0.25, l, 0.4, 0.5, AZUL, 'ZYy').caja('liso', 0, 4.6, 0.25, l, 0.35, 0.5, AZUL, 'ZYy')
-      if (i % 3 === 0) {
-        k.caja('liso', 0, 1.7, 0.05, 2.9, 3.2, 0.1, HIERRO, 'Z').caja('liso', 0, 3.7, 0.9, 3.6, 0.2, 1.8, ORO)
-        for (let j = 0; j < 9; j++) k.caja('liso', -1.3 + j * 0.325, 1.65, 0.14, 0.06, 3, 0.06, AZUL, 'XxZ')
-      } else k.caja('liso', 0, 6.2, 0.05, w * 0.7, 1.1, 0.1, HIERRO, 'Z')
-    })
+    k.en((a[0] + b[0]) / 2, 0, (a[2] + b[2]) / 2, Math.atan2(p.nx + q.nx, p.nz + q.nz), () => dibujar(l, i))
     if (i % 8 === 7) yield
   }
+}
+
+function* calle(k: Kit): Generator<void> {
+  yield* tramos(k, (l, i) => {
+    const w = l - 1.3
+    k.caja('liso', 0, 10.4, 0.04, w, 2.5, 0.1, VENTANAL, 'Z')
+    for (let j = 0; j <= 4; j++) k.caja('liso', -w / 2 + (w * j) / 4, 10.4, 0.12, 0.09, 2.5, 0.1, BLANCO, 'XxZ')
+    for (const y of [9.15, 10.4, 11.65]) k.caja('liso', 0, y, 0.12, w, 0.09, 0.1, BLANCO, 'ZYy')
+    k.caja('liso', 0, 7.9, 0.25, l, 0.4, 0.5, AZUL, 'ZYy')
+    if (i % 3 === 0) {
+      k.caja('liso', 0, 1.7, 0.05, 2.9, 3.2, 0.1, HIERRO, 'Z').caja('liso', 0, 3.7, 0.9, 3.6, 0.2, 1.8, ORO)
+      for (let j = 0; j < 9; j++) k.caja('liso', -1.3 + j * 0.325, 1.65, 0.14, 0.06, 3, 0.06, AZUL, 'XxZ')
+    } else mural(k, w, i, true)
+    k.caja('liso', 0, 6.2, 0.05, w * 0.7, 1.1, 0.1, VENTANAL, 'Z')
+    for (let j = 0; j <= 3; j++) k.caja('liso', w * 0.7 * (j / 3 - 0.5), 6.2, 0.1, 0.08, 1.1, 0.1, BLANCO, 'XxZ')
+    toldo(k, l)
+    desgaste(k, l, i)
+  })
   for (const p of C) k.barra('liso', vec(p, BORDE + 0.9, CIMA), vec(p, BORDE + 0.9, CIMA + 1.1), 0.08, HIERRO)
   cinta(k, C, [BORDE + 0.9, CIMA + 1], [BORDE + 0.9, CIMA + 1.1], AZUL)
   yield
@@ -222,6 +231,7 @@ export function bombonera(city: City): Hito {
       for (const [i, b] of BANDEJAS.entries()) { cinta(k, C, [b.d0, b.y0], [b.d1, b.y1], COLORES[i], false); cinta(k, C, [b.d0, b.y0 - 1.1], [b.d0, b.y0], AZUL, false) }
       cinta(k, C, [17.4, 34], [BORDE - 0.4, CIMA], AZUL, false)
       deUna(anillo(k, false))
+      deUna(tramos(k, (l, i) => { toldo(k, l); if (i % 3) mural(k, l - 1.3, i, false) }))
       tajos(k)
       deUna(palcos(k, false))
       torre(k)
