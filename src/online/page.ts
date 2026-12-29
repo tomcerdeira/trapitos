@@ -248,10 +248,11 @@ out.addEventListener('click', async () => {
 })
 
 const RESET = '#reset='
+const outside = [signup, login, reset, find<HTMLElement>('[data-step=forgot]')]
 const asked = (): Step => location.hash === '#login' ? 'login' : location.hash === '#forgot' ? 'forgot' : 'signup'
 addEventListener('hashchange', () => {
   if (location.hash.startsWith(RESET)) location.reload()
-  else if (!player) show(asked())
+  else if (outside.some((el) => !el.hidden)) show(asked())
 })
 const token = location.hash.startsWith(RESET) ? location.hash.slice(RESET.length) : ''
 if (token) {
