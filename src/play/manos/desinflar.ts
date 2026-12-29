@@ -49,7 +49,7 @@ export class Desinflar implements Juego {
     const { lado: { w, car, side, half } } = this
     const { wheels, dims } = w.traffic.shape(car)
     const spot = wheels.filter((s) => s.x * side > 0).sort((a, b) => b.z - a.z)[i] ?? { x: half * side * 0.92, y: 0.32, z: (i ? -0.3 : 0.3) * dims.len, r: 0.32 }
-    return { x: Math.abs(spot.x) + w.traffic.skin(car).rim * spot.r * 0.55, y: spot.y + spot.r * VALVE, z: spot.z, r: spot.r }
+    return { x: Math.abs(spot.x) + w.traffic.skin(car).rim * spot.r * 0.55, y: spot.y + spot.r * VALVE, z: spot.z }
   }
   private get open() { return this.turned >= TURNS[this.wheel] }
   get part() { return Math.min(1, (this.wheel + CAP_SHARE * Math.min(1, this.turned / TURNS[this.wheel]) + (1 - CAP_SHARE) * this.air) / TURNS.length) }

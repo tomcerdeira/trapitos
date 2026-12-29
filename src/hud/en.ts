@@ -1033,7 +1033,6 @@ export const PATTERNS: [RegExp, (...groups: string[]) => string][] = [
   [/^Echá al otro trapito a trapazos\. Le quedan (\d+)$/, (n) => `Whip the other trapito away. He has ${n} left`],
   [/^(.+) se fue sin poner un peso\. El auto quedó solo\.$/, (who) => `${who} left without paying a cent. The car is all alone.`],
   [/^Acercate al auto: (\d+) s$/, (n) => `Go to the car: ${n} s`],
-  [/^(Rayar|Pegarle al vidrio|Desinflar): (\d+)$/, (what, n) => `${what}: ${n}`],
   [/^Discutile a la grúa: (\d+) s$/, (n) => `Argue with the tow truck: ${n} s`],
   [/^Estacionalo en el lugar marcado: (\d+) s$/, (n) => `Park it in the marked spot: ${n} s`],
   [/^Auto (\d+) de (\d+)\. Andá al lugar marcado$/, (a, b) => `Car ${a} of ${b}. Go to the marked spot`],

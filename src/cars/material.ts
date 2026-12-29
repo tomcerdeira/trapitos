@@ -51,8 +51,7 @@ if (worn > 0.01) {
 }
 carDirt = clamp(min(used, 1.0) * (low * (0.35 + grime) + 0.1 * grime), 0.0, 0.85) * (1.0 - step(0.05, vMat.w));
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.15, 0.125, 0.1), carDirt);
-carDirt = max(carDirt, worn * 0.8);
-`
+carDirt = max(carDirt, worn * 0.8);`
 
 const LIGHTS = /* glsl */ `
 float kind = floor(vMat.w * 10.0 + 0.5);

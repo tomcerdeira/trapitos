@@ -102,7 +102,6 @@ export class Desquite implements Trouble {
     }
     this.loot(dt)
   }
-
   private beside(side: number, along: number, out = STAND) {
     const { x, z, heading, plan } = this.car
     const [s, c, w] = [Math.sin(heading), Math.cos(heading), side * (plan.spec.width / 2 + out)]
