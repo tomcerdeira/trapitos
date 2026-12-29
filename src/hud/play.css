@@ -12,7 +12,7 @@
 .juego > * { position: absolute; }
 
 .plata { top: var(--arr); right: var(--der); text-align: right; text-shadow: var(--sombra); }
-.plata .total { display: block; font-size: 52px; }
+.plata .total { display: block; font-size: 30px; }
 .meta { font-size: 15px; font-weight: 700; }
 .meta div { height: 5px; margin-top: 5px; border-radius: 3px; overflow: hidden; background: rgba(255, 250, 238, 0.28); }
 .meta i { display: block; height: 100%; border-radius: 3px; background: var(--oro); transition: width 0.7s; }
@@ -42,17 +42,23 @@
 @keyframes entra-der { from { opacity: 0; transform: translateX(18px); } }
 
 .aviso { display: contents; }
-.objetivo { position: absolute; top: var(--arr); left: var(--izq); max-width: min(400px, 44vw); font-size: 17px; font-weight: 650; line-height: 1.3; text-shadow: var(--sombra); }
-.objetivo span { display: block; position: relative; padding-left: 20px; }
-.objetivo span + span { margin-top: 4px; }
-.objetivo:has(span + span) { font-size: 15px; }
-.objetivo span::before { content: ''; position: absolute; left: 1px; top: 6px; width: 9px; height: 9px; background: var(--oro); transform: rotate(45deg); box-shadow: 0 0 0 1.5px rgba(14, 16, 25, 0.8); }
-.objetivo.nuevo { animation: entra 0.5s cubic-bezier(0.2, 0.9, 0.3, 1); }
+.objetivo { position: absolute; top: var(--arr); left: var(--izq); max-width: min(480px, 44vw); font-size: 24px; font-weight: 750; line-height: 1.2; text-shadow: var(--sombra); }
+.objetivo span { display: block; position: relative; padding-left: 1.2em; }
+.objetivo span + span { margin-top: 0.4em; }
+.objetivo:has(span + span) { font-size: 21px; }
+.objetivo .hecho { font-size: 0.75em; font-weight: 600; opacity: 0.75; text-decoration: line-through; }
+.objetivo span::before { content: ''; position: absolute; left: 0.1em; top: 0.38em; width: 0.5em; height: 0.5em; background: var(--oro); transform: rotate(45deg); box-shadow: 0 0 0 1.5px rgba(14, 16, 25, 0.8); }
+.objetivo .hecho::before { background: var(--verde); }
+.objetivo .nuevo { animation: entra 0.5s cubic-bezier(0.2, 0.9, 0.3, 1); }
 @keyframes entra { from { opacity: 0; transform: translateX(-18px); } }
 
 .viaje { top: var(--arr); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 16px; padding: 9px 16px 10px; border-radius: 6px; background: var(--velo); }
 .viaje b { display: block; min-width: 88px; font-size: 48px; text-align: center; }
 .viaje span { display: block; min-width: 96px; font-size: 20px; font-weight: 750; line-height: 1.15; }
+.viaje .giro { max-width: 130px; padding-right: 16px; border-right: 1px solid rgba(255, 246, 224, 0.28); text-align: center; }
+.viaje .giro b { font-size: 40px; line-height: 0.9; }
+.viaje .giro span { font-size: 15px; }
+.viaje .giro.ya { color: #5fe0ff; }
 .viaje .estado-auto { font-size: 13px; font-weight: 650; }
 .viaje u { display: block; height: 4px; margin-top: 6px; border-radius: 2px; background: rgba(255, 255, 255, 0.24); overflow: hidden; }
 .viaje u i { display: block; height: 100%; background: #5fe0ff; transform-origin: 0 50%; }
@@ -147,7 +153,7 @@
 .hud .extras { gap: 6px; }
 .hud .extras button { min-width: 48px; min-height: 44px; padding: 0 10px; border-radius: 22px; background: var(--velo); font-size: 14px; font-weight: 700; }
 .hud:is(.tactil, .chico) .plata { display: grid; justify-items: end; }
-.hud:is(.tactil, .chico) .plata .total { font-size: 42px; }
+.hud:is(.tactil, .chico) .plata .total { font-size: 26px; }
 .hud:is(.tactil, .chico) .plata .meta { max-width: calc(100vw - 190px); margin: 0; font-size: 13px; line-height: 1.2; }
 .hud:is(.tactil, .chico) .plata .meta div { display: none; }
 .hud:is(.tactil, .chico) .plata .hoy { margin-top: 1px; font-size: 13px; }
@@ -201,11 +207,13 @@
   .hud.tactil:not([data-abajo='precio'], [data-abajo='oferta']):has(.llamada:not([hidden])) .apoyo { right: 0; bottom: calc(var(--aba) + 484px); }
   .hud.tactil:has(.llamada:not([hidden])):has(.subtitulo) .objetivo { visibility: hidden; }
   .enojo { left: var(--izq); width: 40vw; transform: none; text-align: left; }
-  .hud:is(.tactil, .chico) .objetivo { max-width: none; right: var(--der); left: var(--izq); top: calc(var(--arr) + 196px); font-size: 15px; }
+  .hud:is(.tactil, .chico) .objetivo { max-width: none; right: var(--der); left: var(--izq); top: calc(var(--arr) + 196px); font-size: 20px; }
+  .hud:is(.tactil, .chico) .objetivo:has(span + span) { font-size: 18px; }
   .hud.chico .juego:has(.viaje:not([hidden])) .objetivo { right: 196px; }
 }
 @media (max-height: 460px) {
   .hud.chico .objetivo { max-width: calc(100vw - 400px); }
+  .hud.chico .objetivo:has(span + span) { font-size: 16px; }
   .hud.chico .lugar { display: flex; align-items: center; gap: 10px; }
   .hud.chico .lugar time { display: block; order: 1; margin: 0; font-size: 22px; }
   .hud.chico .plata { grid-template-columns: auto auto; column-gap: 12px; }
@@ -233,7 +241,7 @@
   .hud.tactil.chico .extras [data-a='mapa'], .hud.tactil.chico .extras.sin-celu [data-a='telefono'] { display: none; }
   .hud.tactil.chico .extras:has([data-a='mapa'].hay) [data-a='telefono'] { background: var(--oro); color: var(--tinta); }
   .hud.tactil.chico .plata { right: var(--lado); column-gap: 10px; }
-  .hud.tactil.chico .plata .total { grid-area: 1 / 1 / 2 / 3; font-size: 36px; }
+  .hud.tactil.chico .plata .total { grid-area: 1 / 1 / 2 / 3; font-size: 24px; }
   .hud.tactil.chico .plata .meta { max-width: 172px; text-wrap: balance; }
   .hud.tactil.chico .plata .energia { gap: 6px; }
   .hud.tactil.chico .plata .energia div { width: 50px; }
@@ -247,8 +255,8 @@
   .hud.tactil.chico .balizas span { font-size: 12px; }
   .hud.tactil.chico .balizas i { width: 18px; }
   .hud.tactil.chico .aviso { display: grid; justify-items: start; gap: 8px; left: calc(var(--izq) + 132px); right: calc(var(--lado) + 180px); top: calc(var(--arr) + 4px); }
-  .hud.tactil.chico .objetivo { position: relative; left: 0; top: 0; max-width: none; font-size: 16px; line-height: 1.25; }
-  .hud.tactil.chico .objetivo:has(span + span) { font-size: 14px; }
+  .hud.tactil.chico .objetivo { position: relative; left: 0; top: 0; max-width: none; font-size: 18px; line-height: 1.2; }
+  .hud.tactil.chico .objetivo:has(span + span) { font-size: 16px; }
   .hud.tactil.chico .viaje { right: var(--lado); top: calc(var(--arr) + 42px); }
   .hud.tactil.chico .juego:has(.viaje:not([hidden])) :is(.meta, .hoy) { visibility: hidden; }
   .hud.tactil.chico .enojo { left: var(--izq); width: min(260px, 36vw); transform: none; text-align: left; }

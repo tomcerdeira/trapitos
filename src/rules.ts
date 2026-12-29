@@ -202,18 +202,22 @@ export const upCost = (u: Upgrade<string>, lvl: number, mult = 1) => Math.round(
 
 export const choriIncome = (barrio: Barrio, lvl: number) => 500 * lvl * barrio.mult
 
-export interface Stats { parked: number; perfect: number; crashes: number; maxCombo: number; row: number; best: number; picantes: number; earned: number; sold: number; voluntad: number; tarifa: number; pegaditos: number; kiosco: number; desquites: number }
-export const emptyStats = (): Stats => ({ parked: 0, perfect: 0, crashes: 0, maxCombo: 0, row: 0, best: Infinity, picantes: 0, earned: 0, sold: 0, voluntad: 0, tarifa: 0, pegaditos: 0, kiosco: 0, desquites: 0 })
+export interface Stats { parked: number; perfect: number; crashes: number; maxCombo: number; row: number; best: number; picantes: number; earned: number; sold: number; voluntad: number; tarifa: number; pegaditos: number; kiosco: number; desquites: number; vidrios: number; chupetines: number; regalos: number; botellas: number; saludos: number; cancha: number }
+export const emptyStats = (): Stats => ({ parked: 0, perfect: 0, crashes: 0, maxCombo: 0, row: 0, best: Infinity, picantes: 0, earned: 0, sold: 0, voluntad: 0, tarifa: 0, pegaditos: 0, kiosco: 0, desquites: 0, vidrios: 0, chupetines: 0, regalos: 0, botellas: 0, saludos: 0, cancha: 0 })
 
-type GoalId = 'clavados' | 'sanos' | 'cerca' | 'seguidos' | 'picantes' | 'autos' | 'ventas' | 'voluntad' | 'tarifa' | 'pegaditos' | 'kiosco' | 'desquite'
+/** The goals that you do on foot, away from the parking. */
+export type ChangaId = 'vidrios' | 'chupetines' | 'regalo' | 'botellas' | 'saludo' | 'cancha'
+export type GoalId = ChangaId | 'clavados' | 'sanos' | 'cerca' | 'seguidos' | 'picantes' | 'autos' | 'ventas' | 'voluntad' | 'tarifa' | 'pegaditos' | 'kiosco' | 'desquite'
 export interface Goal { id: GoalId; text: string; of: number; count: (s: Stats) => number; lost?: (s: Stats) => boolean }
 const FIRST_DAYS = 3
 const GOALS_A_DAY = 3
 export const PEGADITO = 25 // cm
 const PRICE_GOALS: readonly GoalId[] = ['picantes', 'voluntad', 'tarifa']
 const NOT_AT_FIRST: readonly GoalId[] = ['kiosco', 'desquite']
+const CHANGAS: readonly GoalId[] = ['cancha', 'vidrios', 'chupetines', 'regalo', 'botellas', 'saludo']
+const CHANGAS_A_DAY = 2
 export const goalsFor = (day: number): Goal[] => {
-  const n = day <= FIRST_DAYS ? { clavados: 2, sanos: 3, cm: 20, picantes: 1, autos: 5, ventas: 2, voluntad: 2, tarifa: 2, pegaditos: 2 } : { clavados: 3, sanos: 8, cm: 10, picantes: 2, autos: 11, ventas: 5, voluntad: 4, tarifa: 4, pegaditos: 5 }
+  const n = day <= FIRST_DAYS ? { clavados: 2, sanos: 3, cm: 20, picantes: 1, autos: 5, ventas: 2, voluntad: 2, tarifa: 2, pegaditos: 2, vidrios: 1, chupetines: 2, botellas: 3 } : { clavados: 3, sanos: 8, cm: 10, picantes: 2, autos: 11, ventas: 5, voluntad: 4, tarifa: 4, pegaditos: 5, vidrios: 3, chupetines: 4, botellas: 5 }
   return [
     { id: 'clavados', text: `Clavá ${n.clavados} autos`, of: n.clavados, count: (s) => s.perfect },
     { id: 'sanos', text: `Estacioná ${n.sanos} sin chocar ninguno`, of: n.sanos, count: (s) => s.parked, lost: (s) => s.crashes > 0 },
@@ -227,6 +231,12 @@ export const goalsFor = (day: number): Goal[] => {
     { id: 'pegaditos', text: `Dejá ${n.pegaditos} a menos de ${PEGADITO} cm`, of: n.pegaditos, count: (s) => s.pegaditos },
     { id: 'kiosco', text: 'Comprá algo en el kiosco', of: 1, count: (s) => s.kiosco },
     { id: 'desquite', text: 'Desquitate de uno que no te pagó', of: 1, count: (s) => s.desquites },
+    { id: 'vidrios', text: n.vidrios > 1 ? `Limpiá los vidrios de ${n.vidrios} autos` : 'Limpiá los vidrios de un auto', of: n.vidrios, count: (s) => s.vidrios },
+    { id: 'chupetines', text: `Vendé ${n.chupetines} chupetines`, of: n.chupetines, count: (s) => s.chupetines },
+    { id: 'regalo', text: 'Conseguí un regalo para Yamila', of: 1, count: (s) => s.regalos },
+    { id: 'botellas', text: `Juntá ${n.botellas} botellas de la vereda`, of: n.botellas, count: (s) => s.botellas },
+    { id: 'saludo', text: 'Saludá al trapito de otra cuadra', of: 1, count: (s) => s.saludos },
+    { id: 'cancha', text: 'Entrá a la Bombonera a ver el partido', of: 1, count: (s) => s.cancha },
   ]
 }
 const isOpen = (g: Goal, s: Stats): boolean => g.count(s) < g.of && !g.lost?.(s)
@@ -240,13 +250,16 @@ export const marcar = (s: Save, ...ids: readonly string[]): Pick<Save, 'memoria'
 export const metaId = (g: { id: string }): string => `meta/${g.id}`
 
 export interface Metas { day: number; hoy: readonly GoalId[]; pagas: readonly GoalId[] }
-export const metasDe = (s: Save, rng: Rng, stats: Stats, sells: boolean): Metas => {
+export const metasDe = (s: Save, rng: Rng, stats: Stats, can: (id: GoalId) => boolean): Metas => {
   if (s.metas?.day === s.day) return s.metas
-  const open = frescos(s, shuffled(rng, goalsFor(s.day)), metaId).filter((g) => (sells || g.id !== 'ventas') && (s.day > FIRST_DAYS || !NOT_AT_FIRST.includes(g.id)) && isOpen(g, stats))
+  const open = frescos(s, shuffled(rng, goalsFor(s.day)), metaId).filter((g) => can(g.id) && (s.day > FIRST_DAYS || !NOT_AT_FIRST.includes(g.id)) && isOpen(g, stats))
   const price = open.find((g) => PRICE_GOALS.includes(g.id)) // one at most, or they fight each other
   const fair = open.filter((g) => g === price || !PRICE_GOALS.includes(g.id))
   const list = s.day === 1 ? [...fair.filter((g) => g.id === 'clavados'), ...fair.filter((g) => g.id !== 'clavados')] : fair
-  return { day: s.day, hoy: list.slice(0, GOALS_A_DAY).map((g) => g.id), pagas: [] }
+  const rank = (g: Goal) => (g.id === 'cancha' ? 0 : s.memoria?.[metaId(g)] === s.day - 1 ? 2 : 1)
+  const walks = shuffled(rng, list.filter((g) => CHANGAS.includes(g.id))).sort((a, b) => rank(a) - rank(b)).slice(0, s.day === 1 ? 1 : CHANGAS_A_DAY)
+  const work = list.filter((g) => !CHANGAS.includes(g.id)).slice(0, GOALS_A_DAY - walks.length)
+  return { day: s.day, hoy: [...work, ...walks].map((g) => g.id), pagas: [] }
 }
 
 export const matchDay = (day: number): boolean => day % 3 === 0

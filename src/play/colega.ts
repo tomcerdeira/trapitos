@@ -1,6 +1,7 @@
 import { planAt } from '../cars/flota'
 import type { Car } from '../cars/types'
 import type { Edge } from '../city/city'
+import type { Vec2 } from '../core/types'
 import { type Slot, slotsOf } from '../city/slots'
 import { U } from '../core/uniforms'
 import { TRAPITOS } from '../imperio'
@@ -38,7 +39,7 @@ export class Colega {
   /** Seconds left to walk there. If something is in the way, he stays where he is. */
   private going = 0
 
-  private constructor(private w: World, private rng: Rng, private edge: Edge, private slots: readonly Slot[], private look: Look, private rag: Pelea) {
+  private constructor(private w: World, private rng: Rng, private edge: Edge, private slots: readonly Slot[], private look: Look, private rag: Pelea, readonly name: string) {
     this.solos = new Solos(w)
     this.at = slots[0]
   }
@@ -56,8 +57,12 @@ export class Colega {
     })
     const blocks = shuffled(rng, all.sort((a, b) => near(a.slots[0], home) - near(b.slots[0], home)).slice(0, CLOSEST))
     const people = shuffled(rng, TRAPITOS.filter((p) => !mine.includes(p.id)))
-    return blocks.slice(0, rng() < 0.5 ? 1 : 2).map((b, i) => new Colega(w, rng, b.edge, b.slots, people[i].look, rags[i] ??= new Pelea()))
+    return blocks.slice(0, rng() < 0.5 ? 1 : 2).map((b, i) => new Colega(w, rng, b.edge, b.slots, people[i].look, rags[i] ??= new Pelea(), people[i].name))
   }
+
+  /** Where he is, also when he is too far to be drawn. */
+  get spot(): Vec2 { return this.npc ?? this.beside(this.at) }
+  get here(): boolean { return !!this.npc }
 
   /** On the sidewalk, ahead of the car that comes in. */
   private beside(s: Slot) { return this.w.city.pointOn(this.edge, s.t + (s.side < 0 && !this.edge.oneWay ? -AHEAD : AHEAD), s.side * (this.edge.road / 2 + 0.8)) }

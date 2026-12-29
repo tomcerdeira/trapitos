@@ -114,8 +114,8 @@ export function createPlay(city: City, feed: HTMLElement): Play {
       }
       if (s.objective !== last.objective) {
         show(goal, s.objective !== null)
-        goal.replaceChildren(...(s.objective ?? '').split('\n').map((line) => h('span', {}, line)))
-        replay(goal, 'nuevo')
+        const [lines, old] = [(s.objective ?? '').split('\n'), (last.objective ?? '').split('\n')]
+        goal.replaceChildren(...lines.map((line) => h(`span${line.startsWith('✓ ') ? '.hecho' : ''}${old.includes(line) ? '' : '.nuevo'}`, {}, line.replace('✓ ', ''))))
       }
       aim.set(s.meta ?? null)
       energy.set(s.energy == null ? null : { text: `Energía ${Math.round(s.energy * 100)}%`, k: s.energy })
