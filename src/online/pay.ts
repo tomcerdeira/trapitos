@@ -6,7 +6,11 @@ const LONGEST_WAIT_MS = 60_000
 const PRICE = 19_999
 const SDK = 'https://sdk.mercadopago.com/js/v2'
 const PUBLIC_KEY = import.meta.env.VITE_MERCADOPAGO_PUBLIC_KEY as string | undefined
-const COLORS = { formBackgroundColor: 'transparent', inputBackgroundColor: '#2c2647', textPrimaryColor: '#f6eedd', textSecondaryColor: '#c9c2b4', baseColor: '#b9201b', baseColorFirstVariant: '#a01a16', baseColorSecondVariant: '#8a1512', errorColor: '#ffc944', buttonTextColor: '#fff6e0', formPadding: '0px' }
+const LOOK = {
+  formBackgroundColor: 'transparent', inputBackgroundColor: '#2c2647', textPrimaryColor: '#f6eedd', textSecondaryColor: '#c9c2b4', errorColor: '#ffc944',
+  baseColor: '#ffc944', baseColorFirstVariant: '#b8201a', baseColorSecondVariant: '#8a1512', outlinePrimaryColor: '#5a5180', outlineSecondaryColor: '#5a5180', buttonTextColor: '#fffaf0',
+  fontSizeMedium: '15px', fontSizeLarge: '17px', borderRadiusMedium: '5px', inputVerticalPadding: '13px', inputHorizontalPadding: '14px', inputFocusedBoxShadow: '0 0 0 1px #ffc944', formPadding: '0px',
+}
 
 export interface Payment { state: 'none' | 'waiting' | 'failed' | 'blocked' | 'paid'; renews: boolean; until: string | null; email?: string }
 interface CardForm { unmount(): void }
@@ -120,7 +124,7 @@ export function startPay(step: HTMLElement, room: string | null, paid: (email: s
       showCard(true)
       const made = await new Sdk(PUBLIC_KEY!, { locale: document.documentElement.lang === 'es' ? 'es-AR' : 'en-US' }).bricks().create('cardPayment', card.id, {
         initialization: { amount: PRICE, payer: { email } },
-        customization: { paymentMethods: { maxInstallments: 1 }, visual: { hideFormTitle: true, style: { theme: 'dark', customVariables: COLORS } } },
+        customization: { paymentMethods: { maxInstallments: 1 }, visual: { hideFormTitle: true, style: { theme: 'dark', customVariables: LOOK } } },
         callbacks: { onReady: () => {}, onSubmit: ({ token }) => payWithCard(token, now), onError: (e) => console.error('Card form', e) },
       })
       if (now === visit) cardForm = made
