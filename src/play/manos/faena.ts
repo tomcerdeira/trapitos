@@ -17,7 +17,6 @@ export interface Juego {
   readonly part: number
   readonly seconds: number
   shot(out: View): void
-  /** `rise` goes from 0 to 1 while the hand comes into the picture. */
   update(dt: number, p: Punta, rise: number): void
   close(): void
 }

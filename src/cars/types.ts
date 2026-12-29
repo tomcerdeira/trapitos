@@ -77,7 +77,6 @@ export interface Traffic extends System {
   shape(car: Car): VehicleModel
   skin(car: Car): Piel
   place(car: Car, out: Matrix4): Matrix4
-  /** Center of the side window that breaks, with x toward the outside. */
   pane(car: Car): { x: number; y: number; z: number }
   chips(at: Vec2 & { y: number }, out: Vec2): void
   damage(car: Car, what: 'vidrio' | 'gomas' | null, from: Vec2, part?: number): void

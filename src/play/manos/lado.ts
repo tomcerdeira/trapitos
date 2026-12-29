@@ -2,7 +2,6 @@ import * as THREE from 'three'
 import type { Car } from '../../cars/types'
 import type { World } from '../world'
 
-/** One side of a parked car. `side` is 1 for the left. Points are in the space of the car, with x always toward the player. */
 export class Lado {
   readonly frame = new THREE.Matrix4()
   constructor(readonly w: World, readonly car: Car, readonly side: 1 | -1) { this.track() }

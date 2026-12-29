@@ -160,7 +160,6 @@ export class Limpiar implements Juego {
     const [dx, dy] = [(b.u - a.u) * x, (b.v - a.v) * y]
     const far = Math.hypot(dx, dy)
     if (this.wiping && far > 0.002) {
-      // The blade has two equal sides: turn the short way to stand across the stroke.
       const off = Math.atan2(dy, dx) - Math.PI / 2 - this.angle
       this.angle = THREE.MathUtils.clamp(this.angle + (off - Math.round(off / Math.PI) * Math.PI) * Math.min(1, dt * 14), -MOST_TURN, MOST_TURN)
     }

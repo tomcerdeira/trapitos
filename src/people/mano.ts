@@ -10,7 +10,6 @@ const WHOLE = 0.85
 const FIST = [0.9, 0.95, 1, 1, 1]
 const HALF_TURN = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI)
 
-/** Where the hand holds a thing, in the space of that thing. `up` goes toward the index finger. */
 export interface Agarre { at: THREE.Vector3; up: THREE.Vector3; fingers: THREE.Vector3; curl?: readonly number[] }
 
 function armOnly(body: THREE.SkinnedMesh, first: THREE.Object3D): THREE.BufferGeometry {
@@ -26,7 +25,6 @@ function armOnly(body: THREE.SkinnedMesh, first: THREE.Object3D): THREE.BufferGe
   }
   const g = new THREE.BufferGeometry()
   for (const [name, a] of Object.entries(body.geometry.attributes)) g.setAttribute(name, a)
-  // Without this, skin that also follows the chest stays behind when the sleeve grows.
   const root = body.skeleton.bones.indexOf(first as THREE.Bone)
   const only = skinIndex.clone() as THREE.BufferAttribute
   for (let v = 0; v < only.count; v++) for (let k = 0; k < 4; k++) if (!own.has(only.getComponent(v, k))) only.setComponent(v, k, root)
@@ -54,7 +52,6 @@ export class Mano {
     this.grip.sub(this.rig.pos[hand]).applyQuaternion(this.rig.rot[hand].clone().invert())
   }
 
-  /** The real arm is shorter than the way to the glass: only the sleeve grows, back to the shoulder. */
   private stretch(shoulder: THREE.Vector3) {
     const { rig: { arm: { R: arm }, bones, pos } } = this
     const elbow = arm.axisA.clone().multiplyScalar(arm.la)

@@ -1,8 +1,8 @@
 import * as THREE from 'three'
 import type { VehicleModel } from './vehicles'
 
-/** Pieces of the car that a hand can touch. They are cut at load, because the graphics card keeps the only copy of the whole car. */
-export interface Piel { front: THREE.BufferGeometry | null; side: THREE.BufferGeometry | null; /** How far the wheel goes out, for a wheel of radius 1. */ rim: number }
+/** Cut these at load: after that, only the graphics card has the car. */
+export interface Piel { front: THREE.BufferGeometry | null; side: THREE.BufferGeometry | null; rim: number }
 type Keep = (normal: THREE.Vector3, at: THREE.Vector3) => boolean
 
 export function cut({ index, attributes: { position, normal } }: THREE.BufferGeometry, keep: Keep): THREE.BufferGeometry | null {
