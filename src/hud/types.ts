@@ -27,7 +27,7 @@ export interface HudState {
   phoneless?: boolean
   guide: (GuideState & { perfect: number; side?: 1 | -1; view?: 1 | -1 }) | null
   /** Without damage you are still on foot, on the way to the car. */
-  trip?: { left: number; total: number; meters: number; damage?: number } | null
+  trip?: { left: number; total: number; meters: number; damage?: number; turn?: { side: 1 | -1 | 0; meters: number; street: string } } | null
   pee?: { full: number; peeing: boolean; watched: boolean } | null
   enojo?: number | null
   energy?: number | null
