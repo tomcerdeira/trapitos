@@ -24,7 +24,7 @@ export interface Botin extends Venta {
 
 export const COSAS: readonly Cosa[] = [
   { id: 'chupetines', name: 'Chupetines', note: 'Un frasco. Callan a cualquier pibe.', cost: 4_000, barrios: 1, pay: 0.8, pistas: ['El nene viene a los gritos desde Ezeiza.', 'Dejé el pucho hoy. Necesito algo en la boca.', 'Le prometí algo a la nena si se portaba bien.'] },
-  { id: 'vidrios', name: 'Limpiavidrios', note: 'Balde, detergente y secador. Hay que ponerle ritmo.', cost: 8_000, barrios: 1, pay: 1.7, pistas: ['Una paloma me dejó un regalo en el parabrisas.', 'Vengo de la ruta. Mirá los bichos que traigo.', 'Con el sol de frente no veo nada con este vidrio.'] },
+  { id: 'vidrios', name: 'Limpiavidrios', note: 'Balde, esponja y secador. Los limpiás vos.', cost: 8_000, barrios: 1, pay: 1.7, pistas: ['Una paloma me dejó un regalo en el parabrisas.', 'Vengo de la ruta. Mirá los bichos que traigo.', 'Con el sol de frente no veo nada con este vidrio.'] },
   { id: 'gomitas', name: 'Gomitas', note: 'Bolsita de ositos. Se comparten.', cost: 9_000, barrios: 1, pay: 1.1, pistas: ['Me bajó la presión. ¿Algo con azúcar?', 'Somos cinco en el auto y nadie almorzó.', 'Tengo un cumpleaños y caigo con las manos vacías.'] },
   { id: 'panuelos', name: 'Pañuelos', note: 'Descartables. Tres por mil, de palabra.', cost: 22_000, barrios: 2, pay: 1.2, pistas: ['¡Atchís! Perdón. Los plátanos me matan.', 'Vengo de un casamiento. Lloré todo.', 'Se me volcó el agua del mate encima.'] },
   { id: 'cafe', name: 'Café del termo', note: 'Dulce y quemado. Levanta muertos.', cost: 45_000, barrios: 2, pay: 1.8, pistas: ['Dormí tres horas.', 'Tengo una reunión y se me cierran los ojos.', 'Qué frío que hace, maestro.'] },

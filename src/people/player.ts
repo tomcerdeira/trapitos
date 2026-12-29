@@ -14,12 +14,13 @@ import { Acting } from './acting'
 import { extraClips } from './clips'
 import { type Capsule, Cloth } from './cloth'
 import { holdBack } from './correa'
+import { Mano } from './mano'
 import { Locomotion, fitClip } from './motion'
 import { CH, PoseRig } from './pose'
 import { Head, Outfit } from './outfit'
 import { makeHats } from './sombreros'
 import { makeBotin } from './botin'
-import { makeGoods, makePhone, makeBilletes, makeCascote, makeLlave, makeMate, makeRamo } from './props'
+import { makeGoods, makePhone, makeBilletes, makeMate, makeRamo } from './props'
 import type { Prop } from './gestures'
 import { Rig, SIDES, type Side, detach } from './rig'
 import { type NearBoxes, angleTo, clearSpot, damp, duty, overlaps, around, slide, solids } from './solid'
@@ -55,7 +56,7 @@ class Trapito implements Player {
   private loco: Locomotion
   private acting = new Acting()
   private cloth = new Cloth()
-  private props: Record<Prop, THREE.Group> = { celular: makePhone(), mate: makeMate(), llave: makeLlave(), cascote: makeCascote(), botin: new THREE.Group(), ramo: makeRamo(), billetes: makeBilletes() }
+  private props: Record<Prop, THREE.Group> = { celular: makePhone(), mate: makeMate(), botin: new THREE.Group(), ramo: makeRamo(), billetes: makeBilletes() }
   private goods: Partial<Record<VentaId, THREE.Group>> = {}
   private accessories: ReturnType<typeof accessories>
   private effort = 0
@@ -67,6 +68,7 @@ class Trapito implements Player {
   private basis = [new THREE.Vector3(), new THREE.Vector3()] as const
   private grip = new THREE.Matrix4()
   private outfit: Outfit
+  private bodyMesh: THREE.SkinnedMesh
   private headLook: Head
   private hats = makeHats()
   private headRest: THREE.Quaternion
@@ -92,6 +94,7 @@ class Trapito implements Player {
     for (const o of meshes) { o.material = (o.material as THREE.Material).clone(); o.castShadow = o.receiveShadow = true }
     const [head, body] = [/head/, /body/].map((n) => meshes.find((o) => n.test((o.material as THREE.Material).name))!)
     this.outfit = new Outfit(body)
+    this.bodyMesh = body
     this.headLook = new Head(head)
     this.body.add(...meshes)
     this.root.add(this.body, this.cloth.group)
@@ -132,6 +135,8 @@ class Trapito implements Player {
     })
     this.props.botin.clear().add(item)
   }
+  private lent: Mano | null = null
+  arm() { return this.lent ??= new Mano(this.bodyMesh) }
   face(p: Vec2 | null) { this.target = p }
   setObstacles(near: NearBoxes) { solids.near = near }
   private people: () => readonly Vec2[] = () => []
@@ -393,8 +398,6 @@ class Trapito implements Player {
       const [down, across] = this.basis
       this.rig.gripPoint('L', o.position, down)
       if (name === 'mate' || name === 'botin' || name === 'celular') {
-        const tilt = this.acting.current === 'limpiaIzq' ? 0.4 : this.acting.current === 'limpiaDer' ? -0.4 : 0
-        o.rotation.z = damp(o.rotation.z, tilt, 14, dt)
         if (name === 'celular') {
           const passing = this.currentGesture === 'entregarCelu'
           o.rotation.x = passing ? 1.32 : 0.52

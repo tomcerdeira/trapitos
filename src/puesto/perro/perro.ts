@@ -15,6 +15,7 @@ const { clamp, damp } = THREE.MathUtils
 
 export class Perro {
   readonly malla: THREE.SkinnedMesh
+  private molde: THREE.Mesh
   estado: Estado = 'echado'
   private huesos: Record<Hueso, THREE.Bone>
   private pose = ECHADO
@@ -22,17 +23,36 @@ export class Perro {
   private cambio = 6
   private mira = { x: 0, y: 0, k: 0 }
   private alegria = 0
+  private gusto: number | null = null
   private r = seeded(12)
 
   constructor(material: THREE.Material) {
     const c = crearCuerpo(material)
     this.malla = c.malla
+    const { index, attributes: { position } } = c.malla.geometry
+    this.molde = new THREE.Mesh(new THREE.BufferGeometry().setIndex(index).setAttribute('position', new THREE.BufferAttribute(new Float32Array(position.count * 3), 3)), material)
     this.huesos = c.huesos
+  }
+  mimar(gusto: number | null) { this.gusto = gusto }
+  hueso(h: Hueso, out: THREE.Vector3): THREE.Vector3 { return this.huesos[h].getWorldPosition(out) }
+  tocado(ray: THREE.Raycaster): THREE.Vector3 | null {
+    const { malla, molde } = this
+    const { position } = molde.geometry.attributes
+    const v = new THREE.Vector3()
+    for (let i = 0; i < position.count; i++) { malla.getVertexPosition(i, v); position.setXYZ(i, v.x, v.y, v.z) }
+    molde.geometry.computeBoundingSphere()
+    molde.matrixWorld.copy(malla.matrixWorld)
+    return ray.intersectObject(molde)[0]?.point ?? null
   }
   ladrar() { this.pasar('ladra', LADRIDO * LADRIDOS + 0.5) }
   private pasar(e: Estado, dura: number) { this.estado = e; this.t = 0; this.cambio = dura }
 
   private decidir(d: number) {
+    if (this.gusto !== null) {
+      const e = this.gusto > (this.estado === 'rasca' ? 0.45 : 0.7) ? 'rasca' : 'sentado'
+      if (e !== this.estado) this.pasar(e, 1)
+      return
+    }
     if (this.estado === 'ladra' ? this.t < this.cambio : false) return
     if (d < CERCA) { if (this.estado !== 'parado' && this.estado !== 'sentado') this.pasar('parado', 3 + this.r() * 3); else if (this.t > this.cambio) this.pasar(this.estado === 'parado' ? 'sentado' : 'parado', 5 + this.r() * 5); return }
     if (this.t < this.cambio) return
@@ -67,7 +87,7 @@ export class Perro {
   }
   private detalles(t: number, dt: number, d: number) {
     const { huesos: h, estado } = this
-    this.alegria = damp(this.alegria, d < CERCA ? 1 : d < VISTA && estado !== 'duerme' ? 0.35 : 0, 3, dt)
+    this.alegria = damp(this.alegria, this.gusto ?? (d < CERCA ? 1 : d < VISTA && estado !== 'duerme' ? 0.35 : 0), 3, dt)
     const meneo = Math.sin(t * 13) * this.alegria
     h.cola1.rotation.z = meneo * 0.55; h.cola2.rotation.z = Math.sin(t * 13 - 0.7) * this.alegria * 0.4; h.cola3.rotation.z = Math.sin(t * 13 - 1.3) * this.alegria * 0.35
     if (estado === 'parado') h.cadera.rotation.y = meneo * 0.05

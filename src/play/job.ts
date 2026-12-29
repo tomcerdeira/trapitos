@@ -1,9 +1,10 @@
 import type { Car, GuideState } from '../cars/types'
 import type { Slot } from '../city/slots'
-import { type Barrio, type CarPlan, type Grade, NO_SELF, type Price, type Rng, type Save, comboMult, crashCost, pick, plata, priceFor, resolveTip } from '../rules'
+import { type Barrio, type CarPlan, type Grade, NO_SELF, type Price, type Rng, type Save, comboMult, crashCost, pick, plata, priceFor, resolveTip, tipAmount } from '../rules'
 import type { PriceAsk } from '../hud/types'
 import { SABOR } from '../sabor'
 import { count } from '../stats'
+import { CHAMUYO_CHANCE, chamuyar } from './chamuyo'
 import { sweetTalk } from './detalles'
 import { confuse, stopDelaySeconds } from './mareo'
 import { type World, near } from './world'
@@ -27,6 +28,7 @@ function gradeGuide(g: GuideState, { trapo, mate }: Save['self']): Grade {
 }
 
 const THANKS_CHANCE = 1 / 3
+const PRICE_KEY_RELEASE_MS = 450
 const SHOUT: Record<Grade, string[]> = {
   clavado: ['¡Clavado!', '¡Una pinturita!', '¡Ni con la mano!', '¡De manual!', '¡Para el cuadrito!', '¡Quirúrgico!', '¡Besó el cordón!'],
   bien: ['¡Ahí va bien!', '¡Entró!', '¡Joya!', '¡De una!', '¡Prolijito!', '¡Ahí quedó!'],
@@ -189,7 +191,9 @@ export class Job {
     const amounts = Object.fromEntries((['voluntad', 'tarifa', 'picante', ...(terms.match?.() ? ['partido' as const] : [])] as const).map((p) => [p, Math.round((priceFor(terms.barrio, car.plan.spec, p) * comboMult(terms.combo) * boost) / 100) * 100])) as PriceAsk['amounts']
     const price = await w.hud.askPrice({ plan: { ...car.plan, line: terms.line ?? car.plan.line }, amounts, seconds: terms.seconds ?? 7 })
     if (this.phase !== 'cobrar') return
-    const tip = resolveTip(terms.rng, { barrio: terms.barrio, plan: car.plan, price, grade, combo: terms.combo, labia: w.save.self.labia + (terms.fear ?? 0), boost })
+    const first = resolveTip(terms.rng, { barrio: terms.barrio, plan: car.plan, price, grade, combo: terms.combo, labia: w.save.self.labia + (terms.fear ?? 0), boost })
+    const tip = first.ok ? first : await this.insist(price, grade, boost)
+    if (this.phase !== 'cobrar') return
     w.traffic.react(car, tip.ok ? 'pay' : 'refuse')
     if (!tip.ok || terms.rng() < THANKS_CHANCE) w.hud.say(car.plan.driver.name, pick(terms.rng, tip.ok ? [...car.plan.driver.gracias, ...SABOR[terms.barrio.id].gracias] : car.plan.driver.chau), 3)
     if (tip.ok) { w.hud.shout(`+${plata(tip.amount)}`, 'plata'); w.sound.play('billete') } else w.sound.play('mal')
@@ -197,6 +201,17 @@ export class Job {
     this.release()
     if (tip.ok) w.rig.payment()
     this.end({ ...result, price, paid: tip.amount, refused: !tip.ok })
+  }
+
+  private async insist(price: Price, grade: Grade, boost: number) {
+    const { w, car, terms } = this
+    const no = { ok: false, amount: 0 }
+    if (!w.save.self.labia || terms.rng() > CHAMUYO_CHANCE) return no
+    await pause(PRICE_KEY_RELEASE_MS)
+    if (this.phase !== 'cobrar' || !await chamuyar(w, terms.rng, car.plan.driver.name, () => this.phase === 'cobrar')) return no
+    w.player.gesture('charla')
+    w.sound.play('chamuyo', w.player.pos)
+    return { ok: true, amount: tipAmount({ barrio: terms.barrio, plan: car.plan, price, grade, combo: terms.combo, boost }) }
   }
 
   private end(r: JobResult | null) { this.phase = 'fin'; this.done(r) }

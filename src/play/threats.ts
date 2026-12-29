@@ -1,13 +1,17 @@
 import type { Car } from '../cars/types'
-import type { Blip } from '../hud/types'
+import type { Blip, HudState } from '../hud/types'
 import type { Npc } from '../people/types'
 import { type Rng, pick, plata } from '../rules'
 import { type Parked, type Trouble, type World, near } from './world'
 import { sweetTalk } from './detalles'
+import { Faena } from './manos/faena'
+import { Soplar } from './manos/soplar'
 import { type Ritmo, between } from './ritmo'
 
 const WHIP = 2.8
 const WORK_SECONDS = 9
+const WHISTLE_REACH = 24
+const WHISTLE_LEAST = 4
 const DOG_SLOWS = 2
 const THIEVES_A_DAY = 2
 
@@ -17,10 +21,13 @@ class Thief implements Trouble {
   private hits = 0
   private stun = 0
   private flee = 12
+  private faena: Faena | null = null
   constructor(private w: World, readonly npc: Npc, readonly target: Parked, dog: boolean, private need: number, private settle: (money: number, saved: boolean) => void) { target.victim = true; if (dog) this.left *= DOG_SLOWS }
 
   update(dt: number, whipped: boolean) {
     const { npc, target, w } = this
+    this.faena?.update(dt)
+    if (!this.faena && this.hears && w.player.mode === 'libre' && w.input.pressed('usar')) this.blow()
     if (npc.mood === 'corre' && this.hits >= this.need) {
       if ((this.flee -= dt) < 0 || near(npc, w.player.pos) > 45) this.close()
       else w.crowd.goTo(npc, this.away(), 6)
@@ -44,16 +51,36 @@ class Thief implements Trouble {
     this.w.slow(0.1, 0.07)
     this.w.crowd.burst({ x: this.npc.x, y: this.w.player.pos.y + 1.2, z: this.npc.z }, { x: 0, z: 0 })
     this.w.rig.punch({ x: this.npc.x - this.w.player.pos.x, z: this.npc.z - this.w.player.pos.z }, 0.6)
-    if (this.hits < this.need) return
+    if (this.hits >= this.need) this.scare()
+  }
+  private scare() {
+    this.hits = this.need
     this.npc.mood = 'corre'
     this.settle(1, true)
   }
+  private get hears() {
+    const far = near(this.npc, this.w.player.pos)
+    return this.w.save.self.silbato > 0 && this.hits < this.need && far > WHISTLE_LEAST && far < WHISTLE_REACH
+  }
+  get playing() { return !!this.faena }
+  private blow() {
+    const { w, npc } = this
+    w.player.face(npc)
+    this.faena = new Faena(w, new Soplar(w, npc, w.save.self.silbato), null, (how) => {
+      this.faena = null
+      w.player.face(null)
+      if (how === 'hecho' && this.hits < this.need) this.scare()
+    })
+  }
   private wheel(c: Car) { const h = c.heading; return { x: c.x + Math.sin(h) * 1.4 + Math.cos(h) * 1.35, z: c.z + Math.cos(h) * 1.4 - Math.sin(h) * 1.35 } }
   private away() { const p = this.w.player.pos; const d = near(this.npc, p) || 1; return { x: this.npc.x + ((this.npc.x - p.x) / d) * 20, z: this.npc.z + ((this.npc.z - p.z) / d) * 20 } }
-  close() { this.over = true; this.target.victim = false; this.w.crowd.remove(this.npc) }
+  close() { this.faena?.close(); this.over = true; this.target.victim = false; this.w.crowd.remove(this.npc) }
   get blips(): Blip[] { return [{ x: this.npc.x, z: this.npc.z, kind: 'chorro' }] }
   get objective() { return this.npc.mood === 'corre' && this.hits >= this.need ? null : 'Corré al chorro y dale con el trapo' }
-  get prompts() { return near(this.npc, this.w.player.pos) < 7 ? [{ action: 'latigazo' as const, label: 'Trapazo' }] : [] }
+  get prompts(): HudState['prompts'] {
+    if (this.faena) return this.faena.prompts
+    return [...(near(this.npc, this.w.player.pos) < 7 ? [{ action: 'latigazo' as const, label: 'Trapazo' }] : []), ...(this.hears ? [{ action: 'usar' as const, label: 'Tocar el silbato' }] : [])]
+  }
 }
 
 const ARGUE = 4
@@ -104,7 +131,7 @@ const TOWS = [
 export class Threats {
   private now: Trouble | null = null
   private next: number
-  private barked = false
+  private guards = 1
   constructor(private w: World, private rng: Rng, private money: (delta: number) => void, private dog: () => boolean, private ritmo: Ritmo, public thieves: number) { this.next = between(rng, FIRST_WAIT) }
 
   update(dt: number, parked: Parked[], fee: number, busy: boolean, whipped: boolean): void {
@@ -120,7 +147,7 @@ export class Threats {
     if (this.thieves >= THIEVES_A_DAY) return
     this.thieves++
     this.ritmo.start()
-    if (this.dog() && !this.barked) { this.barked = true; this.w.bark(); return }
+    if (this.dog() && this.guards > 0) { this.guards--; this.w.bark(); return }
     this.now = this.thief(pick(this.rng, parked), fee, this.dog())
   }
   private tow(target: Parked, fee: number) {
@@ -145,5 +172,7 @@ export class Threats {
     }
   }
   get current(): Trouble | null { return this.now }
+  get playing(): boolean { return this.now instanceof Thief && this.now.playing }
+  petted(): void { this.guards++ }
   clear(): void { this.now?.close(); this.now = null }
 }

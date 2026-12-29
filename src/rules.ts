@@ -154,13 +154,15 @@ export const priceFor = (barrio: Barrio, car: CarSpec, price: Price) => 2500 * b
 
 interface TipInput { barrio: Barrio; plan: CarPlan; price: Price; grade: Grade; combo: number; labia: number; boost: number }
 
+export const tipAmount = (t: Omit<TipInput, 'labia'>): number =>
+  Math.round((priceFor(t.barrio, t.plan.spec, t.price) * GRADE_MULT[t.grade] * comboMult(t.combo) * t.boost) / 100) * 100
+
 export function resolveTip(rng: Rng, t: TipInput): { ok: boolean; amount: number } {
   const chance =
     t.price === 'voluntad' ? 1
     : (t.price === 'tarifa' ? t.plan.driver.tarifa : t.price === 'picante' ? t.plan.driver.picante : 0.08 + t.plan.driver.picante * 0.55) + (GRADE_LUCK[t.grade] + t.labia * 0.06) * (t.price === 'partido' ? 0.5 : 1)
   const ok = t.grade !== 'choque' && rng() < chance
-  const amount = ok ? priceFor(t.barrio, t.plan.spec, t.price) * GRADE_MULT[t.grade] * comboMult(t.combo) * t.boost : 0
-  return { ok, amount: Math.round(amount / 100) * 100 }
+  return { ok, amount: ok ? tipAmount(t) : 0 }
 }
 
 export const crashCost = (barrio: Barrio, car: CarSpec) => Math.round((1500 * barrio.mult * car.pay) / 100) * 100
@@ -180,9 +182,9 @@ export const SELF_UPS: Upgrade<SelfUp>[] = [
 export const SELF_EFFECT: Record<SelfUp, string> = {
   trapo: 'La zona verde es más grande.',
   llantas: 'Llegás antes al próximo auto.',
-  labia: 'Te aceptan más los precios altos.',
-  mate: 'Más pulso: te perdonan el auto un poco torcido.',
-  silbato: 'Echás a los chorros con menos toques.',
+  labia: 'Te aceptan más los precios altos. Si dicen que no, los podés convencer.',
+  mate: 'Te perdonan el auto un poco torcido. Los vecinos vienen a tomar un mate.',
+  silbato: 'Echás a los chorros con menos toques, o de lejos con un buen silbido.',
 }
 
 export const SPOT_UPS: Upgrade<SpotUp>[] = [
@@ -192,10 +194,10 @@ export const SPOT_UPS: Upgrade<SpotUp>[] = [
   { id: 'perro', name: 'Perro guardián', levels: ['Firulais'], base: 30_000, growth: 1 },
 ]
 export const SPOT_EFFECT: Record<SpotUp, string> = {
-  conos: 'Guardás más lugares libres en la cuadra.',
-  parlante: 'Todas las propinas de la cuadra suben 15%.',
-  chori: 'Entra plata sola por cada auto.',
-  perro: 'Espanta al primer chorro del día. A los demás los agarra del pantalón.',
+  conos: 'Guardás más lugares libres en la cuadra. Deslizá un cono y sumás otro.',
+  parlante: 'Las propinas de la cuadra suben 15%. Si encontrás la cumbia, suben más.',
+  chori: 'Entra plata sola por cada auto. También podés hacer los choris vos.',
+  perro: 'Espanta al primer chorro del día. A los demás los agarra del pantalón. Si lo rascás, espanta a uno más.',
 }
 
 export const upCost = (u: Upgrade<string>, lvl: number, mult = 1) => Math.round((u.base * u.growth ** lvl * mult) / 500) * 500
@@ -372,7 +374,7 @@ export interface Save {
   media: Media | null
 }
 
-export const NOVEDAD = 13
+export const NOVEDAD = 14
 
 export const newSave = (): Save => ({
   money: 0, total: 0, day: 1, best: null,

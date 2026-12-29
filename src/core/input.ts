@@ -1,4 +1,4 @@
-import type { Action, Input } from './inputTypes'
+import type { Action, Input, Pointer } from './inputTypes'
 
 const KEYS: Record<string, Action> = {
   ShiftLeft: 'correr', ShiftRight: 'correr', KeyQ: 'silbar', KeyE: 'usar', Enter: 'usar', Space: 'ahi', KeyF: 'latigazo', KeyM: 'mapa', Tab: 'telefono',
@@ -13,6 +13,9 @@ const TOUCH = 0.0062
 const PAD_LOOK = 2.6
 const RING = 58
 const SPRINT_AT = 1.45
+const KEYS_POINT = 1.3
+const LOOK_POINT = 0.5
+const EDGE = 0.95
 
 const typing = (e: Event) => e.target instanceof HTMLElement && (e.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))
 const curve = (v: number) => { const a = Math.abs(v); return a < 0.16 ? 0 : Math.sign(v) * ((a - 0.16) / 0.84) ** 1.6 }
@@ -24,6 +27,10 @@ class Controls implements Input {
   private _touch = matchMedia('(pointer: coarse)').matches
   private _enabled = true
   private _viewing = false
+  private _pointing = false
+  private tip = { x: 0, y: 0, down: false, hit: false }
+  private finger: number | null = null
+  private endedAt = 0
   private keys = new Set<string>()
   private down = new Map<Action, number>()
   private fresh = new Set<Action>()
@@ -68,6 +75,20 @@ class Controls implements Input {
   get viewing() { return this._viewing }
   set viewing(on: boolean) { if (this._viewing !== on) { this._viewing = on; this.release() } }
 
+  get pointing() { return this._pointing }
+  set pointing(on: boolean) {
+    if (this._pointing === on) return
+    this._pointing = on
+    this.release()
+    this.tip = { x: 0, y: 0, down: false, hit: false }
+  }
+  get pointer(): Pointer {
+    const { x, y, down, hit } = this.tip
+    return { x, y, down: this._enabled && (down || this.held('usar') || this.held('ahi')), hit: this._enabled && (hit || this.pressed('usar') || this.pressed('ahi')) }
+  }
+  private point(x: number, y: number) { this.tip.x = Math.max(-EDGE, Math.min(EDGE, x)); this.tip.y = Math.max(-EDGE, Math.min(EDGE, y)) }
+  private pointAt(e: PointerEvent) { this.point((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2) }
+
   get move() {
     this.pollPad()
     if (!this._enabled) return { x: 0, y: 0 }
@@ -98,6 +119,14 @@ class Controls implements Input {
   }
 
   end() {
+    const now = performance.now()
+    if (this._pointing) {
+      const { x, y } = this.move
+      const step = Math.min(0.05, (now - this.endedAt) / 1000) * KEYS_POINT
+      this.point(this.tip.x + x * step + this.look.dx * LOOK_POINT, this.tip.y + y * step - this.look.dy * LOOK_POINT)
+      this.tip.hit = false
+    }
+    this.endedAt = now
     this.fresh.clear()
     this.look.dx = this.look.dy = this.look.zoom = 0
     this.padAt = 0
@@ -120,6 +149,8 @@ class Controls implements Input {
     this.stick = null
     this.eyes = []
     this.mouse = null
+    this.finger = null
+    this.tip.down = this.tip.hit = false
     this.showStick()
   }
 
@@ -144,11 +175,18 @@ class Controls implements Input {
     if (!this._enabled && !this._viewing) return
     e.preventDefault()
     this.seen(e)
+    if (this._pointing && this._enabled && (e.pointerType !== 'mouse' || e.button === 0)) {
+      if (this.finger !== null) return
+      this.finger = e.pointerId
+      this.tip.down = this.tip.hit = true
+      if (!document.pointerLockElement) this.pointAt(e)
+    }
     if (e.pointerType === 'mouse') {
       this.mouse = e.pointerId
       if (this._enabled && e.button === 0 && !document.pointerLockElement) void Promise.resolve(this.canvas.requestPointerLock?.()).catch(() => { /* without permission drag remains */ })
       return
     }
+    if (this._pointing) return
     const f = { id: e.pointerId, x: e.clientX, y: e.clientY }
     if (this._enabled && e.clientX < innerWidth / 2 && !this.stick) { this.stick = { ...this.inside(f), nx: 0, ny: 0, over: false }; this.showStick() }
     else if (this.eyes.length < 2) this.eyes.push(f)
@@ -157,6 +195,11 @@ class Controls implements Input {
 
   private onMove = (e: PointerEvent) => {
     if (!this._enabled && !this._viewing) return
+    if (this._pointing) {
+      if (document.pointerLockElement !== this.canvas) { if (e.pointerType === 'mouse' || e.pointerId === this.finger) this.pointAt(e) }
+      else if (Math.abs(e.movementX) < 400 && Math.abs(e.movementY) < 400) this.point(this.tip.x + (e.movementX / innerWidth) * 2, this.tip.y - (e.movementY / innerHeight) * 2)
+      return
+    }
     if (e.pointerType === 'mouse') { this.mouseLook(e); return }
     if (this.stick?.id === e.pointerId) { this.pushStick(this.stick, e); return }
     const f = this.eyes.find((q) => q.id === e.pointerId)
@@ -194,6 +237,7 @@ class Controls implements Input {
     const a = this.bound.get(e.pointerId)
     if (a) { this.bound.delete(e.pointerId); this.lift(a) }
     if (this.mouse === e.pointerId) this.mouse = null
+    if (this.finger === e.pointerId) { this.finger = null; this.tip.down = false }
     if (this.stick?.id === e.pointerId) { this.stick = null; this.showStick() }
     this.eyes = this.eyes.filter((f) => f.id !== e.pointerId)
   }

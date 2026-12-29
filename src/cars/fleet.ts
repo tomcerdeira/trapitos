@@ -7,6 +7,7 @@ import { release } from '../core/device'
 import { trim } from '../look/trim'
 import { carMaterial, farMaterial, glassMaterial, type Livery } from './material'
 import { doorGeometry } from './puerta'
+import { type Piel, skinOf } from './piel'
 import type { VehicleKey, VehicleModel } from './vehicles'
 
 type Attrs = { cabin?: THREE.InstancedBufferAttribute; tint: THREE.InstancedBufferAttribute; lamp: THREE.InstancedBufferAttribute; misc: THREE.InstancedBufferAttribute }
@@ -73,6 +74,7 @@ const partsOf = (b: Bank) => [b.body, b.mid, b.far, b.glass, b.wheel, b.inside?.
 
 export class Fleet {
   readonly root = new THREE.Group()
+  readonly skins = new Map<VehicleKey, Piel>()
   private banks = new Map<VehicleKey, Bank>()
   private readonly far = new Map<Livery, THREE.Material>()
   private lamps = [0, 0, 0, 0]
@@ -83,6 +85,7 @@ export class Fleet {
   }
 
   stock(model: VehicleModel) {
+    this.skins.set(model.key, skinOf(model))
     const { far } = this
     if (!far.has(model.livery)) far.set(model.livery, farMaterial(model.livery, model.livery === 'dibujo' ? model.map : null))
     const paint = carMaterial(model.map, model.livery, model)
@@ -163,7 +166,7 @@ export class Fleet {
       s[0] = Math.max(a.blinker > 0 || a.hazards ? tick : 0, alarm)
       s[1] = Math.max(a.blinker < 0 || a.hazards ? tick : 0, alarm)
     }
-    s[2] = a.side * (Math.min(1.99, Math.abs(a.dirt)) + 2 * (Math.round(a.scratch * 31) + 32 * a.cracks + (a.dirt < 0 ? 128 : 0)))
+    s[2] = a.side * (Math.min(1.99, Math.abs(a.dirt)) + 2 * (32 * a.cracks + (a.dirt < 0 ? 128 : 0)))
     s[3] = a.key === 'colectivo' || a.key === 'moto' ? a.skin * 0.25 : a.door > 0 ? 2 : a.windowDown
   }
 }

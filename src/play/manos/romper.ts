@@ -1,0 +1,108 @@
+import * as THREE from 'three'
+import type { Agarre, Mano } from '../../people/mano'
+import { makeCascote } from '../../people/props'
+import type { View } from '../../people/view'
+import type { Juego, Punta } from './faena'
+import { type Lado, aim, follow, onPlane } from './lado'
+
+const BLOWS = 3
+const CHARGE_SECONDS = 0.45
+const LEAST_FORCE = 0.6
+const SWING_SECONDS = 0.1
+const WIND_UP = 0.3
+const REST_AWAY = 0.2
+const PANE = { wide: 0.36, tall: 0.2 }
+const BRICK_HALF = 0.055
+const FOV = 46
+const GRIP: Agarre = { at: new THREE.Vector3(0, 0.03, 0.075), up: new THREE.Vector3(-1, 0.1, 0), fingers: new THREE.Vector3(0.1, 1, -0.45), curl: [0.45, 0.42, 0.42, 0.45, 0.5] }
+
+type Swing = { t: number; force: number; to: THREE.Vector3 }
+
+export class Romper implements Juego {
+  readonly seconds = 20
+  private mano: Mano
+  private brick = new THREE.Group()
+  private blows = 0
+  private charge = 0
+  private held = false
+  private swing: Swing | null = null
+  private at: THREE.Vector3 | null = null
+  private tip = ''
+  private pane: { x: number; y: number; z: number }
+
+  constructor(private lado: Lado) {
+    const { w, car } = lado
+    this.pane = w.traffic.pane(car)
+    const rock = makeCascote()
+    rock.visible = true
+    rock.scale.setScalar(1)
+    rock.position.set(0, -0.036, 0)
+    this.brick.add(rock)
+    this.mano = w.player.arm()
+    w.crowd.root.add(this.brick)
+  }
+  get part() { return this.blows / BLOWS }
+  get text() { return this.part >= 1 ? '¡Crash!' : this.tip || 'Mantené apretado para tomar envión y soltá' }
+  shot(out: View) {
+    const { lado, pane } = this
+    out.pos.copy(lado.at(lado.half + 0.98, pane.y + 0.17, pane.z + 0.12))
+    out.look.copy(lado.at(pane.x, pane.y - 0.05, pane.z))
+    out.fov = FOV
+  }
+
+  update(dt: number, p: Punta, rise: number) {
+    const { lado, pane, brick } = this
+    lado.track()
+    const out = lado.way(1, 0, 0)
+    const aimed = onPlane(p.ray, out, lado.at(pane.x, pane.y, pane.z))
+    this.windUp(p.down, aimed, dt)
+    const raised = aimed.clone().addScaledVector(out, REST_AWAY + WIND_UP * this.charge)
+    raised.y += 0.1 * this.charge
+    if (this.swing) this.hit(this.swing, dt)
+    const goal = this.swing && this.swing.t < 1 ? raised.lerp(this.swing.to.clone().addScaledVector(out, BRICK_HALF), this.swing.t ** 2) : raised
+    this.at = follow(this.at, goal, dt * (this.swing ? 60 : 16))
+    brick.position.copy(this.at)
+    brick.position.y += (rise - 1) * 0.5
+    aim(brick, new THREE.Vector3(0, 1, 0).addScaledVector(out, 0.5 * this.charge), out)
+    this.mano.hold(brick, GRIP, lado.w.camera)
+  }
+
+  private windUp(down: boolean, aimed: THREE.Vector3, dt: number) {
+    const { lado: { w, car } } = this
+    if (!this.swing) {
+      if (down) this.charge = Math.min(1, this.charge + dt / CHARGE_SECONDS)
+      else if (this.held) { this.swing = { t: 0, force: this.charge, to: aimed.clone() }; w.sound.play('whoosh', car, 0.4 + this.charge * 0.5) }
+      else this.charge = 0
+    }
+    this.held = down
+  }
+  private hit(s: Swing, dt: number) {
+    const before = s.t
+    s.t += dt / SWING_SECONDS
+    if (before < 1 && s.t >= 1) this.land(s)
+    if (s.t < 2) return
+    this.swing = null
+    this.charge = 0
+  }
+  private land({ to, force }: Swing) {
+    const { lado, pane } = this
+    const { w, car } = lado
+    const local = to.clone().applyMatrix4(lado.frame.clone().invert())
+    const onGlass = Math.abs(local.z - pane.z) < PANE.wide && Math.abs(local.y - pane.y) < PANE.tall
+    if (!onGlass || force < LEAST_FORCE) {
+      this.tip = onGlass ? 'Más envión, mantené apretado' : 'Apuntale al vidrio'
+      w.sound.play('golpe', car, 0.4)
+      return
+    }
+    this.tip = ''
+    this.blows++
+    const last = this.blows === BLOWS
+    w.traffic.damage(car, 'vidrio', lado.outside(pane.z), this.part)
+    w.sound.play(last ? 'estallido' : 'vidrio', car)
+    if (last) { w.sound.play('alarma', car); w.slow(0.25, 0.55) }
+    const inward = lado.way(-1, 0, 0)
+    w.rig.punch(inward, last ? 0.5 : 0.3)
+    w.rig.shake(last ? 0.45 : 0.25)
+  }
+  close() { this.brick.removeFromParent() }
+}

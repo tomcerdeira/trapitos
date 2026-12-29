@@ -10,6 +10,7 @@ import type { Look } from '../look/types'
 import type { Stadium } from '../futbol/stadium'
 import type { CameraRig, Crowd, Player } from '../people/types'
 import type { Arresto, Salida } from '../carcel/carcel'
+import type { Puesto } from '../puesto/puesto'
 import type { Barrio, Save } from '../rules'
 import type { Sound } from '../sound/sound'
 
@@ -36,6 +37,7 @@ export interface World {
   chairAt(): { x: number; z: number; heading: number; y: number } | null
   fightFor(l: Lugar, defending: boolean): void
   bark(): void
+  readonly puesto: Puesto
   jail(a: Arresto): Promise<Salida>
   readonly save: Save
   update(patch: Partial<Save>): void

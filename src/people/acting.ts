@@ -35,7 +35,7 @@ export class Acting {
     const d = GESTURES[g]
     if (d.hold) this.asked = true
     if (g === this.name) return
-    if (d.hold && g !== 'sentado' && g !== 'limpiaIzq' && g !== 'limpiaDer' && !this.resting && this.def && !this.def.hold && this.t < this.def.dur * 0.8) return
+    if (d.hold && g !== 'sentado' && !this.resting && this.def && !this.def.hold && this.t < this.def.dur * 0.8) return
     this.begin(g, d)
   }
   hurt(down = false) { this.begin(down ? 'tumba' : null, down ? GESTURES.tumba : HURT) }

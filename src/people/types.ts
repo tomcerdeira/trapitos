@@ -1,6 +1,7 @@
 import type * as THREE from 'three'
 import type { Frame, System, Vec2 } from '../core/types'
 import type { Puesta } from '../ropa'
+import type { Mano } from './mano'
 import type { VentaId } from '../ventas'
 import type { Box, Car } from '../cars/types'
 import type { Baked, NoviaClip, SocialClip, TalkClip } from './bake'
@@ -11,10 +12,10 @@ import type { Look } from './wardrobe'
 import type { Slot } from '../city/slots'
 
 export type Gesture = 'silbar' | 'dale' | 'adelante' | 'izquierda' | 'derecha' | 'ahi' | 'cobrar' | 'festejo' | 'bronca' | 'latigazo' | 'charla' | 'mate'
-  | 'reves' | 'giro' | 'raya' | 'cascotazo' | 'manotea' | 'botin' | 'agacha' | 'tumba' | 'mear' | 'sacude' | 'aprieta' | 'perdon' | 'inocente' | 'hombros' | 'paga' | 'regala' | 'abrazo' | 'saludoMano' | 'chocaCinco' | 'entregarCelu' | 'selfieTrapo' | 'selfiePulgar' | 'selfieDedos'
+  | 'reves' | 'giro' | 'manotea' | 'botin' | 'agacha' | 'tumba' | 'mear' | 'sacude' | 'aprieta' | 'perdon' | 'inocente' | 'hombros' | 'paga' | 'regala' | 'abrazo' | 'saludoMano' | 'chocaCinco' | 'entregarCelu' | 'selfieTrapo' | 'selfiePulgar' | 'selfieDedos'
   | 'selfieBeso' | 'selfieFuerza' | 'selfieSaludo' | 'recibir' | 'contar' | 'racha' | 'baile' | 'nervios'
   | 'manosArriba' | 'esposado' | 'cartel'
-  | 'vender' | 'limpiaIzq' | 'limpiaDer' | 'celular' | 'estira' | 'sudor' | 'rasca' | 'acomoda' | 'mira' | 'apoya' | 'truco' | 'sentado'
+  | 'vender' | 'celular' | 'estira' | 'sudor' | 'rasca' | 'acomoda' | 'mira' | 'apoya' | 'truco' | 'sentado'
 export type PlayerMode = 'libre' | 'guiar' | 'quieto' | 'manejar'
 
 export interface Player extends System {
@@ -30,6 +31,7 @@ export interface Player extends System {
   mode: PlayerMode
   gesture(g: Gesture): void
   hold(id: VentaId): void
+  arm(): Mano
   face(p: Vec2 | null): void
   hurt(from: Vec2, down?: boolean): void
   seat(at: Vec2 & { y: number; heading: number } | null): void
@@ -83,8 +85,9 @@ export interface CameraRig {
   readonly still: boolean
   travel(p: Player, to: Vec2 & { heading: number }, mid: () => void): Promise<void>
   watch(seat: Seat): Promise<void>
-  /** The scene places the camera itself, with straight cuts, until the next `follow`. */
-  film(shot: Seat['view']): void
+  /** The scene places the camera itself, with straight cuts unless `glide`, until the next `follow`. */
+  film(shot: Seat['view'], glide?: boolean): void
+  readonly filming: boolean
   leave(p: Player): Promise<void>
   readonly yaw: number
   foe: Vec2 | null
