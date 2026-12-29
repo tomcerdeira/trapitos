@@ -138,6 +138,7 @@ html[lang='en'] [lang='es'], html[lang='es'] [lang='en'] { display: none; }
   .coming [aria-current] span { opacity: 1; }
   #waitlist { align-self: start; padding: 0; }
   #waitlist .line { margin-bottom: 16px; font-size: clamp(38px, 11.6vw, 56px); }
+  #waitlist [data-step='pay'] .line { font-size: min(10.5vw, 56px); }
   #waitlist form:is([data-step='signup'], [data-step='login']) { grid-template-columns: 1fr; gap: 10px; }
   #waitlist legend { font-size: 34px; }
 }
