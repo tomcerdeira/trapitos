@@ -3,6 +3,7 @@
   "framework": "vite",
   "ignoreCommand": "[ \"$VERCEL_ENV\" = preview ]||exit 1;P=$VERCEL_GIT_PREVIOUS_SHA;if [ \"$P\" ];then git diff --quiet \"$P\" HEAD -- . ':!docs' ':!*.md';else case \"$VERCEL_GIT_COMMIT_MESSAGE\" in \"chore: start \"*)git diff --quiet HEAD^ HEAD;;*)false;;esac;fi||exit 1",
   "cleanUrls": true,
+  "redirects": [{ "source": "/es{/}?", "destination": "/", "permanent": true }],
   "headers": [
     { "source": "/assets/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] },
     { "source": "/a/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800, stale-while-revalidate=2592000" }] },

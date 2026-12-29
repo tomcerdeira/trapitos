@@ -8,7 +8,7 @@ function chosen(): 'es' | 'en' {
     const saved = localStorage.getItem(KEY)
     if (saved === 'es' || saved === 'en') return saved
   } catch (e) { console.warn('No se pudo leer el idioma', e) }
-  return 'en'
+  return 'es'
 }
 
 export const LANG = chosen()
