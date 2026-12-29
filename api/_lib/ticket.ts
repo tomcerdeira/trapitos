@@ -11,7 +11,6 @@ function roomKey() {
   return createPrivateKey({ key: Buffer.concat([PKCS8_ED25519, seed]), format: 'der', type: 'pkcs8' })
 }
 
-/** The id lets the room server give each account only one seat. */
 export function roomTicket(userId: string, look: Persona): string {
   const expiry = Buffer.alloc(4)
   expiry.writeUInt32LE(Math.floor(Date.now() / 1000) + TTL_SECONDS)

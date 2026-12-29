@@ -29,7 +29,6 @@ interface Meshes {
   whole: THREE.BufferGeometry
 }
 
-/** The look of an account on a trapito that already wears the basic clothes. */
 export class Aspecto {
   private persona = START
   private features: Features
@@ -55,7 +54,7 @@ export class Aspecto {
     for (const side of SIDES) rig.bones[rig.arm[side].a].position.multiplyScalar(wide)
   }
 
-  /** After the pose, so that the arms do not go into a wide body. */
+  /** After the pose. */
   openArms(rig: Rig) {
     const open = (0.17 * Math.max(0, this.persona.weight) + 0.1 * Math.max(0, this.persona.muscle)) / REACH
     for (const side of SIDES) rig.turn(rig.arm[side].a, FRONT, outward(side) * open)

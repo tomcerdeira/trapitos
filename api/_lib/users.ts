@@ -3,7 +3,6 @@ import type { Persona } from '../../src/persona.js'
 import { oldestValidEnd } from './subscriptions.js'
 
 export interface User { id: string; email: string; username: string; look: Persona | null; paid: boolean; version: string }
-/** The version changes with the password, so a new password closes the old sessions. */
 export type Session = Pick<User, 'id' | 'version'>
 interface Password { password_hash: string; password_salt: string }
 
@@ -37,7 +36,6 @@ class UserRepository {
     }
   }
 
-  /** The link works one time. undefined: it is false, old or used. */
   async replacePassword(tokenHash: string, { password_hash, password_salt }: Password): Promise<User | undefined> {
     const [user] = await this.sql`with used as (delete from resets where token_hash = ${tokenHash} and expires_at > now() returning user_id)
       update users set password_hash = ${password_hash}, password_salt = ${password_salt} from used where id = used.user_id

@@ -24,10 +24,7 @@ function read(tries: Try[]): Payment {
   return { state: last.status === 'cancelled' ? 'none' : 'waiting', renews, until }
 }
 
-/**
- * Nobody tells the server about a charge: it asks Mercado Pago when a player comes back.
- * ponytail: a refund in the middle of the year does not close the access. Add their webhooks for that.
- */
+/** ponytail: a refund in the middle of the year does not close the access. Add their webhooks for that. */
 class PaymentService {
   private readonly subscriptions = subscriptionRepository
   private readonly limits = limitRepository
@@ -40,7 +37,6 @@ class PaymentService {
     return paid || (await this.check(id)).state === 'paid'
   }
 
-  /** The address of the payment page, or the state when there is nothing to pay. */
   async start(userId: string, backUrl: string): Promise<{ url: string } | Payment> {
     const plan = await this.planToPay(userId, backUrl)
     return 'init_point' in plan ? { url: plan.init_point } : plan

@@ -1,4 +1,4 @@
-/** Pesos for each year. Same price as the text in online.html. */
+/** Same price as online.html and src/online/pay.ts. */
 const PRICE = 19_999
 const MONTHS = 12
 const API = 'https://api.mercadopago.com'
@@ -13,7 +13,6 @@ class MercadoPagoError extends Error {
   constructor(readonly status: number, message: string, readonly code?: string) { super(`Mercado Pago ${status}: ${message}`) }
 }
 
-/** Each player has a plan of their own. Its page asks for no email, and the plan tells who paid. */
 class MercadoPago {
   private async call<T>(method: string, path: string, body?: object): Promise<T> {
     const token = process.env.MERCADOPAGO_ACCESS_TOKEN?.trim()
@@ -38,7 +37,6 @@ class MercadoPago {
     })
   }
 
-  /** null: another Mercado Pago account made it, for example the test one. */
   async updatePlan(id: string, backUrl: string): Promise<Plan | null> {
     try { return await this.call<Plan>('PUT', `/preapproval_plan/${id}`, { back_url: backUrl }) } catch (e) {
       if (e instanceof MercadoPagoError && e.status === NOT_FOUND) return null
@@ -56,7 +54,7 @@ class MercadoPago {
     return (await this.call<{ results: Charge[] }>('GET', `/authorized_payments/search?preapproval_id=${id}`)).results
   }
 
-  /** "blocked": Mercado Pago does not take a card for this player, for example when the email has an account in another country. */
+  /** Mercado Pago blocks an email that has an account in another country. */
   async payWithCard(planId: string, email: string, cardToken: string): Promise<'made' | 'refused' | 'blocked'> {
     try {
       await this.call('POST', '/preapproval', { preapproval_plan_id: planId, payer_email: email, card_token_id: cardToken, status: 'authorized' })

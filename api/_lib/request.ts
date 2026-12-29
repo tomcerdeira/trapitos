@@ -4,7 +4,6 @@ import { TakenError } from './users.js'
 const MAX_BODY = 4000
 const MAX_EMAIL = 254
 
-/** Without this check, another site can use the session of a player. */
 export function sameOrigin(request: Request): boolean {
   const origin = request.headers.get('origin')
   return !!origin && URL.canParse(origin) && new URL(origin).host === request.headers.get('host')

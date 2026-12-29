@@ -164,7 +164,6 @@ stop.addEventListener('click', async () => {
   stop.disabled = false
 })
 
-/** A player who opened a room without an account comes here first. Empty means a new room. */
 const room = new URLSearchParams(location.search).get('sala')
 if (room === null) find<HTMLElement>('.invited').remove()
 let loggedIn = false
@@ -218,7 +217,6 @@ const enter = (user: Player, then: 'wants' | 'account'): void => {
 }
 signup.addEventListener('input', () => { if (!saveData) studio().then(({ warm }) => warm()).catch((e) => console.warn('The 3D did not load early', e)) }, { once: true })
 startAccount(signup, '/api/auth/signup', async (user) => {
-  // We tell players that the game opened through this list.
   const answer = await post('/api/waitlist', { email: user.email, lang: document.documentElement.lang }).catch(() => null)
   if (!answer?.ok) console.error('Waitlist not saved')
   const voted = hasJoined()

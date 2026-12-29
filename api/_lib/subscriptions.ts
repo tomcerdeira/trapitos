@@ -2,7 +2,6 @@ import { neon } from '@neondatabase/serverless'
 
 const LATE_CHARGE_MS = 24 * 60 * 60_000
 
-/** Access stays open one more day, because the next charge can arrive some hours late. */
 export const oldestValidEnd = (): Date => new Date(Date.now() - LATE_CHARGE_MS)
 
 export interface Subscription { plan_id: string; paid_until: Date | null }
@@ -15,7 +14,6 @@ class SubscriptionRepository {
     return subscription as Subscription | undefined
   }
 
-  /** false: another request of the same player was first. */
   async replace(userId: string, oldPlanId: string | undefined, planId: string): Promise<boolean> {
     const saved = oldPlanId
       ? await this.sql`update subscriptions set plan_id = ${planId}, paid_until = null where user_id = ${userId} and plan_id = ${oldPlanId} returning plan_id`

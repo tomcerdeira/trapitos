@@ -76,7 +76,6 @@ function hanging(): THREE.BufferGeometry[] {
 }
 
 const SWEEP = 5
-/** Loose hair on the forehead and next to the cheeks. */
 function fringe(): THREE.BufferGeometry[] {
   const r = seeded(41)
   const strand = (points: THREE.Vector3[], wide: number, shade: number) => {

@@ -34,7 +34,6 @@ function decodeSnapshot(data: ArrayBuffer, identity: Joined | null): Message | n
   return seats.has(identity.seat) ? { type: 'state', players } : null
 }
 
-/** null: the player must log in, pay or make a trapito first. */
 async function askTicket(): Promise<string | null> {
   const answer = await fetch('/api/auth/room')
   if ([401, 402, 409].includes(answer.status)) return null

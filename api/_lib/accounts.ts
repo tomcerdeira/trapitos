@@ -3,7 +3,7 @@ import { limitRepository } from './limits.js'
 import { hashPassword, validatePassword } from './password.js'
 import { type User, userRepository } from './users.js'
 
-/** An unknown email must take as long as a wrong password, or the time tells which emails have an account. */
+/** An unknown email must take as long as a wrong password, or the time shows who has an account. */
 const NOBODY = { password_salt: 'trapitos-dummy-salt', password_hash: `${'A'.repeat(43)}=` }
 
 class AccountService {
@@ -27,7 +27,7 @@ class AccountService {
     return user
   }
 
-  /** scripts/reset.mjs makes the token and saves the same hash. */
+  /** Same hash as scripts/reset.mjs. */
   async resetPassword(token: string, password: string, ip: string): Promise<User | undefined> {
     await this.limits.take({ 'reset-ip': ip })
     const { hash, salt } = await hashPassword(password)

@@ -65,7 +65,6 @@ export function createRoom(world: World, edge: Edge, ui: HTMLElement, invite: st
     else positionGuest(id)
   }
 
-  /** One trapito after the other, so that the game does not stop. */
   function dressAll(list: Looks) {
     for (const [id, look] of [...list].sort(([a], [b]) => Number(b === seat) - Number(a === seat))) {
       if (looks.get(id) === look) continue

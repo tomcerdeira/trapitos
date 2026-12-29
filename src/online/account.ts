@@ -27,7 +27,6 @@ export function remember(user: Player | null): void {
   } catch (e) { console.warn('The next visit starts at the sign-up form', e) }
 }
 
-/** null: the session ended. undefined: the server did not answer. */
 export async function currentUser(): Promise<User | null | undefined> {
   try {
     const answer = await fetch('/api/auth/me')

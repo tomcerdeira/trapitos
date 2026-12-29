@@ -21,7 +21,6 @@ export const isWoman = (p: Pick<Persona, 'body'>): boolean => BODIES[p.body] ===
 
 const zero = Object.fromEntries(SLIDERS.map((k) => [k, 0])) as Record<Slider, number>
 export const START: Persona = { ...zero, hair: 2, hairColor: 0, beard: 3, skin: 3, eyeColor: 0, body: 0, mark: 0 }
-/** Accounts from before these options do not have them. */
 const ADDED_LATER = { body: 0, mark: 0, muscle: 0 }
 
 const whole = (v: unknown, min: number, max: number): v is number => typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max
@@ -36,7 +35,6 @@ export function readPersona(value: unknown): Persona | null {
 const FIELDS = [...Object.keys(CHOICES), ...SLIDERS] as (Choice | Slider)[]
 const lowest = (k: Choice | Slider): number => k in CHOICES ? 0 : -REACH
 
-/** One byte for each option. */
 export const packLook = (p: Persona): Uint8Array => Uint8Array.from(FIELDS, (k) => p[k] - lowest(k))
 export const unpackLook = (bytes: Uint8Array): Persona | null =>
   bytes.length === FIELDS.length ? readPersona(Object.fromEntries(FIELDS.map((k, i) => [k, bytes[i] + lowest(k)]))) : null

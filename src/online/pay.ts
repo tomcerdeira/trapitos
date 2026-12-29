@@ -30,7 +30,6 @@ async function read<T>(answer: Response): Promise<T | null> {
   return await answer.json() as T
 }
 
-/** null: the session ended. */
 export const askPayment = async (): Promise<Payment | null> => read(await fetch('/api/pay'))
 export const stopRenewal = async (): Promise<Payment | null> => read(await post('/api/pay/cancel', {}))
 
@@ -45,7 +44,6 @@ const loadSdk = (): Promise<MercadoPago> => sdk ??= new Promise<MercadoPago>((do
 export function startPay(step: HTMLElement, room: string | null, paid: (email: string) => void, ended: () => void) {
   const go = step.querySelector<HTMLButtonElement>('.join')!, useCard = step.querySelector<HTMLButtonElement>('.plain')!, card = step.querySelector<HTMLElement>('#card')!, leaveCard = step.querySelector<HTMLButtonElement>('.back')!
   if (!PUBLIC_KEY) useCard.remove()
-  /** Mercado Pago adds this to the address when the player comes back. */
   let back = new URLSearchParams(location.search).has('preapproval_id')
   let visit = 0, timer = 0, email = '', cardForm: CardForm | null = null
 
