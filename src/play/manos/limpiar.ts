@@ -6,6 +6,7 @@ import { Model, RUBBER, box, noise, bend, once, rod } from '../../people/shapes'
 import type { World } from '../world'
 import { Calco, type Toque } from './calco'
 import type { Juego, Punta } from './faena'
+import { follow } from './lado'
 
 const [X, Y] = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0)]
 const SOAPED = 0.84
@@ -16,7 +17,7 @@ const BLADE = { wide: 0.36, tall: 0.07, film: 0.012 }
 const HOVER = 0.05
 const MOST_TURN = 1.3
 const FOLLOW = 26
-const STEP = 0.012
+const STROKE_STEP = 0.012
 const RUB_EVERY = 0.34
 const FOV = 46
 
@@ -114,7 +115,6 @@ export class Limpiar implements Juego {
     out.look.applyMatrix4(this.frame)
     out.pos.applyMatrix4(this.frame)
     out.fov = FOV
-    out.roll = 0
   }
 
   update(dt: number, p: Punta, rise: number) {
@@ -129,7 +129,7 @@ export class Limpiar implements Juego {
     this.last = t
     if (!this.wiping && this.soaped.size >= dirt.cells * SOAPED) this.swap()
     this.lift += ((p.down ? 0 : HOVER) - this.lift) * Math.min(1, dt * 18)
-    this.at = this.at ? this.at.lerp(t.at, 1 - Math.exp(-dt * FOLLOW)) : t.at.clone()
+    this.at = follow(this.at, t.at, dt * FOLLOW)
     const up = dirt.up.clone().transformDirection(this.frame)
     const across = dirt.across.clone().transformDirection(this.frame)
     const tool = this.wiping ? this.blade : this.sponge
@@ -159,11 +159,8 @@ export class Limpiar implements Juego {
     const { x, y } = this.dirt.size
     const [dx, dy] = [(b.u - a.u) * x, (b.v - a.v) * y]
     const far = Math.hypot(dx, dy)
-    if (this.wiping && far > 0.002) {
-      const off = Math.atan2(dy, dx) - Math.PI / 2 - this.angle
-      this.angle = THREE.MathUtils.clamp(this.angle + (off - Math.round(off / Math.PI) * Math.PI) * Math.min(1, dt * 14), -MOST_TURN, MOST_TURN)
-    }
-    const n = Math.max(1, Math.ceil(far / STEP))
+    if (this.wiping && far > 0.002) this.turnBlade(Math.atan2(dy, dx) - Math.PI / 2, dt)
+    const n = Math.max(1, Math.ceil(far / STROKE_STEP))
     for (let i = 1; i <= n; i++) {
       const t = { ...b, u: a.u + ((b.u - a.u) * i) / n, v: a.v + ((b.v - a.v) * i) / n }
       if (this.wiping) this.wipe(t)
@@ -175,12 +172,19 @@ export class Limpiar implements Juego {
     this.rub = 0
     this.w.sound.play('limpiavidrios', this.car, this.wiping ? 0.8 : 0.4)
   }
+  private turnBlade(goal: number, dt: number) {
+    const off = goal - this.angle
+    const shortWay = off - Math.round(off / Math.PI) * Math.PI
+    this.angle = THREE.MathUtils.clamp(this.angle + shortWay * Math.min(1, dt * 14), -MOST_TURN, MOST_TURN)
+  }
   private soap(t: Toque) {
-    const { foam } = this
+    this.lather(t)
+    for (const c of this.foam.near(t, SPONGE.wide, SPONGE.tall)) this.soaped.add(c)
+  }
+  private lather(t: Toque) {
+    const { foam, foam: { pen, perMeter: k } } = this
     const [x, y] = foam.pixel(t)
-    const k = foam.perMeter
     const spot = (wide: number): [number, number] => { const a = Math.random() * 7, d = Math.sqrt(Math.random()) * wide; return [x + Math.cos(a) * d * SPONGE.wide * 0.5 * k, y + Math.sin(a) * d * SPONGE.tall * 0.5 * k] }
-    const { pen } = foam
     for (let i = 0; i < 2; i++) {
       const [px, py] = spot(0.75)
       const r = SPONGE.tall * (0.2 + Math.random() * 0.2) * k
@@ -198,7 +202,6 @@ export class Limpiar implements Juego {
       pen.strokeStyle = 'rgba(120, 150, 170, 0.35)'; pen.lineWidth = 1
       pen.stroke()
     }
-    for (const c of foam.near(t, SPONGE.wide, SPONGE.tall)) this.soaped.add(c)
   }
   private wipe(t: Toque) {
     const { foam, dirt } = this

@@ -5,10 +5,10 @@ import type { View } from '../../people/view'
 import type { World } from '../world'
 
 const HIDE_AT = 0.22
-const RISE = 3.2
-const SAVOR = 0.75
-const MOVED = 0.6
-const FINGER = 0.16
+const RISE_SPEED = 3.2
+const SAVOR_SECONDS = 0.75
+const CAR_LEFT_AT = 0.6
+const ABOVE_FINGER = 0.16
 
 export type Fin = 'hecho' | 'tiempo' | 'dejado' | 'arranco'
 export interface Punta { ray: THREE.Raycaster; x: number; y: number; down: boolean; hit: boolean }
@@ -25,7 +25,7 @@ export class Faena {
   private age = 0
   private rise = 0
   private left: number
-  private savor = SAVOR
+  private savor = SAVOR_SECONDS
   private over = false
   private ray = new THREE.Raycaster()
   private from: { x: number; z: number } | null
@@ -35,14 +35,14 @@ export class Faena {
     this.from = car && { x: car.x, z: car.z }
     w.player.mode = 'quieto'
     w.input.pointing = true
-    w.rig.film((v) => juego.shot(v), true)
+    w.rig.film((v) => { juego.shot(v); v.roll = 0 }, true)
   }
 
   update(dt: number): void {
     const { w, juego } = this
     this.age += dt
     if (this.age > HIDE_AT && w.player.root.visible) this.hide()
-    if (w.rig.still) this.rise = Math.min(1, this.rise + dt * RISE)
+    if (w.rig.still) this.rise = Math.min(1, this.rise + dt * RISE_SPEED)
     const ready = this.rise >= 1 && juego.part < 1
     if (ready) this.left -= dt
     juego.update(dt, this.aim(ready), this.rise)
@@ -51,7 +51,7 @@ export class Faena {
     if (juego.part >= 1) return
     if (this.left <= 0) return this.end('tiempo')
     if (w.input.pressed('silbar')) return this.end('dejado')
-    if (this.car && this.from && Math.hypot(this.car.x - this.from.x, this.car.z - this.from.z) > MOVED) this.end('arranco')
+    if (this.car && this.from && Math.hypot(this.car.x - this.from.x, this.car.z - this.from.z) > CAR_LEFT_AT) this.end('arranco')
   }
 
   private hide() {
@@ -62,7 +62,7 @@ export class Faena {
   private aim(ready: boolean): Punta {
     const { input, camera } = this.w
     const { x, y, down, hit } = input.pointer
-    const at = new THREE.Vector2(x, Math.min(1, y + (input.touch ? FINGER : 0)))
+    const at = new THREE.Vector2(x, Math.min(1, y + (input.touch ? ABOVE_FINGER : 0)))
     this.ray.setFromCamera(at, camera)
     return { ray: this.ray, x: at.x, y: at.y, down: ready && down, hit: ready && hit }
   }

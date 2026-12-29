@@ -9,7 +9,7 @@ import { type Botin, adentro } from '../ventas'
 import { overlaps, solids } from '../people/solid'
 import { Desinflar } from './manos/desinflar'
 import { Faena } from './manos/faena'
-import { Lado } from './manos/lado'
+import { Lado, sideOf } from './manos/lado'
 import { Rayar } from './manos/rayar'
 import { Romper } from './manos/romper'
 import { type Dano, type Trouble, type World, near } from './world'
@@ -114,8 +114,7 @@ export class Desquite implements Trouble {
   }
   private begin(plan: Dano) {
     const { w, car } = this
-    const { pos } = w.player
-    const mine = (pos.x - car.x) * Math.cos(car.heading) - (pos.z - car.z) * Math.sin(car.heading) < 0 ? -1 : 1
+    const mine = sideOf(car, w.player.pos)
     const other = mine === 1 ? -1 : 1
     const side = this.side = this.inTheWay(plan, mine) > this.inTheWay(plan, other) ? other : mine
     const spot = this.beside(side, plan === 'vidrio' ? (car as Auto).paneZ : 0)

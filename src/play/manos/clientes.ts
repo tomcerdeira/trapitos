@@ -4,13 +4,14 @@ import type { Actor } from '../../people/actor'
 import type { Npc } from '../../people/types'
 import type { World } from '../world'
 import type { Cliente } from './elegir'
+import { sideOf } from './lado'
 
 const EYES = 1.56
 const APART = 1.05
 
 export function alConductor(w: World, car: Car): Cliente {
-  const { player: { pos }, traffic } = w
-  const side = (pos.x - car.x) * Math.cos(car.heading) - (pos.z - car.z) * Math.sin(car.heading) < 0 ? -1 : 1
+  const { traffic } = w
+  const side = sideOf(car, w.player.pos)
   const { seat, dims } = traffic.shape(car)
   const [x, y, z] = seat ?? [0, 1.2, 0]
   const at = (dx: number, dy: number, dz: number) => new THREE.Vector3(dx, dy, dz).applyMatrix4(traffic.place(car, new THREE.Matrix4()))

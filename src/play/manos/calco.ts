@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { onPlane } from './lado'
 
 const LIFT = 0.004
 const COLUMNS = 40
@@ -8,7 +9,6 @@ const PIXELS = 1024
 export interface Toque { at: THREE.Vector3; normal: THREE.Vector3; u: number; v: number }
 
 export class Calco {
-  readonly geometry: THREE.BufferGeometry
   readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>
   readonly pen: CanvasRenderingContext2D
   readonly canvas = document.createElement('canvas')
@@ -18,45 +18,58 @@ export class Calco {
   readonly up: THREE.Vector3
   readonly size = new THREE.Vector2()
   readonly inside: boolean[] = []
-  private low = new THREE.Vector2(Infinity, Infinity)
+  readonly cells: number
+  private low = new THREE.Vector2()
+  private geometry: THREE.BufferGeometry
   private depth: number
   private texture: THREE.CanvasTexture
 
   constructor(skin: THREE.BufferGeometry, across: THREE.Vector3, look: THREE.MeshStandardMaterialParameters = {}, pixels = PIXELS) {
-    const geometry = this.geometry = skin.clone()
-    const { position, normal } = geometry.attributes
-    const v = new THREE.Vector3()
-    const n = new THREE.Vector3()
-    for (let i = 0; i < position.count; i++) {
-      v.fromBufferAttribute(position, i).addScaledVector(n.fromBufferAttribute(normal, i), LIFT)
-      position.setXYZ(i, v.x, v.y, v.z)
-    }
-    for (let i = 0; i < normal.count; i++) this.normal.add(v.fromBufferAttribute(normal, i))
-    this.normal.normalize()
+    this.geometry = skin.clone()
+    this.lift()
     this.across = across.clone().addScaledVector(this.normal, -across.dot(this.normal)).normalize()
     this.up = this.normal.clone().cross(this.across)
-    const flat = Array.from({ length: position.count }, (_, i) => { v.fromBufferAttribute(position, i); return new THREE.Vector2(v.dot(this.across), v.dot(this.up)) })
-    const high = new THREE.Vector2(-Infinity, -Infinity)
-    for (const p of flat) { this.low.min(p); high.max(p) }
-    this.size.subVectors(high, this.low)
-    geometry.computeBoundingBox()
-    geometry.boundingBox!.getCenter(this.center)
-    this.depth = Math.max(...Array.from({ length: position.count }, (_, i) => v.fromBufferAttribute(position, i).dot(this.normal)))
-    const uv = flat.map((p) => p.sub(this.low).divide(this.size))
-    geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv.flatMap((p) => [p.x, p.y]), 2))
+    const points = this.points()
+    this.depth = Math.max(...points.map((p) => p.dot(this.normal)))
+    const uv = this.flatten(points)
+    this.geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv.flatMap((p) => [p.x, p.y]), 2))
+    this.geometry.computeBoundingBox()
+    this.geometry.boundingBox!.getCenter(this.center)
     this.canvas.width = pixels
     this.canvas.height = Math.round(pixels * Math.min(1, this.size.y / this.size.x))
     this.pen = this.canvas.getContext('2d')!
     this.texture = new THREE.CanvasTexture(this.canvas)
     this.texture.colorSpace = THREE.SRGBColorSpace
     this.texture.anisotropy = 4
-    this.mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ map: this.texture, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, ...look }))
+    this.mesh = new THREE.Mesh(this.geometry, new THREE.MeshStandardMaterial({ map: this.texture, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, ...look }))
     this.mesh.matrixAutoUpdate = false
     this.mesh.frustumCulled = false
     this.mesh.renderOrder = 3
     this.fillCells(uv)
+    this.cells = this.inside.filter(Boolean).length
   }
 
+  private points(): THREE.Vector3[] {
+    const { position } = this.geometry.attributes
+    return Array.from({ length: position.count }, (_, i) => new THREE.Vector3().fromBufferAttribute(position, i))
+  }
+  private lift() {
+    const { position, normal } = this.geometry.attributes
+    const n = new THREE.Vector3()
+    this.points().forEach((p, i) => {
+      this.normal.add(n.fromBufferAttribute(normal, i))
+      p.addScaledVector(n, LIFT)
+      position.setXYZ(i, p.x, p.y, p.z)
+    })
+    this.normal.normalize()
+  }
+  private flatten(points: THREE.Vector3[]): THREE.Vector2[] {
+    const flat = points.map((p) => new THREE.Vector2(p.dot(this.across), p.dot(this.up)))
+    const { min, max } = new THREE.Box2().setFromPoints(flat)
+    this.low.copy(min)
+    this.size.subVectors(max, min)
+    return flat.map((p) => p.sub(min).divide(this.size))
+  }
   private fillCells(uv: THREE.Vector2[]) {
     const side = (a: THREE.Vector2, b: THREE.Vector2, x: number, y: number) => (b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x)
     for (let k = 0; k < COLUMNS * ROWS; k++) {
@@ -78,7 +91,6 @@ export class Calco {
       return on && Math.abs(dx * c + dy * s) < wide / 2 && Math.abs(dy * c - dx * s) < tall / 2 ? [k] : []
     })
   }
-  get cells(): number { return this.inside.filter(Boolean).length }
 
   place(m: THREE.Matrix4): void { this.mesh.matrix.copy(m); this.mesh.matrixWorldNeedsUpdate = true; this.mesh.updateMatrixWorld(true) }
   redraw(): void { this.texture.needsUpdate = true }
@@ -95,7 +107,7 @@ export class Calco {
       return { at: hit.point, normal, u: hit.uv!.x, v: hit.uv!.y }
     }
     const middle = this.center.clone().addScaledVector(this.normal, this.depth - this.center.dot(this.normal)).applyMatrix4(m)
-    const p = (ray.ray.intersectPlane(new THREE.Plane().setFromNormalAndCoplanarPoint(normal, middle), new THREE.Vector3()) ?? middle).applyMatrix4(back)
+    const p = onPlane(ray, normal, middle).applyMatrix4(back)
     const flat = new THREE.Vector2(p.dot(this.across), p.dot(this.up)).sub(this.low).divide(this.size).clampScalar(0, 1)
     const at = this.across.clone().multiplyScalar(this.low.x + flat.x * this.size.x).addScaledVector(this.up, this.low.y + flat.y * this.size.y).addScaledVector(this.normal, this.depth)
     return { at: at.applyMatrix4(m), normal, u: flat.x, v: flat.y }
