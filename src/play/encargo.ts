@@ -4,7 +4,7 @@ import type { Vec2 } from '../core/types'
 import { URGENT } from '../hud/trip'
 import type { Blip, HudState } from '../hud/types'
 import { farAway } from '../people/correa'
-import { type Barrio, type Clientes, type Pendiente, type Rng, type Volante, pick, plata } from '../rules'
+import { type Barrio, type Clientes, type Pendiente, type Rng, type Volante, pick, plata, shuffled } from '../rules'
 import { SABOR, type Llamado } from '../sabor'
 import { Ring, missed } from './llamada'
 import { drift } from './mareo'
@@ -64,12 +64,8 @@ export class Encargo implements Trouble {
     return e
   }
   private static end(w: World, rng: Rng, car: Car): Vec2 | null {
-    const ends = w.city.edgesNear(car.x, car.z, TRIP[1]).filter((e) => e.road > 6 && e.length > 60)
-    for (let i = 0; i < 14 && ends.length; i++) {
-      const e = pick(rng, ends)
-      const to = w.city.pointOn(e, e.length / 2, 0)
-      const far = near(to, car)
-      if (far < TRIP[0] || far > TRIP[1]) continue
+    const ends = w.city.edgesNear(car.x, car.z, TRIP[1]).filter((e) => e.road > 6 && e.length > 60).map((e) => w.city.pointOn(e, e.length / 2, 0)).filter((to) => near(to, car) > TRIP[0] && near(to, car) < TRIP[1])
+    for (const to of shuffled(rng, ends).slice(0, 14)) {
       const way = route(w.city, car, to, { drive: true })
       if (way.length > 3 && pathLength(way) < LONGEST_METERS) return to
     }

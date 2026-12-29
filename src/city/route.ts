@@ -9,7 +9,7 @@ const SEARCH_RADIUS = 2500
 const GOAL = -1
 interface Going { drive?: boolean; heading?: number }
 
-const LONGEST_GAP = 120
+const LONGEST_GAP = 135
 function connectedParts({ nodes, edges }: City): { part: Int32Array; size: number[] } {
   const part = new Int32Array(nodes.length).fill(-1)
   const size: number[] = []
