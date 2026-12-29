@@ -2,6 +2,7 @@ import { copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
 import sharp from 'sharp'
 
 const RAW = 'assets-raw/poly'
+const WEBP = { quality: 60, effort: 6 }
 const SURFACES = {
   asphalt: ['asphalt_02'], cobble: ['cobblestone_floor_08'], tiles: ['concrete_tiles_02'], plaster: ['grey_plaster_02', true], worn: ['damaged_plaster', true],
   chapa: ['corrugated_iron_02', true], brick: ['brick_wall_10'], concrete: ['concrete_pavement', true], panel: ['concrete_tile_facade', true], grass: ['aerial_grass_rock'],
@@ -13,9 +14,9 @@ await Promise.all(Object.entries(SURFACES).map(async ([k, [src, grey]]) => {
     const k = Math.min(205 / channels[0].mean, 26 / channels[0].stdev)
     d = d.greyscale().linear(k, 205 - k * channels[0].mean)
   }
-  await d.webp({ quality: 60, effort: 6 }).toFile(`public/a/${k}_d.webp`)
-  await sharp(`${RAW}/${src}_nor_gl.jpg`).resize(1024, 1024).webp({ quality: 60, effort: 6 }).toFile(`public/a/${k}_n.webp`)
-  if (existsSync(`${RAW}/${src}_Rough.jpg`)) await sharp(`${RAW}/${src}_Rough.jpg`).resize(512, 512).greyscale().webp({ quality: 60, effort: 6 }).toFile(`public/a/${k}_r.webp`)
+  await d.webp(WEBP).toFile(`public/a/${k}_d.webp`)
+  await sharp(`${RAW}/${src}_nor_gl.jpg`).resize(1024, 1024).webp(WEBP).toFile(`public/a/${k}_n.webp`)
+  if (existsSync(`${RAW}/${src}_Rough.jpg`)) await sharp(`${RAW}/${src}_Rough.jpg`).resize(512, 512).greyscale().webp(WEBP).toFile(`public/a/${k}_r.webp`)
 }))
 await Promise.all([['tree0', 0, false], ['tree1', 1, false], ['tree2', 2, false], ['jaca0', 0, true], ['jaca1', 1, true]].map(async ([out, i, bloom]) => {
   const { data, info } = await sharp(`assets-raw/conv/tree${i}.png`).resize(1024).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
