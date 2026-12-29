@@ -18,6 +18,7 @@ import { Desquite } from './desquite'
 import { type Contrincante, Duel, jefe } from './duel'
 import { Encargo } from './encargo'
 import { Energia } from './energia'
+import { Colega } from './colega'
 import { Encounters, wantsValet } from './encounters'
 import { Comisario, Gente, Rulo, contrincante } from './gente'
 import { Heat, type Ley } from './heat'
@@ -133,6 +134,7 @@ export class Shift {
   readonly encounters: Encounters
   readonly ventas: Ventas
   readonly matchday: Matchday | null
+  readonly colegas: readonly Colega[]
   private squeeze = 0
   private relief = 0
   private packed = false
@@ -177,6 +179,7 @@ export class Shift {
     this.ventas = new Ventas(w, this.rng, home.barrio, () => this.boost(false), (paid) => { if (paid > 0) { this.stats.sold++; w.update(learn(w.save, 'ofrecer')) } this.earn(paid); this.reached() })
     const venue = VENUES[home.barrio.id]
     this.matchday = venue && matchDay(w.save.day) ? new Matchday(w, this.rng, venue, home, () => { this.encounters.gol(); if (!this.busy && w.player.mode === 'libre') w.player.gesture('baile') }) : null
+    this.colegas = Colega.ofDay(w, home)
     const metas = metasDe(w.save, this.rng, this.stats, lleva(w.save).length > 0)
     w.update({ metas, ...marcar(w.save, ...metas.hoy.map((id) => metaId({ id }))) })
     if (firstDay) { this.telling = false; this.ring = 70 }
@@ -594,6 +597,7 @@ export class Shift {
     w.look.env.hours = this.hours
     w.traffic.setDemand(this.home.x, this.home.z, this.free().length ? (this.matchday?.rush ? 4 : 2) : 0)
     this.matchday?.update(f.dt)
+    for (const c of this.colegas) c.update(f.dt)
     const rush = !!this.matchday?.rush
     if (rush) this.pack(f.dt)
     else if (this.packed) this.openSlots()
@@ -882,5 +886,5 @@ export class Shift {
       prompts: this.prompts(slot), objective: this.objective(slot), guide: g ? { ...g, perfect: perfectKerb(w.save.self.trapo) } : null,
     }
   }
-  quit(): void { this.standUp(); this.gone = true; this.w.player.tired = false; this.mareo.stop(); if (this.ride) this.w.traffic.dismiss(this.ride.car); this.job?.cancel(); this.valet?.close(); this.rival?.close(); this.desquite?.close(); this.meada?.clean(); this.novia?.close(); this.caller?.close(); this.gente.clear(); this.duel?.close(); this.encargo?.close(); this.threats.clear(); this.ventas.close(); this.heat.close(); this.encounters.clear(); this.matchday?.close(); for (const p of this.parked) this.w.traffic.leave(p.car) }
+  quit(): void { this.standUp(); this.gone = true; this.w.player.tired = false; this.mareo.stop(); if (this.ride) this.w.traffic.dismiss(this.ride.car); this.job?.cancel(); this.valet?.close(); this.rival?.close(); this.desquite?.close(); this.meada?.clean(); this.novia?.close(); this.caller?.close(); this.gente.clear(); this.duel?.close(); this.encargo?.close(); this.threats.clear(); this.ventas.close(); this.heat.close(); this.encounters.clear(); this.matchday?.close(); for (const c of this.colegas) c.close(); for (const p of this.parked) this.w.traffic.leave(p.car) }
 }

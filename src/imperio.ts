@@ -15,7 +15,7 @@ export type Orden =
   | ({ que: 'echar' } & Lugar)
   | { que: 'asado' }
 
-const TRAPITOS: readonly Trapito[] = [
+export const TRAPITOS: readonly Trapito[] = [
   { id: 'rulo', name: 'Rulo', note: 'Llega temprano y silba con los dedos. No falta nunca.', maña: 1, fuerza: 1, leal: 75, look: { model: 'm01', shirt: '#2f5a45', pants: '#2d3b55' } },
   { id: 'pocha', name: 'Doña Pocha', note: 'Conoce a todos los vecinos. Y a las madres de todos.', maña: 2, fuerza: 1, leal: 80, look: { model: 'f12', shirt: '#8c2f49', pants: '#39424a', hair: '#8b8780' } },
   { id: 'laucha', name: 'Laucha', note: 'Rápido para cobrar. También para desaparecer.', maña: 3, fuerza: 1, leal: 45, look: { model: 'm08', shirt: '#b98a2f', pants: '#17181b' } },
