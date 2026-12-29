@@ -17,7 +17,7 @@ const ALL: Record<Exclude<Kind, 'barrio'>, Encounter> = {
 }
 
 const QUIET = 30
-const CHANCE: Partial<Record<Kind, number>> = { barrio: 0.4, limo: 0.25, campeones: 0.15 }
+const CHANCE = { barrio: 0.4, limo: 0.25, campeones: 0.15 }
 const UFO = 0.1
 
 export class Encounters {
@@ -44,11 +44,13 @@ export class Encounters {
     if (!firstDay && ambient() < 0.65) {
       this.rare = pick(ambient, Object.keys(RARE) as Rare[])
       this.rareIn = 145 + ambient() * 85
+      ritmo.keep()
     }
     this.next = firstDay ? 75 : 40
     this.night = firstDay || rng() >= UFO
-    const all: readonly Kind[] = ['barrio', 'lluvia', 'filmando', 'limo', ...(level > 3 ? ['campeones' as const] : [])]
-    this.bag = firstDay ? ['barrio', 'lluvia'] : shuffled(rng, all.filter((k) => rng() < (CHANCE[k] ?? 1)))
+    if (!this.night) ritmo.keep()
+    const rare = (['barrio', 'limo', 'campeones'] as const).filter((k) => rng() < CHANCE[k] && (k !== 'campeones' || level > 3))
+    this.bag = firstDay ? ['barrio', 'lluvia'] : [...shuffled(rng, rare), ...shuffled(rng, ['lluvia', 'filmando'] as const)]
   }
 
   update(dt: number, busy: boolean): void {
@@ -57,13 +59,13 @@ export class Encounters {
     if (this.rare) this.rareIn -= dt
     if (busy) return
     if (this.rareLeft > 0 && (this.rareLeft -= dt) <= 0) this.closeScene()
-    if (this.rare && this.rareIn <= 0 && !this.scene && this.ritmo.open) {
-      this.ritmo.start()
+    if (this.rare && this.rareIn <= 0 && !this.scene && this.ritmo.calm) {
+      this.ritmo.startKept()
       this.startRare(this.rare)
       return
     }
     if (this.rareLeft > 0) { this.next -= dt; return }
-    if (!this.night && this.here('ufo') && this.w.look.env.hours > 21.5 && this.ritmo.open) { this.night = true; this.ritmo.start(); this.start('ufo'); return }
+    if (!this.night && this.here('ufo') && this.w.look.env.hours > 21.5 && this.ritmo.calm) { this.night = true; this.ritmo.startKept(); this.start('ufo'); return }
     if ((this.next -= dt) > 0 || !this.ritmo.open) return
     this.next = 55 + this.rng() * 30
     const k = this.bag.find((k) => this.here(k))

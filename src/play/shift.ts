@@ -177,9 +177,9 @@ export class Shift {
     if (firstDay) { this.telling = false; this.ring = 70 }
     w.look.env.hours = this.hours
     this.stories = [...shuffled(this.rng, CARDS), SABOR[home.barrio.id].historia]
-    if (w.save.novia ? !firstDay && this.rng() < VISIT_DAYS : w.save.day >= VISIT_FROM_DAY) { const [a, b] = w.save.novia ? VISIT_AGAIN : VISIT_FIRST; this.visit = a + this.rng() * (b - a) }
+    if (w.save.novia ? !firstDay && this.rng() < VISIT_DAYS : w.save.day >= VISIT_FROM_DAY) { const [a, b] = w.save.novia ? VISIT_AGAIN : VISIT_FIRST; this.visit = a + this.rng() * (b - a); this.ritmo.keep() }
     const met = w.save.fafafa || w.save.fafa
-    if (met ? !firstDay && this.rng() < DEALER_DAYS : w.save.day >= DEALER_FROM_DAY && w.save.novia) { const [a, b] = met ? DEALER_AGAIN : DEALER_FIRST; this.dealer = a + this.rng() * (b - a) }
+    if (met ? !firstDay && this.rng() < DEALER_DAYS : w.save.day >= DEALER_FROM_DAY && w.save.novia) { const [a, b] = met ? DEALER_AGAIN : DEALER_FIRST; this.dealer = a + this.rng() * (b - a); this.ritmo.keep() }
     this.alarm = ALARM[0] + this.rng() * (ALARM[1] - ALARM[0])
     this.gente = new Gente(w, this.rng, home, (l) => this.takeOn(l, false))
     this.openSlots()
@@ -636,9 +636,9 @@ export class Shift {
   private girlfriend(dt: number, handsFull: boolean) {
     if (this.novia && !this.novia.over) { this.novia.update(dt, false, this.busy || !!this.job || !!this.encargo || this.heat.stars > 0 || !!this.threats.current); return }
     if ((this.visit -= dt) > 0 || practicing(this.w.save)) return
-    if (handsFull || this.job || this.trouble || this.closing || this.w.player.mode !== 'libre' || !(this.selfie ? this.ritmo.calm : this.ritmo.open)) return
+    if (handsFull || this.job || this.trouble || this.closing || this.w.player.mode !== 'libre' || !this.ritmo.calm) return
     this.visit = Infinity
-    this.ritmo.start()
+    this.ritmo.startKept()
     this.novia = new Novia(this.w, this.rng, this.home.barrio.mult, () => ({ save: this.w.save, parked: this.stats.parked, earned: this.stats.earned, partido: this.matchday?.phase === 'juega' }), (d) => this.earn(d), (how) => {
       if (how === 'mal') this.combo = 0
       if (how === 'bien') this.fed = FED.seconds
@@ -670,9 +670,9 @@ export class Shift {
       return this.offerDrugs(came ? car : null)
     }
     if ((this.dealer -= dt) > 0 || practicing(w.save) || this.matchday?.rush) return
-    if (handsFull || this.job || this.trouble || this.closing || w.player.mode !== 'libre' || this.caller?.over === false || !this.ritmo.open) return
+    if (handsFull || this.job || this.trouble || this.closing || w.player.mode !== 'libre' || this.caller?.over === false || !this.ritmo.calm) return
     this.dealer = Infinity
-    this.ritmo.start()
+    this.ritmo.startKept()
     if (this.rng() < DEALER_BY_CAR) this.ride = { car: w.traffic.hail('transa', w.player.pos), left: RIDE_SECONDS }
     else this.offerDrugs(null)
   }
