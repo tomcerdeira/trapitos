@@ -5,7 +5,6 @@ import type { Kit, P2 } from './kit'
 import { alMundo } from './sitios'
 
 const CELDA = 0.35
-/** Only what a walker touches: a step or a kerb is under it, an awning is over it. */
 const [BAJO, ALTO] = [0.45, 1.7]
 const TANDA = 400
 /** `Solids` finds a box by its center, so the pieces stay short. */
@@ -16,10 +15,8 @@ interface Celda { i: number; j: number; x0: number; x1: number; z0: number; z1: 
 type Celdas = Map<number, Celda>
 const clave = (i: number, j: number) => i * 65536 + j
 const LADOS: readonly P2[] = [[1, 0], [0, 1], [-1, 0], [0, -1]]
-/** From a corner, the two cells ahead for each side: first the one inside the line, then the one outside. */
 const DELANTE: readonly [P2, P2][] = [[[0, 0], [0, -1]], [[-1, 0], [0, 0]], [[-1, -1], [-1, 0]], [[0, -1], [-1, -1]]]
 
-/** What is left of a triangle between BAJO and ALTO. */
 function recorte(t: number[][]): number[][] {
   let l = t
   for (const [y, s] of [[BAJO, 1], [ALTO, -1]]) {
@@ -128,7 +125,6 @@ function* cajas(m: Celdas, s: Vec2 & { giro: number }): Generator<void, Box[]> {
   return out
 }
 
-/** Where the model stops a walker: long walls as polygons, and the small and the low things as boxes. */
 export function* huella(k: Kit, s: Vec2 & { giro: number }): Generator<void, { muros: Wall[]; cajas: Box[] }> {
   const m: Celdas = new Map()
   for (const { p, i, ni } of k.claves.map((c) => k.malla(c))) for (let n = 0; n < ni; n += 3) {

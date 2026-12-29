@@ -16,7 +16,7 @@ export interface Block {
   apron: number
   readonly walk: number
 }
-/** A solid outline. Its outside is the same as in a block. */
+/** The outside is at (dz, -dx), as in a block. */
 export type Wall = Pick<Block, 'cx' | 'cz' | 'radius' | 'pts'>
 export interface RoadNode { id: number; x: number; z: number; edges: number[] }
 export interface Edge {
@@ -147,7 +147,6 @@ export class City {
     const d = (b: Block) => Math.hypot(b.cx - x, b.cz - z) - b.radius
     return [...this.gather(x, z, r, this.blockGrid)].map((id) => this.blocks[id]).filter((b) => d(b) < r).sort((p, q) => d(p) - d(q))
   }
-  /** What stops people, cars and the camera: the built blocks, and the landmarks by their real outline. */
   wallsNear(x: number, z: number, r: number): Wall[] {
     const shapes = [...this.gather(x, z, r, this.shapeGrid)].map((id) => this.shapes[id]).filter((b) => Math.hypot(b.cx - x, b.cz - z) - b.radius < r)
     return [...this.blocksNear(x, z, r).filter((b) => b.kind !== 1 && !this.opened.has(b.id)), ...shapes]
@@ -155,7 +154,6 @@ export class City {
   addWalls(list: readonly Wall[]) {
     for (const b of list) this.cover(b.cx - b.radius, b.cz - b.radius, b.cx + b.radius, b.cz + b.radius, this.shapeGrid, this.shapes.push(b) - 1)
   }
-  /** The block itself stops nobody: its landmark has its own walls. */
   open(b: Block) { this.opened.add(b.id) }
   edgesNear(x: number, z: number, r: number): Edge[] {
     return [...this.gather(x, z, r, this.edgeGrid)].map((id) => this.edges[id]).filter((e) => this.onEdge(e, x, z).dist < r)

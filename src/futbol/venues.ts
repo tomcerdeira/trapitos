@@ -15,7 +15,6 @@ export interface Venue {
   inside: string
   lugar(city: City): { x: number; z: number; giro: number }
   curve: readonly Paso[]
-  /** Open on match days. Without them, nobody walks in. */
   gates?: readonly { x: number; z0: number; z1: number }[]
   tiers: readonly Bandeja[]
   boxes?: { heights: readonly number[]; half: number; z: number }

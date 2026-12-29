@@ -35,7 +35,6 @@ export class Ventas {
   constructor(private w: World, private rng: Rng, private barrio: Barrio, private boost: () => number, private sold: (paid: number, what: VentaId, done: boolean) => void) {}
 
   get busy(): boolean { return this.talking || !!this.wipe }
-  /** A parked car, with nobody in it: the owner leaves the coins on the wheel. */
   clean(car: Car): void {
     const { w } = this
     w.player.mode = 'quieto'

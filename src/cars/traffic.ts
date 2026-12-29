@@ -81,7 +81,6 @@ class CityTraffic implements Traffic, TrafficSounds {
     this.root.add(this.fleet.root, this.fx.root)
   }
 
-  /** Poles, trees and stands: they stop the car that the player drives. */
   things: NearBoxes = () => []
   dressWith(folk: (name: FolkName) => Baked | null) { this.fx.folk = folk }
   get cars(): readonly Auto[] {

@@ -205,7 +205,6 @@ export const choriIncome = (barrio: Barrio, lvl: number) => 500 * lvl * barrio.m
 export interface Stats { parked: number; perfect: number; crashes: number; maxCombo: number; row: number; best: number; picantes: number; earned: number; sold: number; voluntad: number; tarifa: number; pegaditos: number; kiosco: number; desquites: number; vidrios: number; chupetines: number; regalos: number; botellas: number; saludos: number; cancha: number }
 export const emptyStats = (): Stats => ({ parked: 0, perfect: 0, crashes: 0, maxCombo: 0, row: 0, best: Infinity, picantes: 0, earned: 0, sold: 0, voluntad: 0, tarifa: 0, pegaditos: 0, kiosco: 0, desquites: 0, vidrios: 0, chupetines: 0, regalos: 0, botellas: 0, saludos: 0, cancha: 0 })
 
-/** The goals that you do on foot, away from the parking. */
 export type ChangaId = 'vidrios' | 'chupetines' | 'regalo' | 'botellas' | 'saludo' | 'cancha'
 export type GoalId = ChangaId | 'clavados' | 'sanos' | 'cerca' | 'seguidos' | 'picantes' | 'autos' | 'ventas' | 'voluntad' | 'tarifa' | 'pegaditos' | 'kiosco' | 'desquite'
 export interface Goal { id: GoalId; text: string; of: number; count: (s: Stats) => number; lost?: (s: Stats) => boolean }
@@ -242,9 +241,7 @@ export const goalsFor = (day: number): Goal[] => {
 const isOpen = (g: Goal, s: Stats): boolean => g.count(s) < g.of && !g.lost?.(s)
 export const goalBonus = (b: Barrio, day: number): number => (day <= FIRST_DAYS ? 6000 : 9000) * b.mult
 
-/** The last day that the player saw each thing. */
 export type Memoria = Readonly<Record<string, number>>
-/** What the player saw longest ago comes first, so a day does not repeat the day before. */
 export const frescos = <T>(s: Save, list: readonly T[], id: (x: T) => string): T[] => [...list].sort((a, b) => (s.memoria?.[id(a)] ?? 0) - (s.memoria?.[id(b)] ?? 0))
 export const marcar = (s: Save, ...ids: readonly string[]): Pick<Save, 'memoria'> => ({ memoria: { ...s.memoria, ...Object.fromEntries(ids.map((id) => [id, s.day])) } })
 export const metaId = (g: { id: string }): string => `meta/${g.id}`
@@ -253,7 +250,7 @@ export interface Metas { day: number; hoy: readonly GoalId[]; pagas: readonly Go
 export const metasDe = (s: Save, rng: Rng, stats: Stats, can: (id: GoalId) => boolean): Metas => {
   if (s.metas?.day === s.day) return s.metas
   const open = frescos(s, shuffled(rng, goalsFor(s.day)), metaId).filter((g) => can(g.id) && (s.day > FIRST_DAYS || !NOT_AT_FIRST.includes(g.id)) && isOpen(g, stats))
-  const price = open.find((g) => PRICE_GOALS.includes(g.id)) // one at most, or they fight each other
+  const price = open.find((g) => PRICE_GOALS.includes(g.id))
   const fair = open.filter((g) => g === price || !PRICE_GOALS.includes(g.id))
   const list = s.day === 1 ? [...fair.filter((g) => g.id === 'clavados'), ...fair.filter((g) => g.id !== 'clavados')] : fair
   const rank = (g: Goal) => (g.id === 'cancha' ? 0 : s.memoria?.[metaId(g)] === s.day - 1 ? 2 : 1)
@@ -328,7 +325,7 @@ export type Clientes = Readonly<Record<string, 'bien' | 'mal'>>
 export interface Volante { x: number; z: number; heading: number; total: number; damage: number }
 /** A mission you said yes to. After a reload it goes on from the search for the car, or at the wheel. */
 export interface Pendiente { call: Llamado; slot: string; to: { x: number; z: number }; left?: number; volante?: Volante }
-/** treat: the limo of day 1, null once it came. pitched: Rulo already got an answer. eventos: how many the day had. chorros: how many thieves. ataque: a corner that waits for your help. */
+/** treat: the limo of day 1, null once it came. pitched: Rulo already got an answer. ataque: a corner that waits for your help. */
 export interface Media { day: number; barrio: BarrioId; t: number; stats: Stats; encargo?: Pendiente; ataque?: Lugar; treat?: 'espera' | 'llega' | null; pitched?: boolean; eventos?: number; chorros?: number }
 export type Grupo = 'musica' | 'voces' | 'efectos' | 'calle'
 export type Volumen = Readonly<Record<Grupo, number>> // 0 to 1

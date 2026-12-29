@@ -23,7 +23,6 @@ const SEE_PLAYERS = 190
 const FILL_SECONDS = 30
 const SEE_GATES = 420
 const GATE = { h: 3.1, thick: 0.3 }
-/** The boards around the grass. They keep who walks in off the pitch. */
 const BOARD = { x: 55, z: 35.7, h: 0.95, thick: 0.12 }
 const IN = { x: 58, z0: -42, z1: 39 }
 const role = (p: Footballer) => (p.team === 2 ? 'referee' : p.team ? (p.keeper ? 'awayKeeper' : 'away') : p.keeper ? 'homeKeeper' : 'home')
@@ -204,9 +203,7 @@ export class Stadium implements System, Seat {
     out.look.set(look.x, 1.5, look.z)
     out.fov = this.match?.goal != null ? 34 : 40 - Math.max(0, Math.abs(b.x) - 20) * 0.35
   }
-  /** True from the gates inward, so a gate does not close on who is still inside. */
   holds(p: Vec2): boolean { return !!this.venue && holds(this.at, p) }
-  /** The closest open gate, seen from outside. */
   gate(p: Vec2): Vec2 | null {
     const list = this.open ? (this.venue?.gates ?? []).map((g) => alMundo(this.at, g.x + Math.sign(g.x) * 3, (g.z0 + g.z1) / 2)) : []
     return list.sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0] ?? null

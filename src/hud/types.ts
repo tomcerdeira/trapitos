@@ -83,7 +83,6 @@ export interface Hud {
   placeBarrios(at: (id: BarrioId) => { x: number; y: number; visible: boolean }): void
   askPrice(q: PriceAsk): Promise<Price>
   offer(q: OfferAsk): Promise<number | null>
-  /** False if it was small talk and there was no room for it. */
   say(who: string, text: string, seconds?: number, turn?: Turn): boolean
   shout(text: string, tone: 'bien' | 'mal' | 'plata' | 'neutro', sub?: string, turn?: 'ya'): void
   choice(title: string, text: string, options: string[], by?: readonly Autor[]): Promise<number>

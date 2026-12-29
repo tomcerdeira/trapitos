@@ -3,18 +3,14 @@ import { clearLine } from '../people/solid'
 import type { City, Edge } from './city'
 
 const AVENUE = 0.8
-/** Against the traffic or through a passage: only when there is no other way. */
 const WRONG_WAY = 20
 const U_TURN = 140
-/** No way goes farther than this from where you are. */
 const FAR = 2500
 const TO = -1
-/** How you go: on foot any street is good. `heading` is where the car looks now. */
 export interface Going { drive?: boolean; heading?: number }
 
 const GAP = 120
 const bridges = new WeakMap<City, Map<number, number[]>>()
-/** The street data has gaps: some blocks touch no other street. Two parts that are close, with no wall between them, count as joined. */
 export function joined(city: City): Map<number, number[]> {
   const known = bridges.get(city)
   if (known) return known
@@ -101,12 +97,10 @@ const LOST = 14
 const WRONG = 35
 const TURN = 0.5
 
-/** The way to a place, kept up to date like a car navigator: who leaves it or turns back gets a new one from there. */
 export class Guia {
   private line: Vec2[] = []
   private wait = 0
   private least = Infinity
-  /** What is left, from where you are. */
   path: Vec2[] = []
 
   constructor(private city: City, readonly to: Vec2, private drive = false) {}
@@ -128,7 +122,6 @@ export class Guia {
     this.follow(at)
   }
 
-  /** Drops what is behind and tells how far the line is. */
   private follow(at: Vec2): number {
     const { line } = this
     let best = { d: Infinity, i: 0, p: at }
@@ -146,7 +139,6 @@ export class Guia {
     return best.d
   }
 
-  /** side 1 is right. Without a turn left, 0 and the meters to the end. */
   get next(): Giro | null {
     const { path, city } = this
     if (path.length < 2) return null

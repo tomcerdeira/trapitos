@@ -22,7 +22,6 @@ const VENTANAL = pintura('#8fa3b0', 0.25, 0.2)
 export const BANDEJAS: Bandeja[] = [{ d0: 0, y0: 1.6, d1: 10.5, y1: 8.4, filas: 17 }, { d0: 5.4, y0: 10.4, d1: 14, y1: 20.4, filas: 18 }, { d0: 9.4, y0: 22.2, d1: 17.4, y1: 34, filas: 19 }]
 const COLORES = [AZUL, ORO, AZUL]
 export const C = herradura(57, 39, 17)
-/** The gaps between the ends of the stands and the boxes. The stadium closes them with gates. */
 export const PUERTAS = [-64, 64].map((x) => ({ x, z0: -42.1, z1: -38.8 }))
 const BORDE = 17.8
 const [ORO0, ORO1] = [13.4, 23.4]

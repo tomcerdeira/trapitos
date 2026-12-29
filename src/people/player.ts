@@ -136,7 +136,7 @@ class Trapito implements Player {
   setObstacles(near: NearBoxes) { solids.near = near }
   private people: () => readonly Vec2[] = () => []
   setPeople(people: () => readonly Vec2[]) { this.people = people }
-  /** The people in the way. One that is already too close does not count, so nobody gets stuck. */
+  /** A person already too close does not count, or the player gets stuck. */
   private bodies(): Box[] {
     if (this._mode !== 'libre' || this.aim) return []
     return this.people().filter((q) => { const d = Math.hypot(q.x - this.pos.x, q.z - this.pos.z); return d < 1.5 && d > RADIUS + BODY - 0.05 })

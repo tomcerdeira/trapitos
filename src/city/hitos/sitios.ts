@@ -97,7 +97,6 @@ export function createSitios(sitios: Hito[], nombre: string, city: City): Sitios
   root.add(bosque.pool.root)
   const troncos = new Solids()
   const hechos = new Set<Sitio>()
-  /** Water and pits have no floor to walk on, so a sunken place keeps its whole block closed. */
   const solido = (s: Hito) => (h: Huella) => {
     hechos.add(s)
     city.addWalls(h.muros)

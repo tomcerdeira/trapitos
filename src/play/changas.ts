@@ -17,7 +17,6 @@ import { type Cuadra, type World, near } from './world'
 const REACH = 2.4
 const CAR_REACH = 3.4
 const CAR_SEES = 70
-/** Closer than this you see the place, so the map draws no way to it. */
 const ROUTE_FROM = 45
 const LEAVE_SECONDS = 16
 const GONE = 30
@@ -42,7 +41,6 @@ const bottle = (parent: THREE.Object3D) => prop(parent, 'botella', (p) => {
   p.lathe(stuff('#e6dcc3', 0.8), [[0.048, 0.07], [0.048, 0.15]])
 }, { shadow: true })
 
-/** The goals that you do on foot: windows, lollipops, a gift, bottles, a hello and the match. */
 export class Changas {
   busy = false
   private over = false
@@ -62,10 +60,8 @@ export class Changas {
 
   constructor(private w: World, private rng: Rng, private home: Cuadra, private colegas: readonly Colega[], private deals: Deals) {}
 
-  /** Yamila already waits for you with this goal, so she does not come to the block too. */
   get dating(): boolean { return !!this.her || this.carries }
 
-  /** A free place on a sidewalk, at that distance from your block. */
   private sidewalk(from: number, to: number): Vec2 {
     const { city } = this.w
     const { home, rng } = this
@@ -153,7 +149,6 @@ export class Changas {
     npc.mood = 'quieto'
     return npc
   }
-  /** The player stands still while something short happens, and the day can end in the middle of it. */
   private async scene(at: Vec2, play: () => Promise<void>) {
     const { player } = this.w
     this.busy = true

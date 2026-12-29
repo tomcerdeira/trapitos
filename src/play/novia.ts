@@ -181,7 +181,6 @@ export class Novia implements Trouble {
   }
   private move(by: number) { this.enojo = Math.min(1, Math.max(0, this.enojo + by)) }
 
-  /** She does not repeat what she said the last time. */
   private fresh<T>(list: readonly T[], text: (x: T) => string): T {
     const { w } = this
     const id = (x: T) => `yamila/${text(x)}`

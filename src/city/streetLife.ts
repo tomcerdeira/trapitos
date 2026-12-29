@@ -184,7 +184,6 @@ export function createStreetLife(world: World, buildings: Buildings, streets: St
 
   const pets: Spot[] = [], flocks: Spot[] = []
   const dog = (p: Spot) => Math.floor(p.seed) % 12 >= 7
-  /** One stray at most, and not on all days. */
   const comes = (p: Spot) => !dog(p) || (!pets.some(dog) && hash(p.seed + world.save.day * 7.3) < STRAY)
   function pet(p: Spot, f: Frame) {
     const t = f.t, cat = !dog(p)
@@ -264,7 +263,6 @@ export function createStreetLife(world: World, buildings: Buildings, streets: St
   }
 
   const standing: Box[] = []
-  /** Something on the ground that stops a walker. */
   const stop = (x: number, z: number, half: number) => { const b: Box = { x, z, heading: 0, halfLen: half, halfWidth: half }; standing.push(b); temporary.add(b) }
   function scaffold(p: Spot, t: number) {
     const offset = .68 - p.width / 2

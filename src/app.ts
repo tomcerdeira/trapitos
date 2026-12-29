@@ -257,7 +257,6 @@ const headline = ({ que, quien, barrio }: Novedad): string => {
   const { name } = trapito(quien)
   return que === 'traicion' ? `${name} te traicionó. Se llevó plata y la esquina de ${barrioById(barrio).name}.` : `La policía se llevó a ${name}.`
 }
-/** One each day. The others wait for the next day. */
 function tellFeat(): string | undefined {
   if (fresh.length > 2) {
     const n = fresh.length
@@ -289,7 +288,6 @@ async function endShift() {
   const back = volver(save, today)
   const hot = zonaCaliente(save, new Date())
   const leave = () => { resting = false; hud.close(); restore(); s.quit() }
-  // One line of news. But each loss in the night shows, because nothing else tells it.
   const news = night.pasó.length ? night.pasó.map(headline) : [
     save.rulo === 'llega' ? `Mañana arranca Rulo. Te da ${plata(porNoche(save))} por noche.` : tellFeat()
       ?? (VENUES[b.id] && matchDay(save.day) ? `Mañana hay partido en ${b.name}. Se paga más.` : null)

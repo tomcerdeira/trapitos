@@ -55,7 +55,6 @@ export class Desquite implements Trouble {
 
   constructor(private w: World, private rng: Rng, readonly car: Car, private price: (b: Botin) => number, private done: (what: Venganza, heat: number) => void) {}
 
-  /** The driver did not pay, and you are free to walk to the car or to forget it. */
   get waiting(): boolean { return !this.plan && !this.asking }
   get ready(): boolean { return this.age > WAIT && this.reach() }
 

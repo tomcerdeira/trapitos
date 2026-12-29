@@ -9,12 +9,10 @@ const MAX_STEP = 0.25
 const WAITING = 5
 const QUICK = 1.1
 
-/** Seconds that a line needs to be read. */
 const reading = (line: string) => Math.max(LEAST, 1 + line.length * 0.04)
 
 interface Text { seconds: number; least: number; turn?: Turn; show(): HTMLElement }
 
-/** One place on the screen. Texts wait here, so a new one does not erase one that nobody read yet. */
 function createLane(covered: () => boolean): { add(t: Text): boolean; clear(): void } {
   let now: { el: HTMLElement; text: Text; age: number } | null = null
   let waiting: readonly Text[] = []

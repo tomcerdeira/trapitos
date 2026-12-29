@@ -311,7 +311,6 @@ export class Shift {
 
   private get avenging() { return !!this.desquite && !this.desquite.waiting }
   private get canAvenge() { return !!this.desquite?.waiting && this.desquite.ready && !this.busy && !this.trouble?.prompts.some((p) => p.action === 'usar') && !this.w.player.sitting && this.w.player.mode === 'libre' }
-  /** Something is happening now. It holds the quiet time of the day clock. */
   private get eventful() { return !!this.trouble || !!this.caller?.active || !!this.ride || !!this.rival || this.asking || this.encounters.showing }
 
   private whistle(slot: Slot) {
@@ -884,7 +883,6 @@ export class Shift {
     }
   }
 
-  /** Nothing else asks for you, so you can walk around and do a goal. */
   private get strolling() { return !this.job && !this.encargo && !this.trouble && !this.busy && !this.canAvenge && !this.w.player.sitting && !this.starting && !practicing(this.w.save) && !this.gente.prompts.length }
   private get nearby(): HudState['prompts'] {
     return this.canAvenge ? [{ action: 'usar' as const, label: 'Desquitarte' }] : this.chair() ? [{ action: 'usar' as const, label: 'Sentarse' }] : this.atKiosk ? [{ action: 'usar' as const, label: 'Kiosco' }] : this.canReturn ? [{ action: 'usar' as const, label: 'Volver a tu cuadra' }] : !this.trouble && !this.busy && !this.gente.prompts.length ? this.ventas.prompts : []

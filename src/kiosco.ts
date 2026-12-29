@@ -1,7 +1,7 @@
 import type { Barrio } from './rules'
 
 export type ProductoId = 'speed' | 'fernandito' | 'vino' | 'cerveza' | 'mortadela' | 'ibuprofeno'
-export interface Producto { id: ProductoId; name: string; note: string; cost: number; energy: number; /** Seconds until you need to pee. */ pee?: number }
+export interface Producto { id: ProductoId; name: string; note: string; cost: number; energy: number; pee?: number }
 
 export const PRODUCTOS: readonly Producto[] = [
   { id: 'speed', name: 'Speed', note: 'Te late hasta el trapo.', cost: 2200, energy: 0.6, pee: 80 },

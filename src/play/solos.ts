@@ -6,7 +6,6 @@ import type { World } from './world'
 const GIVE_UP = 45
 interface Solo { car: Car; slot: Slot; t: number; drift: number }
 
-/** Cars that park with no help from the player. */
 export class Solos {
   list: readonly Solo[] = []
   constructor(private w: World) {}

@@ -4,7 +4,6 @@ import type { Banco } from './banco'
 export type Bus = 'musica' | 'voces' | 'efectos' | 'motores' | 'ambiente' | 'ui' | 'banda'
 const NIVEL: Record<Bus, number> = { musica: 0.95, voces: 1.6, efectos: 1.5, motores: 0.95, ambiente: 1.2, ui: 1.25, banda: 1.2 }
 export const GRUPO: Record<Bus, Grupo> = { musica: 'musica', banda: 'musica', voces: 'voces', efectos: 'efectos', ui: 'efectos', motores: 'calle', ambiente: 'calle' }
-/** Full volume of these is lower than the rest, about 4 dB. */
 const SUAVE: Record<Grupo, number> = { musica: 0.65, calle: 0.65, voces: 1, efectos: 1 }
 type Espacio = 'calle' | 'abierto' | 'sala'
 const ABIERTA = 20000

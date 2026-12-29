@@ -16,19 +16,16 @@ import { type Cuadra, type World, near } from './world'
 const [FROM, TO] = [45, 230]
 const SEES = 170
 const SPOTS = 4
-/** Of the blocks around, the day picks from the closest ones: there the player sees him. */
 const CLOSEST = 6
 const EVERY = [9, 22] as const
 const WALK = 2.4
 const AHEAD = 5
 const PATIENCE = 12
-/** A car next to the player does not leave: the player can be busy with it. */
 const ROOM = 14
 
-/** Kept from day to day, so the cloths do not pile up in the graphics card. */
+/** Reused each day: a new one each day fills the graphics card. */
 const rags: Pelea[] = []
 
-/** A trapito who works another block. He is only part of the street: he does not talk, fight or take cars from the player. */
 export class Colega {
   private npc: Npc | null = null
   private solos: Solos
@@ -36,7 +33,6 @@ export class Colega {
   private next = 2
   private t = 0
   private at: Slot
-  /** Seconds left to walk there. If something is in the way, he stays where he is. */
   private going = 0
 
   private constructor(private w: World, private rng: Rng, private edge: Edge, private slots: readonly Slot[], private look: Look, private rag: Pelea, readonly name: string) {
@@ -44,7 +40,6 @@ export class Colega {
     this.at = slots[0]
   }
 
-  /** One or two each day, on blocks that change with the day. */
   static ofDay(w: World, home: Cuadra): Colega[] {
     const { city, traffic: { roads } } = w
     const rng = seeded(w.save.day * 5171 + home.edge.id)
@@ -60,11 +55,9 @@ export class Colega {
     return blocks.slice(0, rng() < 0.5 ? 1 : 2).map((b, i) => new Colega(w, rng, b.edge, b.slots, people[i].look, rags[i] ??= new Pelea(), people[i].name))
   }
 
-  /** Where he is, also when he is too far to be drawn. */
   get spot(): Vec2 { return this.npc ?? this.beside(this.at) }
   get here(): boolean { return !!this.npc }
 
-  /** On the sidewalk, ahead of the car that comes in. */
   private beside(s: Slot) { return this.w.city.pointOn(this.edge, s.t + (s.side < 0 && !this.edge.oneWay ? -AHEAD : AHEAD), s.side * (this.edge.road / 2 + 0.8)) }
 
   update(dt: number): void {

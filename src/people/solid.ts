@@ -5,7 +5,6 @@ import type { City } from '../city/city'
 export type NearBoxes = (x: number, z: number, r: number) => Box[]
 export const solids: { near: NearBoxes } = { near: () => [] }
 
-/** Things that come and go: the stands of a scene, a scaffold. Who adds a box takes it out. */
 export const temporary = new Set<Box>()
 export const temporaryNear: NearBoxes = (x, z, r) => [...temporary].filter((b) => Math.hypot(b.x - x, b.z - z) < r + Math.max(b.halfLen, b.halfWidth))
 

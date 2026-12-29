@@ -17,7 +17,6 @@ const ALL: Record<Exclude<Kind, 'barrio'>, Encounter> = {
 }
 
 const QUIET = 30
-/** Not on two days in a row. So the real part of days is less: 3 in 8, 1 in 4 and 1 in 7. */
 const CHANCE = { barrio: 0.6, limo: 0.33, campeones: 0.17 }
 const UFO = 0.1
 const COMMON = 0.55
