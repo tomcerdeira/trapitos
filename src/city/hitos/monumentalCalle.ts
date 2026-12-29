@@ -1,5 +1,6 @@
 import { type Rng, seeded } from '../../rules'
-import { cinta, degrade, letrero, ovalo } from './estadio'
+import { type Bandeja, cinta, degrade, letrero, ovalo } from './estadio'
+import { alMundo } from './sitios'
 import { encoger, lados } from './fachada'
 import { type Kit, type P2, type P3, type Pintura, V, pintura } from './kit'
 import { ACERO, FOCO, HIERRO, HORMIGON, PASTO, VIDRIO, vidrio } from './paleta'
@@ -28,7 +29,7 @@ const HALL = 9
 const TORRES = [18, 30, 42, 54, 66, 78, 90]
 export const FAROLES = [0, 16, 28, 40, 52, 64, 76, 88]
 const MARQUESINAS = [0, 24, 48, 72]
-const ACCESOS: readonly (readonly [number, number])[] = [[HALL, 17], [0, 8], [24, 9], [36, 7], [48, 9], [60, 7], [72, 10], [84, 7]]
+const ACCESOS: readonly (readonly [number, number])[] = [[HALL, 17], [0, 20], [24, 9], [36, 7], [48, 9], [60, 7], [72, 10], [84, 7]]
 
 export const tono = (p: Pintura, f: number): Pintura => ({ ...p, c: p.c.clone().multiplyScalar(f) })
 const TONOS = Array.from({ length: 9 }, (_, i) => tono(BLANCO, 0.66 + i * 0.045))
@@ -38,6 +39,41 @@ export function enNodo(k: Kit, i: number, d: number, f: () => void) { const p = 
 export function enTramo(k: Kit, i: number, d: number, f: (l: number) => void) {
   const [a, b] = [punto(i, d, 0), punto(i + 1, d, 0)]
   k.en((a.x + b.x) / 2, 0, (a.z + b.z) / 2, Math.atan2(a.z - b.z, b.x - a.x), () => f(a.distanceTo(b)))
+}
+
+export const PASO = 1
+const ANCHO = 2.4
+const ALTO = 3.1
+export const BANDEJA: Bandeja = { d0: 0, y0: 1, d1: 20, y1: 11, filas: 24, hueco: { tramo: PASO, filas: 8 } }
+const CORTE = 20 / 3
+const eje = (() => { const [a, b] = [C[PASO], C[PASO + 1]]; return { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, giro: Math.atan2(a.nx + b.nx, a.nz + b.nz) } })()
+export const PUERTA = { ...alMundo(eje, 0, PARED), giro: eje.giro, half: ANCHO }
+export const enPaso = (x: number, z: number): boolean => {
+  const [c, s, dx, dz] = [Math.cos(eje.giro), Math.sin(eje.giro), x - eje.x, z - eje.z]
+  const lejos = s * dx + c * dz
+  return Math.abs(c * dx - s * dz) < ANCHO + 1 && lejos > -1 && lejos < PARED
+}
+export function paso(k: Kit): void {
+  const { d0, y0, d1, y1 } = BANDEJA
+  const alto = (d: number) => y0 + ((y1 - y0) * d) / d1
+  for (const i of [PASO, PASO + 1]) {
+    const q = (d: number, y: number): P3 => { const v = punto(i, d, y); return [v.x, v.y, v.z] }
+    const [a, b, c, d] = [q(d0, 0.2), q(CORTE, 0.2), q(CORTE, alto(CORTE) + 0.5), q(d0, y0 + 0.9)]
+    k.quad('concrete', a, b, c, d, BLANCO).quad('concrete', d, c, b, a, BLANCO)
+  }
+  cinta(k, C, [CORTE, alto(CORTE) - 1.2], [d1, y1 - 1.6], (i) => (i === PASO ? GRIS : null), true, 'concrete')
+  enTramo(k, PASO, CORTE, (l) => {
+    for (const s of [-1, 1]) k.tramo('concrete', s < 0 ? -l / 2 : ANCHO, s < 0 ? -ANCHO : l / 2, 0.2, ALTO, 0, 0.3, BLANCO)
+    k.tramo('concrete', -l / 2, l / 2, ALTO, alto(CORTE) + 0.5, 0, 0.3, ROJO)
+  })
+  k.en(eje.x, 0, eje.z, eje.giro, () => {
+    for (const s of [-1, 1]) {
+      k.tramo('concrete', s < 0 ? -ANCHO - 0.3 : ANCHO, s < 0 ? -ANCHO : ANCHO + 0.3, 0.2, ALTO, CORTE, PARED, BLANCO)
+      k.tramo('concrete', s < 0 ? -ANCHO : ANCHO - 0.04, s < 0 ? -ANCHO + 0.04 : ANCHO, 0.2, 1.1, CORTE + 0.3, PARED, ROJO)
+    }
+    k.tramo('concrete', -ANCHO - 0.3, ANCHO + 0.3, ALTO, ALTO + 0.2, CORTE, PARED, GRIS)
+    for (let z = CORTE + 3; z < PARED; z += 6) k.caja('liso', 0, ALTO - 0.04, z, 1.6, 0.08, 0.3, LAMPARA)
+  })
 }
 
 function rampa(k: Kit, i: number, n: number, y0: number, y1: number) {
@@ -162,6 +198,12 @@ function puerta(k: Kit, l: number, n: string) {
   }
 }
 
+function entrada(k: Kit, l: number) {
+  for (const s of [-1, 1]) k.tramo('concrete', s < 0 ? -l / 2 : ANCHO, s < 0 ? -ANCHO : l / 2, 0.1, 5.5, -0.3, 0.25, ROJO)
+  k.tramo('concrete', -ANCHO, ANCHO, ALTO, 5.5, -0.3, 0.25, ROJO).tramo('liso', -ANCHO, ANCHO, ALTO, ALTO + 0.12, 0.25, 0.36, ROJO_LUZ)
+  letrero(k, 'RIVER', 0, 3.8, 0.3, 1.2, LETRA, 0, 1.35)
+}
+
 function boleteria(k: Kit, l: number, letras: boolean, rng: Rng) {
   hombro(k, l, 0.1, 5.5, TONOS[6])
   k.tramo('concrete', -l / 2 + 0.2, l / 2 - 0.2, 3.2, 4.4, 0, 0.18, ROJO, 'XxZ').tramo('concrete', -l / 2 + 0.2, l / 2 - 0.2, 2.95, 3.12, 0, 1.3, BLANCO)
@@ -197,7 +239,8 @@ export function* planta(k: Kit): Generator<void> {
     const m = (i - 6 + N) % 12
     const hall = i >= HALL - 4 && i < HALL + 4
     enTramo(k, i, PARED, (l) => {
-      if (hall) hombro(k, l, 0.1, 5.5, GRIS)
+      if (i === PASO) { n++; entrada(k, l) }
+      else if (hall) hombro(k, l, 0.1, 5.5, GRIS)
       else if (m >= 4 && m <= 7) puerta(k, l, String(n++))
       else if (m === 2 || m === 3) boleteria(k, l, m === 2, rng)
       else ciego(k, l, m === 1 || m === 9 ? 0 : m === 8 ? 1 : 2, rng)

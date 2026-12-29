@@ -2,11 +2,11 @@ import * as THREE from 'three'
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import { model } from '../assets'
 import { Auto, openings } from '../cars/auto'
+import type { Box } from '../cars/types'
 import type { Slot } from '../city/slots'
 import { diques } from '../city/terrain/lugares'
-import { EN } from '../hud/en'
 import { attachment } from '../people/cartera'
-import { overlaps, solids } from '../people/solid'
+import { overlaps, solids, temporary } from '../people/solid'
 import { Person } from '../people/person'
 import { makeGoods, makeMate } from '../people/props'
 import type { Npc } from '../people/types'
@@ -19,24 +19,14 @@ import {
 import type { FocoName } from '../sound/focos'
 import type { SfxName } from '../sound/sound'
 import { cream, gold, ink, propMaterial, red, sky, smoke } from './propTools'
+import type { Escena } from '../sabor'
 import { sceneSpot } from './sceneSpot'
+import { SCENES } from './sorpresas'
 import { carBow, collar, container, easel, garageDoor, leash, marchBanner, sofa, stall, terrace } from './streetProps'
 import { near, type Cuadra, type World } from './world'
 
-export const RARE = {
-  inspector: ['¡La municipalidad!', '¡Agachate atrás del tacho!', 'City inspector!', 'Duck behind the bin!'],
-  cortejo: ['¡Que vivan los novios!', 'Seguí las bocinas', 'Just married!', 'Follow the horns'],
-  marcha: ['Corte de calle', 'Los autos doblan antes de la marcha', 'Street protest', 'Cars are taking a detour'],
-  mudanza: ['Llegó el flete', '¡De costado entra el sillón!', 'Moving day', 'Turn the sofa sideways!'],
-  bondi: ['Se quedó el bondi', 'Todos abajo, hasta el chofer', 'The bus broke down', 'Everybody off, even the driver'],
-  entrevista: ['Estás en vivo', '¿Cuánto sacás por día?', "You're live", 'How much do you make a day?'],
-  garage: ['¡Es mi garage!', '¡Dejame salir, maestro!', "That's my garage!", 'Let me out, pal!'],
-  despedida: ['Despedida de soltero', 'Al del sombrero lo casan mañana', 'Bachelor party', 'The one in the hat gets married tomorrow'],
-  coleccionista: ['Ni una huella', 'Revisa la pintura con lupa', 'No fingerprints', 'Checking the paint with a magnifying glass'],
-  copa: ['¡Campeones del barrio!', '¡Levantá la copa, capitán!', 'Neighborhood champions!', 'Lift the trophy, captain!'],
-} as const
-export type Rare = keyof typeof RARE
-for (const [title, sub, en, detail] of Object.values(RARE)) { EN[title] = en; EN[sub] = detail }
+export const RARE = ['inspector', 'cortejo', 'marcha', 'mudanza', 'bondi', 'entrevista', 'garage', 'despedida', 'coleccionista', 'copa'] as const
+export type Rare = (typeof RARE)[number]
 
 const half = Math.PI / 2
 const { sin, cos } = Math
@@ -49,7 +39,7 @@ const roomBeside = ({ city }: World, { edge }: Cuadra, { t, side }: Slot) => [-1
   return !solids.near(p.x, p.z, 1).some(b => !b.loose && overlaps(b, p.x, p.z, 0.3))
 })
 
-export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare) {
+export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare | Escena) {
   const { city, crowd, traffic, player } = w
   const { edge } = home
   const collectorCar = kind === 'coleccionista' ? traffic.cars
@@ -81,9 +71,16 @@ export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare) {
     })
   }
 
+  const boxes: Box[] = []
+  const at = (x: number, z: number) => ({ x: origin.x + cos(heading) * x + sin(heading) * z, z: origin.z - sin(heading) * x + cos(heading) * z })
+  function block(x: number, z: number, halfWidth: number, halfLen: number, top: number) {
+    const b: Box = { ...at(x, z), heading, halfWidth, halfLen, top, low: top < 1.3 }
+    boxes.push(b)
+    return b
+  }
+
   function place(a: Npc, x: number, z: number, yaw = 0) {
-    a.x = origin.x + cos(heading) * x + sin(heading) * z
-    a.z = origin.z - sin(heading) * x + cos(heading) * z
+    Object.assign(a, at(x, z))
     a.heading = heading + yaw
   }
   function person(x: number, mood: Npc['mood'], shirt: string, yaw = 0, z = 0, woman = false) {
@@ -242,6 +239,7 @@ export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare) {
       const painter = person(3.8, 'pinta', cream, -1.14)
       wearHat(painter, 'pintor')
       easel(painter.root)
+      block(3.12, 0.31, 0.35, 0.25, 1.7)
       palette(painter.root).position.set(0.115, 1.115, 0.35)
       held(painter, brush(painter.root))
       break
@@ -260,6 +258,7 @@ export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare) {
       held(gaucho, new THREE.Group().add(mate), true)
       animate.push(() => { mate.visible = true })
       stall(stage, 0, 'food')
+      block(0, 0.46, 0.9, 0.35, 1.1)
       const cook = person(-0.2, 'cocina', '#8a3b36')
       wearHat(cook, 'cocina')
       held(cook, tongs(cook.root))
@@ -303,6 +302,7 @@ export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare) {
       instrument.position.set(0.13, 0, 0.42)
       instrument.rotation.set(-0.12, 0.12, 0.03)
       stall(stage, 2.9, 'antiques')
+      block(2.9, 0.46, 0.8, 0.33, 1.1)
       person(2.9, 'habla', '#816146')
       break
     }
@@ -312,6 +312,7 @@ export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare) {
       every(9, 'ladrido')
       every(6.3, 'copas')
       terrace(stage, [3.6, 0, 0], 'cafe')
+      block(3.6, 0, 1.08, 0.4, 0.8)
       const client = person(4.46, 'mesa', cream, -half)
       sync(client, 6)
       held(client, coffeeCup(client.root), true)
@@ -365,6 +366,7 @@ export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare) {
       flagBearer(-3.6, cream, 'club')
       flagBearer(3.2, red, 'clubBlanca')
       stall(stage, 0, 'fans')
+      block(0, 0.46, 0.8, 0.33, 1.1)
       sync(person(0, 'hincha', red))
       for (const s of [-1, 1]) {
         const fan = person(s * 1.55, 'hincha', cream, -s * 0.4, 0, true)
@@ -383,6 +385,7 @@ export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare) {
       const dock = docks.reduce((a, b) => city.toBlock(a, origin.x, origin.z).dist < city.toBlock(b, origin.x, origin.z).dist ? a : b)
       for (const s of [-1, 1]) {
         terrace(stage, [s * 2.8, 0, -0.42], 'vino')
+        block(s * 2.8, -0.42, 1.08, 0.4, 0.8)
         const guest = person(3.66 * s, 'mesa', s > 0 ? ink : '#4a6078', -s * half, -0.42)
         sync(guest, 6.4, s * 0.2)
         held(guest, drinkingGlass(guest.root), true)
@@ -409,6 +412,7 @@ export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare) {
       for (const s of [-1, 1]) {
         const vendor = person(s, 'habla', s > 0 ? red : sky)
         container(stage, [3.5 * s, 0, 0.26])
+        block(3.5 * s, 0.26, 0.8, 0.4, 1.1)
         animate.push(t => {
           const hide = Math.max(0, Math.min(1, 3 * sin(t * 0.42) + 0.5))
           place(vendor, s * (1 + hide * 2.5), -0.52, s * half * (hide < 1 ? 1 : -1))
@@ -446,6 +450,7 @@ export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare) {
       }
       const banner = marchBanner(stage)
       banner.position.set(0, 0.02, 0.51)
+      block(0, 0.51, 1.45, 0.06, 1.6)
       let scan = 0
       animate.push(t => {
         if (t < scan) return
@@ -466,9 +471,11 @@ export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare) {
       carrying(a, 'empuja')
       carrying(b, 'empuja')
       const couch = sofa(stage, [0, 0.5, 0])
+      const body = block(0, 0, 0.97, 0.4, 1.1)
       animate.push(t => {
         couch.position.x = 2.75 * sin(t * 0.56)
         couch.rotation.z = 0.025 * sin(t * 4)
+        Object.assign(body, at(couch.position.x, 0))
         place(a, couch.position.x - 1.36, 0, half)
         place(b, couch.position.x + 1.36, 0, -half)
       })
@@ -507,6 +514,7 @@ export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare) {
       every(6, 'bocina', 4)
       const owner = person(0, 'habla', '#b43e21')
       garageDoor(stage)
+      block(0, -0.81, 1.4, 0.12, 2.4)
       animate.push(t => {
         owner.heading = Math.atan2(player.pos.x - owner.x, player.pos.z - owner.z)
         owner.mood = sin(2 * t) > 0 ? 'guardia' : 'habla'
@@ -547,8 +555,10 @@ export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare) {
       confetti()
       break
     }
+    default: SCENES[kind]({ stage, animate, person, place, sync, held, carrying, wearHat, block, flagBearer, camera, loop, every, confetti })
   }
 
+  for (const b of boxes) temporary.add(b)
   let time = 0
   function dispose(root: THREE.Object3D) {
     root.traverse(o => {
@@ -566,6 +576,7 @@ export function vignette(w: World, home: Cuadra, kind: BarrioId | Rare) {
     close() {
       for (const release of cleanup) release()
       w.makeRoom(null)
+      for (const b of boxes) temporary.delete(b)
       for (const a of actors) { dispose(a.root); crowd.remove(a) }
       dispose(stage)
       stage.removeFromParent()

@@ -1,4 +1,4 @@
-import { azar, entre, filtrar, golpeEnv, largo, mezclar, type Onda, rafaga, type Rng, SR, suave, sumar, terminar, vacia } from './dsp'
+import { azar, entre, largo, mezclar, type Onda, rafaga, type Rng, SR, suave, sumar, terminar, vacia } from './dsp'
 
 export function canto(o: Onda, t0: number, p: readonly (readonly [number, number])[], a: number, armonicos: readonly number[] = [1, 0.12], trino = 0) {
   const fin = p[p.length - 1][0], i0 = largo(t0), n = Math.min(o.length - i0, largo(fin))
@@ -75,13 +75,3 @@ function chirrio(canales: Onda[], t0: number, f: number, pan: number, a: number)
     canales[1][i0 + i] += s * pan
   }
 }
-export function apagon(): Onda[] {
-  const o = vacia(1.5), r = azar(1260)
-  let fase = 0
-  for (let i = 0; i < o.length; i++) { const t = i / SR; fase += 100 * Math.exp(-t * 1.5) / SR; o[i] = Math.tanh(3 * Math.sin(2 * Math.PI * fase)) * Math.exp(-t * 2.4) * suave(t / 0.005) * 0.6 }
-  for (let k = 0; k < 9; k++) sumar(o, rafaga(r, 0.04, entre(r, 2500, 6000), 0.7, 0.0002, 0.004), r() * 0.16, r())
-  const x = filtrar(o, 'lp', 2600)
-  sumar(x, o, 0, 0.25)
-  return terminar([multiplicarGolpe(x)], 0.001, 0.3)
-}
-const multiplicarGolpe = (x: Onda) => { for (let i = 0; i < x.length; i++) x[i] *= 1 + 2 * golpeEnv(i / SR, 0.0008, 0.03); return x }

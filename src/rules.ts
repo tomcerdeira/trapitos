@@ -118,27 +118,27 @@ export interface Driver {
   lines: string[]
   tarifa: number
   picante: number
-  gracias: string
-  chau: string
+  gracias: readonly string[]
+  chau: readonly string[] // the first one also fits a crash
   kind?: boolean
 }
 
-const HINCHA: Driver = { name: 'Hincha', lines: ['¡Dale que empieza! ¿Cuánto es?', '¡Me pierdo el himno, maestro!', 'Si ganamos te doy el doble. Te juro.'], tarifa: 0.9, picante: 0.55, gracias: '¡Vamos, carajo!', chau: '¡Lo pagás en el arco, eh!' }
+const HINCHA: Driver = { name: 'Hincha', lines: ['¡Dale que empieza! ¿Cuánto es?', '¡Me pierdo el himno, maestro!', 'Si ganamos te doy el doble. Te juro.'], tarifa: 0.9, picante: 0.55, gracias: ['¡Vamos, carajo!', 'Tomá. Traés suerte, eh.'], chau: ['¡Lo pagás en el arco, eh!', '¿Ese precio incluye la platea?', '¡Pecho frío!'] }
 const DRIVERS: Driver[] = [
-  { name: 'Turista', lines: ['Hello! How much, my friend?', 'Is this... official?', 'Oi! Quanto custa, amigo?'], tarifa: 0.98, picante: 0.85, gracias: 'Wow, so authentic!', chau: 'I read about this online!' },
-  { name: 'Jubilado', lines: ['Cobro la mínima, pibe.', 'Vengo a la farmacia, nene. Dos minutos.', 'Este auto lo saqué cero kilómetro en el 82.'], tarifa: 0.35, picante: 0, gracias: 'Sos un sol, querido.', chau: '¡Qué barbaridad! ¡En mi época...!', kind: true },
-  { name: 'Cheto', lines: ['Tipo, cuidámelo bien, ¿ok?', 'Estoy re tarde al brunch, bro.', 'No lo toques. Literal, no lo toques.'], tarifa: 0.92, picante: 0.62, gracias: 'Tomá, quedate con el vuelto.', chau: 'Nada que ver, bro.' },
-  { name: 'Recién recibida', lines: ['Es la primera vez que lo saco. ¿Estoy cerca?', 'Rendí el registro ayer. No me grites.'], tarifa: 0.85, picante: 0.35, gracias: '¡No lo puedo creer, estacioné!', chau: '¡Bastante nerviosa estoy ya!' },
+  { name: 'Turista', lines: ['Hello! How much, my friend?', 'Is this... official?', 'Oi! Quanto custa, amigo?'], tarifa: 0.98, picante: 0.85, gracias: ['Wow, so authentic!', 'Muito obrigado, amigo!'], chau: ['I read about this online!', 'No, no, no. Police?', 'Sorry, no pesos!'] },
+  { name: 'Jubilado', lines: ['Cobro la mínima, pibe.', 'Vengo a la farmacia, nene. Dos minutos.', 'Este auto lo saqué cero kilómetro en el 82.'], tarifa: 0.35, picante: 0, gracias: ['Sos un sol, querido.', 'Tomá, nene. Para un café.'], chau: ['¡Qué barbaridad! ¡En mi época...!', 'Con eso como una semana, nene.', 'Me vuelvo en colectivo la próxima.'], kind: true },
+  { name: 'Cheto', lines: ['Tipo, cuidámelo bien, ¿ok?', 'Estoy re tarde al brunch, bro.', 'No lo toques. Literal, no lo toques.'], tarifa: 0.92, picante: 0.62, gracias: ['Tomá, quedate con el vuelto.', 'Gracias, bro. Re crack.'], chau: ['Nada que ver, bro.', 'Te juro que no tengo efectivo, tipo nada.', 'Ay, no. Qué bajón, bro.'] },
+  { name: 'Recién recibida', lines: ['Es la primera vez que lo saco. ¿Estoy cerca?', 'Rendí el registro ayer. No me grites.'], tarifa: 0.85, picante: 0.35, gracias: ['¡No lo puedo creer, estacioné!', 'Le voy a contar a mi instructor.'], chau: ['¡Bastante nerviosa estoy ya!', '¡Me gasté todo en el registro!', '¿Eso no lo tomaban en el examen?'] },
   HINCHA,
-  { name: 'Porteño de ley', lines: ['¿Y vos quién sos? ¿El dueño de la calle?', 'La calle es pública, flaco.', 'Yo pago mis impuestos, eh.'], tarifa: 0.3, picante: 0.04, gracias: 'Tomá. Pero que conste.', chau: '¡Llamo a un móvil!' },
-  { name: 'Influencer', lines: ['Hola, mi gente, acá con un trapito REAL.', '¿Hacés canje? Te etiqueto.', 'Repetilo mirando a cámara, porfa.'], tarifa: 0.7, picante: 0.5, gracias: 'Esto va directo a historias.', chau: 'Te hago un hilo. Vas a ver.' },
-  { name: 'Mamá al volante', lines: ['¡Bajen del auto! ¡Sin pelear! ¿Cuánto?', 'Llego tarde al cole, al dentista y a la vida.'], tarifa: 0.88, picante: 0.3, gracias: 'Sos el único que me ayudó hoy.', chau: '¡A tu madre le voy a contar!' },
-  { name: 'Economista de la tele', lines: ['¿Ese precio es en pesos constantes?', 'Te pago a 30, 60 y 90.', 'Depende del contexto internacional.'], tarifa: 0.6, picante: 0.45, gracias: 'Precio de equilibrio. Impecable.', chau: 'No hay plata.' },
+  { name: 'Porteño de ley', lines: ['¿Y vos quién sos? ¿El dueño de la calle?', 'La calle es pública, flaco.', 'Yo pago mis impuestos, eh.'], tarifa: 0.3, picante: 0.04, gracias: ['Tomá. Pero que conste.', 'Está bien. Hoy estoy de buen humor.'], chau: ['¡Llamo a un móvil!', 'Mostrame la ordenanza, a ver.', '¿Me viste cara de turista?'] },
+  { name: 'Influencer', lines: ['Hola, mi gente, acá con un trapito REAL.', '¿Hacés canje? Te etiqueto.', 'Repetilo mirando a cámara, porfa.'], tarifa: 0.7, picante: 0.5, gracias: ['Esto va directo a historias.', 'Te etiqueto y te pago. Doble premio.'], chau: ['Te hago un hilo. Vas a ver.', 'Yo cobro por venir, amor.', 'Mi gente, miren lo que me pide.'] },
+  { name: 'Mamá al volante', lines: ['¡Bajen del auto! ¡Sin pelear! ¿Cuánto?', 'Llego tarde al cole, al dentista y a la vida.'], tarifa: 0.88, picante: 0.3, gracias: ['Sos el único que me ayudó hoy.', 'Tomá. ¡Chicos, saluden al señor!'], chau: ['¡A tu madre le voy a contar!', '¡Ya pagué el cole, el inglés y el dentista!', 'A la cuenta de tres te corrés. Uno...'] },
+  { name: 'Economista de la tele', lines: ['¿Ese precio es en pesos constantes?', 'Te pago a 30, 60 y 90.', 'Depende del contexto internacional.'], tarifa: 0.6, picante: 0.45, gracias: ['Precio de equilibrio. Impecable.', 'Lo anoto como inversión.'], chau: ['No hay plata.', 'Eso es inflación de vereda.', 'El mercado dice que no.'] },
 ]
-const TACHERO: Driver = { name: 'Tachero', lines: ['¿A mí me vas a cobrar? ¿A mí?', 'Yo a esta cuadra la inventé, pibe.', 'Esto lo arreglo yo en cinco minutos. El país, digo.'], tarifa: 0.2, picante: 0.02, gracias: 'Entre laburantes nos entendemos.', chau: '¡Pero andá a laburar!', kind: true }
-const QUINCE: Driver = { name: 'Chofer de la quinceañera', lines: ['Hay catorce pibas gritando. Apurate.'], tarifa: 0.95, picante: 0.8, gracias: '¡Te ganaste una porción de torta!', chau: 'Ni torta ni nada.' }
-const ALIEN: Driver = { name: 'Marciano', lines: ['LLÉVAME CON TU LÍDER. ¿SE PAGA CON QR?', 'BIP. ¿ESTO ES UN LUGAR O UN GARAJE?'], tarifa: 0.9, picante: 0.9, gracias: 'ESTE PLANETA TIENE FUTURO.', chau: 'VOLVEREMOS. CON GRÚA.' }
-const CAMPEON: Driver = { name: 'Chofer del micro', lines: ['Hay cinco millones de personas atrás. Tranquilo.'], tarifa: 1, picante: 0.95, gracias: '¡Dale campeón, dale campeón!', chau: '¡Se nos cae uno del techo!' }
+const TACHERO: Driver = { name: 'Tachero', lines: ['¿A mí me vas a cobrar? ¿A mí?', 'Yo a esta cuadra la inventé, pibe.', 'Esto lo arreglo yo en cinco minutos. El país, digo.'], tarifa: 0.2, picante: 0.02, gracias: ['Entre laburantes nos entendemos.', 'Tomá, pibe. Y no lo cuentes en la parada.'], chau: ['¡Pero andá a laburar!', 'Con lo que está la nafta...', 'Yo cobro la bajada, no la pago.'], kind: true }
+const QUINCE: Driver = { name: 'Chofer de la quinceañera', lines: ['Hay catorce pibas gritando. Apurate.'], tarifa: 0.95, picante: 0.8, gracias: ['¡Te ganaste una porción de torta!'], chau: ['Ni torta ni nada.'] }
+const ALIEN: Driver = { name: 'Marciano', lines: ['LLÉVAME CON TU LÍDER. ¿SE PAGA CON QR?', 'BIP. ¿ESTO ES UN LUGAR O UN GARAJE?'], tarifa: 0.9, picante: 0.9, gracias: ['ESTE PLANETA TIENE FUTURO.'], chau: ['VOLVEREMOS. CON GRÚA.'] }
+const CAMPEON: Driver = { name: 'Chofer del micro', lines: ['Hay cinco millones de personas atrás. Tranquilo.'], tarifa: 1, picante: 0.95, gracias: ['¡Dale campeón, dale campeón!'], chau: ['¡Se nos cae uno del techo!'] }
 
 export type Price = 'voluntad' | 'tarifa' | 'picante' | 'partido'
 export type Grade = 'clavado' | 'bien' | 'lejos' | 'choque'
@@ -202,15 +202,22 @@ export const upCost = (u: Upgrade<string>, lvl: number, mult = 1) => Math.round(
 
 export const choriIncome = (barrio: Barrio, lvl: number) => 500 * lvl * barrio.mult
 
-export interface Stats { parked: number; perfect: number; crashes: number; maxCombo: number; row: number; best: number; picantes: number; earned: number; sold: number }
-export const emptyStats = (): Stats => ({ parked: 0, perfect: 0, crashes: 0, maxCombo: 0, row: 0, best: Infinity, picantes: 0, earned: 0, sold: 0 })
+export interface Stats { parked: number; perfect: number; crashes: number; maxCombo: number; row: number; best: number; picantes: number; earned: number; sold: number; voluntad: number; tarifa: number; pegaditos: number; kiosco: number; desquites: number; vidrios: number; chupetines: number; regalos: number; botellas: number; saludos: number; cancha: number }
+export const emptyStats = (): Stats => ({ parked: 0, perfect: 0, crashes: 0, maxCombo: 0, row: 0, best: Infinity, picantes: 0, earned: 0, sold: 0, voluntad: 0, tarifa: 0, pegaditos: 0, kiosco: 0, desquites: 0, vidrios: 0, chupetines: 0, regalos: 0, botellas: 0, saludos: 0, cancha: 0 })
 
-type GoalId = 'clavados' | 'sanos' | 'cerca' | 'seguidos' | 'picantes' | 'autos' | 'ventas'
+const CHANGAS = ['cancha', 'vidrios', 'chupetines', 'regalo', 'botellas', 'saludo'] as const
+export type ChangaId = (typeof CHANGAS)[number]
+export type GoalId = ChangaId | 'clavados' | 'sanos' | 'cerca' | 'seguidos' | 'picantes' | 'autos' | 'ventas' | 'voluntad' | 'tarifa' | 'pegaditos' | 'kiosco' | 'desquite'
 export interface Goal { id: GoalId; text: string; of: number; count: (s: Stats) => number; lost?: (s: Stats) => boolean }
 const FIRST_DAYS = 3
 const GOALS_A_DAY = 3
+export const PEGADITO_CM = 25
+const PRICE_GOALS: readonly GoalId[] = ['picantes', 'voluntad', 'tarifa']
+const NOT_AT_FIRST: readonly GoalId[] = ['kiosco', 'desquite']
+const isChanga = (g: Goal): boolean => (CHANGAS as readonly GoalId[]).includes(g.id)
+const CHANGAS_A_DAY = 2
 export const goalsFor = (day: number): Goal[] => {
-  const n = day <= FIRST_DAYS ? { clavados: 2, sanos: 3, cm: 20, picantes: 1, autos: 5, ventas: 2 } : { clavados: 3, sanos: 8, cm: 10, picantes: 2, autos: 11, ventas: 5 }
+  const n = day <= FIRST_DAYS ? { clavados: 2, sanos: 3, cm: 20, picantes: 1, autos: 5, ventas: 2, voluntad: 2, tarifa: 2, pegaditos: 2, vidrios: 1, chupetines: 2, botellas: 3 } : { clavados: 3, sanos: 8, cm: 10, picantes: 2, autos: 11, ventas: 5, voluntad: 4, tarifa: 4, pegaditos: 5, vidrios: 3, chupetines: 4, botellas: 5 }
   return [
     { id: 'clavados', text: `Clavá ${n.clavados} autos`, of: n.clavados, count: (s) => s.perfect },
     { id: 'sanos', text: `Estacioná ${n.sanos} sin chocar ninguno`, of: n.sanos, count: (s) => s.parked, lost: (s) => s.crashes > 0 },
@@ -219,17 +226,38 @@ export const goalsFor = (day: number): Goal[] => {
     { id: 'picantes', text: n.picantes > 1 ? `Cobrá picante ${n.picantes} veces` : 'Cobrá picante una vez', of: n.picantes, count: (s) => s.picantes },
     { id: 'autos', text: `Estacioná ${n.autos} autos`, of: n.autos, count: (s) => s.parked },
     { id: 'ventas', text: `Vendé ${n.ventas} cosas`, of: n.ventas, count: (s) => s.sold },
+    { id: 'voluntad', text: `Cobrá a voluntad ${n.voluntad} veces`, of: n.voluntad, count: (s) => s.voluntad },
+    { id: 'tarifa', text: `Cobrá la tarifa ${n.tarifa} veces`, of: n.tarifa, count: (s) => s.tarifa },
+    { id: 'pegaditos', text: `Dejá ${n.pegaditos} a menos de ${PEGADITO_CM} cm`, of: n.pegaditos, count: (s) => s.pegaditos },
+    { id: 'kiosco', text: 'Comprá algo en el kiosco', of: 1, count: (s) => s.kiosco },
+    { id: 'desquite', text: 'Desquitate de uno que no te pagó', of: 1, count: (s) => s.desquites },
+    { id: 'vidrios', text: n.vidrios > 1 ? `Limpiá los vidrios de ${n.vidrios} autos` : 'Limpiá los vidrios de un auto', of: n.vidrios, count: (s) => s.vidrios },
+    { id: 'chupetines', text: `Vendé ${n.chupetines} chupetines`, of: n.chupetines, count: (s) => s.chupetines },
+    { id: 'regalo', text: 'Conseguí un regalo para Yamila', of: 1, count: (s) => s.regalos },
+    { id: 'botellas', text: `Juntá ${n.botellas} botellas de la vereda`, of: n.botellas, count: (s) => s.botellas },
+    { id: 'saludo', text: 'Saludá al trapito de otra cuadra', of: 1, count: (s) => s.saludos },
+    { id: 'cancha', text: 'Entrá al estadio a ver el partido', of: 1, count: (s) => s.cancha },
   ]
 }
 const isOpen = (g: Goal, s: Stats): boolean => g.count(s) < g.of && !g.lost?.(s)
 export const goalBonus = (b: Barrio, day: number): number => (day <= FIRST_DAYS ? 6000 : 9000) * b.mult
 
+export type Memoria = Readonly<Record<string, number>>
+export const frescos = <T>(s: Save, list: readonly T[], id: (x: T) => string): T[] => [...list].sort((a, b) => (s.memoria?.[id(a)] ?? 0) - (s.memoria?.[id(b)] ?? 0))
+export const marcar = (s: Save, ...ids: readonly string[]): Pick<Save, 'memoria'> => ({ memoria: { ...s.memoria, ...Object.fromEntries(ids.map((id) => [id, s.day])) } })
+export const metaId = (g: { id: string }): string => `meta/${g.id}`
+
 export interface Metas { day: number; hoy: readonly GoalId[]; pagas: readonly GoalId[] }
-export const metasDe = (s: Save, rng: Rng, stats: Stats, sells: boolean): Metas => {
+export const metasDe = (s: Save, rng: Rng, stats: Stats, can: (id: GoalId) => boolean): Metas => {
   if (s.metas?.day === s.day) return s.metas
-  const open = shuffled(rng, goalsFor(s.day)).filter((g) => (sells || g.id !== 'ventas') && isOpen(g, stats))
-  const list = s.day === 1 ? [...open.filter((g) => g.id === 'clavados'), ...open.filter((g) => g.id !== 'clavados')] : open
-  return { day: s.day, hoy: list.slice(0, GOALS_A_DAY).map((g) => g.id), pagas: [] }
+  const open = frescos(s, shuffled(rng, goalsFor(s.day)), metaId).filter((g) => can(g.id) && (s.day > FIRST_DAYS || !NOT_AT_FIRST.includes(g.id)) && isOpen(g, stats))
+  const price = open.find((g) => PRICE_GOALS.includes(g.id))
+  const fair = open.filter((g) => g === price || !PRICE_GOALS.includes(g.id))
+  const list = s.day === 1 ? [...fair.filter((g) => g.id === 'clavados'), ...fair.filter((g) => g.id !== 'clavados')] : fair
+  const rank = (g: Goal) => (g.id === 'cancha' ? 0 : s.memoria?.[metaId(g)] === s.day - 1 ? 2 : 1)
+  const walks = shuffled(rng, list.filter(isChanga)).sort((a, b) => rank(a) - rank(b)).slice(0, s.day === 1 ? 1 : CHANGAS_A_DAY)
+  const work = list.filter((g) => !isChanga(g)).slice(0, GOALS_A_DAY - walks.length)
+  return { day: s.day, hoy: [...work, ...walks].map((g) => g.id), pagas: [] }
 }
 
 export const matchDay = (day: number): boolean => day % 3 === 0
@@ -299,7 +327,7 @@ export interface Volante { x: number; z: number; heading: number; total: number;
 /** A mission you said yes to. After a reload it goes on from the search for the car, or at the wheel. */
 export interface Pendiente { call: Llamado; slot: string; to: { x: number; z: number }; left?: number; volante?: Volante }
 /** treat: the limo of day 1, null once it came. pitched: Rulo already got an answer. ataque: a corner that waits for your help. */
-export interface Media { day: number; barrio: BarrioId; t: number; stats: Stats; encargo?: Pendiente; ataque?: Lugar; treat?: 'espera' | 'llega' | null; pitched?: boolean }
+export interface Media { day: number; barrio: BarrioId; t: number; stats: Stats; encargo?: Pendiente; ataque?: Lugar; treat?: 'espera' | 'llega' | null; pitched?: boolean; eventos?: number; chorros?: number }
 export type Grupo = 'musica' | 'voces' | 'efectos' | 'calle'
 export type Volumen = Readonly<Record<Grupo, number>> // 0 to 1
 export const VOLUMEN: Volumen = { musica: 1, voces: 1, efectos: 1, calle: 1 }
@@ -333,6 +361,7 @@ export interface Save {
   bronca: boolean
   asado: number // last day with a barbecue
   suceso: number // last day with an attack or a police visit
+  memoria?: Memoria
   visto: number // last real day, for the money made while away
   racha: number // real days in a row
   rulo: 'mañana' | 'llega' | null // Rulo asked for work on day 1 and starts on day 2

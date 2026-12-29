@@ -17,9 +17,11 @@
 
 .grito { position: absolute; left: 0; right: 0; top: 17%; text-align: center; pointer-events: none; color: var(--tono); animation: grito linear both; }
 .grito b { display: block; font-size: clamp(64px, 11vw, 148px); font-weight: 900; line-height: 0.86; letter-spacing: -0.02em; text-shadow: 0 2px 0 rgba(14, 13, 22, 0.75), 0 0 34px rgba(8, 9, 18, 0.6), 0 0 6px rgba(8, 9, 18, 0.5); animation: estira 0.7s cubic-bezier(0.12, 0.9, 0.2, 1) both; }
-.grito span { display: block; margin-top: 12px; font-size: 22px; font-weight: 700; color: #fff; text-shadow: var(--sombra); }
+.grito span { display: block; margin-top: 12px; padding: 0 20px; text-wrap: balance; font-size: 22px; font-weight: 700; color: #fff; text-shadow: var(--sombra); }
 .grito canvas { display: block; width: min(420px, 70vw); aspect-ratio: 4 / 1; margin: -6px auto -10px; }
-.grito.bien { --tono: #ffe08a; } .grito.mal { --tono: #ff8475; } .grito.plata-t { --tono: #a5f3c3; } .grito.neutro { --tono: #fff; }
+.grito.meta b { font-size: clamp(34px, 4.6vw, 60px); }
+.grito.meta span { margin-top: 8px; font-size: 18px; }
+.grito:is(.bien, .meta) { --tono: #ffe08a; } .grito.mal { --tono: #ff8475; } .grito.plata-t { --tono: #a5f3c3; } .grito.neutro { --tono: #fff; }
 @keyframes grito { 0% { opacity: 0; } 9% { opacity: 1; } 78% { opacity: 1; } 100% { opacity: 0; transform: translateY(-14px); } }
 @keyframes estira { 0% { font-stretch: 125%; transform: scale(1.12); } 45%, 100% { font-stretch: 62%; transform: none; } }
 
@@ -55,6 +57,7 @@
   .precio .cara b { font-size: 33px; }
   .precio .cara b.larga { font-size: 25px; }
   .grito { top: 33%; }
+  .grito.meta { top: 50%; }
   .precio .cara span { font-size: 13px; }
   .precio.cuatro { --paso: calc((100vw - 12px) / 4); }
   .hud .precio.cuatro .papel { width: calc((100vw - 16px) / 4); margin-left: calc((100vw - 16px) / -8); }
@@ -65,6 +68,7 @@
 }
 @media (max-height: 460px) {
   .grito { top: 20%; }
+  .grito.meta { top: 46%; }
   .grito b { font-size: 56px; }
   .grito span { margin-top: 6px; font-size: 17px; }
   .grito canvas { width: 220px; margin: -4px auto -6px; }

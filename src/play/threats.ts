@@ -4,10 +4,12 @@ import type { Npc } from '../people/types'
 import { type Rng, pick, plata } from '../rules'
 import { type Parked, type Trouble, type World, near } from './world'
 import { sweetTalk } from './detalles'
+import { type Ritmo, between } from './ritmo'
 
 const WHIP = 2.8
 const WORK_SECONDS = 9
 const DOG_SLOWS = 2
+const THIEVES_A_DAY = 2
 
 class Thief implements Trouble {
   over = false
@@ -54,7 +56,7 @@ class Thief implements Trouble {
   get prompts() { return near(this.npc, this.w.player.pos) < 7 ? [{ action: 'latigazo' as const, label: 'Trapazo' }] : [] }
 }
 
-const ARGUE = 8
+const ARGUE = 4
 const TOW_SECONDS = 14
 
 class Tow implements Trouble {
@@ -89,13 +91,21 @@ class Tow implements Trouble {
   get prompts() { return this.truck.state === 'listo' && this.reach() ? [{ action: 'usar' as const, label: '¡Ya sale, jefe!' }] : [] }
 }
 
-const WARN = ['¡Ese le está mirando las ruedas!', '¡Ojo con ese, que no viene a pasear!', '¡Che, el del auto! ¡Te lo están desarmando!']
+const FIRST_WAIT = [25, 80] as const
+const WARN = [
+  '¡Ese le está mirando las ruedas!', '¡Ojo con ese, que no viene a pasear!', '¡Che, el del auto! ¡Te lo están desarmando!',
+  '¡Trapito! ¡Ese trajo un gato y no hace miau!', '¡Eh, que ese no es el gomero!', '¡Miralo al vivo, ya está agachado!', '¡Te dejan el auto arriba de un cajón!',
+]
+const TOWS = [
+  '¡Ahí viene la grúa, pibe! ¡Por el que dejaste torcido!', '¡Guarda, la grúa! ¡Ese auto está en el medio de la calle!',
+  '¡Grúa, grúa! ¡Y viene con hambre!', '¡Pibe, la grúa! ¡El que quedó lejos del cordón!', '¡Escondé el torcido, que llega la grúa!',
+]
 
 export class Threats {
   private now: Trouble | null = null
-  private next = 45
+  private next: number
   private barked = false
-  constructor(private w: World, private rng: Rng, private money: (delta: number) => void, private dog: () => boolean) {}
+  constructor(private w: World, private rng: Rng, private money: (delta: number) => void, private dog: () => boolean, private ritmo: Ritmo, public thieves: number) { this.next = between(rng, FIRST_WAIT) }
 
   update(dt: number, parked: Parked[], fee: number, busy: boolean, whipped: boolean): void {
     if (this.now) {
@@ -103,22 +113,25 @@ export class Threats {
       if (this.now.over) this.now = null
       return
     }
-    if (busy || !parked.length || (this.next -= dt) > 0) return
+    if (busy || !parked.length || (this.next -= dt) > 0 || !this.ritmo.open) return
     this.next = 50 + this.rng() * 45
     const crooked = parked.filter((p) => p.kerb > 0.6)
-    if (crooked.length && this.w.traffic.has('grua') && this.rng() < 0.7) { this.now = this.tow(pick(this.rng, crooked), fee); return }
-    if (this.dog() && !this.barked) { this.barked = true; this.w.bark(); this.w.hud.say('Tu perro', '¡Guau! Un chorro cruzó de vereda.', 3); return }
+    if (crooked.length && this.w.traffic.has('grua') && this.rng() < 0.7) { this.ritmo.start(); this.now = this.tow(pick(this.rng, crooked), fee); return }
+    if (this.thieves >= THIEVES_A_DAY) return
+    this.thieves++
+    this.ritmo.start()
+    if (this.dog() && !this.barked) { this.barked = true; this.w.bark(); return }
     this.now = this.thief(pick(this.rng, parked), fee, this.dog())
   }
   private tow(target: Parked, fee: number) {
-    this.w.hud.say('Un remisero', '¡Ahí viene la grúa, pibe! ¡Por el que dejaste torcido!', 4)
+    this.w.hud.say('Un remisero', pick(this.rng, TOWS), 4, 'ya')
     this.w.sound.play('bocinaBondi')
     return new Tow(this.w, target, this.settle(fee, '¡La grúa se fue sola!', '¡Se lo llevó la grúa!', 0.8, 2.2))
   }
   private thief(target: Parked, fee: number, dog: boolean) {
     const { car } = target
     const warn = pick(this.rng, WARN)
-    if (dog) { this.w.bark(); this.w.hud.say('Tu perro', '¡Grrr! Lo tengo del pantalón.', 4) } else this.w.hud.say('Una vecina', warn, 4)
+    if (dog) { this.w.bark(); this.w.hud.say('Tu perro', '¡Grrr! Lo tengo del pantalón.', 4, 'ya') } else this.w.hud.say('Una vecina', warn, 4, 'ya')
     this.w.sound.play('alarma', car)
     const npc = this.w.crowd.spawn('chorro', car.x + Math.sin(car.heading) * 38, car.z + Math.cos(car.heading) * 38)
     return new Thief(this.w, npc, target, dog, dog ? 1 : Math.max(1, 3 - this.w.save.self.silbato), this.settle(fee, '¡Tomatelás!', '¡Se llevó la rueda!', 1.2, 1.8))

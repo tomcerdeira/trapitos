@@ -12,7 +12,7 @@ export function freeArm(city: City, a: THREE.Vector3, b: THREE.Vector3, air = AI
   const l = a.distanceTo(b)
   if (l < 1e-3) return 0
   const reach = Math.hypot(b.x - a.x, b.z - a.z)
-  const blocks = city.blocksNear(a.x, a.z, reach + 1).filter((q) => q.kind !== 1)
+  const blocks = city.wallsNear(a.x, a.z, reach + 1)
   const boxes = solids.near(a.x, a.z, reach + 3).filter((q) => !thin(q))
   const n = Math.ceil(l / 0.12)
   for (let i = 1; i <= n; i++) {
@@ -26,7 +26,7 @@ export function freeArm(city: City, a: THREE.Vector3, b: THREE.Vector3, air = AI
 
 export function sees(city: City, a: THREE.Vector3, b: THREE.Vector3, skip: (q: Box) => boolean, margin = 0, extra: Box[] = []): boolean {
   const l = a.distanceTo(b)
-  const blocks = city.blocksNear((a.x + b.x) / 2, (a.z + b.z) / 2, l / 2 + 1).filter((q) => q.kind !== 1)
+  const blocks = city.wallsNear((a.x + b.x) / 2, (a.z + b.z) / 2, l / 2 + 1)
   const boxes = [...solids.near((a.x + b.x) / 2, (a.z + b.z) / 2, l / 2 + 3).filter((q) => !skip(q)), ...extra]
   const n = Math.ceil(l / 0.25)
   for (let i = 1; i < n; i++) {

@@ -12,16 +12,13 @@
 .juego > * { position: absolute; }
 
 .plata { top: var(--arr); right: var(--der); text-align: right; text-shadow: var(--sombra); }
-.plata .total { display: block; font-size: 52px; }
+.plata .total { display: block; font-size: 30px; }
 .meta { font-size: 15px; font-weight: 700; }
 .meta div { height: 5px; margin-top: 5px; border-radius: 3px; overflow: hidden; background: rgba(255, 250, 238, 0.28); }
 .meta i { display: block; height: 100%; border-radius: 3px; background: var(--oro); transition: width 0.7s; }
 .plata .meta { max-width: 300px; margin: 6px 0 8px auto; }
 .plata .energia { width: 130px; }
 .plata .energia i { background: var(--verde); }
-.plata .hoy { display: block; margin-top: 4px; font-size: 15px; font-weight: 650; }
-.plata .hoy.sube { animation: sube 0.5s; }
-@keyframes sube { 30% { color: var(--oro); transform: translateY(-2px); } }
 .plata .racha { display: block; margin-top: 10px; font-size: 26px; color: var(--oro); }
 .plata .racha.late { animation: late 0.35s; }
 @keyframes late { 40% { transform: scale(1.18); } }
@@ -32,27 +29,25 @@
 .balizas i.on:nth-of-type(2) { animation-delay: -0.35s; }
 @keyframes baliza { 50% { background: #ff3b30; box-shadow: inset 0 3px 3px rgba(255, 255, 255, 0.6), 0 0 16px 3px rgba(255, 59, 48, 0.8); } }
 
-.actividad { position: absolute; top: 100%; right: 0; display: grid; gap: 9px; width: 270px; margin-top: 14px; padding: 10px 14px 11px; border-radius: 6px; background: rgba(12, 13, 22, 0.6); text-align: left; text-shadow: none; }
-.actividad:empty { display: none; }
-.actividad li { font-size: 14px; font-weight: 550; line-height: 1.3; animation: entra-der 0.35s cubic-bezier(0.2, 0.9, 0.3, 1); }
-.actividad li + li { opacity: 0.78; }
-.actividad b { display: block; font-weight: 750; }
-.actividad .voz b { color: var(--oro); }
-.actividad .bien b { color: #ffe08a; } .actividad .mal b { color: #ff8475; } .actividad .plata-t b { color: #a5f3c3; }
-@keyframes entra-der { from { opacity: 0; transform: translateX(18px); } }
 
 .aviso { display: contents; }
-.objetivo { position: absolute; top: var(--arr); left: var(--izq); max-width: min(400px, 44vw); font-size: 17px; font-weight: 650; line-height: 1.3; text-shadow: var(--sombra); }
-.objetivo span { display: block; position: relative; padding-left: 20px; }
-.objetivo span + span { margin-top: 4px; }
-.objetivo:has(span + span) { font-size: 15px; }
-.objetivo span::before { content: ''; position: absolute; left: 1px; top: 6px; width: 9px; height: 9px; background: var(--oro); transform: rotate(45deg); box-shadow: 0 0 0 1.5px rgba(14, 16, 25, 0.8); }
-.objetivo.nuevo { animation: entra 0.5s cubic-bezier(0.2, 0.9, 0.3, 1); }
+.objetivo { position: absolute; top: var(--arr); left: var(--izq); max-width: min(480px, 44vw); font-size: 24px; font-weight: 750; line-height: 1.2; text-shadow: var(--sombra); }
+.objetivo span { display: block; position: relative; padding-left: 1.2em; }
+.objetivo span + span { margin-top: 0.4em; }
+.objetivo:has(span + span) { font-size: 21px; }
+.objetivo .hecho { font-size: 0.75em; font-weight: 600; opacity: 0.75; text-decoration: line-through; }
+.objetivo span::before { content: ''; position: absolute; left: 0.1em; top: 0.38em; width: 0.5em; height: 0.5em; background: var(--oro); transform: rotate(45deg); box-shadow: 0 0 0 1.5px rgba(14, 16, 25, 0.8); }
+.objetivo .hecho::before { background: var(--verde); }
+.objetivo .nuevo { animation: entra 0.5s cubic-bezier(0.2, 0.9, 0.3, 1); }
 @keyframes entra { from { opacity: 0; transform: translateX(-18px); } }
 
 .viaje { top: var(--arr); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 16px; padding: 9px 16px 10px; border-radius: 6px; background: var(--velo); }
 .viaje b { display: block; min-width: 88px; font-size: 48px; text-align: center; }
 .viaje span { display: block; min-width: 96px; font-size: 20px; font-weight: 750; line-height: 1.15; }
+.viaje .giro { max-width: 130px; padding-right: 16px; border-right: 1px solid rgba(255, 246, 224, 0.28); text-align: center; }
+.viaje .giro b { font-size: 40px; line-height: 0.9; }
+.viaje .giro span { font-size: 15px; }
+.viaje .giro.ya { color: #5fe0ff; }
 .viaje .estado-auto { font-size: 13px; font-weight: 650; }
 .viaje u { display: block; height: 4px; margin-top: 6px; border-radius: 2px; background: rgba(255, 255, 255, 0.24); overflow: hidden; }
 .viaje u i { display: block; height: 100%; background: #5fe0ff; transform-origin: 0 50%; }
@@ -65,7 +60,7 @@
 .mini { left: calc(var(--izq) - 8px); bottom: calc(var(--aba) - 8px); width: 204px; height: 204px; }
 .hud .mini { border-radius: 50%; }
 .mini canvas { display: block; width: 100%; height: 100%; }
-.lugar { left: calc(var(--izq) + 208px); bottom: var(--aba); max-width: 270px; }
+.lugar { left: calc(var(--izq) + 184px); bottom: var(--aba); max-width: 270px; }
 .lugar time { display: block; margin: 0 0 6px 12px; font-size: 26px; text-shadow: var(--sombra); }
 .placa { display: block; padding: 8px 14px 9px 12px; border-radius: 5px; text-shadow: var(--sombra); transition: background 0.7s, box-shadow 0.7s; }
 .placa b { display: block; font-size: 24px; }
@@ -147,10 +142,9 @@
 .hud .extras { gap: 6px; }
 .hud .extras button { min-width: 48px; min-height: 44px; padding: 0 10px; border-radius: 22px; background: var(--velo); font-size: 14px; font-weight: 700; }
 .hud:is(.tactil, .chico) .plata { display: grid; justify-items: end; }
-.hud:is(.tactil, .chico) .plata .total { font-size: 42px; }
+.hud:is(.tactil, .chico) .plata .total { font-size: 26px; }
 .hud:is(.tactil, .chico) .plata .meta { max-width: calc(100vw - 190px); margin: 0; font-size: 13px; line-height: 1.2; }
 .hud:is(.tactil, .chico) .plata .meta div { display: none; }
-.hud:is(.tactil, .chico) .plata .hoy { margin-top: 1px; font-size: 13px; }
 .hud:is(.tactil, .chico) .plata .racha, .hud:is(.tactil, .chico) .balizas { margin-top: 0; }
 .hud:is(.tactil, .chico) .plata .racha { position: absolute; top: 122px; white-space: nowrap; }
 .vejiga { position: absolute; left: calc(50% + min(170px, 27vw)); top: 40%; display: grid; justify-items: center; gap: 8px; }
@@ -176,13 +170,6 @@
 .hud.chico .viaje .estado-auto { font-size: 12px; }
 .hud.chico .viaje u { margin-top: 3px; }
 .hud.chico .juego:has(.viaje:not([hidden])) .racha { visibility: hidden; }
-.juego:has(.llamada:not([hidden]), .junto-boton) .actividad li:nth-child(n + 3) { display: none; }
-.hud.chico .actividad { gap: 4px; margin-top: 5px; padding: 5px 10px 6px; }
-.hud.chico .actividad li { font-size: 13px; line-height: 1.2; }
-.hud.chico .actividad li:nth-child(n + 3) { display: none; }
-.hud.chico .actividad b { display: inline; }
-.hud.tactil:not(.chico) .actividad { top: 186px; margin: 0; }
-.hud.chico:is(:has(.grito), [data-abajo='guia'], [data-abajo='precio'], [data-abajo='oferta']) .actividad, .hud.chico .juego:has(.viaje:not([hidden])) .actividad { visibility: hidden; }
 .hud.tactil .balizas { position: absolute; top: 158px; white-space: nowrap; }
 .hud.tactil.chico .juego:has(.viaje:not([hidden])) .balizas { top: 184px; }
 
@@ -192,24 +179,24 @@
 .hud.chico .guia .lectura { left: 124px; bottom: 8px; }
 .hud.chico .guia .cm { font-size: 52px; }
 .hud.chico .guia .dice { margin-top: 8px; font-size: 14px; }
-.hud.chico[data-abajo='guia'] :is(.mini, .lugar, .hoy, .meta, .racha, .balizas, .prescinde) { visibility: hidden; }
+.hud.chico[data-abajo='guia'] :is(.mini, .lugar, .meta, .racha, .balizas, .prescinde) { visibility: hidden; }
 .hud.chico[data-abajo='precio'] :is(.mini, .lugar, .extras) { visibility: hidden; }
 @media (max-width: 700px) and (orientation: portrait) {
-  .hud .actividad { display: none; }
   .hud .llamada, .hud.tactil .llamada { right: var(--der); bottom: calc(var(--aba) + 212px); }
   .juego:has(.llamada:not([hidden])) .acciones-pc { right: var(--der); }
   .hud.tactil:not([data-abajo='precio'], [data-abajo='oferta']):has(.llamada:not([hidden])) .apoyo { right: 0; bottom: calc(var(--aba) + 484px); }
   .hud.tactil:has(.llamada:not([hidden])):has(.subtitulo) .objetivo { visibility: hidden; }
   .enojo { left: var(--izq); width: 40vw; transform: none; text-align: left; }
-  .hud:is(.tactil, .chico) .objetivo { max-width: none; right: var(--der); left: var(--izq); top: calc(var(--arr) + 196px); font-size: 15px; }
+  .hud:is(.tactil, .chico) .objetivo { max-width: none; right: var(--der); left: var(--izq); top: calc(var(--arr) + 196px); font-size: 20px; }
+  .hud:is(.tactil, .chico) .objetivo:has(span + span) { font-size: 18px; }
   .hud.chico .juego:has(.viaje:not([hidden])) .objetivo { right: 196px; }
 }
 @media (max-height: 460px) {
   .hud.chico .objetivo { max-width: calc(100vw - 400px); }
+  .hud.chico .objetivo:has(span + span) { font-size: 16px; }
   .hud.chico .lugar { display: flex; align-items: center; gap: 10px; }
   .hud.chico .lugar time { display: block; order: 1; margin: 0; font-size: 22px; }
   .hud.chico .plata { grid-template-columns: auto auto; column-gap: 12px; }
-  .hud.chico .plata .hoy { grid-area: 1 / 1; align-self: end; margin: 0 0 3px; }
   .hud.chico .plata .total { grid-column: 2; }
   .hud.chico .plata .meta { grid-column: 1 / 3; max-width: max(210px, 100vw - 540px); }
   .hud.chico .plata .energia { display: flex; align-items: center; justify-content: flex-end; gap: 8px; width: auto; }
@@ -230,36 +217,30 @@
   .hud.tactil.chico { --lado: calc(var(--der) + 142px); }
   .hud.tactil.chico .marcas { padding: 0 var(--der) 0 var(--izq); }
   .hud.tactil.chico .extras { top: calc(var(--arr) - 4px); }
-  .hud.tactil.chico .extras [data-a='mapa'], .hud.tactil.chico .extras:not(.sin-celu) [data-a='foto'], .hud.tactil.chico .extras.sin-celu [data-a='telefono'] { display: none; }
+  .hud.tactil.chico .extras [data-a='mapa'], .hud.tactil.chico .extras.sin-celu [data-a='telefono'] { display: none; }
   .hud.tactil.chico .extras:has([data-a='mapa'].hay) [data-a='telefono'] { background: var(--oro); color: var(--tinta); }
   .hud.tactil.chico .plata { right: var(--lado); column-gap: 10px; }
-  .hud.tactil.chico .plata .total { grid-area: 1 / 1 / 2 / 3; font-size: 36px; }
+  .hud.tactil.chico .plata .total { grid-area: 1 / 1 / 2 / 3; font-size: 24px; }
   .hud.tactil.chico .plata .meta { max-width: 172px; text-wrap: balance; }
   .hud.tactil.chico .plata .energia { gap: 6px; }
   .hud.tactil.chico .plata .energia div { width: 50px; }
-  .hud.tactil.chico .plata .hoy { grid-area: auto / 1; margin: 1px 0 0; }
-  .hud.tactil.chico .plata .hoy:has(+ .racha[hidden]) { grid-column: 1 / 3; }
   .hud.tactil.chico .plata .racha { position: static; grid-column: 2; align-self: end; font-size: 18px; }
-  .hud.tactil.chico .actividad { right: -142px; width: 310px; }
   .hud.tactil.chico .lugar { flex-direction: column; align-items: flex-start; gap: 2px; }
   .hud.tactil.chico .lugar time { margin-left: 4px; font-size: 18px; }
   .hud.tactil.chico .plata .balizas, .hud.tactil.chico .juego:has(.viaje:not([hidden])) .balizas { top: 48px; right: -142px; gap: 3px; }
   .hud.tactil.chico .balizas span { font-size: 12px; }
   .hud.tactil.chico .balizas i { width: 18px; }
   .hud.tactil.chico .aviso { display: grid; justify-items: start; gap: 8px; left: calc(var(--izq) + 132px); right: calc(var(--lado) + 180px); top: calc(var(--arr) + 4px); }
-  .hud.tactil.chico .objetivo { position: relative; left: 0; top: 0; max-width: none; font-size: 16px; line-height: 1.25; }
-  .hud.tactil.chico .objetivo:has(span + span) { font-size: 14px; }
+  .hud.tactil.chico .objetivo { position: relative; left: 0; top: 0; max-width: none; font-size: 18px; line-height: 1.2; }
+  .hud.tactil.chico .objetivo:has(span + span) { font-size: 16px; }
   .hud.tactil.chico .viaje { right: var(--lado); top: calc(var(--arr) + 42px); }
-  .hud.tactil.chico .juego:has(.viaje:not([hidden])) :is(.meta, .hoy) { visibility: hidden; }
+  .hud.tactil.chico .juego:has(.viaje:not([hidden])) .meta { visibility: hidden; }
   .hud.tactil.chico .enojo { left: var(--izq); width: min(260px, 36vw); transform: none; text-align: left; }
-  .hud.tactil.chico:has(.enojo:not([hidden])) :is(.hoy, .racha) { visibility: hidden; }
+  .hud.tactil.chico:has(.enojo:not([hidden])) .racha { visibility: hidden; }
   .hud.tactil.chico .vejiga { left: calc(50% + 88px); }
   .hud.tactil.chico[data-abajo='guia'] .aviso { left: calc(var(--izq) + 268px); right: var(--der); top: calc(var(--arr) + 52px); justify-items: end; }
   .hud.tactil.chico[data-abajo='precio'] .aviso { left: var(--izq); right: auto; width: calc(30vw - var(--izq) - 10px); }
   .hud.tactil.chico[data-abajo='precio'] .plata { right: var(--der); }
-}
-@media (max-height: 355px) {
-  .hud.chico .actividad li + li { display: none; }
 }
 @media (max-height: 300px) {
   .hud.tactil.chico[data-abajo='guia'] .aviso { right: calc(var(--der) + 124px); }
@@ -272,14 +253,6 @@
   .plata, .objetivo, .viaje, .vejiga, .enojo, .llamada, .mini, .lugar, .acciones-pc, .guia, .apoyo > *, .suelta-aparte, .precio, .front .zona, .pie-mapa, .foto .abajo, .arriba, .etiqueta > *, .hoja { zoom: 1.3; }
   .hud .hoja { max-height: calc((100dvh - 48px) / 1.3); }
   .hud .celu { height: min(780px, calc((100dvh - 48px) / 1.3)); }
-}
-@media (max-height: 720px) {
-  .actividad li:nth-child(n + 4) { display: none; }
-}
-@media (max-height: 620px) {
-  .actividad li:nth-child(n + 3) { display: none; }
-  .juego:has(.junto-boton) .actividad li + li { display: none; }
-  .juego:has(.llamada:not([hidden])) .actividad { visibility: hidden; }
 }
 @media (max-width: 1150px) {
   .hud:not(.chico)[data-abajo='guia'] .lugar { visibility: hidden; }

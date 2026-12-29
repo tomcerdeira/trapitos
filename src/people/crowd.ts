@@ -28,6 +28,7 @@ const FAN_SHARE = 0.75
 const REACH = 70
 const ROOM = 26
 export const CALM = 34
+const LEASH = 0.2
 const SLICE_MS = 2.2
 const STAGE = 3.4
 const APART = 15
@@ -237,9 +238,10 @@ class Multitud implements Crowd {
   private watched(w: Vec2) { this.sphere.center.set(w.x, 1, w.z); return this.frustum.intersectsSphere(this.sphere) }
   private passerBy(b: Block): Walker {
     const w = new Walker()
+    const leash = Math.random() < LEASH && !this.walkers.some((p) => p.dog)
     for (let i = 0; i < 9; i++) {
       w.dressUp(this.serial++, b)
-      if (![...this.walkers, ...this.actors].some((p) => twins(w, p))) break
+      if ((leash || !w.dog) && ![...this.walkers, ...this.actors].some((p) => twins(w, p))) break
     }
     return w
   }

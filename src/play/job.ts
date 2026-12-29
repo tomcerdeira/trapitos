@@ -1,7 +1,8 @@
 import type { Car, GuideState } from '../cars/types'
 import type { Slot } from '../city/slots'
-import { type Barrio, type CarPlan, type Grade, NO_SELF, type Price, type Rng, type Save, comboMult, crashCost, plata, priceFor, resolveTip } from '../rules'
+import { type Barrio, type CarPlan, type Grade, NO_SELF, type Price, type Rng, type Save, comboMult, crashCost, pick, plata, priceFor, resolveTip } from '../rules'
 import type { PriceAsk } from '../hud/types'
+import { SABOR } from '../sabor'
 import { count } from '../stats'
 import { sweetTalk } from './detalles'
 import { confuse, stopDelaySeconds } from './mareo'
@@ -25,8 +26,12 @@ function gradeGuide(g: GuideState, { trapo, mate }: Save['self']): Grade {
   return g.kerb <= 0.75 && g.angle < 10 + mate * 2 ? 'bien' : 'lejos'
 }
 
+const THANKS_CHANCE = 1 / 3
 const SHOUT: Record<Grade, string[]> = {
-  clavado: ['¡Clavado!', '¡Una pinturita!', '¡Ni con la mano!'], bien: ['¡Ahí va bien!', '¡Entró!'], lejos: ['Quedó medio lejos', 'Y... entró'], choque: ['¡Crunch!', '¡Lo hiciste acordeón!'],
+  clavado: ['¡Clavado!', '¡Una pinturita!', '¡Ni con la mano!', '¡De manual!', '¡Para el cuadrito!', '¡Quirúrgico!', '¡Besó el cordón!'],
+  bien: ['¡Ahí va bien!', '¡Entró!', '¡Joya!', '¡De una!', '¡Prolijito!', '¡Ahí quedó!'],
+  lejos: ['Quedó medio lejos', 'Y... entró', 'Zafa', 'De lejos parece bien', 'El cordón está allá', 'Peor es nada'],
+  choque: ['¡Crunch!', '¡Lo hiciste acordeón!', '¡Uh, el paragolpes!', '¡Eso no sale con saliva!', '¡Era de frenar!', '¡Chau, óptica!'],
 }
 
 export class Job {
@@ -101,7 +106,7 @@ export class Job {
   }
 
   private waitCar() {
-    if (this.car.state === 'listo') { this.phase = 'espera'; this.t = 0; this.w.sound.play('freno', this.car); this.w.hud.say(this.car.plan.driver.name, this.terms.line ?? this.car.plan.line, 4) }
+    if (this.car.state === 'listo') { this.phase = 'espera'; this.t = 0; this.w.sound.play('freno', this.car); if (this.terms.free) this.w.hud.say(this.car.plan.driver.name, this.car.plan.line, 4) }
     else if (this.t > 40) this.cancel()
   }
 
@@ -129,7 +134,7 @@ export class Job {
     player.face(this.car)
     if (Math.abs(m.x) > 0.35) player.gesture(m.x > 0 ? 'derecha' : 'izquierda')
     else if (back) player.gesture(back > 0 ? 'dale' : 'adelante')
-    if (back > 0 && this.t - this.lastCall > 0.62) { this.lastCall = this.t; sound.play(Math.abs(m.x) > 0.35 ? 'quebra' : 'dale', this.car) }
+    if (back > 0 && this.t - this.lastCall > 1) { this.lastCall = this.t; sound.play(Math.abs(m.x) > 0.35 ? 'quebra' : 'dale', this.car) }
     if (back > 0 && g.progress > BEEP_FROM && this.t - this.lastBeep > 0.6 - 0.48 * close(g.progress)) { this.lastBeep = this.t; sound.play('sensor', undefined, close(g.progress)) }
     sound.engine({ rpm: 850 + Math.abs(this.car.speed) * 700, load: Math.abs(back) })
     if (g.bumped) { this.w.rig.shake(0.5); sound.play('toque', this.car); navigator.vibrate?.(60) }
@@ -166,7 +171,7 @@ export class Job {
     const result = { car, slot, plan: car.plan, grade, kerb: g.kerb }
     if (!terms.free && grade === 'choque') {
       const paid = -crashCost(terms.barrio, car.plan.spec)
-      w.hud.say(car.plan.driver.name, car.plan.driver.chau, 3)
+      w.hud.say(car.plan.driver.name, car.plan.driver.chau[0], 3)
       this.release()
       return this.end({ ...result, price: 'voluntad', paid })
     }
@@ -182,11 +187,11 @@ export class Job {
     sweetTalk(w)
     const boost = terms.boost(grade === 'clavado')
     const amounts = Object.fromEntries((['voluntad', 'tarifa', 'picante', ...(terms.match?.() ? ['partido' as const] : [])] as const).map((p) => [p, Math.round((priceFor(terms.barrio, car.plan.spec, p) * comboMult(terms.combo) * boost) / 100) * 100])) as PriceAsk['amounts']
-    const price = await w.hud.askPrice({ plan: { ...car.plan, line: terms.line ?? car.plan.line }, amounts, seconds: terms.seconds ?? 5 })
+    const price = await w.hud.askPrice({ plan: { ...car.plan, line: terms.line ?? car.plan.line }, amounts, seconds: terms.seconds ?? 7 })
     if (this.phase !== 'cobrar') return
     const tip = resolveTip(terms.rng, { barrio: terms.barrio, plan: car.plan, price, grade, combo: terms.combo, labia: w.save.self.labia + (terms.fear ?? 0), boost })
     w.traffic.react(car, tip.ok ? 'pay' : 'refuse')
-    w.hud.say(car.plan.driver.name, tip.ok ? car.plan.driver.gracias : car.plan.driver.chau, 3)
+    if (!tip.ok || terms.rng() < THANKS_CHANCE) w.hud.say(car.plan.driver.name, pick(terms.rng, tip.ok ? [...car.plan.driver.gracias, ...SABOR[terms.barrio.id].gracias] : car.plan.driver.chau), 3)
     if (tip.ok) { w.hud.shout(`+${plata(tip.amount)}`, 'plata'); w.sound.play('billete') } else w.sound.play('mal')
     w.player.gesture(!tip.ok ? 'bronca' : grade === 'clavado' && terms.combo ? 'racha' : tip.amount >= amounts.tarifa ? 'contar' : 'recibir')
     this.release()

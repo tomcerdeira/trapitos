@@ -14,7 +14,6 @@ import type { GuideState } from '../cars/types'
 export interface Blip { x: number; z: number; kind: 'lugar' | 'busca' | 'cliente' | 'chorro' | 'policia' | 'grua' | 'mision' | 'jefe' | 'kiosco' | 'novia' }
 export interface HudState {
   money: number
-  today: number
   hours: number
   heat: 0 | 1 | 2 | 3
   street: string
@@ -27,7 +26,7 @@ export interface HudState {
   phoneless?: boolean
   guide: (GuideState & { perfect: number; side?: 1 | -1; view?: 1 | -1 }) | null
   /** Without damage you are still on foot, on the way to the car. */
-  trip?: { left: number; total: number; meters: number; damage?: number } | null
+  trip?: { left: number; total: number; meters: number; damage?: number; turn?: { side: 1 | -1 | 0; meters: number; street: string } } | null
   pee?: { full: number; peeing: boolean; watched: boolean } | null
   enojo?: number | null
   energy?: number | null
@@ -67,6 +66,8 @@ export interface Mesa {
   tiro: boolean
   cantos: readonly { label: string; note?: string; jugada: Jugada }[]
 }
+/** 'charla' is small talk: it never waits and never covers another line. 'ya' shows at once and drops the rest. */
+export type Turn = 'charla' | 'ya'
 export interface Hud {
   mount(input: Input): void
   set(s: HudState): void
@@ -82,12 +83,12 @@ export interface Hud {
   placeBarrios(at: (id: BarrioId) => { x: number; y: number; visible: boolean }): void
   askPrice(q: PriceAsk): Promise<Price>
   offer(q: OfferAsk): Promise<number | null>
-  say(who: string, text: string, seconds?: number, smallTalk?: boolean): void
-  shout(text: string, tone: 'bien' | 'mal' | 'plata' | 'neutro', sub?: string): void
+  say(who: string, text: string, seconds?: number, turn?: Turn): boolean
+  shout(text: string, tone: 'bien' | 'mal' | 'plata' | 'neutro' | 'meta', sub?: string, turn?: 'ya'): void
   choice(title: string, text: string, options: string[], by?: readonly Autor[]): Promise<number>
   phone(save: Save, barrio: Barrio, a: { buy(group: Compra, id: SelfUp | SpotUp | RopaId | CosaId): void; wear(id: RopaId): void; order(o: Orden): void; fight(l: Lugar): void; call(c: Llamado): void; map(): void; photo(): void; close(): void }, open?: Compra): void
   kiosco(s: { money: number; energy: number; barrio: Barrio }, a: { buy(id: ProductoId): void; close(): void }): void
-  dayEnd(r: { stats: Stats; day: number; money: number; night: { total: number; lines: string[] }; meta: Meta | null; known: boolean; rank: string; card: HTMLCanvasElement }, a: { share(): Promise<string>; tweet(): void; next(): void; daily?(): void }): void
+  dayEnd(r: { stats: Stats; day: number; night: number; news: readonly string[]; card: HTMLCanvasElement }, a: { share(): Promise<string>; tweet(): void; next(): void; daily?(): void }): void
   daily(r: { n: number; cms: (number | null)[] | null; card: HTMLCanvasElement | null; prize: number; past: readonly DailyResult[] }, a: { start(): void; share(): Promise<string>; tweet(): void; close(): void }): void
   credits(): void
   updates(): void

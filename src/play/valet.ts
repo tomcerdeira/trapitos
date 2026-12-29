@@ -1,12 +1,16 @@
 import type { Car } from '../cars/types'
 import { CAR_HALF, type Slot } from '../city/slots'
 import type { Blip } from '../hud/types'
-import type { Grade } from '../rules'
+import { type Grade, pick } from '../rules'
 import { driveCar, stepOut } from './encargo'
 import { type Trouble, type World, near } from './world'
 
 const SECONDS = 75
 const KERB_GAP = 0.25
+const KEYS = [
+  'Tomá las llaves, estacionámelo vos. Y sin pasear, ¿eh?', 'Yo marcha atrás no sé. Tomá, hacelo vos.', 'Tomá la llave. La segunda entra con cariño.',
+  'Llego tarde. Estacionalo y no me toques la radio.', 'Dale vos, que a mí me mira la gente y me pongo nervioso.',
+]
 
 export interface ValetResult { car: Car; slot: Slot; grade: Grade; kerb: number; damage: number; late: boolean; joyride: number }
 
@@ -21,7 +25,7 @@ export class Valet implements Trouble {
     w.player.root.visible = false
     w.rig.drive(car)
     w.sound.play('puerta', car)
-    w.hud.say(car.plan.driver.name, 'Tomá las llaves, estacionámelo vos. Y sin pasear, ¿eh?', 4)
+    w.hud.say(car.plan.driver.name, pick(Math.random, KEYS), 4)
   }
 
   update(dt: number): void {

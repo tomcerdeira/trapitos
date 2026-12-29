@@ -4,6 +4,7 @@ import type { Banco } from './banco'
 export type Bus = 'musica' | 'voces' | 'efectos' | 'motores' | 'ambiente' | 'ui' | 'banda'
 const NIVEL: Record<Bus, number> = { musica: 0.95, voces: 1.6, efectos: 1.5, motores: 0.95, ambiente: 1.2, ui: 1.25, banda: 1.2 }
 export const GRUPO: Record<Bus, Grupo> = { musica: 'musica', banda: 'musica', voces: 'voces', efectos: 'efectos', ui: 'efectos', motores: 'calle', ambiente: 'calle' }
+const SUAVE: Record<Grupo, number> = { musica: 0.65, calle: 0.65, voces: 1, efectos: 1 }
 type Espacio = 'calle' | 'abierto' | 'sala'
 const ABIERTA = 20000
 const ESPACIOS: readonly Espacio[] = ['calle', 'abierto', 'sala']
@@ -96,7 +97,7 @@ export function crearMezcla(ctx: BaseAudioContext, banco: Banco): Mezcla {
     ctx, bus, eco, ecos, sala,
     silenciar: (m) => llave.gain.setTargetAtTime(m ? 0 : 1, ctx.currentTime, 0.025),
     volumen(g, v) {
-      const nivel = v * v
+      const nivel = v * v * SUAVE[g]
       for (const b of Object.keys(NIVEL) as Bus[]) {
         if (GRUPO[b] !== g) continue
         bus[b].gain.setTargetAtTime(NIVEL[b] * nivel, ctx.currentTime, 0.025)

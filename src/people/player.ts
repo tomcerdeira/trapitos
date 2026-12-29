@@ -4,6 +4,7 @@ import { clips, model } from '../assets'
 import type { City } from '../city/city'
 import type { Input } from '../core/inputTypes'
 import { spread } from '../core/spread'
+import type { Box } from '../cars/types'
 import type { Frame, Vec2 } from '../core/types'
 import type { Puesta } from '../ropa'
 import { robado, type VentaId } from '../ventas'
@@ -28,6 +29,7 @@ const WALK = 1.7
 const JOG = 4.2
 const SPRINT = 6.5
 const RADIUS = 0.34
+const BODY = 0.16
 const SAFE = 0.7
 const KNOCK = 3.6
 const STUN = 0.42
@@ -132,6 +134,14 @@ class Trapito implements Player {
   }
   face(p: Vec2 | null) { this.target = p }
   setObstacles(near: NearBoxes) { solids.near = near }
+  private people: () => readonly Vec2[] = () => []
+  setPeople(people: () => readonly Vec2[]) { this.people = people }
+  /** A person already too close does not count, or the player gets stuck. */
+  private bodies(): Box[] {
+    if (this._mode !== 'libre' || this.aim) return []
+    return this.people().filter((q) => { const d = Math.hypot(q.x - this.pos.x, q.z - this.pos.z); return d < 1.5 && d > RADIUS + BODY - 0.05 })
+      .map(({ x, z }) => ({ x, z, heading: 0, halfLen: BODY, halfWidth: BODY }))
+  }
   async setGear(trapo: number, zapatillas: number, puesta: Puesta = {}, slowly = false) {
     this.cloth.setLevel(trapo)
     const k = clamp(Math.round(zapatillas), 0, 4)
@@ -270,7 +280,7 @@ class Trapito implements Player {
       this.city.collide(this.pos, RADIUS)
     } else if (this.speed > 1e-3) {
       const boxes = solids.near(this.pos.x, this.pos.z, 6)
-      if (slide(this.city, this.pos, this.vel.x * dt, this.vel.z * dt, RADIUS, boxes)) this.vel = { x: (this.pos.x - ox) / dt, z: (this.pos.z - oz) / dt }
+      if (slide(this.city, this.pos, this.vel.x * dt, this.vel.z * dt, RADIUS, [...boxes, ...this.bodies()])) this.vel = { x: (this.pos.x - ox) / dt, z: (this.pos.z - oz) / dt }
     } else {
       const boxes = solids.near(this.pos.x, this.pos.z, 6)
       if (boxes.some((b) => overlaps(b, this.pos.x, this.pos.z, -0.2))) this.settle()

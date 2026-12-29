@@ -1,10 +1,10 @@
 import type { Car } from '../cars/types'
-import { pathLength, route } from '../city/route'
+import { Guia, pathLength, route } from '../city/route'
 import type { Vec2 } from '../core/types'
 import { URGENT } from '../hud/trip'
 import type { Blip, HudState } from '../hud/types'
 import { farAway } from '../people/correa'
-import { type Barrio, type Clientes, type Pendiente, type Rng, type Volante, pick, plata } from '../rules'
+import { type Barrio, type Clientes, type Pendiente, type Rng, type Volante, pick, plata, shuffled } from '../rules'
 import { SABOR, type Llamado } from '../sabor'
 import { Ring, missed } from './llamada'
 import { drift } from './mareo'
@@ -13,6 +13,7 @@ import { type Trouble, type World, near } from './world'
 const FIND_SECONDS = 60
 const FIND: [number, number] = [25, 95]
 const TRIP: [number, number] = [420, 800]
+const LONGEST_METERS = 1500
 const PACE = 9.5
 const SPARE = 16
 const ARRIVE = 9
@@ -41,7 +42,7 @@ export class Encargo implements Trouble {
   private phase: 'suena' | 'buscar' | 'manejar' = 'suena'
   private left = 0
   private total = 1
-  private path: Vec2[] = []
+  private guia: Guia | null = null
   private readonly ring: Ring
   private slot: string
   private greeting = 0
@@ -63,12 +64,10 @@ export class Encargo implements Trouble {
     return e
   }
   private static end(w: World, rng: Rng, car: Car): Vec2 | null {
-    const ends = w.city.edgesNear(car.x, car.z, TRIP[1]).filter((e) => e.road > 6 && e.length > 60)
-    for (let i = 0; i < 6 && ends.length; i++) {
-      const e = pick(rng, ends)
-      const to = w.city.pointOn(e, e.length / 2, 0)
-      const far = near(to, car)
-      if (far > TRIP[0] && far < TRIP[1] && route(w.city, car, to).length > 3) return to
+    const ends = w.city.edgesNear(car.x, car.z, TRIP[1]).filter((e) => e.road > 6 && e.length > 60).map((e) => w.city.pointOn(e, e.length / 2, 0)).filter((to) => near(to, car) > TRIP[0] && near(to, car) < TRIP[1])
+    for (const to of shuffled(rng, ends).slice(0, 14)) {
+      const way = route(w.city, car, to, { drive: true })
+      if (way.length > 3 && pathLength(way) < LONGEST_METERS) return to
     }
     return null
   }
@@ -99,7 +98,7 @@ export class Encargo implements Trouble {
 
   get stolen(): boolean { return this.call === CHOP }
   get driving(): boolean { return this.phase === 'manejar' }
-  get route(): readonly Vec2[] | undefined { return this.driving ? this.path : undefined }
+  get route(): readonly Vec2[] | undefined { return this.guia?.path }
 
   update(dt: number): void {
     const { input, player } = this.w
@@ -111,6 +110,8 @@ export class Encargo implements Trouble {
     }
     this.countDown(dt)
     if (this.phase === 'buscar') {
+      this.guia ??= new Guia(this.w.city, { x: this.car.x, z: this.car.z })
+      this.guia.update(dt, player.pos)
       if (this.greeting > 0 && (this.greeting -= dt) <= 0) this.ask()
       if (player.mode === 'libre' && near(player.pos, this.car) < 3.4 && input.pressed('usar')) { this.leave(); this.ride() }
       else if (this.left < 0) this.finish(false)
@@ -132,21 +133,19 @@ export class Encargo implements Trouble {
   }
   private ride(kept?: Volante & { left?: number }) {
     const { w, car } = this
-    this.path = route(w.city, car, this.to)
-    this.start('manejar', pathLength(this.path) / PACE + SPARE)
+    this.guia = new Guia(w.city, this.to, true)
+    this.guia.update(0, car, car.heading)
+    this.start('manejar', this.guia.meters / PACE + SPARE)
     if (kept) { this.total = kept.total; this.left = kept.left ?? kept.total; this.damage = kept.damage }
     w.player.mode = 'manejar'
     w.player.root.visible = false
     w.rig.drive(car)
     w.sound.play('puerta', car)
-    w.hud.shout('Pisalo', 'neutro', `Tenés ${Math.round(this.left)} segundos`)
   }
   private drive(dt: number) {
     const { w, car } = this
     this.damage += driveCar(w, car, dt)
-    if (this.path.length > 2 && near(car, this.path[1]) < 16) this.path.splice(0, 1)
-    this.path[0] = { x: car.x, z: car.z }
-    if (this.path[1] && near(car, this.path[1]) > 230) this.path = route(w.city, car, this.to)
+    this.guia!.update(dt, car, car.heading)
     if (near(car, this.to) < ARRIVE && Math.abs(car.speed) < 2.5) this.finish(true)
     else if (this.left < 0 || this.damage > 3) this.finish(false)
   }
@@ -185,8 +184,12 @@ export class Encargo implements Trouble {
   }
   get trip(): HudState['trip'] {
     if (this.phase === 'suena') return null
-    if (this.phase === 'buscar') return { left: Math.max(0, this.left), total: this.total, meters: near(this.w.player.pos, this.car) }
-    return { left: Math.max(0, this.left), total: this.total, meters: Math.round(pathLength(this.path)), damage: Math.min(1, this.damage / 3) }
+    if (this.phase === 'buscar') return { left: Math.max(0, this.left), total: this.total, meters: this.guia?.meters ?? near(this.w.player.pos, this.car) }
+    return { left: Math.max(0, this.left), total: this.total, meters: Math.round(this.guia!.meters), damage: Math.min(1, this.damage / 3), turn: this.turn }
+  }
+  private get turn() {
+    const next = this.guia?.next
+    return next?.street ? { side: next.side, meters: next.meters, street: this.w.streetName(next.street) } : undefined
   }
   get blips(): Blip[] { return this.phase === 'suena' ? [] : [{ ...(this.driving ? { x: this.to.x, z: this.to.z } : { x: this.car.x, z: this.car.z }), kind: 'mision' }] }
   get objective() {

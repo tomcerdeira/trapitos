@@ -27,7 +27,7 @@ const TO_CAMERA = Math.PI * 0.8
 const NOT_THESE = ['limo', 'bus', 'ufo', 'flete']
 const ORDER: Venganza[] = ['rayado', 'vidrio', 'gomas', 'auto']
 const ACTOS: Record<Venganza, Acto> = {
-  rayado: { label: 'Rayarle el auto', done: 'De punta a punta', taps: 5, heat: 0.3 },
+  rayado: { label: 'Rayarle el auto', done: 'De punta a punta', taps: 4, heat: 0.3 },
   vidrio: { label: 'Romper el vidrio y manotear', done: '¡Crash!', taps: 3, heat: 1.1 },
   gomas: { label: 'Desinflarle las gomas', done: 'Quedó en llanta', taps: 4, heat: 0.2 },
   auto: { label: 'Llevarte el auto', done: '', taps: 1, heat: 2 },
@@ -39,7 +39,8 @@ export class Desquite implements Trouble {
   over = false
   private plan: Venganza | null = null
   private left = SECONDS
-  private wait = WAIT
+  private age = 0
+  private asking = false
   private taps = 0
   private side: 0 | 1 | -1 = 0
   private t = 0
@@ -52,25 +53,35 @@ export class Desquite implements Trouble {
   private detour: { x: number; z: number }[] = []
   private owner: Npc | null = null
 
-  constructor(private w: World, private rng: Rng, readonly car: Car, private price: (b: Botin) => number, private done: (what: Venganza, heat: number) => void) {
-    w.player.mode = 'quieto'
-    w.player.face(car)
-  }
+  constructor(private w: World, private rng: Rng, readonly car: Car, private price: (b: Botin) => number, private done: (what: Venganza, heat: number) => void) {}
+
+  get waiting(): boolean { return !this.plan && !this.asking }
+  get ready(): boolean { return this.age > WAIT && this.reach() }
 
   private async ask() {
     const { w, car } = this
+    this.asking = true
+    w.player.mode = 'quieto'
+    w.player.face(car)
     const list = ORDER.filter((v) => v !== 'auto' || !NOT_THESE.includes(car.plan.spec.kind))
     const i = await w.hud.choice('No te pagó', `${car.plan.driver.name} se fue sin poner un peso. El auto quedó solo.`, [...list.map((v) => ACTOS[v].label), LET_GO])
     if (this.over) return
-    w.player.face(null)
-    w.player.mode = 'libre'
     if (!list[i]) return this.close()
+    this.release()
+    this.left = SECONDS
     this.plan = list[i]
   }
 
-  update(dt: number): void {
+  private release() {
+    this.asking = false
+    this.w.player.face(null)
+    if (this.w.player.mode === 'quieto') this.w.player.mode = 'libre'
+  }
+
+  update(dt: number, asks: boolean): void {
     const { w, car, plan } = this
-    if (!this.owner && WAIT - this.wait + dt >= stepOut) {
+    this.age += dt
+    if (!this.owner && this.age >= stepOut) {
       const along = (car as Auto).exitZ
       const s = Math.sin(car.heading), c = Math.cos(car.heading)
       const owner = w.crowd.spawn('conductor', car.x + c * 1.6 + s * along, car.z - s * 1.6 + c * along) as Actor
@@ -80,11 +91,12 @@ export class Desquite implements Trouble {
       this.owner = owner
     }
     if (this.owner) this.stroll(this.owner)
-    // Game time, not a timer: the menu must not open over the pause.
-    if (this.wait > 0 && (this.wait -= dt) <= 0) void this.ask()
-    if (!plan) return
+    if (asks) { void this.ask(); return }
+    if (this.asking) return
     if (!this.side) this.left -= dt
-    if (this.left < 0 || car.state !== 'estacionado') { w.hud.shout('Se te pasó la bronca', 'neutro'); return this.close() }
+    const late = this.left < 0 || car.state !== 'estacionado'
+    if (!plan) return late ? this.close() : undefined
+    if (late) { w.hud.shout('Se te pasó la bronca', 'neutro'); return this.close() }
     if (!this.side) {
       if (!this.reach() || !w.input.pressed('usar')) return
       if (plan === 'auto') return this.finish(plan, ACTOS[plan])
@@ -225,9 +237,7 @@ export class Desquite implements Trouble {
     this.over = true
     if (this.owner) this.w.crowd.remove(this.owner)
     if (this.side) { this.w.player.stand(null); this.w.rig.stage = null; this.w.player.mode = 'libre' }
-    if (this.plan) return
-    this.w.player.face(null)
-    if (this.w.player.mode === 'quieto') this.w.player.mode = 'libre'
+    if (this.asking) this.release()
   }
   get blips(): Blip[] { return this.plan ? [{ x: this.car.x, z: this.car.z, kind: 'mision' }] : [] }
   get objective() { return this.side ? ACTOS[this.plan!].label : this.plan ? `Acercate al auto: ${Math.max(0, Math.ceil(this.left))} s` : null }

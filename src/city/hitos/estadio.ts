@@ -3,7 +3,9 @@ import type { Clave } from './materiales'
 import { PASTO } from './paleta'
 
 export interface Paso { x: number; z: number; nx: number; nz: number }
-export interface Bandeja { d0: number; y0: number; d1: number; y1: number; filas: number }
+export interface Bandeja { d0: number; y0: number; d1: number; y1: number; filas: number; hueco?: { tramo: number; filas: number } }
+
+export const vacio = ({ hueco }: Bandeja, fila: number, tramo: number): boolean => !!hueco && tramo === hueco.tramo && fila < hueco.filas
 
 const RAYA = pintura('#f4f4ee', 0.9)
 const CESPED_A = pintura('#5f8a3a', 1)
@@ -36,9 +38,10 @@ export function herradura(hx: number, hz: number, r: number, tramo = 4): Paso[] 
 
 const at = (p: Paso, d: number, y: number): [number, number, number] => [p.x + p.nx * d, y, p.z + p.nz * d]
 
-export function cinta(k: Kit, c: readonly Paso[], a: P2, b: P2, p: Pintura | ((i: number) => Pintura), afuera = true, key: Clave = 'liso'): void {
+export function cinta(k: Kit, c: readonly Paso[], a: P2, b: P2, p: Pintura | ((i: number) => Pintura | null), afuera = true, key: Clave = 'liso'): void {
   for (let i = 0; i < c.length - 1; i++) {
     const w = typeof p === 'function' ? p(i) : p
+    if (!w) continue
     const [q, r] = [c[i], c[i + 1]]
     if (afuera) k.quad(key, at(q, a[0], a[1]), at(r, a[0], a[1]), at(r, b[0], b[1]), at(q, b[0], b[1]), w)
     else k.quad(key, at(r, a[0], a[1]), at(q, a[0], a[1]), at(q, b[0], b[1]), at(r, b[0], b[1]), w)
@@ -49,17 +52,18 @@ export function* grada(k: Kit, c: readonly Paso[], b: Bandeja, asiento: (fila: n
   const [dd, dy] = [(b.d1 - b.d0) / b.filas, (b.y1 - b.y0) / b.filas]
   for (let f = 0; f < b.filas; f++) {
     const [d, y] = [b.d0 + dd * f, b.y0 + dy * f]
-    cinta(k, c, [d, y], [d + dd, y], (i) => asiento(f, i), false)
+    cinta(k, c, [d, y], [d + dd, y], (i) => (vacio(b, f, i) ? null : asiento(f, i)), false)
     if (cemento) cinta(k, c, [d + dd, y], [d + dd, y + dy * 0.3], cemento, false)
-    cinta(k, c, [d + dd, cemento ? y + dy * 0.3 : y], [d + dd, y + dy], (i) => asiento(f, i), false)
+    cinta(k, c, [d + dd, cemento ? y + dy * 0.3 : y], [d + dd, y + dy], (i) => (vacio(b, f, i) ? null : asiento(f, i)), false)
     yield
   }
 }
 
 export function losa(k: Kit, c: readonly Paso[], b: Bandeja, p: Pintura, frente: Pintura): void {
-  cinta(k, c, [b.d0, b.y0 - 1.1], [b.d0, b.y0 + 0.9], frente, false)
-  cinta(k, c, [b.d0, b.y0 - 1.1], [b.d1, b.y1 - 1.6], p, true, 'concrete')
-  cinta(k, c, [b.d0, b.y0 + 0.9], [b.d0 + 0.18, b.y0 + 0.9], frente, false)
+  const entero = (w: Pintura) => (i: number) => (vacio(b, 0, i) ? null : w)
+  cinta(k, c, [b.d0, b.y0 - 1.1], [b.d0, b.y0 + 0.9], entero(frente), false)
+  cinta(k, c, [b.d0, b.y0 - 1.1], [b.d1, b.y1 - 1.6], entero(p), true, 'concrete')
+  cinta(k, c, [b.d0, b.y0 + 0.9], [b.d0 + 0.18, b.y0 + 0.9], entero(frente), false)
 }
 
 export function cancha(k: Kit, y: number, fino: boolean, margenX = 5, margenZ = 4): void {
