@@ -5,6 +5,10 @@ import type { City } from '../city/city'
 export type NearBoxes = (x: number, z: number, r: number) => Box[]
 export const solids: { near: NearBoxes } = { near: () => [] }
 
+/** Things that come and go: the stands of a scene, a scaffold. Who adds a box takes it out. */
+export const temporary = new Set<Box>()
+export const temporaryNear: NearBoxes = (x, z, r) => [...temporary].filter((b) => Math.hypot(b.x - x, b.z - z) < r + Math.max(b.halfLen, b.halfWidth))
+
 export const damp = (from: number, to: number, rate: number, dt: number) => from + (to - from) * (1 - Math.exp(-rate * dt))
 export const duty: { post: Vec2 | null } = { post: null }
 export const thin = (b: Box) => b.halfLen < 0.5 && b.halfWidth < 0.5
@@ -42,7 +46,7 @@ export function pushBoxes(p: Vec2, r: number, boxes: readonly Box[]): boolean {
 }
 
 export function insideBuilding(city: City, x: number, z: number, margin = 0): boolean {
-  return city.blocksNear(x, z, margin + 1).some((b) => b.kind !== 1 && city.toBlock(b, x, z).dist < margin - 1e-3)
+  return city.wallsNear(x, z, margin + 1).some((b) => city.toBlock(b, x, z).dist < margin - 1e-3)
 }
 
 export function clearSpot(city: City, p: Vec2, r: number): Vec2 {
@@ -80,7 +84,7 @@ export function slide(city: City, p: Vec2, dx: number, dz: number, r: number, bo
 export function clearLine(city: City, a: Vec2, b: Vec2, margin: number, step = 1.5): boolean {
   const l = Math.hypot(b.x - a.x, b.z - a.z)
   const n = Math.ceil(l / step)
-  const blocks = city.blocksNear((a.x + b.x) / 2, (a.z + b.z) / 2, l / 2 + margin + 1).filter((q) => q.kind !== 1)
+  const blocks = city.wallsNear((a.x + b.x) / 2, (a.z + b.z) / 2, l / 2 + margin + 1)
   for (let i = 0; i <= n; i++) {
     const [x, z] = [a.x + ((b.x - a.x) * i) / (n || 1), a.z + ((b.z - a.z) * i) / (n || 1)]
     for (const q of blocks) if (Math.hypot(q.cx - x, q.cz - z) < q.radius + margin && city.toBlock(q, x, z).dist < margin) return false

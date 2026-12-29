@@ -1,6 +1,8 @@
 import * as THREE from 'three'
 import type { Frame } from '../core/types'
 import { shareUniforms, U } from '../core/uniforms'
+import type { Box } from '../cars/types'
+import { temporary } from '../people/solid'
 import { Batch, NO_DYE, type Dress } from '../people/batch'
 import { outfit } from '../people/wardrobe'
 import { seeded } from '../rules'
@@ -261,11 +263,15 @@ export function createStreetLife(world: World, buildings: Buildings, streets: St
     }
   }
 
+  const standing: Box[] = []
+  /** Something on the ground that stops a walker. */
+  const stop = (x: number, z: number, half: number) => { const b: Box = { x, z, heading: 0, halfLen: half, halfWidth: half }; standing.push(b); temporary.add(b) }
   function scaffold(p: Spot, t: number) {
     const offset = .68 - p.width / 2
     const x = p.x + sin(p.turn) * offset, z = p.z + cos(p.turn) * offset
     place(x, .15, z, p.turn)
     dress(frames, add(frames, 0xffffff, anchor))
+    for (const u of [-2, 2]) for (const v of [-.51, .51]) stop(x + u * cos(p.turn) + v * sin(p.turn), z - u * sin(p.turn) + v * cos(p.turn), .05)
     if (hours.value < 7 || hours.value >= 19) return
     voice(p, t, 'martillo', true, 6)
     for (const side of [-1, 1]) {
@@ -348,6 +354,7 @@ export function createStreetLife(world: World, buildings: Buildings, streets: St
         for (const side of [-1, 1]) {
           place(px + side * nz * .65, .15, pz - side * nx * .65, turn - side * PI / 2)
           person(side > 0 ? 'explica' : 'escucha', pair[side > 0 ? 0 : 1], f.t + side)
+          stop(px + side * nz * .65, pz - side * nx * .65, .16)
         }
         chatting = true
       }
@@ -395,6 +402,7 @@ export function createStreetLife(world: World, buildings: Buildings, streets: St
         const side = b.id % 2 ? 1 : -1
         place(b.x + side * 1.62 * cos(b.turn), b.y, b.z - side * 1.62 * sin(b.turn), b.turn - side * PI / 2)
         person('trabaja', trash, f.t + n)
+        stop(b.x + side * 1.62 * cos(b.turn), b.z - side * 1.62 * sin(b.turn), .16)
         if (people && body) {
           body.fist(people.baked.tracks.get('trabaja')!, f.t + n, grip)
           anchor.multiply(piece.matrix.makeRotationZ(.07 * sin(2.42 * (f.t + n))).setPosition(grip.x, grip.y - .02, grip.z - .02))
@@ -489,6 +497,7 @@ export function createStreetLife(world: World, buildings: Buildings, streets: St
   function update(f: Frame, fighting: boolean, police: boolean) {
     hours.value = look.env.hours
     root.visible = f.altitude < 55
+    for (const b of standing.splice(0)) temporary.delete(b)
     if (!root.visible) return
     const { x, z } = f.focus
     root.position.set(x, 0, z)

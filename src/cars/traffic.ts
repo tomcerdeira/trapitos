@@ -16,6 +16,7 @@ import { Flow, roomAt } from './flow'
 import { Fleet } from './fleet'
 import type { Baked } from '../people/bake'
 import type { FolkName } from '../people/clips'
+import type { NearBoxes } from '../people/solid'
 import { CarFx } from './fx'
 import { Kerb, kerbOf } from './kerb'
 import { bend, type Lane, Roads, type Track } from './lanes'
@@ -40,7 +41,7 @@ const TOO_LONG = 40
 const BUILD_MS = 2.2
 const still: GuideState = { progress: 0, kerb: 0, rear: 0, front: 0, angle: 0, bumps: 0, bumped: false, blind: false, sliding: false, drift: 0 }
 
-interface TrafficSounds { onHonk: ((c: Car) => void) | null; onBump: ((c: Car, force: number) => void) | null; dressWith(folk: (name: FolkName) => Baked | null): void }
+interface TrafficSounds { things: NearBoxes; onHonk: ((c: Car) => void) | null; onBump: ((c: Car, force: number) => void) | null; dressWith(folk: (name: FolkName) => Baked | null): void }
 
 class CityTraffic implements Traffic, TrafficSounds {
   readonly root = new THREE.Group()
@@ -80,6 +81,8 @@ class CityTraffic implements Traffic, TrafficSounds {
     this.root.add(this.fleet.root, this.fx.root)
   }
 
+  /** Poles, trees and stands: they stop the car that the player drives. */
+  things: NearBoxes = () => []
   dressWith(folk: (name: FolkName) => Baked | null) { this.fx.folk = folk }
   get cars(): readonly Auto[] {
     if (this.kerb.changed || this.movers.changed) {
@@ -335,7 +338,7 @@ class CityTraffic implements Traffic, TrafficSounds {
     const a = car as Auto
     if (a.state !== 'manejado') this.takeWheel(a)
     const near = [...this.kerb.near(a.x, a.z, 9), ...this.movers.list.filter((o) => o !== a && Math.hypot(o.x - a.x, o.z - a.z) < 14)]
-    const hit = driveStep(a, input, dt, this.city, near, (o, force) => this.alarm(o, a, force))
+    const hit = driveStep(a, input, dt, this.city, this.things(a.x, a.z, a.dims.len / 2 + 2), near, (o, force) => this.alarm(o, a, force))
     if (hit > 0.4) this.onBump?.(a, hit)
     if (input.throttle > 0.5 && a.speed < 8 && this.rng() < dt * 14) this.fx.puff(a)
     return { hit }

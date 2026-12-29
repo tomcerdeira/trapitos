@@ -18,6 +18,7 @@ export type Gesture = 'silbar' | 'dale' | 'adelante' | 'izquierda' | 'derecha' |
 export type PlayerMode = 'libre' | 'guiar' | 'quieto' | 'manejar'
 
 export interface Player extends System {
+  setPeople(people: () => readonly Vec2[]): void
   readonly pos: THREE.Vector3
   heading: number
   readonly speed: number
