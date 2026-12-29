@@ -11,6 +11,9 @@ import { type ChangaId, type Rng, pick, shuffled } from '../rules'
 import { lleva, precio, venta } from '../ventas'
 import type { Colega } from './colega'
 import { pause } from './job'
+import { alVecino } from './manos/clientes'
+import { Elegir } from './manos/elegir'
+import { Faena } from './manos/faena'
 import { prop, stuff } from './propTools'
 import { type Cuadra, type World, near } from './world'
 
@@ -45,6 +48,7 @@ const bottle = (parent: THREE.Object3D) => prop(parent, 'botella', (p) => {
 export class Changas {
   busy = false
   private over = false
+  private faena: Faena | null = null
   private washed = new WeakSet<Car>()
   private car: Car | null = null
   private look = 0
@@ -92,6 +96,7 @@ export class Changas {
       w.crowd.remove(l.npc)
       return false
     })
+    this.faena?.update(dt)
     if (this.busy) return
     if (this.deals.wants('vidrios') && (this.look -= dt) < 0) {
       this.look = LOOK_EVERY
@@ -166,15 +171,15 @@ export class Changas {
     await this.scene(npc, async () => {
       w.hud.say('Un vecino', pick(rng, WANTS), 2, 'ya')
       npc.mood = 'habla'
-      await pause(1200)
+      await pause(700)
       if (this.over) return
-      w.player.hold('chupetines')
-      w.player.gesture('vender')
       w.sound.play('cosa/chupetines', w.player.pos)
-      await pause(900)
-      if (this.over) return
+      const juego = new Elegir(w, rng, alVecino(w, npc))
+      await new Promise<void>((ok) => { this.faena = new Faena(w, juego, null, () => ok()) })
+      this.faena = null
+      if (!juego.part) { npc.mood = 'quieto'; return }
       w.hud.say('Un vecino', pick(rng, TAKES), 2, 'ya')
-      const paid = Math.round(precio(this.home.barrio, venta('chupetines'), LOLLIPOP) / 100) * 100
+      const paid = Math.round(precio(this.home.barrio, venta('chupetines'), LOLLIPOP * juego.worth) / 100) * 100
       w.player.gesture('recibir')
       w.sound.play('moneda', w.player.pos)
       this.buyer = null
@@ -258,6 +263,7 @@ export class Changas {
 
   get route(): readonly Vec2[] | undefined { return this.guia?.path }
   get prompts(): HudState['prompts'] {
+    if (this.faena) return this.faena.prompts
     const s = !this.busy && this.w.player.mode === 'libre' && this.reached(this.spots)
     return s && s.label ? [{ action: 'usar', label: s.label }] : []
   }
@@ -265,6 +271,7 @@ export class Changas {
   close(): void {
     const { w } = this
     this.over = true
+    this.faena?.close()
     if (this.busy) { this.busy = false; w.player.face(null); w.player.mode = 'libre' }
     for (const n of [this.buyer, this.her, ...this.leaving.map((l) => l.npc)]) if (n) w.crowd.remove(n)
     for (const t of [...(this.bottles ?? []), this.flowers]) t?.root.removeFromParent()

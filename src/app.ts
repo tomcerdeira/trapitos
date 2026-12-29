@@ -657,7 +657,7 @@ function step(real: number) {
     const k = Math.min(4000, f.altitude / Math.max(0.15, -v.y))
     f.focus.set(camera.position.x + v.x * k, 0, camera.position.z + v.z * k)
   } else f.focus.set(player.pos.x, 0, player.pos.z)
-  U.uReveal.value.set(player.pos.x, player.pos.y + 1.2, player.pos.z, mode === 'juego' && player.mode !== 'manejar' && !rig.stage?.at ? 1 : 0)
+  U.uReveal.value.set(player.pos.x, player.pos.y + 1.2, player.pos.z, mode === 'juego' && player.mode !== 'manejar' && !rig.stage?.at && !rig.filming ? 1 : 0)
   traffic.setPedestrians([...crowd.positions(), player.pos])
   crowd.guestPose = rig.guestPose
   crowd.street(traffic.cars, rig.foe, !!framing, look.env.weather === 'lluvia', partner, save.total)

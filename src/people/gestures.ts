@@ -20,7 +20,7 @@ const OPEN: Curl = [0.05, 0.02, 0.02, 0.04, 0.08]
 const FIST: Curl = [0.7, 0.8, 0.85, 0.9, 0.9]
 const PINCH: Curl = [1.4, 0.6, 0.62, 0.68, 0.76]
 
-export type Prop = 'mate' | 'llave' | 'cascote' | 'botin' | 'ramo' | 'billetes' | 'celular'
+export type Prop = 'mate' | 'botin' | 'ramo' | 'billetes' | 'celular'
 export interface GestureDef {
   dur: number
   hold?: boolean
@@ -144,15 +144,6 @@ export const HURT: GestureDef = {
   },
 }
 
-const cleanGlass = (side: number): GestureDef => ({
-  dur: 1, hold: true, prop: 'botin', snap: () => 1.9,
-  pose: () => ({
-    spine: [18, side * 20, 3 * side], head: [-9, -14 * side, 0], hip: [side * 0.045, -0.08, 0.09], footL: [0.07, 0, 0.24],
-    L: { at: [side * 0.46 - 0.17, 0.16 + side * 0.07, 0.78], elbow: 35, fingers: [0, 1, 0.1], palm: [-1, 0, 0], curl: FIST },
-    R: { at: [0.36, -0.5, -0.12], elbow: 44 },
-  }),
-})
-
 export const GESTURES: Record<Gesture, GestureDef> = {
   silbar: {
     dur: 1.75,
@@ -233,22 +224,6 @@ export const GESTURES: Record<Gesture, GestureDef> = {
   latigazo: { dur: 0.95, pose: latigazo, snap: (t) => (t > 0.2 && t < 0.5 ? 3 : 1.6), whip: (t) => hold(t, 0.05, 0.22, 0.5, 0.8) },
   reves: { dur: 0.95, pose: reves, snap: (t) => (t > 0.18 && t < 0.5 ? 3 : 1.7), whip: (t) => hold(t, 0.05, 0.2, 0.52, 0.8) },
   giro: { dur: 0.98, pose: giro, snap: () => 2.4, whip: (t) => hold(t, 0.04, 0.12, 0.55, 0.85), spin: (t) => ease((t - TURN[0]) / (TURN[1] - TURN[0])) * -TAU },
-  raya: {
-    dur: 1, hold: true, prop: 'llave',
-    pose: (t) => ({ spine: [9, 12, 7 + Math.sin(t * 9)], head: [9, 24 + Math.sin(t * 2.2) * 9, 0], L: { at: [0.62, -0.64 + Math.sin(t * 13) * 0.012, 0.22], elbow: 34, fingers: [0.95, -0.25, 0.3], palm: [0.1, -0.9, 0.3], curl: [0.35, 0.45, 0.75, 0.9, 0.9] }, R: { at: [0.5, -0.45, -0.2], elbow: 44, fingers: [0.5, -0.4, 0.3], palm: [0, -1, 0], curl: FIST } }),
-  },
-  cascotazo: {
-    dur: 0.8, prop: 'cascote', snap: (t) => (t > 0.18 && t < 0.42 ? 3.2 : 1.7),
-    pose: (t) => {
-      const wind = hold(t, 0, 0.19, 0.21, 0.31)
-      const hit = hold(t, 0.2, 0.3, 0.38, 0.75)
-      return {
-        spine: [-16 * wind + 24 * hit, 38 * wind - 26 * hit, 8 * wind - 6 * hit], head: [8 * wind - 12 * hit, -26 * wind + 16 * hit, 0], hip: [0.03 * wind, -0.04 * wind - 0.09 * hit, -0.1 * wind + 0.17 * hit], hipTurn: 14 * wind - 12 * hit, footL: [0.07, 0.04 * wind, -0.12 * wind], footR: [-0.07, 0, 0.2 * hit],
-        L: { at: keys(t, [[0, [0.35, 0, 0.5]], [0.2, [0.55, 0.62, -0.42]], [0.3, [0.02, 0.02, 0.98]], [0.38, [0.02, -0.02, 0.95]], [0.8, [0.35, -0.2, 0.55]]]), elbow: mix(76, 40, hit), fingers: mix3([0.1, 0.9, -0.4], [0, 0.1, 1], hit), palm: [-0.4, -0.7, 0.4], curl: [0.35, 0.5, 0.5, 0.5, 0.5] },
-        R: { at: [0.45, -0.2 + 0.2 * wind, 0.45 - 0.5 * hit], elbow: 50, fingers: [0.1, 0.4, 0.8], palm: [-0.6, -0.4, 0], curl: FIST },
-      }
-    },
-  },
   manotea: {
     dur: 1.35,
     pose: (t) => {
@@ -393,8 +368,6 @@ export const GESTURES: Record<Gesture, GestureDef> = {
     const arm: ArmPose = { at: [0.03, -0.36, 0.56], elbow: 48, fingers: [-0.8, 0.25, 0.45], palm: [-0.3, 0.6, -0.6], curl: [0.4, 0.5, 0.5, 0.5, 0.5] }
     return { spine: [-2, 0, 0], head: [Math.sin(t * 1.3) * 1.5, 0, 0], L: arm, R: arm }
   } },
-  limpiaIzq: cleanGlass(1),
-  limpiaDer: cleanGlass(-1),
   vender: { ...entrega('botin'), snap: () => 1.7, pose: (t) => GESTURES.regala.pose(t + 0.25) },
   recibir: payment(1.42),
   contar: payment(2.65, (t) => {

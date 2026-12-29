@@ -5,6 +5,7 @@ import { device, h } from './dom'
 import { type Front, createFront } from './front'
 import { createLesson } from './lesson'
 import { askOffer } from './offer'
+import { createTarea } from './tarea'
 import { createPause, creditsFrom } from './pause'
 import { createKiosk } from './kiosco'
 import { createCine } from './cine'
@@ -36,6 +37,7 @@ export function createHud(root: HTMLElement, city: City, front: Front = createFr
   const photo = createPhoto(el)
   const tele = createTele(el)
   const cine = createCine(el)
+  const tarea = createTarea(play.el)
   const sheets = createSheets(over, () => mode())
   const mesa = createMesa(el, () => sheets.open)
   const lesson = createLesson(play.el, stack, play.top, play.glow)
@@ -108,6 +110,7 @@ export function createHud(root: HTMLElement, city: City, front: Front = createFr
       if (tray === mine) tray = null
       return picked
     },
+    tarea,
     say: speech.say,
     shout: speech.shout,
     choice(title, text, options, by) {

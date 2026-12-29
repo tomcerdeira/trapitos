@@ -20,7 +20,7 @@ float carNoise(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0
   return mix(mix(mix(carHash(i), carHash(i + vec3(1,0,0)), f.x), mix(carHash(i + vec3(0,1,0)), carHash(i + vec3(1,1,0)), f.x), f.y),
     mix(mix(carHash(i + vec3(0,0,1)), carHash(i + vec3(1,0,1)), f.x), mix(carHash(i + vec3(0,1,1)), carHash(i + vec3(1,1,1)), f.x), f.y), f.z); }
 float carDirt;`
-/** aMisc.z = side * (grime and wear, 0 to 2 + 2 * (scratch steps, 0 to 31 + 32 * window hits, 0 to 3, + 128 if washed)). */
+/** aMisc.z = side * (grime and wear, 0 to 2 + 2 * (32 * window hits, 0 to 3, + 128 if washed)). */
 const HARM = /* glsl */ `
 float harm = floor(abs(vMisc.z) * 0.5 + 0.001);
 float washed = step(128.0, harm);
@@ -52,19 +52,7 @@ if (worn > 0.01) {
 carDirt = clamp(min(used, 1.0) * (low * (0.35 + grime) + 0.1 * grime), 0.0, 0.85) * (1.0 - step(0.05, vMat.w));
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.15, 0.125, 0.1), carDirt);
 carDirt = max(carDirt, worn * 0.8);
-float steps = mod(harm, 32.0);
-if (steps > 0.5 && vMat.x > 0.5) {
-  float to = 1.35 - steps * 0.0871;
-  float z = vLocal.z * sign(vMisc.z);
-  float hand = 0.8 + 0.09 * (carNoise(vec3(z * 1.9, 2.0, 5.0)) - 0.5) + 0.02 * (carNoise(vec3(z * 13.0, 7.0, 1.0)) - 0.5);
-  float press = 0.35 + carNoise(vec3(z * 6.0, 4.0, 9.0));
-  float far = abs(vLocal.y - hand) / press;
-  float first = 1.0 - smoothstep(0.003, 0.0085, far);
-  float again = 0.8 * step(abs(z - 0.25), 0.55) * (1.0 - smoothstep(0.001, 0.004, abs(vLocal.y - hand + 0.03 + 0.05 * (z - 0.3)) / press));
-  float cut = harmed * smoothstep(to, to + 0.03, z) * (1.0 - smoothstep(1.2, 1.35, z)) * max(first, again);
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.02), harmed * step(to, z) * step(z, 1.3) * 0.45 * (1.0 - smoothstep(0.008, 0.016, far)));
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.78, 0.77, 0.74), cut);
-}`
+`
 
 const LIGHTS = /* glsl */ `
 float kind = floor(vMat.w * 10.0 + 0.5);

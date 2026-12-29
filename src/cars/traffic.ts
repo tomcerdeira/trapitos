@@ -351,19 +351,22 @@ class CityTraffic implements Traffic, TrafficSounds {
     a.blinker = a.backing = a.slide = a.spinRate = 0
   }
   headlights(car: Car) { (car as Auto).flash = 0.75 }
+  shape(car: Car) { return this.catalog.get((car as Auto).key)! }
+  skin(car: Car) { return this.fleet.skins.get((car as Auto).key)! }
+  place(car: Car, out: THREE.Matrix4) { const a = car as Auto; return out.makeRotationFromEuler(new THREE.Euler(a.pitch, a.heading, a.roll, 'YXZ')).setPosition(a.x, a.y, a.z) }
+  pane(car: Car) { const a = car as Auto; const door = openings[a.key]; return { x: a.dims.width * 0.42, y: door ? (door[2] + door[3]) / 2 : this.fx.paneOf(a), z: a.paneZ } }
+  chips(at: Vec2 & { y: number }, out: Vec2) { this.fx.debris.chips(at, out, 2) }
   wash(car: Car) { const a = car as Auto; a.dirt = Math.abs(a.dirt) > 1 ? -Math.abs(a.dirt) : 0 }
-  damage(car: Car, what: 'rayado' | 'vidrio' | 'gomas' | null, from: Vec2, part = 1) {
+  damage(car: Car, what: 'vidrio' | 'gomas' | null, from: Vec2, part = 1) {
     const a = car as Auto
     a.side = (from.x - a.x) * Math.cos(a.heading) - (from.z - a.z) * Math.sin(a.heading) < 0 ? -1 : 1
     const [s, c] = [Math.sin(a.heading), Math.cos(a.heading)]
     const out = { x: c * a.side, z: -s * a.side }
     const at = (along: number, y: number, wide = 0.5) => ({ x: a.x + s * along + out.x * a.dims.width * wide, y, z: a.z + c * along + out.z * a.dims.width * wide })
-    if (what === 'rayado') { a.scratch = part; this.fx.debris.chips(at(a.side * (1.35 - 2.7 * part), 0.8), out, 2) }
-    else if (what === 'vidrio') {
+    if (what === 'vidrio') {
       a.cracks = Math.round(part * 3)
       a.shove(0, -a.side * 0.3)
-      const door = openings[a.key]
-      const pane = at(a.paneZ, door ? (door[2] + door[3]) / 2 : this.fx.paneOf(a), 0.42)
+      const pane = at(a.paneZ, this.pane(a).y, 0.42)
       if (part < 1) this.fx.debris.chips(pane, out, 7)
       else { a.alarm = 6; this.fx.debris.shatter(pane, out, this.city.groundAt(pane.x + out.x * 0.5, pane.z + out.z * 0.5)) }
     } else if (what === 'gomas') { a.flat = part; a.shove(0, -a.side * 0.12); this.fx.debris.hiss({ x: from.x - out.x * 0.4, y: 0.32, z: from.z - out.z * 0.4 }, out) }

@@ -6,13 +6,16 @@ import { SABOR } from '../sabor'
 import { type VentaId, bandeja, lleva, necesita, precio, robado, sinUno, suerte, venta } from '../ventas'
 import { sweetTalk } from './detalles'
 import { pause } from './job'
+import { alConductor } from './manos/clientes'
+import { Elegir } from './manos/elegir'
+import { Faena } from './manos/faena'
+import { Limpiar } from './manos/limpiar'
 import { type World, near } from './world'
 
 const REACH = 4.6
 const LINGER = 26
 const GONE = 11
-const STROKES = 4
-const WIPE_SECONDS = 3
+const CLEAN = 0.85
 const WIPED = {
   clean: ['Un espejo. Tomá, te lo ganaste.', '¡Mirá vos! Hay una calle ahí afuera.', 'Ni en el lavadero, maestro.', 'Ahora veo los pozos. Gracias, creo.'],
   gone: ['Me voy, me voy. Tomá algo.', 'Quedó a medias, pero me esperan.', 'Dejalo así, que se seca solo.'],
@@ -28,19 +31,34 @@ export class Ventas {
   private fresh: { car: Car; left: number } | null = null
   private served = new WeakSet<Car>()
   private talking = false
-  private wipe: { car: Car; left: number; n: number; due: number; alone?: true } | null = null
+  private faena: Faena | null = null
   private over = false
 
   constructor(private w: World, private rng: Rng, private barrio: Barrio, private boost: () => number, private sold: (paid: number, what: VentaId, done: boolean) => void) {}
 
-  get busy(): boolean { return this.talking || !!this.wipe }
-  clean(car: Car): void {
+  get busy(): boolean { return this.talking || !!this.faena }
+  clean(car: Car): void { this.wash(car, precio(this.barrio, venta('vidrios'), 1), true) }
+  private wash(car: Car, due: number, alone = false) {
     const { w } = this
-    w.player.mode = 'quieto'
-    w.player.face(car)
-    w.player.hold('vidrios')
     w.sound.play('cosa/vidrios', car)
-    this.wipe = { car, left: WIPE_SECONDS, n: 0, due: precio(this.barrio, venta('vidrios'), 1), alone: true }
+    this.faena = new Faena(w, new Limpiar(w, car, this.rng), car, (how, part) => {
+      const clean = part >= CLEAN
+      if (clean) w.traffic.wash(car)
+      if (!alone) w.hud.say(car.plan.driver.name, pick(this.rng, WIPED[clean ? 'clean' : how === 'arranco' ? 'gone' : 'dirty']), 2.5)
+      this.pay(due * (clean ? 1 : alone ? 0 : part * 0.5), 'vidrios', clean)
+      this.done()
+    })
+  }
+  private treat(car: Car, who: string, due: number) {
+    const { w, rng } = this
+    w.sound.play('cosa/chupetines', w.player.pos)
+    w.traffic.react(car, 'ask')
+    const juego = new Elegir(w, rng, alConductor(w, car))
+    this.faena = new Faena(w, juego, car, () => {
+      if (juego.part) this.pay(due * juego.worth, 'chupetines', true, 'venta')
+      else w.hud.say(who, pick(rng, NO), 2.5)
+      this.done()
+    })
   }
   arrive(car: Car) { this.fresh = { car, left: LINGER } }
 
@@ -54,7 +72,7 @@ export class Ventas {
 
   update(dt: number, free: boolean): void {
     if (this.fresh && ((this.fresh.left -= dt) < 0 || this.fresh.car.state !== 'estacionado')) this.fresh = null
-    if (this.wipe) return this.scrub(dt)
+    if (this.faena) return this.faena.update(dt)
     if (!free || !this.open || !this.w.input.pressed('usar')) return
     const car = this.target()
     if (car) void this.offer(car)
@@ -82,7 +100,8 @@ export class Ventas {
     if (near(car, w.player.pos) > GONE) { w.hud.shout('Arrancó', 'neutro', 'Al que está en la calle, rapidito'); return this.done() }
     if (id && rng() < suerte(need, id)) {
       w.hud.say(who, pick(rng, id === need ? SI : BUENO), 2.5)
-      if (id === 'vidrios') { w.player.hold(id); this.talking = false; this.wipe = { car, left: WIPE_SECONDS, n: 0, due: precio(this.barrio, venta(id), boost) * (id === need ? 1.4 : 1) }; w.sound.play('cosa/vidrios', car); return }
+      if (id === 'chupetines' && w.traffic.shape(car).seat) return this.treat(car, who, precio(this.barrio, venta(id), boost) * (id === need ? 1.4 : 0.8))
+      if (id === 'vidrios') return this.wash(car, precio(this.barrio, venta(id), boost) * (id === need ? 1.4 : 1))
       await this.sell(id, precio(this.barrio, venta(id), boost) * (id === need ? 1.4 : 0.8))
       return this.done()
     }
@@ -112,35 +131,17 @@ export class Ventas {
     if (paid) { this.w.player.gesture('recibir'); this.w.hud.shout(`+${plata(paid)}`, 'plata'); this.w.sound.play(coins, this.w.player.pos) }
   }
 
-  private scrub(dt: number) {
-    const { w } = this
-    const j = this.wipe!
-    j.left -= dt
-    if (w.input.pressed('usar')) {
-      j.n++
-      w.sound.play('limpiavidrios', j.car)
-    }
-    w.player.gesture(j.n % 2 ? 'limpiaIzq' : 'limpiaDer')
-    const gone = near(j.car, w.player.pos) > GONE
-    if (j.n < STROKES && j.left > 0 && !gone) return
-    this.wipe = null
-    const clean = j.n >= STROKES
-    if (clean) w.traffic.wash(j.car)
-    if (!j.alone) w.hud.say(j.car.plan.driver.name, pick(this.rng, WIPED[clean ? 'clean' : gone ? 'gone' : 'dirty']), 2.5)
-    this.pay(j.due * (clean ? 1 : j.alone ? 0 : (j.n / STROKES) * 0.5), 'vidrios', clean)
-    this.done()
-  }
-
   private done() {
     this.talking = false
+    this.faena = null
     this.w.player.face(null)
     this.w.player.mode = 'libre'
   }
 
   get prompts(): HudState['prompts'] {
-    if (this.wipe) return [{ action: 'usar', label: `Pasale el secador: ${STROKES - this.wipe.n}` }]
+    if (this.faena) return this.faena.prompts
     return this.open && this.target() ? [{ action: 'usar', label: 'Ofrecer' }] : []
   }
   get blips(): Blip[] { return this.fresh && this.open ? [{ x: this.fresh.car.x, z: this.fresh.car.z, kind: 'cliente' }] : [] }
-  close() { this.over = true; if (this.busy) this.done(); this.wipe = null }
+  close() { this.over = true; this.faena?.close(); if (this.busy) this.done() }
 }
