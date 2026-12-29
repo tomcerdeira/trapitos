@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import type { Slot } from '../../city/slots'
 import type { Agarre, Mano } from '../../people/mano'
+import { once } from '../../people/shapes'
 import type { View } from '../../people/view'
 import { cono } from '../../puesto/muebles'
 import type { World } from '../world'
@@ -19,6 +20,8 @@ const TIP = 0.5
 const FOV = 46
 const GRIP: Agarre = { at: new THREE.Vector3(0, 0, 0), up: new THREE.Vector3(0, 0.2, -1), fingers: new THREE.Vector3(-0.8, -0.6, -0.2), curl: [0.6, 0.65, 0.7, 0.75, 0.8] }
 
+const ringModel = once(() => new THREE.Mesh(new THREE.RingGeometry(0.7, 1, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffc93c', transparent: true, opacity: 0.9 })))
+
 interface Slide { cone: THREE.Group; from: THREE.Vector3; dir: THREE.Vector3; far: number; t: number }
 
 export class Apartar implements Juego {
@@ -27,7 +30,7 @@ export class Apartar implements Juego {
   private mano: Mano
   private hand = new THREE.Group()
   private cone: THREE.Group
-  private ring: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>
+  private ring = ringModel()
   private placed = 0
   private charge = 0
   private held = false
@@ -42,7 +45,7 @@ export class Apartar implements Juego {
     const along = Math.sin(slot.heading) * (player.pos.x - slot.x) + Math.cos(slot.heading) * (player.pos.z - slot.z)
     this.root.position.set(slot.x, city.groundAt(slot.x, slot.z), slot.z)
     this.root.rotation.y = slot.heading + (along > 0 ? Math.PI : 0)
-    this.ring = new THREE.Mesh(new THREE.RingGeometry(this.near * 0.7, this.near, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffc93c', transparent: true, opacity: 0.9 }))
+    this.ring.scale.setScalar(this.near)
     this.mano = player.arm()
     this.cone = this.another()
     this.root.add(this.ring, this.hand)
@@ -50,7 +53,7 @@ export class Apartar implements Juego {
   }
 
   private another() {
-    const cone = this.w.puesto.make((o) => cono(o, 0, 0, 0))
+    const cone = this.w.puesto.make('cono', (o) => cono(o, 0, 0, 0))
     this.root.add(cone)
     return cone
   }
@@ -128,9 +131,5 @@ export class Apartar implements Juego {
     else this.cone = new THREE.Group()
   }
 
-  close() {
-    this.root.removeFromParent()
-    this.ring.geometry.dispose()
-    this.ring.material.dispose()
-  }
+  close() { this.root.removeFromParent() }
 }

@@ -31,16 +31,24 @@ const HANDLE: Agarre = { at: new THREE.Vector3(0.084, 0, 0), up: UP, fingers: ne
 
 const boardModel = once(() => new Model().add({ color: '#a8743f', rough: 0.8 }, box(0.6, 0.024, 0.36, 0.006)))
 
+const wetModels = once(() => {
+  const flat = (r: number, sides: number, look: THREE.MeshStandardMaterialParameters) => new THREE.Mesh(new THREE.CircleGeometry(r, sides).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial(look))
+  return {
+    stream: new THREE.Mesh(new THREE.CylinderGeometry(0.0035, 0.0028, 1, 8), new THREE.MeshStandardMaterial({ color: '#dfe9dc', roughness: 0.1, transparent: true, opacity: 0.75 })),
+    foam: flat(0.029, 20, { color: '#b9c06a', roughness: 0.5 }),
+    puddle: flat(0.11, 24, { color: '#4a3a24', roughness: 0.08, transparent: true, opacity: 0.7 }),
+  }
+})
+
 export class Cebar implements Juego {
   readonly seconds = 30
   private mano: Mano
   private root = new THREE.Group()
   private mate = mateModel().group(new THREE.Group())
   private thermos = makeBotin('termo')
-  private water = new THREE.MeshStandardMaterial({ color: '#dfe9dc', roughness: 0.1, transparent: true, opacity: 0.75 })
-  private stream = new THREE.Mesh(new THREE.CylinderGeometry(0.0035, 0.0028, 1, 8), this.water)
-  private foam = new THREE.Mesh(new THREE.CircleGeometry(0.029, 20).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#b9c06a', roughness: 0.5 }))
-  private puddle = new THREE.Mesh(new THREE.CircleGeometry(0.11, 24).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#4a3a24', roughness: 0.08, transparent: true, opacity: 0.7 }))
+  private stream = wetModels().stream
+  private foam = wetModels().foam
+  private puddle = wetModels().puddle
   private from: number
   private level = 0
   private tilt = REST
@@ -61,7 +69,7 @@ export class Cebar implements Juego {
     const [x, z] = [npc.x + (dx / far) * APART, npc.z + (dz / far) * APART]
     this.root.position.set(x, city.groundAt(x, z), z)
     this.root.rotation.y = Math.atan2(dx, dz)
-    this.root.add(puesto.make((o) => { cajon(o, 0, 0, 0, 0, seeded(3), null); cajon(o, 0, 0.25, 0, 0.06, seeded(4), null)}), this.mate, this.thermos, this.stream, this.puddle)
+    this.root.add(puesto.make('cajones', (o) => { cajon(o, 0, 0, 0, 0, seeded(3), null); cajon(o, 0, 0.25, 0, 0.06, seeded(4), null)}), this.mate, this.thermos, this.stream, this.puddle)
     this.mate.scale.setScalar(SIZE)
     this.mate.add(this.foam)
     const board = boardModel().group(new THREE.Group())
@@ -156,8 +164,5 @@ export class Cebar implements Juego {
     this.npc.mood = 'habla'
   }
 
-  close() {
-    this.root.removeFromParent()
-    for (const m of [this.stream, this.foam, this.puddle]) { m.geometry.dispose(); (m.material as THREE.Material).dispose() }
-  }
+  close() { this.root.removeFromParent() }
 }

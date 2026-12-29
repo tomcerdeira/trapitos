@@ -116,7 +116,6 @@ export class Calco {
   dispose(): void {
     this.mesh.removeFromParent()
     this.geometry.dispose()
-    this.texture.dispose()
-    this.mesh.material.dispose()
+    this.texture.dispose() // not the material: its shader would go too, and the next game would build it again
   }
 }

@@ -31,15 +31,24 @@ const radioModel = once(() => {
 })
 const knobModel = once(() => new Model().add(BLACK, rod(0.028, 0.026, 28, 0.025), [0, 0, 0], [Math.PI / 2, 0, 0]).add(CHROME, box(0.004, 0.024, 0.003, 0.001), [0, 0.012, 0.0135]))
 
+const dialModel = once(() => {
+  const canvas = document.createElement('canvas')
+  canvas.width = WIDE
+  canvas.height = TALL
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.colorSpace = THREE.SRGBColorSpace
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.1), new THREE.MeshBasicMaterial({ map: texture }))
+  glass.position.set(0, 0.168, 0.0735)
+  return { pen: canvas.getContext('2d')!, texture, glass }
+})
+
 export class Sintonizar implements Juego {
   readonly seconds = 28
   private root = new THREE.Group()
   private knob = knobModel().group(new THREE.Group())
   private mano: Mano
   private tool = new THREE.Group()
-  private pen: CanvasRenderingContext2D
-  private texture: THREE.CanvasTexture
-  private glass: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>
+  private dial = dialModel()
   private needle = 0.5
   private station: number
   private decoys: readonly { at: number; name: FocoName }[]
@@ -56,17 +65,9 @@ export class Sintonizar implements Juego {
     this.wide = 0.022 + level * 0.008
     this.station = rng() < 0.5 ? 0.08 + rng() * 0.2 : 0.72 + rng() * 0.2
     this.decoys = DECOYS.map((name, i) => ({ name, at: 0.2 + i * 0.3 }))
-    const canvas = document.createElement('canvas')
-    canvas.width = WIDE
-    canvas.height = TALL
-    this.pen = canvas.getContext('2d')!
-    this.texture = new THREE.CanvasTexture(canvas)
-    this.texture.colorSpace = THREE.SRGBColorSpace
-    this.glass = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.1), new THREE.MeshBasicMaterial({ map: this.texture }))
-    this.glass.position.set(0, 0.168, 0.0735)
     this.knob.position.copy(KNOB)
     radioModel().group(this.root)
-    this.root.add(this.glass, this.knob)
+    this.root.add(this.dial.glass, this.knob)
     const [x, y, z, turn] = PLACES[level]
     this.root.position.set(x, y, z)
     this.root.rotation.y = turn
@@ -133,7 +134,7 @@ export class Sintonizar implements Juego {
     sound.play('handy', player.pos, 0.5)
   }
   private draw() {
-    const { pen, needle } = this
+    const { dial: { pen, texture }, needle } = this
     const x = (f: number) => 24 + f * (WIDE - 48)
     pen.fillStyle = '#ffdf9a'
     pen.fillRect(0, 0, WIDE, TALL)
@@ -146,15 +147,12 @@ export class Sintonizar implements Juego {
     for (let i = 0; i < 5; i++) { pen.fillStyle = i < lit ? (i > 3 ? '#2f9e44' : '#e8590c') : '#b89a60'; pen.beginPath(); pen.arc(WIDE / 2 - 80 + i * 40, 118, 13, 0, 7); pen.fill() }
     pen.fillStyle = '#d6201c'
     pen.fillRect(x(needle) - 3, 6, 6, 88)
-    this.texture.needsUpdate = true
+    texture.needsUpdate = true
   }
 
   close() {
     for (const o of [this.root, this.tool]) o.removeFromParent()
     this.heard?.foco.stop()
-    this.texture.dispose()
-    this.glass.geometry.dispose()
-    this.glass.material.dispose()
     this.w.puesto.tune(false)
   }
 }

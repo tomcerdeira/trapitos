@@ -37,7 +37,7 @@ export interface Puesto extends System {
   readonly cones: Vec2[]
   readonly quiet: boolean
   group(what: 'chori' | 'parlante'): THREE.Group | null
-  make(build: (o: Obra) => void): THREE.Group
+  make(what: string, build: (o: Obra) => void): THREE.Group
   cook(on: boolean): void
   tune(on: boolean): void
 }
@@ -84,6 +84,7 @@ class PuestoImpl implements Puesto {
   private humo = new Humo(this.luz)
   private perro = new Perro(this.lamina)
   private entera: THREE.BufferGeometry | null = null
+  private hechos = new Map<string, THREE.Group>()
   quiet = false
   private cucha = this.armarCucha()
   private piezas = new Map<Armado, Pieza>()
@@ -170,7 +171,12 @@ class PuestoImpl implements Puesto {
   get fire(): Fogon | null { return this.piezas.get('chori')?.fogon ?? null }
   get cones(): Vec2[] { const s = this.sitio; return s ? s.conos.slice(0, CONOS[this.niveles.conos]).map((x) => alMundo(s, x, 0.24)) : [] }
   group(what: 'chori' | 'parlante'): THREE.Group | null { return this.piezas.get(what)?.grupo ?? null }
-  make(build: (o: Obra) => void): THREE.Group { const o = new Obra(); build(o); return this.mallas(o) }
+  make(what: string, build: (o: Obra) => void): THREE.Group {
+    const o = new Obra()
+    const made = this.hechos.get(what) ?? (build(o), this.mallas(o))
+    this.hechos.set(what, made)
+    return made.clone()
+  }
   tune(on: boolean) { this.quiet = on }
   cook(on: boolean) {
     const solido = this.piezas.get('chori')?.grupo.children[0] as THREE.Mesh | undefined

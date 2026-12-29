@@ -34,6 +34,8 @@ const boardModel = once(() => new Model().add({ color: '#8a5b34', rough: 0.85 },
 const bowlModels = SALSAS.map(({ tint }) => once(() => new Model()
   .add({ color: '#ece7da', rough: 0.35 }, lathe([[0, 0], [0.026, 0], [0.043, 0.03], [0.04, 0.03], [0.024, 0.006], [0, 0.005]], 22))
   .add({ color: tint, rough: 0.5 }, ball(0.036, 16), [0, 0.018, 0], [0, 0, 0], [1, 0.25, 1])))
+const dropModels = SALSAS.map(({ tint }) => once(() => new Model().add({ color: tint, rough: 0.45 }, ball(0.012, 10))))
+const skin = once(() => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42 }))
 
 interface Chorizo { mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>; cooked: [number, number]; under: 0 | 1; heat: number; seat: number; from: THREE.Vector3; t: number; dish: number; state: 'fuego' | 'vuelta' | 'sale' | 'listo' }
 
@@ -58,7 +60,7 @@ export class Asar implements Juego {
     this.wanted = pick(rng, SALSAS)
     this.root.position.set(x + ASIDE[level], TOP[level], z)
     this.choris = Array.from({ length: CHORIS }, (_, i) => {
-      const mesh = new THREE.Mesh(sausage().clone(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42 }))
+      const mesh = new THREE.Mesh(sausage().clone(), skin())
       mesh.geometry.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(mesh.geometry.attributes.position.count * 3), 3))
       mesh.position.copy(this.place(i))
       mesh.castShadow = true
@@ -68,7 +70,7 @@ export class Asar implements Juego {
     board.position.set(0.03, 0.012, BOARD)
     this.bowls = bowlModels.map((m, i) => { const g = m().group(new THREE.Group()); g.position.set(-0.29 + i * 0.105, 0.023, BOARD); return g })
     this.root.add(board, ...this.bowls, ...this.choris.map((c) => c.mesh))
-    this.tongs = puesto.make((o) => { o.en(0, -0.34, 0, 0, () => pinza(o, 0, 0, 0, 0), 0, Math.PI / 2) })
+    this.tongs = puesto.make('pinza', (o) => { o.en(0, -0.34, 0, 0, () => pinza(o, 0, 0, 0, 0), 0, Math.PI / 2) })
     this.mano = player.arm()
     puesto.cook(true)
     puesto.group('chori')!.add(this.root)
@@ -139,7 +141,7 @@ export class Asar implements Juego {
     if (!burnt) this.serve(c.dish)
   }
   private serve(dish: number) {
-    const bread = this.w.puesto.make((o) => choripan(o, 0, 0, 0, Math.PI / 2, seeded(dish)))
+    const bread = this.w.puesto.make(`choripan${dish}`, (o) => choripan(o, 0, 0, 0, Math.PI / 2, seeded(dish)))
     bread.position.copy(this.plate(dish)).setY(0.023)
     bread.scale.setScalar(0.85)
     this.root.add(bread)
@@ -179,9 +181,8 @@ export class Asar implements Juego {
     this.happy = SALSAS[i] === this.wanted
     const { sound, player } = this.w
     sound.play(this.happy ? 'bien' : 'mal', player.pos)
-    const drop = new Model().add({ color: SALSAS[i].tint, rough: 0.45 }, ball(0.012, 10))
     for (let n = 0; n < this.good; n++) for (const z of [-0.045, -0.015, 0.015, 0.045]) {
-      const g = drop.group(new THREE.Group())
+      const g = dropModels[i]().group(new THREE.Group())
       g.position.copy(this.plate(n)).add(new THREE.Vector3(0, 0.028, z))
       this.root.add(g)
     }
@@ -189,7 +190,7 @@ export class Asar implements Juego {
 
   close() {
     for (const o of [this.root, this.tongs]) o.removeFromParent()
-    for (const { mesh } of this.choris) { mesh.geometry.dispose(); mesh.material.dispose() }
+    for (const { mesh } of this.choris) mesh.geometry.dispose()
     this.w.puesto.cook(false)
   }
 }
