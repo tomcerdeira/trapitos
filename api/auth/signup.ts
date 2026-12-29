@@ -1,6 +1,6 @@
 import { accountService } from '../_lib/accounts.js'
 import { PASSWORD_MAX, PASSWORD_MIN } from '../_lib/password.js'
-import { answerOrFail, cleanEmail, readForm, refuse } from '../_lib/request.js'
+import { answerOrFail, cleanEmail, ipOf, readForm, refuse } from '../_lib/request.js'
 import { requireSecret, startSession } from '../_lib/session.js'
 
 /** Same rule as the pattern in online.html. */
@@ -14,6 +14,6 @@ export async function POST(request: Request): Promise<Response> {
   if (!email || !USERNAME.test(username) || typeof password !== 'string' || password.length < PASSWORD_MIN || password.length > PASSWORD_MAX) return refuse(400, 'invalid')
   return answerOrFail('account not created', async () => {
     requireSecret() // or the account is made and the player still gets an error
-    return startSession(await accountService.signUp(email, username, password), 201)
+    return startSession(await accountService.signUp(email, username, password, ipOf(request)), 201)
   })
 }

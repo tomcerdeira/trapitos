@@ -1,0 +1,12 @@
+@import '../landing/landing.css';
+
+html[lang='en'] [lang='es'], html[lang='es'] [lang='en'] { display: none; }
+.legal { max-width: 720px; margin: 0 auto; padding: max(24px, env(safe-area-inset-top)) var(--edge) 80px; }
+.legal .top { display: flex; align-items: center; justify-content: space-between; }
+.legal .top .mark { font-size: 34px; text-decoration: none; }
+.legal .top button { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 650; cursor: pointer; }
+.legal h1 { position: absolute; clip-path: inset(50%); }
+.legal h2 { margin: 56px 0 18px; font-size: 48px; scroll-margin-top: 24px; }
+.legal h3 { margin: 26px 0 6px; font-size: 26px; }
+.legal p { margin-top: 10px; }
+.legal a { text-underline-offset: 4px; }

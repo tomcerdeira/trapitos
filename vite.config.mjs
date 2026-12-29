@@ -89,7 +89,7 @@ const cdn = {
   },
 }
 
-const PAGES = { play: 'play/index.html', online: 'online.html' }
+const PAGES = { play: 'play/index.html', online: 'online.html', legal: 'legal.html' }
 
 /** One build per page (see package.json), so the pages share no script. */
 export default ({ command, mode }) => {

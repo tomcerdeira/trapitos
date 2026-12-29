@@ -69,6 +69,7 @@ TypeScript, [three.js](https://threejs.org) and Vite. There is no game engine an
 | `src/sound` | Music, voices and street noise, all synthesised in the browser |
 | `src/hud` | Menus and on-screen text |
 | `src/landing` | The landing page: styles, pictures and films |
+| `src/legal` | The page at `/legal`: contact, terms and privacy |
 | `src/online` | Trapitos ONLINE: the account page at `/online`, the banner and waitlist on the other pages, and the test room |
 | `scripts` | Offline tools that turn the source models and city data into `public/a` |
 
@@ -76,13 +77,17 @@ The scripts read from `assets-raw/`, which is not in the repo because it is over
 
 ## Accounts
 
-`/online` uses five routes in `api/auth`: `POST signup`, `POST login`, `POST logout`, `GET me` and `POST look`. The test room uses a sixth, `GET room`. The session is a signed token in an HttpOnly cookie that lasts 7 days. The server needs `DATABASE_URL` and `JWT_SECRET`. `bun run users` makes the tables if they are missing and lists the accounts.
+`/online` uses six routes in `api/auth`: `POST signup`, `POST login`, `POST logout`, `POST reset`, `GET me` and `POST look`. The test room uses `GET room`. The session is a signed token in an HttpOnly cookie that lasts 7 days. The server needs `DATABASE_URL` and `JWT_SECRET`. `bun run users` makes the tables if they are missing and lists the accounts.
+
+No email goes out yet. A player who forgets the password writes to us. Run `bun run reset <email or player name>` and send the link that it prints only to the email of the account, because the link opens that account. It works one time, for 24 hours. A new password closes the old sessions.
+
+The `tries` table limits log-ins, sign-ups, new passwords and card payments in windows of 15 minutes. The limits are in [api/_lib/limits.ts](api/_lib/limits.ts). The table keeps a code in place of the email or the address.
 
 The first time that a player enters, the page asks for a trapito: a man or a woman, hair, face, skin marks, body and colors. The account keeps it in the `look` column. [src/persona.ts](src/persona.ts) has the options and the limits, and the server uses the same file to check them. Add new options at the end of a list, or the accounts change their look. Put a new option in `ADDED_LATER` too, or the accounts that do not have it lose their trapito. `node scripts/build-face.mjs` makes the clean face, `src/people/cara.webp`, from the head in `public/a/trapito.glb`.
 
 An account pays before it makes a trapito: 19,999 pesos each 12 months, as a Mercado Pago subscription that renews by itself. The player pays on the Mercado Pago page or with a card on ours, where the card form is also from Mercado Pago and our server gets only a token. `POST /api/pay` answers with the address of their page or charges the card, `GET /api/pay` reads the state and `POST /api/pay/cancel` stops the renewal. Each account has a Mercado Pago plan of its own, and the plan tells who paid. The `subscriptions` table keeps the plan and the date until which the account is paid. `bun run users` makes it. The server asks Mercado Pago when a player comes back, so there are no webhooks. It needs `MERCADOPAGO_ACCESS_TOKEN`, and `VITE_MERCADOPAGO_PUBLIC_KEY` for the card form. Use the test ones outside production. Mercado Pago does not accept `localhost` as the address to come back to.
 
-A player needs a paid account and a trapito to enter a room. `GET room` gives a ticket that lasts two minutes and carries the look. The game signs it with a key that it makes from `JWT_SECRET`, and the [room server](https://github.com/tomcerdeira/trapitos-server) checks it with the public half. If `JWT_SECRET` changes, change `TICKET_PUBLIC_KEY` there too. `bun run dev` does not serve `api`, so a room does not open there.
+A player needs a paid account and a trapito to enter a room. `GET room` gives a ticket that lasts two minutes and carries the id of the account and the look. An account has one seat: when it enters again, the room server closes the first one. The game signs it with a key that it makes from `JWT_SECRET`, and the [room server](https://github.com/tomcerdeira/trapitos-server) checks it with the public half. If `JWT_SECRET` changes, change `TICKET_PUBLIC_KEY` there too. `bun run dev` does not serve `api`, so a room does not open there.
 
 ## Hosting
 

@@ -74,12 +74,12 @@ function roll(): void {
   play()
 }
 
-const [signup, login, wants] = root.querySelectorAll('form')
+const [signup, login, reset, wants] = root.querySelectorAll('form')
 
 const inside = (): boolean => lobby.classList.contains('in')
 
-type Step = 'signup' | 'login' | 'pay' | 'create' | 'wants' | 'account'
-const FOCUS: Record<Step, string> = { signup: 'form[data-step=signup] input', login: 'form[data-step=login] input', pay: '[data-step=pay] h1', create: '.maker h1', wants: 'form .said', account: '[data-step=account] h1' }
+type Step = 'signup' | 'login' | 'forgot' | 'reset' | 'pay' | 'create' | 'wants' | 'account'
+const FOCUS: Record<Step, string> = { signup: 'form[data-step=signup] input', login: 'form[data-step=login] input', forgot: '[data-step=forgot] h1', reset: 'form[data-step=reset] [type=password]', pay: '[data-step=pay] h1', create: '.maker h1', wants: 'form .said', account: '[data-step=account] h1' }
 function show(step: Step, focus = true): void {
   lobby.querySelectorAll<HTMLElement>('[data-step]').forEach((el) => { el.hidden = !el.dataset.step!.split(' ').includes(step) })
   notOut.hidden = true
@@ -228,6 +228,7 @@ startAccount(signup, '/api/auth/signup', async (user) => {
   enter(user, voted || !answer?.ok ? 'account' : 'wants')
 })
 startAccount(login, '/api/auth/login', (user) => { loggedIn = true; email = user.email; enter(user, 'account') })
+startAccount(reset, '/api/auth/reset', (user) => { loggedIn = true; email = user.email; enter(user, 'account') })
 startWants(wants, () => email, () => { void home(player!.look) })
 root.querySelector('.close')!.addEventListener('click', () => { void home(player!.look) })
 
@@ -246,13 +247,22 @@ out.addEventListener('click', async () => {
   show('login')
 })
 
-const asked = (): 'signup' | 'login' => location.hash === '#login' ? 'login' : 'signup'
-addEventListener('hashchange', () => { if (!signup.hidden || !login.hidden) show(asked()) })
-const known = rememberedPlayer()
+const RESET = '#reset='
+const asked = (): Step => location.hash === '#login' ? 'login' : location.hash === '#forgot' ? 'forgot' : 'signup'
+addEventListener('hashchange', () => {
+  if (location.hash.startsWith(RESET)) location.reload()
+  else if (!player) show(asked())
+})
+const token = location.hash.startsWith(RESET) ? location.hash.slice(RESET.length) : ''
+if (token) {
+  reset.querySelector<HTMLInputElement>('[name=token]')!.value = token
+  history.replaceState(null, '', location.pathname)
+}
+const known = token ? null : rememberedPlayer()
 let vote = false
 try { vote = !!sessionStorage.getItem(VOTE_AFTER_PAY) } catch (e) { console.warn('No vote after the payment', e) }
 if (known) enter(known, vote ? 'wants' : 'account')
-else show(asked(), false)
+else show(token ? 'reset' : asked(), false)
 if (known) void currentUser().then((user) => {
   if (player !== known) return
   loggedIn = !!user

@@ -39,14 +39,19 @@ html[lang='en'] [lang='es'], html[lang='es'] [lang='en'] { display: none; }
 #waitlist .line { margin-bottom: 28px; font-size: clamp(48px, min(5.6vw, 10.5vh), 96px); outline: 0; }
 #waitlist .line em { color: #ffc944; font-style: normal; }
 #waitlist form:where(:not(#card *)) { justify-items: start; text-wrap: pretty; }
-#waitlist form:is([data-step='signup'], [data-step='login']) { grid-template-columns: 1fr 1fr; align-items: end; gap: 14px 12px; }
-#waitlist form:is([data-step='signup'], [data-step='login']) > :is(label, .join) { width: 100%; }
-#waitlist form:is([data-step='signup'], [data-step='login']) > p, #waitlist form[data-step='login'] .join { grid-column: 1 / -1; }
+#waitlist form:is([data-step='signup'], [data-step='login'], [data-step='reset']) { grid-template-columns: 1fr 1fr; align-items: end; gap: 14px 12px; }
+#waitlist form:is([data-step='signup'], [data-step='login'], [data-step='reset']) > :is(label, .join) { width: 100%; }
+#waitlist form:is([data-step='signup'], [data-step='login'], [data-step='reset']) > p, #waitlist form[data-step='login'] .join { grid-column: 1 / -1; }
 #waitlist label:has(> :is([type='text'], [type='email'], [type='password'])) { display: grid; gap: 5px; font-size: 15px; font-weight: 650; }
 #waitlist label > input:not([type='checkbox']) { font-size: 17px; font-weight: 500; }
 #waitlist .failed { color: #ffc944; font-weight: 650; }
 #waitlist :is(.swap, .failed) a { font-weight: 700; text-underline-offset: 4px; }
 #film .join { display: none; }
+#waitlist .help { margin-top: 18px; }
+body:not(.rooms) .open { display: none; }
+#waitlist [data-step='forgot'] .swap { margin-top: 18px; }
+.rooms .lobby:not(.empty) .solo, .solo.link { display: none; }
+.rooms .lobby:not(.empty) .solo.link { display: table; margin-top: 10px; line-height: 44px; }
 #waitlist .count { font-size: 18px; }
 #waitlist [data-step='pay'] > p { max-width: 420px; margin: 0 0 18px; }
 #waitlist .price { margin: 0; font-weight: 650; }
@@ -140,7 +145,7 @@ html[lang='en'] [lang='es'], html[lang='es'] [lang='en'] { display: none; }
   #waitlist .line { margin-bottom: 16px; font-size: clamp(38px, 11.6vw, 56px); }
   #waitlist [data-step='pay'] .line { font-size: min(10.5vw, 56px); }
   #waitlist .price small { display: block; }
-  #waitlist form:is([data-step='signup'], [data-step='login']) { grid-template-columns: 1fr; gap: 10px; }
+  #waitlist form:is([data-step='signup'], [data-step='login'], [data-step='reset']) { grid-template-columns: 1fr; gap: 10px; }
   #waitlist legend { font-size: 34px; }
 }
 @media (max-height: 480px) {

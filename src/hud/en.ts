@@ -56,7 +56,7 @@ export const EN: Record<string, string> = {
   'Entrando a la sala': 'Joining room',
   'Copiar invitación': 'Copy invite', 'Invitación copiada': 'Invite copied', 'Enlace de invitación': 'Invite link', 'Salir de la sala': 'Leave room',
   'Volviendo a conectar': 'Reconnecting', 'La sala está llena': 'This room is full', 'Esta sala ya cerró': 'This room has closed',
-  'No se pudo conectar': 'Could not connect', 'Hay muchas salas abiertas': 'Too many rooms open',
+  'No se pudo conectar': 'Could not connect', 'Entraste desde otro lugar': 'You entered from another place', 'Hay muchas salas abiertas': 'Too many rooms open',
   'Movete con WASD o las flechas': 'Move with WASD or the arrow keys', 'Arrastrá a la izquierda para moverte': 'Drag on the left to move',
   'Jugar': 'Play', 'Continuar': 'Continue', 'Cerrar': 'Close',
   'Abierto en otra pestaña': 'Open in another tab', 'El juego sigue en la otra pestaña. Si jugás acá, arranca de lo último que se guardó.': 'The game goes on in the other tab. If you play here, it starts from the last save.', 'Jugar acá': 'Play here',

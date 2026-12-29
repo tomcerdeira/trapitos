@@ -21,8 +21,11 @@ interface CardSettings {
 }
 type MercadoPago = new (key: string, options: object) => { bricks(): { create(name: 'cardPayment', id: string, settings: CardSettings): Promise<CardForm> } }
 
+class TriesError extends Error {}
+
 async function read<T>(answer: Response): Promise<T | null> {
   if (answer.status === 401) return null
+  if (answer.status === 429) throw new TriesError()
   if (!answer.ok) throw new Error(`HTTP ${answer.status}`)
   return await answer.json() as T
 }
@@ -100,6 +103,10 @@ export function startPay(step: HTMLElement, room: string | null, paid: (email: s
   async function payWithCard(token: string, now: number): Promise<void> {
     let answer: Payment | null
     try { answer = await read<Payment>(await post('/api/pay', { room, card: token })) } catch (e) {
+      if (e instanceof TriesError) {
+        if (now === visit) { closeCard(); say('tries') }
+        return
+      }
       // The charge can exist. Another try now can charge the player two times.
       console.error('No answer about the card', e)
       if (now === visit) wait()

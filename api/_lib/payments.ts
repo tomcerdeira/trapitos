@@ -1,3 +1,4 @@
+import { limitRepository } from './limits.js'
 import { type Charge, mercadoPago, type Plan, type Preapproval } from './mercadopago.js'
 import { oldestValidEnd, type Subscription, subscriptionRepository } from './subscriptions.js'
 import type { User } from './users.js'
@@ -29,6 +30,7 @@ function read(tries: Try[]): Payment {
  */
 class PaymentService {
   private readonly subscriptions = subscriptionRepository
+  private readonly limits = limitRepository
 
   async check(userId: string): Promise<Payment> {
     return (await this.current(userId)).payment
@@ -44,7 +46,8 @@ class PaymentService {
     return 'init_point' in plan ? { url: plan.init_point } : plan
   }
 
-  async payWithCard({ id, email }: User, cardToken: string, backUrl: string): Promise<Payment> {
+  async payWithCard({ id, email }: User, cardToken: string, backUrl: string, ip: string): Promise<Payment> {
+    await this.limits.take({ 'card-user': id, 'card-ip': ip })
     const plan = await this.planToPay(id, backUrl)
     if (!('init_point' in plan)) return plan
     const result = await mercadoPago.payWithCard(plan.id, email, cardToken)

@@ -19,6 +19,16 @@ await sql`create table if not exists subscriptions (
   paid_until timestamptz,
   created_at timestamptz not null default now()
 )`
+await sql`create table if not exists resets (
+  user_id uuid primary key references users,
+  token_hash text not null unique,
+  expires_at timestamptz not null
+)`
+await sql`create table if not exists tries (
+  key text primary key,
+  n int not null,
+  until timestamptz not null
+)`
 const rows = await sql`select email, username, look is not null as trapito, paid_until, users.created_at from users left join subscriptions on user_id = users.id order by users.created_at`
 console.log(`Total accounts: ${rows.length}`)
 console.table(rows)

@@ -63,10 +63,11 @@
           <p class="failed" role="alert" data-error="username-taken" hidden><span lang="en">Another player has that name. Choose a different one.</span><span lang="es">Ese nombre ya lo usa otro. Elegí uno distinto.</span></p>
           <p class="failed" role="alert" data-error="email-taken" hidden><span lang="en">That email already has an account. <a href="#login">Log in</a></span><span lang="es">Ese email ya tiene una cuenta. <a href="#login">Ingresá</a></span></p>
           <p class="failed" role="alert" data-error="invalid" hidden><span lang="en">Use 3 to 16 letters, numbers, dots or underscores for the name, and a valid email.</span><span lang="es">Para el nombre usá de 3 a 16 letras, números, puntos o guiones bajos, y un email válido.</span></p>
+          <p class="failed" role="alert" data-error="tries" hidden><span lang="en">Too many tries. Wait 15 minutes and try again.</span><span lang="es">Demasiados intentos. Esperá 15 minutos y probá de nuevo.</span></p>
           <p class="failed" role="alert" data-error="server" hidden><span lang="en">Your account was not created. Try again.</span><span lang="es">Tu cuenta no se creó. Probá de nuevo.</span></p>
           <p class="swap"><span lang="en">Do you have an account? <a href="#login">Log in</a></span><span lang="es">¿Ya tenés cuenta? <a href="#login">Ingresá</a></span></p>
           <p class="count"><span lang="en"><b></b> people already joined</span><span lang="es">Ya se sumaron <b></b></span></p>
-          <p class="note"><span lang="en">We will write to you when it opens. We also save your country and type of device.</span><span lang="es">Te escribimos cuando abra. También guardamos tu país y tipo de dispositivo.</span></p>
+          <p class="note"><span lang="en">When you create an account you accept the <a href="/legal#terminos" target="_blank">terms</a> and the <a href="/legal#privacidad" target="_blank">privacy policy</a>. We also save your country and type of device.</span><span lang="es">Al crear la cuenta aceptás los <a href="/legal#terminos" target="_blank">términos</a> y la <a href="/legal#privacidad" target="_blank">política de privacidad</a>. También guardamos tu país y tipo de dispositivo.</span></p>
         </form>
         <h1 class="line" data-step="login" hidden><span lang="en">Back to <em>your block.</em></span><span lang="es">Volvé a <em>tu cuadra.</em></span></h1>
         <form data-step="login" hidden>
@@ -74,8 +75,24 @@
           <label><span lang="en">Password</span><span lang="es">Contraseña</span><input name="password" type="password" autocomplete="current-password" maxlength="200" required /></label>
           <button class="join"><span lang="en">Log in</span><span lang="es">Ingresar</span></button>
           <p class="failed" role="alert" data-error="credentials" hidden><span lang="en">The email or the password is wrong.</span><span lang="es">El email o la contraseña están mal.</span></p>
+          <p class="failed" role="alert" data-error="tries" hidden><span lang="en">Too many tries. Wait 15 minutes and try again.</span><span lang="es">Demasiados intentos. Esperá 15 minutos y probá de nuevo.</span></p>
           <p class="failed" role="alert" data-error="server" hidden><span lang="en">You are not logged in. Try again.</span><span lang="es">No pudiste ingresar. Probá de nuevo.</span></p>
+          <p class="swap"><a href="#forgot"><span lang="en">Did you forget your password?</span><span lang="es">¿Olvidaste tu contraseña?</span></a></p>
           <p class="swap"><span lang="en">Are you new here? <a href="#signup">Create an account</a></span><span lang="es">¿Sos nuevo? <a href="#signup">Creá una cuenta</a></span></p>
+        </form>
+        <div data-step="forgot" hidden>
+          <h1 class="line" tabindex="-1"><span lang="en">Get back to <em>your block.</em></span><span lang="es">Recuperá <em>tu cuadra.</em></span></h1>
+          <p><span lang="en"><a href="https://x.com/t0m_c" target="_blank">Write to us on X</a> with your player name. We will send a link to the email of your account, and you choose a new password.</span><span lang="es"><a href="https://x.com/t0m_c" target="_blank">Escribinos por X</a> con tu nombre de jugador. Te mandamos un link al email de tu cuenta y elegís una contraseña nueva.</span></p>
+          <p class="swap"><a href="#login"><span lang="en">Back</span><span lang="es">Volver</span></a></p>
+        </div>
+        <h1 class="line" data-step="reset" hidden><span lang="en">Choose a <em>new password.</em></span><span lang="es">Elegí una <em>contraseña nueva.</em></span></h1>
+        <form data-step="reset" hidden>
+          <input name="token" type="hidden" />
+          <label><span lang="en">New password, 8 characters or more</span><span lang="es">Contraseña nueva, 8 caracteres o más</span><input name="password" type="password" autocomplete="new-password" minlength="8" maxlength="200" required /></label>
+          <button class="join"><span lang="en">Save</span><span lang="es">Guardar</span></button>
+          <p class="failed" role="alert" data-error="link" hidden><span lang="en">This link is old or already used. <a href="#forgot">Ask for another one</a></span><span lang="es">Este link venció o ya se usó. <a href="#forgot">Pedí otro</a></span></p>
+          <p class="failed" role="alert" data-error="tries" hidden><span lang="en">Too many tries. Wait 15 minutes and try again.</span><span lang="es">Demasiados intentos. Esperá 15 minutos y probá de nuevo.</span></p>
+          <p class="failed" role="alert" data-error="server" hidden><span lang="en">Your password was not saved. Try again.</span><span lang="es">Tu contraseña no se guardó. Probá de nuevo.</span></p>
         </form>
         <div data-step="pay" hidden>
           <h1 class="line" tabindex="-1"><span lang="en">Play online <em>all year.</em></span><span lang="es">Jugá online <em>todo el año.</em></span></h1>
@@ -85,7 +102,8 @@
           <p class="failed" role="alert" data-pay="offline" hidden><span lang="en">We could not check your payment. We will try again.</span><span lang="es">No pudimos revisar tu pago. Vamos a probar de nuevo.</span></p>
           <p class="failed" role="alert" data-pay="blocked" hidden><span lang="en">We cannot charge a card here with your email. Use the Mercado Pago button.</span><span lang="es">No podemos cobrarte acá con tarjeta con tu email. Usá el botón de Mercado Pago.</span></p>
           <p class="failed" role="alert" data-pay="error" hidden><span lang="en">The payment page did not open. Try again.</span><span lang="es">No se abrió la página de pago. Probá de nuevo.</span></p>
-          <div class="ways" data-pay="none failed refused blocked error" hidden>
+          <p class="failed" role="alert" data-pay="tries" hidden><span lang="en">Too many tries with a card. Wait 15 minutes, or use the Mercado Pago button.</span><span lang="es">Demasiados intentos con tarjeta. Esperá 15 minutos o usá el botón de Mercado Pago.</span></p>
+          <div class="ways" data-pay="none failed refused blocked error tries" hidden>
             <p class="price"><span lang="en"><b>$19,999 <small>Argentine pesos</small></b></span><span lang="es"><b>$19.999 <small>pesos argentinos</small></b></span></p>
             <p class="note"><span lang="en">For 12 months. It renews each year. You can cancel at any time.</span><span lang="es">Por 12 meses. Se renueva cada año. Podés cancelar cuando quieras.</span></p>
             <button class="join" type="button"><span lang="en">Pay with Mercado Pago</span><span lang="es">Pagar con Mercado Pago</span></button>
@@ -115,8 +133,10 @@
         </div>
         <div data-step="account" hidden>
           <h1 class="line" tabindex="-1"><span class="none"><span lang="en">Your block <em>waits for you.</em></span><span lang="es">Tu cuadra <em>te espera.</em></span></span><span class="made"><span lang="en">This is <em>your trapito.</em></span><span lang="es">Este es <em>tu trapito.</em></span></span></h1>
-          <p class="made"><span lang="en">You will play online with this character. We will write to you when it opens.</span><span lang="es">Vas a jugar online con este personaje. Te escribimos cuando abra.</span></p>
-          <a class="play" href="/play/"><span lang="en">Play solo</span><span lang="es">Jugar solo</span></a>
+          <p class="made open"><span lang="en">Open a room and send the link to your friends. Each friend needs an account.</span><span lang="es">Abrí una sala y pasales el link a tus amigos. Cada amigo necesita su cuenta.</span></p>
+          <a class="play made open" href="/play/#crear-sala"><span lang="en">Open a room</span><span lang="es">Abrir una sala</span></a>
+          <a class="play solo" href="/play/"><span lang="en">Play solo</span><span lang="es">Jugar solo</span></a>
+          <a class="plain solo link" href="/play/"><span lang="en">Play solo</span><span lang="es">Jugar solo</span></a>
           <button class="plain change" type="button"><span class="made"><span lang="en">Change your trapito</span><span lang="es">Cambiar tu trapito</span></span><span class="none"><span lang="en">Make your trapito</span><span lang="es">Armar tu trapito</span></span></button>
           <div class="plan" hidden>
             <p data-plan="renews"><span lang="en">Paid. It renews on <b></b>.</span><span lang="es">Pagado. Se renueva el <b></b>.</span> <button class="plain stop" type="button"><span lang="en">Cancel renewal</span><span lang="es">Cancelar renovación</span></button></p>
@@ -124,6 +144,7 @@
             <p class="failed" role="alert" data-plan="error"><span lang="en">The renewal is still on. Try again.</span><span lang="es">La renovación sigue activa. Probá de nuevo.</span></p>
           </div>
         </div>
+        <p class="note help" data-step="login pay account"><a href="/legal#contacto" target="_blank"><span lang="en">Contact</span><span lang="es">Contacto</span></a> · <a href="/legal#terminos" target="_blank"><span lang="en">Terms</span><span lang="es">Términos</span></a> · <a href="/legal#privacidad" target="_blank"><span lang="en">Privacy</span><span lang="es">Privacidad</span></a></p>
         <p class="failed" role="alert" data-error="logout" hidden><span lang="en">You are still logged in. Try again.</span><span lang="es">No se cerró la sesión. Probá de nuevo.</span></p>
       </section>
 

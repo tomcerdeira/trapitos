@@ -6,11 +6,12 @@
   "scripts": {
     "dev": "vite --port 5188 --strictPort",
     "typecheck": "tsc --noEmit",
-    "build": "tsc --noEmit && vite build && vite build --mode play && vite build --mode online",
+    "build": "tsc --noEmit && vite build && vite build --mode play && vite build --mode online && vite build --mode legal",
     "cdn": "bun scripts/cdn-pictures.mjs",
     "stats": "vercel env run -- bun scripts/stats.mjs",
     "waitlist": "vercel env run -- bun scripts/waitlist.mjs",
-    "users": "vercel env run -- bun scripts/users.mjs"
+    "users": "vercel env run -- bun scripts/users.mjs",
+    "reset": "vercel env run -- bun scripts/reset.mjs"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "5.3.1",

@@ -59,7 +59,8 @@ export function connectRoom(invite: string | null, receive: (message: Message) =
     if (code === 4409) return status('La sala está llena')
     if (code === 4404 || code === 4400) return status('Esta sala ya cerró')
     if (code === 4429) return status('Hay muchas salas abiertas')
-    if (code === 4410 || performance.now() >= deadline) return status('No se pudo conectar')
+    if (code === 4410) return status('Entraste desde otro lugar')
+    if (performance.now() >= deadline) return status('No se pudo conectar')
     status('Volviendo a conectar')
     timer = window.setTimeout(connect, 1500)
   }
