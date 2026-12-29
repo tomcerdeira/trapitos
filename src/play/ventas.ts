@@ -11,8 +11,13 @@ import { type World, near } from './world'
 const REACH = 4.6
 const LINGER = 26
 const GONE = 11
-const STROKES = 7
-const WIPE_SECONDS = 4.5
+const STROKES = 4
+const WIPE_SECONDS = 3
+const WIPED = {
+  clean: ['Un espejo. Tomá, te lo ganaste.', '¡Mirá vos! Hay una calle ahí afuera.', 'Ni en el lavadero, maestro.', 'Ahora veo los pozos. Gracias, creo.'],
+  gone: ['Me voy, me voy. Tomá algo.', 'Quedó a medias, pero me esperan.', 'Dejalo así, que se seca solo.'],
+  dirty: ['Quedó más sucio que antes, maestro.', '¿Eso era agua o sopa?', 'Antes veía poco. Ahora no veo nada.', 'Me dibujaste una nube.'],
+}
 const HAND_OVER = 1100
 const ALONE = 0.6
 
@@ -123,7 +128,7 @@ export class Ventas {
     this.wipe = null
     const clean = j.n >= STROKES
     if (clean) w.traffic.wash(j.car)
-    if (!j.alone) w.hud.say(j.car.plan.driver.name, clean ? 'Un espejo. Tomá, te lo ganaste.' : gone ? 'Me voy, me voy. Tomá algo.' : 'Quedó más sucio que antes, maestro.', 2.5)
+    if (!j.alone) w.hud.say(j.car.plan.driver.name, pick(this.rng, WIPED[clean ? 'clean' : gone ? 'gone' : 'dirty']), 2.5)
     this.pay(j.due * (clean ? 1 : j.alone ? 0 : (j.n / STROKES) * 0.5), 'vidrios', clean)
     this.done()
   }

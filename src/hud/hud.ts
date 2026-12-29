@@ -1,6 +1,5 @@
 import type { City } from '../city/city'
 import type { Input } from '../core/inputTypes'
-import { createActividad } from './actividad'
 import { createBarrioMap } from './barrios'
 import { device, h } from './dom'
 import { type Front, createFront } from './front'
@@ -31,8 +30,7 @@ export function createHud(root: HTMLElement, city: City, front: Front = createFr
   root.append(el, over)
 
   const stack = h('div.apoyo')
-  const feed = createActividad()
-  const play = createPlay(city, feed.el)
+  const play = createPlay(city)
   const map = createBarrioMap()
   const speech = createSpeech(el, stack, () => sheets.open)
   const photo = createPhoto(el)
@@ -86,7 +84,7 @@ export function createHud(root: HTMLElement, city: City, front: Front = createFr
     lesson,
     loading: front.loading,
     loadFailed: front.loadFailed,
-    title(on, save, reto, a) { if (on) { feed.clear(); speech.clear() } front.title(on, save, reto, a); mode() },
+    title(on, save, reto, a) { if (on) { speech.clear() } front.title(on, save, reto, a); mode() },
     cityMap(save, a) {
       if (a) map.open(save, a)
       else map.el.hidden = true
@@ -110,8 +108,8 @@ export function createHud(root: HTMLElement, city: City, front: Front = createFr
       if (tray === mine) tray = null
       return picked
     },
-    say(who, line, seconds, turn) { if (turn !== 'charla') feed.add(who, line); return speech.say(who, line, seconds, turn) },
-    shout(line, tone, sub, turn) { feed.add(line, sub, tone); speech.shout(line, tone, sub, turn) },
+    say: speech.say,
+    shout: speech.shout,
     choice(title, text, options, by) {
       cancelChoice?.()
       return new Promise<number>((ok) => {

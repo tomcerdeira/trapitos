@@ -2,7 +2,7 @@ import type { CarKind, Rng } from '../rules'
 import { frescos, marcar, seeded, shuffled } from '../rules'
 import { SABOR, type Sorpresa } from '../sabor'
 import { RARE, type Rare, vignette } from './vignettes'
-import type { Ritmo } from './ritmo'
+import { type Ritmo, between } from './ritmo'
 import type { Cuadra, World } from './world'
 
 type Kind = 'lluvia' | 'gol' | 'filmando' | 'limo' | 'campeones' | 'ufo' | 'barrio'
@@ -20,6 +20,8 @@ const QUIET = 30
 /** Not on two days in a row. So the real part of days is less: 3 in 8, 1 in 4 and 1 in 7. */
 const CHANCE = { barrio: 0.6, limo: 0.33, campeones: 0.17 }
 const UFO = 0.1
+const COMMON = 0.55
+const FIRST = [20, 70] as const
 const sceneId = (r: Rare): string => `escena/${r}`
 
 export class Encounters {
@@ -49,14 +51,14 @@ export class Encounters {
       this.rare = frescos(w.save, shuffled(ambient, RARE), sceneId)[0]
       this.rareIn = 145 + ambient() * 85
     }
-    this.next = firstDay ? 75 : 40
+    this.next = firstDay ? 75 : between(rng, FIRST)
     const recent = (k: Kind) => (w.save.memoria?.[this.id(k)] ?? -1) >= w.save.day - 1
     this.night = firstDay || recent('ufo') || rng() >= UFO
     if (!this.night) ritmo.keep()
     this.kept = firstDay ? [] : (['barrio', 'limo', 'campeones'] as const).filter((k) => !recent(k) && rng() < CHANCE[k] && (k !== 'campeones' || level > 3))
     for (const _ of this.kept) ritmo.keep()
     const [common] = frescos(w.save, shuffled(rng, ['lluvia', 'filmando'] as const), (k) => this.id(k))
-    this.bag = firstDay ? ['barrio', 'lluvia'] : shuffled(rng, [...this.kept, common])
+    this.bag = firstDay ? ['barrio', 'lluvia'] : shuffled(rng, rng() < COMMON ? [...this.kept, common] : this.kept)
   }
 
   update(dt: number, busy: boolean): void {

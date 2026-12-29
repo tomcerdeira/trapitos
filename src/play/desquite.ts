@@ -27,7 +27,7 @@ const TO_CAMERA = Math.PI * 0.8
 const NOT_THESE = ['limo', 'bus', 'ufo', 'flete']
 const ORDER: Venganza[] = ['rayado', 'vidrio', 'gomas', 'auto']
 const ACTOS: Record<Venganza, Acto> = {
-  rayado: { label: 'Rayarle el auto', done: 'De punta a punta', taps: 5, heat: 0.3 },
+  rayado: { label: 'Rayarle el auto', done: 'De punta a punta', taps: 4, heat: 0.3 },
   vidrio: { label: 'Romper el vidrio y manotear', done: '¡Crash!', taps: 3, heat: 1.1 },
   gomas: { label: 'Desinflarle las gomas', done: 'Quedó en llanta', taps: 4, heat: 0.2 },
   auto: { label: 'Llevarte el auto', done: '', taps: 1, heat: 2 },

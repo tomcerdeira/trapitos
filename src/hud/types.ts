@@ -14,7 +14,6 @@ import type { GuideState } from '../cars/types'
 export interface Blip { x: number; z: number; kind: 'lugar' | 'busca' | 'cliente' | 'chorro' | 'policia' | 'grua' | 'mision' | 'jefe' | 'kiosco' | 'novia' }
 export interface HudState {
   money: number
-  today: number
   hours: number
   heat: 0 | 1 | 2 | 3
   street: string

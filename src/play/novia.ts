@@ -23,6 +23,10 @@ const SWEET = 0.34
 const SOUR = 0.72
 const GONE = 30
 const LEAVE_SECONDS = 16
+const CLAIMS = 0.5
+const SCENES = ['¡Vecinos! ¡Salgan a mirar! ¡Este es el señor que no contesta!', '¡Miren bien, chicas! ¡Este está soltero desde ahora!', '¡Me voy a lo de mi vieja! ¡Y me llevo el ventilador!'] as const
+const COLD = ['En casa seguimos hablando. Y llevá pan.', 'Te salvó que tengo turno en la peluquería.', 'No te perdoné. Te di una prórroga.'] as const
+const HUGS = ['Vení, tonto. Te hice un sánguche de milanesa.', 'Dale, vení. Te guardé tarta de la buena.', 'Sos un desastre, pero sos mi desastre. Tomá, una empanada.'] as const
 
 const SHOTS = { ella: { turn: 0.66, zoom: 0.62 }, juntos: { turn: 1.25, zoom: 0.72 }, him: { turn: 2.3, zoom: 0.72 } } as const
 type Shot = keyof typeof SHOTS
@@ -38,6 +42,8 @@ export class Novia implements Trouble {
   private readonly text: string
   private shown = TEXT_SECONDS
   private asked = 0
+  private readonly topics: readonly (typeof preguntas)[number][]
+  private readonly claims: boolean
   private wait = 0
   private next: (() => void) | null = null
   private side: 1 | -1 = 1
@@ -59,6 +65,8 @@ export class Novia implements Trouble {
     this.npc = w.crowd.spawn('novia', this.exit.x, this.exit.z)
     const last = w.save.novia
     this.enojo = ENOJO[last ?? 'nueva']
+    this.topics = shuffled(rng, preguntas).slice(0, rng() < 0.5 ? 1 : 2)
+    this.claims = last === 'promesa' || rng() < CLAIMS
     w.sound.play('telefono')
     navigator.vibrate?.(180)
     this.text = selfie ? '¿Y ese de la foto? Ya voy para allá.' : last === 'plantada' ? 'Ya sé en qué cuadra estás. No te muevas.' : '¿Dónde estás? Dejá, ya te vi.'
@@ -182,8 +190,8 @@ export class Novia implements Trouble {
     return first
   }
   private ask() {
-    const make = preguntas[this.asked++]
-    if (!make) return this.claim()
+    const make = this.topics[this.asked++]
+    if (!make) return this.claims || lleva(this.w.save).includes('flores') ? this.claim() : this.ending()
     const p = mezcladas(this.rng, this.fresh(make(this.facts(), this.enojo), (q) => q.dice))
     this.shot('ella')
     this.says(p.dice, p.pose, ANSWER_SECONDS + 1)
@@ -275,7 +283,7 @@ export class Novia implements Trouble {
     const { w } = this
     if (this.enojo > SOUR) {
       this.shot('juntos')
-      this.says('¡Vecinos! ¡Salgan a mirar! ¡Este es el señor que no contesta!', 'cielo', 3.6)
+      this.says(this.fresh(SCENES, (x) => x), 'cielo', 3.6)
       w.rig.shake(0.25)
       this.later(2, () => {
         w.hud.shout('¡Qué escándalo!', 'mal', 'Perdiste la racha')
@@ -283,11 +291,11 @@ export class Novia implements Trouble {
         this.later(1.4, () => { w.hud.say('Una vecina', '¡Dejalo, nena! ¡Vos valés más!', 3); this.finish('mal') })
       })
     } else if (this.enojo > SWEET) {
-      this.says('En casa seguimos hablando. Y llevá pan.', 'brazos', 3)
+      this.says(this.fresh(COLD, (x) => x), 'brazos', 3)
       this.later(2.8, () => { w.hud.shout('Zafaste por ahora', 'neutro'); this.finish('frio') })
     } else {
       this.shot('juntos')
-      this.says('Vení, tonto. Te hice un sánguche de milanesa.', 'abraza', 3.6)
+      this.says(this.fresh(HUGS, (x) => x), 'abraza', 3.6)
       w.player.face(this.npc)
       this.hugging = true
       this.later(3.4, () => { w.hud.shout('¡Te perdonó!', 'bien', 'Con la panza llena cobrás 20% más'); w.sound.play('bien'); this.finish('bien') })

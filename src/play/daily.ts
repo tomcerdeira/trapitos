@@ -42,7 +42,7 @@ export class Daily {
   hud(): HudState {
     const g = this.job?.phase === 'guiar' ? this.job.state : null
     return {
-      money: this.w.save.money, today: 0, hours: this.w.look.env.hours, heat: 0, street: this.w.streetName(this.home.edge), barrio: `Desafío ${this.n}`, combo: 0,
+      money: this.w.save.money, hours: this.w.look.env.hours, heat: 0, street: this.w.streetName(this.home.edge), barrio: `Desafío ${this.n}`, combo: 0,
       prompts: g && g.progress > 0.72 ? [{ action: 'ahi', label: '¡Ahí!' }] : [],
       objective: this.job?.phase === 'guiar' ? null : `Auto ${Math.min(DAILY_CARS, this.cms.length + 1)} de ${DAILY_CARS}. Andá al lugar marcado`,
       guide: g ? { ...g, perfect: perfectKerb(0) } : null,

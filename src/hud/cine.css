@@ -1,5 +1,5 @@
 .hud .cine { position: absolute; inset: 0; z-index: 20; }
-.hud:has(> .cine.rodando) > :not(.cine), .hud:has(> .cine:not([hidden])) :is(.mini, .actividad, .siempre span:not([data-a='pausa']), .prescinde) { visibility: hidden; }
+.hud:has(> .cine.rodando) > :not(.cine), .hud:has(> .cine:not([hidden])) :is(.mini, .siempre span:not([data-a='pausa']), .prescinde) { visibility: hidden; }
 .hud .cine .banda { position: absolute; left: 0; right: 0; top: 0; height: 11%; background: #000; transform: translateY(-101%); transition: transform 0.45s ease-out; }
 .hud .cine .banda.abajo { top: auto; bottom: 0; transform: translateY(101%); }
 .hud .cine.rodando .banda { transform: none; }

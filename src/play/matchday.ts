@@ -67,7 +67,7 @@ export class Matchday {
     hud.shout(this.venue.hail, 'bien', this.venue.gates ? 'Las puertas están abiertas. Entrá a ver el partido' : 'Llegan autos de todos lados. Hay menos lugares y se paga más')
   }
   private kickoff() {
-    const { w: { hud, sound, stadium }, venue: { teams } } = this
+    const { w: { hud, sound, stadium } } = this
     this.phase = 'juega'
     this.left = PLAY
     this.match = new Match(this.rng)
@@ -78,7 +78,6 @@ export class Matchday {
     }
     stadium.kickoff(this.match)
     sound.play('silba', undefined, 2)
-    hud.shout('Empezó el partido', 'neutro', `${teams[0]} contra ${teams[1]}`)
   }
   private whistle() {
     const { w: { hud, sound }, venue: { teams } } = this

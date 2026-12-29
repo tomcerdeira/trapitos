@@ -30,7 +30,7 @@ import { Matchday } from './matchday'
 import { Meada } from './meada'
 import { Novia } from './novia'
 import { Rival, wantsRival } from './rival'
-import { Ritmo } from './ritmo'
+import { Ritmo, between } from './ritmo'
 import { Threats } from './threats'
 import { Transa } from './transa'
 import { count } from '../stats'
@@ -58,7 +58,8 @@ const COMBO = ['latigazo', 'reves', 'giro'] as const
 const COMBO_SECONDS = 1.6
 const VALET_PAY = 2.6
 const CALL_EVERY = 55
-const CALL_AGAIN = 30
+const FIRST_CALL = [20, 70] as const
+const HELP_DAYS = 3
 const STORY_PAY = 1500
 const FEAR = 8
 const FINE_LEAST = 10_000
@@ -120,13 +121,12 @@ export class Shift {
   private urge = Infinity
   private readonly ritmo: Ritmo
   private fear = 0
-  private ring = 35
-  private again: Llamado | null = null
+  private ring = between(Math.random, FIRST_CALL)
   private pending: Pendiente | undefined
   private attack: Lugar | undefined
   private back: Llamado | null = null
   private card: Card
-  private telling = true
+  private telling = Math.random() < 0.5
   readonly heat: Heat
   readonly energia: Energia
   private mareo = new Mareo()
@@ -173,7 +173,7 @@ export class Shift {
     this.known = shuffled(Math.random, w.save.conocidos)
     this.greeted = !this.known.length
     this.rng = seeded(w.save.day * 977 + home.edge.id)
-    this.ritmo = new Ritmo(half?.eventos)
+    this.ritmo = new Ritmo(seeded(w.save.day * 7919 + home.edge.id), half?.eventos)
     this.threats = new Threats(w, this.rng, (d) => this.earn(d), () => this.spot.perro > 0, this.ritmo, half?.chorros ?? 0)
     this.heat = new Heat(w, this.law)
     this.energia = new Energia(w)
@@ -456,7 +456,7 @@ export class Shift {
     this.w.update({ metas: { ...save.metas, pagas: [...save.metas.pagas, ...done.map((g) => g.id)] } })
     const bonus = goalBonus(this.home.barrio, save.day) * done.length
     this.earn(bonus)
-    this.w.hud.shout('¡Objetivo cumplido!', 'bien', `+${plata(bonus)}`)
+    this.w.hud.shout('¡Objetivo cumplido!', 'bien', [...done.map((g) => g.text), `+${plata(bonus)}`].join(' · '))
     this.w.sound.play('objetivo', undefined, undefined, 0.5)
   }
 
@@ -508,7 +508,6 @@ export class Shift {
       this.encargo = Encargo.find(this.w, this.rng, this.home.barrio, this.parked.map((p) => p.car), leave, paid, call)
       if (!this.encargo) { this.w.hud.say('Tu celu', 'No hay ningún auto para llevar cerca. Probá en otro lado.', 4); return }
       this.encargo.search()
-      this.again = null
       this.ring = CALL_EVERY
       this.log(call, false)
       this.keep()
@@ -519,9 +518,7 @@ export class Shift {
       encargo.update(dt)
       if (encargo.over) {
         this.encargo = null
-        this.again = this.again ? null : encargo.lost
         if (encargo.lost) this.log(encargo.lost, true)
-        if (this.again) this.ring = CALL_AGAIN
       }
       if (onMission !== this.onMission) {
         if (encargo.saved) this.log(encargo.saved.call, false)
@@ -529,17 +526,16 @@ export class Shift {
       }
       return
     }
-    if (this.busy || this.heat.stars || this.threats.current || this.stats.parked < 2 || this.caller?.active || this.meada?.over === false || this.closing || (this.ring -= dt) > 0 || !(this.again ? this.ritmo.calm : this.ritmo.open)) return
+    if (this.busy || this.heat.stars || this.threats.current || this.stats.parked < 2 || this.caller?.active || this.meada?.over === false || this.closing || (this.ring -= dt) > 0 || !this.ritmo.open) return
     this.ring = CALL_EVERY
-    if (!this.again) this.telling = !this.telling
-    if (this.telling && !this.again) {
+    this.telling = !this.telling
+    if (this.telling) {
       if (this.toldToday) return
       this.ritmo.start()
       return void this.story(this.card)
     }
-    this.encargo = Encargo.find(this.w, this.rng, this.home.barrio, this.parked.map((p) => p.car), leave, paid, this.again ?? undefined)
-    if (this.encargo && !this.again) this.ritmo.start()
-    if (!this.encargo) this.again = null
+    this.encargo = Encargo.find(this.w, this.rng, this.home.barrio, this.parked.map((p) => p.car), leave, paid)
+    if (this.encargo) this.ritmo.start()
   }
   private pack(dt: number) {
     if ((this.squeeze -= dt) > 0) return
@@ -868,8 +864,9 @@ export class Shift {
   private goal(slot: Slot | null) {
     if (this.trouble?.objective) return this.trouble.objective
     if (this.job?.phase === 'guiar') return this.job.car.plan.place && !this.stats.parked ? tipOf(this.job.car.plan.place) : null
-    if (this.job?.phase === 'llega') return 'Ahí viene. Parate cerca del lugar'
-    if (this.job?.phase === 'espera') return 'Acercate al lugar para guiarlo'
+    const learning = this.w.save.day <= HELP_DAYS
+    if (learning && this.job?.phase === 'llega') return 'Ahí viene. Parate cerca del lugar'
+    if (learning && this.job?.phase === 'espera') return 'Acercate al lugar para guiarlo'
     if (this.job || this.ventas.busy || this.novia?.talking || this.caller?.talking) return null
     if (this.treat === 'llega') return slot ? 'Silbale a la limusina' : 'Andá hasta un lugar libre'
     if (this.starting) return slot ? 'Silbale a un auto' : 'Andá hasta un lugar libre'
@@ -911,7 +908,7 @@ export class Shift {
     const e = w.city.nearestEdge(w.player.pos.x, w.player.pos.z)
     const g = this.job?.phase === 'guiar' ? this.job.state : null
     return {
-      money: w.save.money, today: this.stats.earned, hours: w.look.env.hours, heat: this.heat.stars, street: e ? w.streetName(e) : '', barrio: this.hot ? `${this.home.barrio.name} · pagan doble` : this.home.barrio.name, combo: this.combo, meta: meta(w.save), news: this.news, trip: this.encargo?.trip, pee: this.meada?.over === false ? this.meada.pee : null, enojo: this.novia?.talking ? this.novia.enojo : null, energy: this.energia.shown, call: this.call,
+      money: w.save.money, hours: w.look.env.hours, heat: this.heat.stars, street: e ? w.streetName(e) : '', barrio: this.hot ? `${this.home.barrio.name} · pagan doble` : this.home.barrio.name, combo: this.combo, meta: meta(w.save), news: this.news, trip: this.encargo?.trip, pee: this.meada?.over === false ? this.meada.pee : null, enojo: this.novia?.talking ? this.novia.enojo : null, energy: this.energia.shown, call: this.call,
       prompts: this.prompts(slot), objective: this.objective(slot), guide: g ? { ...g, perfect: perfectKerb(w.save.self.trapo) } : null,
     }
   }

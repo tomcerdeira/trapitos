@@ -49,7 +49,8 @@ const RISK = 0.4
 const RAID = 0.16
 const CAJA = 0.3
 const JAIL = 2
-const CALM_DAYS = 4
+const CALM_DAYS = [3, 7] as const
+export const diasDePaz = (rng: Rng): number => CALM_DAYS[0] + Math.floor(rng() * (CALM_DAYS[1] - CALM_DAYS[0] + 1))
 const PAZ = 0.12
 const REGALO = 5000
 const PREMIO = 3000
@@ -156,7 +157,7 @@ export function sucesoDe(s: Save, rng: Rng): Suceso | null {
 }
 export const aguanta = (e: Esquina & { quien: TrapitoId }, rng: Rng): boolean => rng() < 0.2 + 0.2 * trapito(e.quien).fuerza + e.leal / 500
 export const regatea = (labia: number, rng: Rng): boolean => rng() < 0.3 + 0.12 * labia
-export const pagarPaz = (s: Save, cost: number): Partial<Save> => ({ calma: CALM_DAYS, bronca: false, money: Math.max(0, s.money - cost) })
+export const pagarPaz = (s: Save, cost: number, days: number): Partial<Save> => ({ calma: days, bronca: false, money: Math.max(0, s.money - cost) })
 
 export const fianza = (s: Save, barrio: Barrio): number => round(Math.max(s.money * BAIL.part, BAIL.least * barrio.mult))
 export const ayudaPara = (s: Save): (Esquina & { quien: TrapitoId }) | null => mias(s).filter((e) => !e.preso).sort((a, b) => b.leal - a.leal)[0] ?? null

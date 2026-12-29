@@ -1,7 +1,7 @@
 import type { Autor } from '../autores'
 import type { Vec2 } from '../core/types'
 import type { Blip, HudState } from '../hud/types'
-import { type Esquina, type Lugar, type TrapitoId, animo, costoPaz, mias, pagarPaz, regatea, trapito } from '../imperio'
+import { type Esquina, type Lugar, type TrapitoId, animo, costoPaz, diasDePaz, mias, pagarPaz, regatea, trapito } from '../imperio'
 import type { Npc, NpcRole } from '../people/types'
 import type { Look } from '../people/wardrobe'
 import { type Rng, marcar, pick, plata } from '../rules'
@@ -236,9 +236,10 @@ export class Comisario extends Visitante {
     const half = Math.min(w.save.money, Math.round(cost / 200) * 100)
     if (what === 1 && !regatea(w.save.self.labia, this.rng)) { w.hud.say(COMISARIO, '¿Me estás cargando? Ahora no quiero nada.', 4); return this.refuse() }
     const paid = what === 1 ? half : cost
-    w.update(pagarPaz(w.save, paid))
+    const days = diasDePaz(this.rng)
+    w.update(pagarPaz(w.save, paid, days))
     w.sound.play('billete')
-    w.hud.shout(`-${plata(paid)}`, 'neutro', 'La policía no molesta por cuatro días')
+    w.hud.shout(`-${plata(paid)}`, 'neutro', `La policía no molesta por ${days} días`)
     this.leave()
   }
   private refuse() {

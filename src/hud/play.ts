@@ -58,12 +58,11 @@ function createPlaque() {
   }
 }
 
-export function createPlay(city: City, feed: HTMLElement): Play {
+export function createPlay(city: City): Play {
   const total = h('b.total.fina')
   const aim = metaLine()
   const energy = metaLine()
   energy.el.classList.add('energia')
-  const today = h('span.hoy')
   const streak = h('b.racha.fina', { hidden: true })
   const lamps = [h('i'), h('i'), h('i')]
   const heat = h('div.balizas', { hidden: true, role: 'status' }, h('span', {}, 'Te buscan'), ...lamps)
@@ -81,16 +80,12 @@ export function createPlay(city: City, feed: HTMLElement): Play {
   const call = createLlamada(KEY.usar)
   const count = counter(total)
   const el = h('div.juego.fuera', {},
-    markers.el, h('div.plata', {}, total, aim.el, energy.el, today, streak, heat, feed), top, trip.el, bladder.el, anger.el,
+    markers.el, h('div.plata', {}, total, aim.el, energy.el, streak, heat), top, trip.el, bladder.el, anger.el,
     map.el, h('div.lugar', {}, clock, plaque.el), prompts.extras, prompts.pc, prompts.thumbs, guide.el, call.el)
   let last: Partial<HudState> = {}
 
   const money = (s: HudState) => {
     count(s.money)
-    if (s.today !== last.today) {
-      text(today, s.today ? `${s.today > 0 ? '+' : '-'}${plata(Math.abs(s.today))} hoy` : '')
-      if (last.today !== undefined) replay(today, 'sube')
-    }
     if (s.combo !== last.combo) {
       show(streak, s.combo > 1)
       text(streak, `Racha de ${s.combo}`)

@@ -6,7 +6,7 @@ import type { Hud, Turn } from './types'
 const LEAST = 2.5
 const TICK_MS = 100
 const MAX_STEP = 0.25
-const WAITING = 3
+const WAITING = 5
 const QUICK = 1.1
 
 /** Seconds that a line needs to be read. */
