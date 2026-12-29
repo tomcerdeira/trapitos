@@ -65,7 +65,7 @@
 .mini { left: calc(var(--izq) - 8px); bottom: calc(var(--aba) - 8px); width: 204px; height: 204px; }
 .hud .mini { border-radius: 50%; }
 .mini canvas { display: block; width: 100%; height: 100%; }
-.lugar { left: calc(var(--izq) + 208px); bottom: var(--aba); max-width: 270px; }
+.lugar { left: calc(var(--izq) + 184px); bottom: var(--aba); max-width: 270px; }
 .lugar time { display: block; margin: 0 0 6px 12px; font-size: 26px; text-shadow: var(--sombra); }
 .placa { display: block; padding: 8px 14px 9px 12px; border-radius: 5px; text-shadow: var(--sombra); transition: background 0.7s, box-shadow 0.7s; }
 .placa b { display: block; font-size: 24px; }
@@ -230,7 +230,7 @@
   .hud.tactil.chico { --lado: calc(var(--der) + 142px); }
   .hud.tactil.chico .marcas { padding: 0 var(--der) 0 var(--izq); }
   .hud.tactil.chico .extras { top: calc(var(--arr) - 4px); }
-  .hud.tactil.chico .extras [data-a='mapa'], .hud.tactil.chico .extras:not(.sin-celu) [data-a='foto'], .hud.tactil.chico .extras.sin-celu [data-a='telefono'] { display: none; }
+  .hud.tactil.chico .extras [data-a='mapa'], .hud.tactil.chico .extras.sin-celu [data-a='telefono'] { display: none; }
   .hud.tactil.chico .extras:has([data-a='mapa'].hay) [data-a='telefono'] { background: var(--oro); color: var(--tinta); }
   .hud.tactil.chico .plata { right: var(--lado); column-gap: 10px; }
   .hud.tactil.chico .plata .total { grid-area: 1 / 1 / 2 / 3; font-size: 36px; }

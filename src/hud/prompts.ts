@@ -6,21 +6,21 @@ export const KEY: Record<Action, string> = {
   silbar: 'Q', usar: 'E', ahi: 'Espacio', correr: 'Shift', latigazo: 'F', mapa: 'M', telefono: 'Tab',
   pausa: 'Esc', foto: 'P', precio1: '1', precio2: '2', precio3: '3', precio4: '4', mirar: 'V',
 }
-type Fija = 'telefono' | 'mapa' | 'foto' | 'pausa'
-const LABEL: Record<Fija, string> = { telefono: 'Celu', mapa: 'Mapa', foto: 'Foto', pausa: 'Pausa' }
+type Fija = 'mapa' | 'pausa' | 'telefono'
+const LABEL: Record<Fija, string> = { mapa: 'Mapa', pausa: 'Pausa', telefono: 'Celu' }
 const ACTIONS = Object.keys(KEY) as Action[]
 
 export interface Prompts { pc: HTMLElement; thumbs: HTMLElement; extras: HTMLElement; bind(i: Input): void; set(p: HudState['prompts']): void; glow(a: Action | null): void; news(n: HudState['news']): void; phoneless(on: boolean): void }
 
 export function createPrompts(): Prompts {
   const now = h('section')
-  const fixed = Object.fromEntries((['telefono', 'mapa', 'foto', 'pausa'] as const).map((a) => [a, h('span', {}, h('kbd.tecla', {}, KEY[a]), LABEL[a])])) as Record<Fija, HTMLElement>
+  const fixed = Object.fromEntries((['mapa', 'pausa', 'telefono'] as const).map((a) => [a, h('span', { 'data-a': a }, h('kbd.tecla', {}, KEY[a]), LABEL[a])])) as Record<Fija, HTMLElement>
   const pc = h('div.acciones-pc', {}, now, h('p.siempre', {}, ...Object.values(fixed)))
   const buttons = new Map(ACTIONS.map((a) => [a, h('button', { type: 'button', hidden: true })]))
   const thumbs = h('div.dedos', {}, ...buttons.values())
   const extra = (label: string) => h('button', { type: 'button' }, label)
-  const always = { telefono: extra('Celu'), mapa: extra('Mapa'), foto: extra('Foto'), pausa: extra('Pausa') }
-  for (const a of ['telefono', 'mapa', 'foto'] as const) { always[a].className = 'prescinde'; always[a].dataset.a = a }
+  const always = { mapa: extra('Mapa'), pausa: extra('Pausa'), telefono: extra('Celu') }
+  for (const a of ['telefono', 'mapa'] as const) { always[a].className = 'prescinde'; always[a].dataset.a = a }
   const extras = h('div.extras', {}, ...Object.values(always))
   let last = ''
 
