@@ -3,7 +3,6 @@ import type { Car } from '../../cars/types'
 import type { Agarre, Mano } from '../../people/mano'
 import type { View } from '../../people/view'
 import { Model, RUBBER, box, noise, bend, once, rod } from '../../people/shapes'
-import type { Rng } from '../../rules'
 import type { World } from '../world'
 import { Calco, type Toque } from './calco'
 import type { Juego, Punta } from './faena'
@@ -15,6 +14,7 @@ const SOAP_SHARE = 0.4
 const SPONGE = { wide: 0.3, tall: 0.23 }
 const BLADE = { wide: 0.36, tall: 0.07, film: 0.012 }
 const HOVER = 0.05
+const MOST_TURN = 1.3
 const FOLLOW = 26
 const STEP = 0.012
 const RUB_EVERY = 0.34
@@ -57,7 +57,7 @@ export class Limpiar implements Juego {
   private rub = 0
   private frame = new THREE.Matrix4()
 
-  constructor(private w: World, private car: Car, private rng: Rng) {
+  constructor(private w: World, private car: Car) {
     const { front } = w.traffic.skin(car)
     this.dirt = new Calco(front!, X, { roughness: 0.95 })
     this.foam = new Calco(front!, X, { roughness: 0.6 })
@@ -77,28 +77,28 @@ export class Limpiar implements Juego {
   }
 
   private soil() {
-    const { dirt: { pen, canvas: { width, height }, perMeter }, rng } = this
+    const { dirt: { pen, canvas: { width, height }, perMeter } } = this
     const blob = (x: number, y: number, r: number, color: string) => { const g = pen.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, color); g.addColorStop(1, 'rgba(0,0,0,0)'); pen.fillStyle = g; pen.fillRect(x - r, y - r, r * 2, r * 2) }
     pen.fillStyle = 'rgba(142, 118, 82, 0.5)'
     pen.fillRect(0, 0, width, height)
-    for (let i = 0; i < 90; i++) blob(rng() * width, rng() * height, 30 + rng() * 110, `rgba(${rng() < 0.5 ? '96, 76, 50' : '168, 146, 108'}, ${0.12 + rng() * 0.2})`)
-    for (let i = 0; i < 700; i++) { pen.fillStyle = `rgba(70, 54, 36, ${0.2 + rng() * 0.4})`; pen.fillRect(rng() * width, rng() * height, 1 + rng() * 2.4, 1 + rng() * 2.4) }
-    for (let i = 0; i < 14; i++) this.bug(rng() * width, rng() * height)
-    for (let i = 0; i < 3; i++) this.dropping((0.2 + i * 0.3 + rng() * 0.1) * width, (0.25 + rng() * 0.35) * height, perMeter * (0.018 + rng() * 0.016))
+    for (let i = 0; i < 90; i++) blob(Math.random() * width, Math.random() * height, 30 + Math.random() * 110, `rgba(${Math.random() < 0.5 ? '96, 76, 50' : '168, 146, 108'}, ${0.12 + Math.random() * 0.2})`)
+    for (let i = 0; i < 700; i++) { pen.fillStyle = `rgba(70, 54, 36, ${0.2 + Math.random() * 0.4})`; pen.fillRect(Math.random() * width, Math.random() * height, 1 + Math.random() * 2.4, 1 + Math.random() * 2.4) }
+    for (let i = 0; i < 14; i++) this.bug(Math.random() * width, Math.random() * height)
+    for (let i = 0; i < 3; i++) this.dropping((0.2 + i * 0.3 + Math.random() * 0.1) * width, (0.25 + Math.random() * 0.35) * height, perMeter * (0.018 + Math.random() * 0.016))
     this.dirt.redraw()
   }
   private bug(x: number, y: number) {
-    const { dirt: { pen }, rng } = this
+    const { dirt: { pen } } = this
     pen.fillStyle = 'rgba(58, 62, 26, 0.85)'
-    pen.beginPath(); pen.ellipse(x, y, 5, 3, rng() * 3, 0, 7); pen.fill()
+    pen.beginPath(); pen.ellipse(x, y, 5, 3, Math.random() * 3, 0, 7); pen.fill()
     pen.strokeStyle = 'rgba(120, 124, 52, 0.7)'; pen.lineWidth = 2
-    for (let k = 0; k < 4; k++) { const a = rng() * 7; pen.beginPath(); pen.moveTo(x, y); pen.lineTo(x + Math.cos(a) * 13, y + Math.sin(a) * 13); pen.stroke() }
+    for (let k = 0; k < 4; k++) { const a = Math.random() * 7; pen.beginPath(); pen.moveTo(x, y); pen.lineTo(x + Math.cos(a) * 13, y + Math.sin(a) * 13); pen.stroke() }
   }
   private dropping(x: number, y: number, r: number) {
-    const { dirt: { pen }, rng } = this
+    const { dirt: { pen } } = this
     pen.fillStyle = 'rgba(238, 238, 228, 0.96)'
-    for (let k = 0; k < 9; k++) { const a = rng() * 7, d = rng() * r; pen.beginPath(); pen.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, r * (0.35 + rng() * 0.45), 0, 7); pen.fill() }
-    for (let k = 0; k < 3; k++) { const dx = (k - 1) * r * 0.7; pen.beginPath(); pen.roundRect(x + dx - r * 0.14, y, r * 0.28, r * (2 + rng() * 3), r * 0.14); pen.fill() }
+    for (let k = 0; k < 9; k++) { const a = Math.random() * 7, d = Math.random() * r; pen.beginPath(); pen.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, r * (0.35 + Math.random() * 0.45), 0, 7); pen.fill() }
+    for (let k = 0; k < 3; k++) { const dx = (k - 1) * r * 0.7; pen.beginPath(); pen.roundRect(x + dx - r * 0.14, y, r * 0.28, r * (2 + Math.random() * 3), r * 0.14); pen.fill() }
     pen.fillStyle = 'rgba(66, 74, 48, 0.9)'
     pen.beginPath(); pen.arc(x, y, r * 0.42, 0, 7); pen.fill()
   }
@@ -160,8 +160,9 @@ export class Limpiar implements Juego {
     const [dx, dy] = [(b.u - a.u) * x, (b.v - a.v) * y]
     const far = Math.hypot(dx, dy)
     if (this.wiping && far > 0.002) {
-      const goal = Math.atan(-dx / (Math.abs(dy) + 1e-4)) * Math.sign(dy || 1)
-      this.angle += (THREE.MathUtils.clamp(goal, -1.25, 1.25) - this.angle) * Math.min(1, dt * 14)
+      // The blade has two equal sides: turn the short way to stand across the stroke.
+      const off = Math.atan2(dy, dx) - Math.PI / 2 - this.angle
+      this.angle = THREE.MathUtils.clamp(this.angle + (off - Math.round(off / Math.PI) * Math.PI) * Math.min(1, dt * 14), -MOST_TURN, MOST_TURN)
     }
     const n = Math.max(1, Math.ceil(far / STEP))
     for (let i = 1; i <= n; i++) {
@@ -176,14 +177,14 @@ export class Limpiar implements Juego {
     this.w.sound.play('limpiavidrios', this.car, this.wiping ? 0.8 : 0.4)
   }
   private soap(t: Toque) {
-    const { foam, rng } = this
+    const { foam } = this
     const [x, y] = foam.pixel(t)
     const k = foam.perMeter
-    const spot = (wide: number): [number, number] => { const a = rng() * 7, d = Math.sqrt(rng()) * wide; return [x + Math.cos(a) * d * SPONGE.wide * 0.5 * k, y + Math.sin(a) * d * SPONGE.tall * 0.5 * k] }
+    const spot = (wide: number): [number, number] => { const a = Math.random() * 7, d = Math.sqrt(Math.random()) * wide; return [x + Math.cos(a) * d * SPONGE.wide * 0.5 * k, y + Math.sin(a) * d * SPONGE.tall * 0.5 * k] }
     const { pen } = foam
     for (let i = 0; i < 2; i++) {
       const [px, py] = spot(0.75)
-      const r = SPONGE.tall * (0.2 + rng() * 0.2) * k
+      const r = SPONGE.tall * (0.2 + Math.random() * 0.2) * k
       const g = pen.createRadialGradient(px, py, r * 0.2, px, py, r)
       g.addColorStop(0, 'rgba(240, 246, 250, 0.42)')
       g.addColorStop(1, 'rgba(240, 246, 250, 0)')
@@ -192,8 +193,8 @@ export class Limpiar implements Juego {
     }
     for (let i = 0; i < 8; i++) {
       const [px, py] = spot(1)
-      const r = (0.002 + rng() ** 3 * 0.013) * k
-      pen.fillStyle = `rgba(252, 254, 255, ${0.35 + rng() * 0.4})`
+      const r = (0.002 + Math.random() ** 3 * 0.013) * k
+      pen.fillStyle = `rgba(252, 254, 255, ${0.35 + Math.random() * 0.4})`
       pen.beginPath(); pen.arc(px, py, r, 0, 7); pen.fill()
       pen.strokeStyle = 'rgba(120, 150, 170, 0.35)'; pen.lineWidth = 1
       pen.stroke()

@@ -41,7 +41,7 @@ export class Ventas {
   private wash(car: Car, due: number, alone = false) {
     const { w } = this
     w.sound.play('cosa/vidrios', car)
-    this.faena = new Faena(w, new Limpiar(w, car, this.rng), car, (how, part) => {
+    this.faena = new Faena(w, new Limpiar(w, car), car, (how, part) => {
       const clean = part >= CLEAN
       if (clean) w.traffic.wash(car)
       if (!alone) w.hud.say(car.plan.driver.name, pick(this.rng, WIPED[clean ? 'clean' : how === 'arranco' ? 'gone' : 'dirty']), 2.5)
