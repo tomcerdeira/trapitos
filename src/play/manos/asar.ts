@@ -15,7 +15,8 @@ const BURNT = 1.75
 const APART = 0.125
 const NEAR = 0.075
 const MOVE_SECONDS = 0.38
-const TOP = [0, 0.892, 1.04, 1.126]
+const TOP = [0, 0.892, 1.085, 1.164]
+const ASIDE = [0, 0, 0, -0.175]
 const BOARD = 0.27
 const FOV = 42
 const [RAW, DONE, COAL] = ['#d98a78', '#7a3316', '#120d0b'].map((c) => new THREE.Color(c))
@@ -50,14 +51,12 @@ export class Asar implements Juego {
   private happy = false
   private tip = ''
   private at: THREE.Vector3 | null = null
-  private top: number
 
   constructor(private w: World, rng: Rng, level: number) {
     const { puesto, player } = w
     const { x, z } = puesto.fire!
-    this.top = TOP[level]
     this.wanted = pick(rng, SALSAS)
-    this.root.position.set(x, this.top, z)
+    this.root.position.set(x + ASIDE[level], TOP[level], z)
     this.choris = Array.from({ length: CHORIS }, (_, i) => {
       const mesh = new THREE.Mesh(sausage().clone(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42 }))
       mesh.geometry.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(mesh.geometry.attributes.position.count * 3), 3))
