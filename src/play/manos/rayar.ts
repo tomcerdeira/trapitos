@@ -20,7 +20,6 @@ const CHIP_EVERY = 0.07
 const SOUND_EVERY = 0.22
 const GRIP: Agarre = { at: new THREE.Vector3(0, -0.13, 0.012), up: new THREE.Vector3(0, 1, 0.25), fingers: new THREE.Vector3(-0.8, 0.1, -0.7), curl: [0.75, 0.95, 1.05, 1.1, 1.1] }
 
-/** A key and the whole side of the car. The line stays where the hand drew it. */
 export class Rayar implements Juego {
   readonly seconds = 22
   private paint: Calco
@@ -109,7 +108,6 @@ export class Rayar implements Juego {
     if (this.part > KEEP) this.stay()
     else this.paint.dispose()
   }
-  /** The line goes with the car until the car is gone. */
   private stay() {
     const { paint, lado } = this
     paint.mesh.onBeforeRender = () => {

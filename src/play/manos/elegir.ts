@@ -35,7 +35,6 @@ const models = GUSTOS.map(({ tint }) => once(() => {
 interface Chupetin extends Gusto { root: THREE.Group; up: number }
 export interface Cliente { view(out: View): void; mouth(): THREE.Vector3 }
 
-/** The customer asks for one of the four lollipops in the hand. */
 export class Elegir implements Juego {
   readonly seconds = 20
   private misses = 0
@@ -58,7 +57,6 @@ export class Elegir implements Juego {
   }
 
   get part() { return this.given / ORDERS }
-  /** The share of the price that the customer pays. */
   get worth() { return this.part * Math.max(0.4, 1 - PENALTY * this.misses) }
   get text() { return this.sulk > 0 || this.part >= 1 ? this.answer : this.order }
   shot(out: View) { this.who.view(out); out.fov = FOV; out.roll = 0 }

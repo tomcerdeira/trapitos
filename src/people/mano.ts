@@ -6,7 +6,7 @@ import { Rig, detach } from './rig'
 const SHOULDER = new THREE.Vector3(0.27, -0.42, 0.02)
 const ELBOW = new THREE.Vector3(0.5, -0.8, 0.2)
 const STRETCH = 0.94
-const WHOLE = 0.9
+const WHOLE = 0.85
 const FIST = [0.9, 0.95, 1, 1, 1]
 const HALF_TURN = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI)
 
@@ -26,10 +26,13 @@ function armOnly(body: THREE.SkinnedMesh, first: THREE.Object3D): THREE.BufferGe
   }
   const g = new THREE.BufferGeometry()
   for (const [name, a] of Object.entries(body.geometry.attributes)) g.setAttribute(name, a)
-  return g.setIndex(kept)
+  // Without this, skin that also follows the chest stays behind when the sleeve grows.
+  const root = body.skeleton.bones.indexOf(first as THREE.Bone)
+  const only = skinIndex.clone() as THREE.BufferAttribute
+  for (let v = 0; v < only.count; v++) for (let k = 0; k < 4; k++) if (!own.has(only.getComponent(v, k))) only.setComponent(v, k, root)
+  return g.setAttribute('skinIndex', only).setIndex(kept)
 }
 
-/** The right arm of the player seen by their own eyes. It follows the thing that it holds. */
 export class Mano {
   readonly root = new THREE.Group()
   private rig: Rig

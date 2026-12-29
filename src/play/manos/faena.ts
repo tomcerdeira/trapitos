@@ -12,7 +12,6 @@ const FINGER = 0.16
 
 export type Fin = 'hecho' | 'tiempo' | 'dejado' | 'arranco'
 export interface Punta { ray: THREE.Raycaster; x: number; y: number; down: boolean; hit: boolean }
-/** One small job that the player does with their own hands, close to the camera. */
 export interface Juego {
   readonly text: string
   readonly part: number

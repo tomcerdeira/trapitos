@@ -7,7 +7,6 @@ const PIXELS = 1024
 
 export interface Toque { at: THREE.Vector3; normal: THREE.Vector3; u: number; v: number }
 
-/** A thin copy of one part of a car, with a picture on it that the player draws or rubs out. */
 export class Calco {
   readonly geometry: THREE.BufferGeometry
   readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>
@@ -20,6 +19,7 @@ export class Calco {
   readonly size = new THREE.Vector2()
   readonly inside: boolean[] = []
   private low = new THREE.Vector2(Infinity, Infinity)
+  private depth: number
   private texture: THREE.CanvasTexture
 
   constructor(skin: THREE.BufferGeometry, across: THREE.Vector3, look: THREE.MeshStandardMaterialParameters = {}, pixels = PIXELS) {
@@ -41,6 +41,7 @@ export class Calco {
     this.size.subVectors(high, this.low)
     geometry.computeBoundingBox()
     geometry.boundingBox!.getCenter(this.center)
+    this.depth = Math.max(...Array.from({ length: position.count }, (_, i) => v.fromBufferAttribute(position, i).dot(this.normal)))
     const uv = flat.map((p) => p.sub(this.low).divide(this.size))
     geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv.flatMap((p) => [p.x, p.y]), 2))
     this.canvas.width = pixels
@@ -69,7 +70,6 @@ export class Calco {
     }
   }
   static cell(k: number): [number, number] { return [((k % COLUMNS) + 0.5) / COLUMNS, (Math.floor(k / COLUMNS) + 0.5) / ROWS] }
-  /** The cells under a stroke of `wide` by `tall` meters, turned by `angle`. */
   near(t: Toque, wide: number, tall: number, angle = 0): number[] {
     const [c, s] = [Math.cos(angle), Math.sin(angle)]
     return this.inside.flatMap((on, k) => {
@@ -85,19 +85,19 @@ export class Calco {
   pixel(t: Toque): [number, number] { return [t.u * this.canvas.width, (1 - t.v) * this.canvas.height] }
   get perMeter(): number { return this.canvas.width / this.size.x }
 
-  /** The point under the pointer. Outside of the shape it slides on the flat plane, not farther than the edge. */
   under(ray: THREE.Raycaster): Toque {
     const m = this.mesh.matrixWorld
     const normal = this.normal.clone().transformDirection(m)
     const hit = ray.intersectObject(this.mesh)[0]
-    if (hit) return { at: hit.point, normal, u: hit.uv!.x, v: hit.uv!.y }
-    const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(normal, this.center.clone().applyMatrix4(m))
-    const p = ray.ray.intersectPlane(plane, new THREE.Vector3()) ?? this.center.clone().applyMatrix4(m)
-    p.applyMatrix4(m.clone().invert())
-    const off = p.clone().sub(this.center)
+    const back = m.clone().invert()
+    if (hit) {
+      this.depth = hit.point.clone().applyMatrix4(back).dot(this.normal)
+      return { at: hit.point, normal, u: hit.uv!.x, v: hit.uv!.y }
+    }
+    const middle = this.center.clone().addScaledVector(this.normal, this.depth - this.center.dot(this.normal)).applyMatrix4(m)
+    const p = (ray.ray.intersectPlane(new THREE.Plane().setFromNormalAndCoplanarPoint(normal, middle), new THREE.Vector3()) ?? middle).applyMatrix4(back)
     const flat = new THREE.Vector2(p.dot(this.across), p.dot(this.up)).sub(this.low).divide(this.size).clampScalar(0, 1)
-    const depth = off.dot(this.normal) + this.center.dot(this.normal)
-    const at = this.across.clone().multiplyScalar(this.low.x + flat.x * this.size.x).addScaledVector(this.up, this.low.y + flat.y * this.size.y).addScaledVector(this.normal, depth)
+    const at = this.across.clone().multiplyScalar(this.low.x + flat.x * this.size.x).addScaledVector(this.up, this.low.y + flat.y * this.size.y).addScaledVector(this.normal, this.depth)
     return { at: at.applyMatrix4(m), normal, u: flat.x, v: flat.y }
   }
 

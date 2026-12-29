@@ -8,7 +8,7 @@ import { sweetTalk } from './detalles'
 import { pause } from './job'
 import { alConductor } from './manos/clientes'
 import { Elegir } from './manos/elegir'
-import { Faena } from './manos/faena'
+import { Faena, type Fin, type Juego } from './manos/faena'
 import { Limpiar } from './manos/limpiar'
 import { type World, near } from './world'
 
@@ -41,7 +41,7 @@ export class Ventas {
   private wash(car: Car, due: number, alone = false) {
     const { w } = this
     w.sound.play('cosa/vidrios', car)
-    this.faena = new Faena(w, new Limpiar(w, car), car, (how, part) => {
+    this.start(car, new Limpiar(w, car), (how, part) => {
       const clean = part >= CLEAN
       if (clean) w.traffic.wash(car)
       if (!alone) w.hud.say(car.plan.driver.name, pick(this.rng, WIPED[clean ? 'clean' : how === 'arranco' ? 'gone' : 'dirty']), 2.5)
@@ -54,11 +54,15 @@ export class Ventas {
     w.sound.play('cosa/chupetines', w.player.pos)
     w.traffic.react(car, 'ask')
     const juego = new Elegir(w, rng, alConductor(w, car))
-    this.faena = new Faena(w, juego, car, () => {
+    this.start(car, juego, () => {
       if (juego.part) this.pay(due * juego.worth, 'chupetines', true, 'venta')
       else w.hud.say(who, pick(rng, NO), 2.5)
       this.done()
     })
+  }
+  private start(car: Car, juego: Juego, done: (how: Fin, part: number) => void) {
+    this.faena = new Faena(this.w, juego, car, done)
+    if (car.state !== 'estacionado') this.w.traffic.wait(car, () => !this.faena)
   }
   arrive(car: Car) { this.fresh = { car, left: LINGER } }
 
@@ -101,7 +105,7 @@ export class Ventas {
     if (id && rng() < suerte(need, id)) {
       w.hud.say(who, pick(rng, id === need ? SI : BUENO), 2.5)
       if (id === 'chupetines' && w.traffic.shape(car).seat) return this.treat(car, who, precio(this.barrio, venta(id), boost) * (id === need ? 1.4 : 0.8))
-      if (id === 'vidrios') return this.wash(car, precio(this.barrio, venta(id), boost) * (id === need ? 1.4 : 1))
+      if (id === 'vidrios' && w.traffic.shape(car).glass) return this.wash(car, precio(this.barrio, venta(id), boost) * (id === need ? 1.4 : 1))
       await this.sell(id, precio(this.barrio, venta(id), boost) * (id === need ? 1.4 : 0.8))
       return this.done()
     }

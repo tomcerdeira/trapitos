@@ -73,6 +73,7 @@ export interface Traffic extends System {
   headlights(car: Car): void
   honk(car: Car): void
   wash(car: Car): void
+  wait(car: Car, over: () => boolean): void
   shape(car: Car): VehicleModel
   skin(car: Car): Piel
   place(car: Car, out: Matrix4): Matrix4

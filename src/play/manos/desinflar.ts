@@ -23,7 +23,6 @@ const capModel = once(() => {
 })
 const stemModel = once(() => new Model().add({ color: '#26272a', rough: 0.7 }, rod(0.0065, 0.018, 14, 0.0055), [0, 0.006, 0]).add(STEEL, rod(0.0038, 0.02, 12), [0, 0.021, 0]))
 
-/** Take the cap off the valve in circles, then press the valve. Both wheels of one side. */
 export class Desinflar implements Juego {
   readonly seconds = 30
   private mano: Mano

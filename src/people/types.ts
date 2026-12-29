@@ -31,7 +31,6 @@ export interface Player extends System {
   mode: PlayerMode
   gesture(g: Gesture): void
   hold(id: VentaId): void
-  /** The arm of this player alone, to draw it close to the camera. */
   arm(): Mano
   face(p: Vec2 | null): void
   hurt(from: Vec2, down?: boolean): void

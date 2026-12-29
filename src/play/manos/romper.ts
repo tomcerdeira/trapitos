@@ -17,7 +17,6 @@ const FOV = 46
 const GRIP: Agarre = { at: new THREE.Vector3(0, 0.03, 0.075), up: new THREE.Vector3(-1, 0.1, 0), fingers: new THREE.Vector3(0.1, 1, -0.45), curl: [0.45, 0.42, 0.42, 0.45, 0.5] }
 
 type Swing = { t: number; force: number; to: THREE.Vector3 }
-/** Hold to raise the brick, let go to hit. A weak hit does nothing. */
 export class Romper implements Juego {
   readonly seconds = 20
   private mano: Mano

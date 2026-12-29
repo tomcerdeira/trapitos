@@ -351,6 +351,7 @@ class CityTraffic implements Traffic, TrafficSounds {
     a.blinker = a.backing = a.slide = a.spinRate = 0
   }
   headlights(car: Car) { (car as Auto).flash = 0.75 }
+  wait(car: Car, over: () => boolean) { (car as Auto).hold = over }
   shape(car: Car) { return this.catalog.get((car as Auto).key)! }
   skin(car: Car) { return this.fleet.skins.get((car as Auto).key)! }
   place(car: Car, out: THREE.Matrix4) { const a = car as Auto; return out.makeRotationFromEuler(new THREE.Euler(a.pitch, a.heading, a.roll, 'YXZ')).setPosition(a.x, a.y, a.z) }
@@ -553,7 +554,7 @@ class CityTraffic implements Traffic, TrafficSounds {
       if (a.moving || a.alarm > 0 || a.sinking || Math.abs(a.pitch) + Math.abs(a.roll) > 0.0005) a.settle(dt)
       if (a.reaction) {
         const elapsed = f.t - a.reactedAt
-        if (a.moving || elapsed > reactionSeconds[a.reaction]) a.reaction = null
+        if ((a.moving && !a.hold) || elapsed > reactionSeconds[a.reaction]) a.reaction = null
         a.door = a.reaction === 'refuse' && openings[a.key] ? THREE.MathUtils.smoothstep(elapsed, 0.15, 0.48) * (1 - THREE.MathUtils.smoothstep(elapsed, 0.9, 1.28)) : 0
       }
       if (a.reaction || a.windowDown) {
