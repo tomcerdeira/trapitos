@@ -2,10 +2,11 @@ import { type Charge, mercadoPago, type Plan, type Preapproval } from './mercado
 import { oldestValidEnd, type Subscription, subscriptionRepository } from './subscriptions.js'
 import type { User } from './users.js'
 
-export interface Payment { state: 'none' | 'waiting' | 'failed' | 'paid'; renews: boolean; until: Date | null }
+export interface Payment { state: 'none' | 'waiting' | 'failed' | 'blocked' | 'paid'; renews: boolean; until: Date | null }
 type Try = Preapproval & { charges: Charge[] }
 interface Current { payment: Payment; saved?: Subscription; tries: Try[] }
 
+const [LIST_CHECKS, LIST_WAIT_MS] = [6, 1000]
 const LOST = ['rejected', 'cancelled', 'refunded', 'charged_back']
 const newest = <T>(items: T[], date: (item: T) => string): T | undefined => [...items].sort((a, b) => Date.parse(date(b)) - Date.parse(date(a)))[0]
 
@@ -46,8 +47,19 @@ class PaymentService {
   async payWithCard({ id, email }: User, cardToken: string, backUrl: string): Promise<Payment> {
     const plan = await this.planToPay(id, backUrl)
     if (!('init_point' in plan)) return plan
-    const made = await mercadoPago.payWithCard(plan.id, email, cardToken)
-    return { state: made ? 'waiting' : 'failed', renews: !!made, until: null }
+    const result = await mercadoPago.payWithCard(plan.id, email, cardToken)
+    if (result !== 'made') return { state: result === 'refused' ? 'failed' : 'blocked', renews: false, until: null }
+    return this.listed(id)
+  }
+
+  /** The list of Mercado Pago shows a new payment some seconds late. Until then, a reload would ask the player to pay again. */
+  private async listed(userId: string): Promise<Payment> {
+    for (let i = 0; i < LIST_CHECKS; i++) {
+      await new Promise((done) => setTimeout(done, LIST_WAIT_MS))
+      const payment = await this.check(userId).catch(() => null)
+      if (payment?.state === 'paid' || payment?.state === 'waiting') return payment
+    }
+    return { state: 'waiting', renews: true, until: null }
   }
 
   async stopRenewal(userId: string): Promise<Payment> {

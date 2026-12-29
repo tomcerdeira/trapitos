@@ -3,22 +3,14 @@ const PRICE = 19_999
 const MONTHS = 12
 const API = 'https://api.mercadopago.com'
 const TIMEOUT_MS = 10_000
-const [REFUSED, NOT_FOUND] = [400, 404]
+const [INVALID, NOT_FOUND] = [400, 404]
 
 export interface Plan { id: string; init_point: string }
 export interface Preapproval { id: string; status: 'pending' | 'authorized' | 'paused' | 'cancelled'; date_created: string; auto_recurring: { transaction_amount: number } }
 export interface Charge { status: string; debit_date: string; transaction_amount: number; payment?: { status: string } }
 
 class MercadoPagoError extends Error {
-  constructor(readonly status: number, message: string) { super(`Mercado Pago ${status}: ${message}`) }
-}
-
-async function unless<T>(status: number, call: Promise<T>): Promise<T | null> {
-  try { return await call } catch (e) {
-    if (!(e instanceof MercadoPagoError) || e.status !== status) throw e
-    console.warn(e.message)
-    return null
-  }
+  constructor(readonly status: number, message: string, readonly code?: string) { super(`Mercado Pago ${status}: ${message}`) }
 }
 
 /** Each player has a plan of their own. Its page asks for no email, and the plan tells who paid. */
@@ -32,8 +24,8 @@ class MercadoPago {
       body: body && JSON.stringify(body),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     })
-    const data = await answer.json().catch(() => ({})) as T & { message?: string }
-    if (!answer.ok) throw new MercadoPagoError(answer.status, data.message ?? 'no message')
+    const data = await answer.json().catch(() => ({})) as T & { message?: string; code?: string }
+    if (!answer.ok) throw new MercadoPagoError(answer.status, data.message ?? 'no message', data.code)
     return data
   }
 
@@ -47,8 +39,11 @@ class MercadoPago {
   }
 
   /** null: another Mercado Pago account made it, for example the test one. */
-  updatePlan(id: string, backUrl: string): Promise<Plan | null> {
-    return unless(NOT_FOUND, this.call<Plan>('PUT', `/preapproval_plan/${id}`, { back_url: backUrl }))
+  async updatePlan(id: string, backUrl: string): Promise<Plan | null> {
+    try { return await this.call<Plan>('PUT', `/preapproval_plan/${id}`, { back_url: backUrl }) } catch (e) {
+      if (e instanceof MercadoPagoError && e.status === NOT_FOUND) return null
+      throw e
+    }
   }
 
   /** The search can be some seconds late, so it gives only the ids. */
@@ -61,9 +56,16 @@ class MercadoPago {
     return (await this.call<{ results: Charge[] }>('GET', `/authorized_payments/search?preapproval_id=${id}`)).results
   }
 
-  /** null: the card was refused. */
-  payWithCard(planId: string, email: string, cardToken: string): Promise<Preapproval | null> {
-    return unless(REFUSED, this.call<Preapproval>('POST', '/preapproval', { preapproval_plan_id: planId, payer_email: email, card_token_id: cardToken, status: 'authorized' }))
+  /** "blocked": Mercado Pago does not take a card for this player, for example when the email has an account in another country. */
+  async payWithCard(planId: string, email: string, cardToken: string): Promise<'made' | 'refused' | 'blocked'> {
+    try {
+      await this.call('POST', '/preapproval', { preapproval_plan_id: planId, payer_email: email, card_token_id: cardToken, status: 'authorized' })
+      return 'made'
+    } catch (e) {
+      if (!(e instanceof MercadoPagoError) || e.status !== INVALID) throw e
+      console.warn(e.message, e.code)
+      return e.code === 'rejected' ? 'refused' : 'blocked'
+    }
   }
 
   cancel(id: string): Promise<Preapproval> {

@@ -8,7 +8,7 @@ const SDK = 'https://sdk.mercadopago.com/js/v2'
 const PUBLIC_KEY = import.meta.env.VITE_MERCADOPAGO_PUBLIC_KEY as string | undefined
 const COLORS = { formBackgroundColor: 'transparent', inputBackgroundColor: '#2c2647', textPrimaryColor: '#f6eedd', textSecondaryColor: '#c9c2b4', baseColor: '#b9201b', baseColorFirstVariant: '#a01a16', baseColorSecondVariant: '#8a1512', errorColor: '#ffc944', buttonTextColor: '#fff6e0', formPadding: '0px' }
 
-export interface Payment { state: 'none' | 'waiting' | 'failed' | 'paid'; renews: boolean; until: string | null; email?: string }
+export interface Payment { state: 'none' | 'waiting' | 'failed' | 'blocked' | 'paid'; renews: boolean; until: string | null; email?: string }
 interface CardForm { unmount(): void }
 interface CardSettings {
   initialization: object
@@ -103,6 +103,7 @@ export function startPay(step: HTMLElement, room: string | null, paid: (email: s
     }
     if (now !== visit) return
     if (!answer) return ended()
+    if (answer.state === 'blocked') { closeCard(); return say('blocked') }
     if (answer.state !== 'failed') return wait()
     say('refused')
     step.scrollIntoView({ block: 'start' })
