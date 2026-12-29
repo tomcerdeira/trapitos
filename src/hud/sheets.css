@@ -64,6 +64,9 @@
 .creditos summary { min-height: 44px; padding: 10px 0; font-size: 16px; font-weight: 700; cursor: pointer; }
 .creditos details p { margin-top: 0; font-size: 14px; }
 
+.gracias { width: min(620px, 100%); }
+.gracias a { color: var(--esmalte); font-weight: 700; text-underline-offset: 3px; }
+
 .novedades { width: min(620px, 100%); }
 .novedades img { display: block; width: calc(100% + 72px); max-width: none; aspect-ratio: 32 / 15; object-fit: cover; margin: -32px -36px 22px; background: var(--esmalte); }
 .novedades li { padding: 10px 0; border-top: 1px solid rgba(14, 16, 25, 0.2); font-size: 16px; line-height: 1.4; }

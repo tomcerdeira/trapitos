@@ -13,6 +13,7 @@ import { createPhone } from './phone'
 import { createPhoto, showShot } from './photo'
 import { createPlay } from './play'
 import { askPrice } from './price'
+import { showThanks } from './gracias'
 import { showNews } from './novedades'
 import { showUpdates } from './updates'
 import { showChoice, showDaily, showDayEnd } from './results'
@@ -125,6 +126,7 @@ export function createHud(root: HTMLElement, city: City, front: Front = createFr
     credits: creditsFrom(sheets, pause),
     updates: () => showUpdates(sheets),
     news: (a) => showNews(sheets, a),
+    thanks: () => showThanks(sheets),
     welcome: (a) => showWelcome(sheets, a),
     tele,
     mesa,
