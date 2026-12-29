@@ -15,8 +15,7 @@ await sql`create unique index if not exists users_username_key on users (lower(u
 await sql`alter table users add column if not exists look jsonb`
 await sql`create table if not exists subscriptions (
   user_id uuid primary key references users,
-  id text not null unique,
-  payer_email text not null,
+  plan_id text not null unique,
   paid_until timestamptz,
   created_at timestamptz not null default now()
 )`

@@ -3,15 +3,25 @@ const PRICE = 19_999
 const MONTHS = 12
 const API = 'https://api.mercadopago.com'
 const TIMEOUT_MS = 10_000
-const NOT_FOUND = 404
+const [REFUSED, NOT_FOUND] = [400, 404]
 
-export interface Preapproval { id: string; status: 'pending' | 'authorized' | 'paused' | 'cancelled'; init_point: string; back_url: string; auto_recurring: { transaction_amount: number } }
+export interface Plan { id: string; init_point: string }
+export interface Preapproval { id: string; status: 'pending' | 'authorized' | 'paused' | 'cancelled'; date_created: string; auto_recurring: { transaction_amount: number } }
 export interface Charge { status: string; debit_date: string; transaction_amount: number; payment?: { status: string } }
 
 class MercadoPagoError extends Error {
   constructor(readonly status: number, message: string) { super(`Mercado Pago ${status}: ${message}`) }
 }
 
+async function unless<T>(status: number, call: Promise<T>): Promise<T | null> {
+  try { return await call } catch (e) {
+    if (!(e instanceof MercadoPagoError) || e.status !== status) throw e
+    console.warn(e.message)
+    return null
+  }
+}
+
+/** Each player has a plan of their own. Its page asks for no email, and the plan tells who paid. */
 class MercadoPago {
   private async call<T>(method: string, path: string, body?: object): Promise<T> {
     const token = process.env.MERCADOPAGO_ACCESS_TOKEN?.trim()
@@ -27,27 +37,33 @@ class MercadoPago {
     return data
   }
 
+  openPlan(userId: string, backUrl: string): Promise<Plan> {
+    return this.call('POST', '/preapproval_plan', {
+      reason: `Trapitos ONLINE, ${MONTHS} meses`,
+      external_reference: userId,
+      back_url: backUrl,
+      auto_recurring: { frequency: MONTHS, frequency_type: 'months', transaction_amount: PRICE, currency_id: 'ARS' },
+    })
+  }
+
   /** null: another Mercado Pago account made it, for example the test one. */
-  async find(id: string): Promise<Preapproval | null> {
-    try { return await this.call<Preapproval>('GET', `/preapproval/${id}`) } catch (e) {
-      if (e instanceof MercadoPagoError && e.status === NOT_FOUND) return null
-      throw e
-    }
+  updatePlan(id: string, backUrl: string): Promise<Plan | null> {
+    return unless(NOT_FOUND, this.call<Plan>('PUT', `/preapproval_plan/${id}`, { back_url: backUrl }))
+  }
+
+  /** The search can be some seconds late, so it gives only the ids. */
+  async preapprovals(planId: string): Promise<Preapproval[]> {
+    const { results } = await this.call<{ results: { id: string }[] }>('GET', `/preapproval/search?preapproval_plan_id=${planId}&limit=50`)
+    return Promise.all(results.map(({ id }) => this.call<Preapproval>('GET', `/preapproval/${id}`)))
   }
 
   async charges(id: string): Promise<Charge[]> {
     return (await this.call<{ results: Charge[] }>('GET', `/authorized_payments/search?preapproval_id=${id}`)).results
   }
 
-  open(userId: string, email: string, backUrl: string): Promise<Preapproval> {
-    return this.call('POST', '/preapproval', {
-      reason: `Trapitos ONLINE, ${MONTHS} meses`,
-      external_reference: userId,
-      payer_email: email,
-      back_url: backUrl,
-      status: 'pending',
-      auto_recurring: { frequency: MONTHS, frequency_type: 'months', transaction_amount: PRICE, currency_id: 'ARS' },
-    })
+  /** null: the card was refused. */
+  payWithCard(planId: string, email: string, cardToken: string): Promise<Preapproval | null> {
+    return unless(REFUSED, this.call<Preapproval>('POST', '/preapproval', { preapproval_plan_id: planId, payer_email: email, card_token_id: cardToken, status: 'authorized' }))
   }
 
   cancel(id: string): Promise<Preapproval> {

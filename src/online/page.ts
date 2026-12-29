@@ -74,7 +74,7 @@ function roll(): void {
   play()
 }
 
-const [signup, login, , wants] = root.querySelectorAll('form')
+const [signup, login, wants] = root.querySelectorAll('form')
 
 const inside = (): boolean => lobby.classList.contains('in')
 

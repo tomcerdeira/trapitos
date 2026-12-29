@@ -83,13 +83,15 @@
           <p class="failed" role="alert" data-pay="failed" hidden><span lang="en">Something happened with your payment. We will try again. You can also pay with another card now.</span><span lang="es">Algo pasó con tu pago. Vamos a probar de nuevo. También podés pagar ahora con otra tarjeta.</span></p>
           <p class="failed" role="alert" data-pay="refused" hidden><span lang="en">Something happened with your payment, and it did not go through. Try again, or use another card.</span><span lang="es">Algo pasó con tu pago y no se hizo. Probá de nuevo o usá otra tarjeta.</span></p>
           <p class="failed" role="alert" data-pay="offline" hidden><span lang="en">We could not check your payment. We will try again.</span><span lang="es">No pudimos revisar tu pago. Vamos a probar de nuevo.</span></p>
-          <form data-pay="none failed refused error" hidden>
+          <p class="failed" role="alert" data-pay="error" hidden><span lang="en">The payment page did not open. Try again.</span><span lang="es">No se abrió la página de pago. Probá de nuevo.</span></p>
+          <div class="ways" data-pay="none failed refused error" hidden>
             <p class="price"><span lang="en"><b>$19,999</b> Argentine pesos for 12 months</span><span lang="es"><b>$19.999</b> por 12 meses</span></p>
-            <label><span lang="en">Email of your Mercado Pago account</span><span lang="es">Email de tu cuenta de Mercado Pago</span><input name="email" type="email" autocomplete="email" maxlength="254" pattern=".+@.+\..+" required /></label>
-            <button class="join"><span lang="en">Pay</span><span lang="es">Pagar</span></button>
-            <p class="failed" role="alert" data-pay="error" hidden><span lang="en">The payment page did not open. Try again.</span><span lang="es">No se abrió la página de pago. Probá de nuevo.</span></p>
-            <p class="note"><span lang="en">No Mercado Pago account? Use your email, pay by card, and give the same email there. It renews each year. You can cancel at any time.</span><span lang="es">¿No tenés Mercado Pago? Usá tu email, pagá con tarjeta y poné ahí el mismo email. Se renueva cada año. Podés cancelar cuando quieras.</span></p>
-          </form>
+            <button class="join" type="button"><span lang="en">Pay with Mercado Pago</span><span lang="es">Pagar con Mercado Pago</span></button>
+            <button class="plain" type="button"><span lang="en">Pay here with a card</span><span lang="es">Pagar acá con tarjeta</span></button>
+            <div id="card" hidden></div>
+            <button class="plain back" type="button" hidden><span lang="en">Back</span><span lang="es">Volver</span></button>
+            <p class="note"><span lang="en">It renews each year. You can cancel at any time.</span><span lang="es">Se renueva cada año. Podés cancelar cuando quieras.</span></p>
+          </div>
         </div>
         <!-- wants -->
         <button class="close" type="button" data-step="wants" hidden><span lang="en">Skip</span><span lang="es">Saltar</span></button>

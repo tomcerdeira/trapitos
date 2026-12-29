@@ -51,8 +51,8 @@ html[lang='en'] [lang='es'], html[lang='es'] [lang='en'] { display: none; }
 #waitlist [data-step='pay'] > p { max-width: 420px; margin: 0 0 18px; }
 #waitlist .price { margin: 0; font-size: 18px; font-weight: 650; }
 #waitlist .price b { display: block; font-size: 44px; line-height: 1.1; }
-#waitlist form[data-pay] { max-width: 420px; }
-#waitlist form[data-pay] > :is(label, .join) { width: 100%; }
+.ways { display: grid; gap: 14px; max-width: 420px; }
+#waitlist #card input { background: #2c2647; color: #f6eedd; }
 .plan { margin-top: 14px; font-size: 16px; }
 .plan p { margin: 0; }
 .plan .plain { min-height: 44px; font: inherit; font-weight: 650; }

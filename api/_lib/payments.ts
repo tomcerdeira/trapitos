@@ -1,23 +1,25 @@
-import { type Charge, mercadoPago, type Preapproval } from './mercadopago.js'
+import { type Charge, mercadoPago, type Plan, type Preapproval } from './mercadopago.js'
 import { oldestValidEnd, type Subscription, subscriptionRepository } from './subscriptions.js'
 import type { User } from './users.js'
 
 export interface Payment { state: 'none' | 'waiting' | 'failed' | 'paid'; renews: boolean; until: Date | null }
-interface Current { payment: Payment; saved?: Subscription; preapproval?: Preapproval | null }
+type Try = Preapproval & { charges: Charge[] }
+interface Current { payment: Payment; saved?: Subscription; tries: Try[] }
 
 const LOST = ['rejected', 'cancelled', 'refunded', 'charged_back']
-const newest = (charges: Charge[]): Charge | undefined => [...charges].sort((a, b) => Date.parse(b.debit_date) - Date.parse(a.debit_date))[0]
+const newest = <T>(items: T[], date: (item: T) => string): T | undefined => [...items].sort((a, b) => Date.parse(date(b)) - Date.parse(date(a)))[0]
 
 /** "authorized" only says that the card is valid. Only an approved charge is money. */
-function read({ status, auto_recurring }: Preapproval, charges: Charge[]): Payment {
-  const paid = newest(charges.filter((c) => c.payment?.status === 'approved' && c.transaction_amount >= auto_recurring.transaction_amount))
+function read(tries: Try[]): Payment {
+  const paid = newest(tries.flatMap((t) => t.charges.filter((c) => c.payment?.status === 'approved' && c.transaction_amount >= t.auto_recurring.transaction_amount)), (c) => c.debit_date)
   const until = paid ? mercadoPago.paidUntil(paid) : null
-  const renews = status === 'authorized'
+  const renews = tries.some((t) => t.status === 'authorized')
   if (until && until > oldestValidEnd()) return { state: 'paid', renews, until }
-  const last = newest(charges)
-  const failed = status === 'paused' || last?.status === 'recycling' || LOST.includes(last?.payment?.status ?? '')
-  if (status === 'pending' || (status === 'cancelled' && !failed)) return { state: 'none', renews: false, until }
-  return { state: failed ? 'failed' : 'waiting', renews, until }
+  const last = newest(tries, (t) => t.date_created)
+  if (!last) return { state: 'none', renews, until }
+  const charge = newest(last.charges, (c) => c.debit_date)
+  if (last.status === 'paused' || charge?.status === 'recycling' || LOST.includes(charge?.payment?.status ?? '')) return { state: 'failed', renews, until }
+  return { state: last.status === 'cancelled' ? 'none' : 'waiting', renews, until }
 }
 
 /**
@@ -36,37 +38,52 @@ class PaymentService {
   }
 
   /** The address of the payment page, or the state when there is nothing to pay. */
-  async start(userId: string, email: string, backUrl: string): Promise<{ url: string } | Payment> {
-    const { payment, saved, preapproval } = await this.current(userId)
-    if (payment.state === 'paid' || payment.state === 'waiting') return payment
-    if (preapproval?.status === 'pending' && saved?.payer_email === email && preapproval.back_url === backUrl) return { url: preapproval.init_point }
-    if (preapproval && preapproval.status !== 'cancelled') {
-      await mercadoPago.cancel(preapproval.id)
-      const late = await this.check(userId)
-      if (late.state === 'paid') return late
-    }
-    const opened = await mercadoPago.open(userId, email, backUrl)
-    if (await this.subscriptions.replace(userId, saved?.id, opened.id, email)) return { url: opened.init_point }
-    await mercadoPago.cancel(opened.id)
-    const winner = await this.current(userId)
-    return winner.preapproval?.status === 'pending' ? { url: winner.preapproval.init_point } : winner.payment
+  async start(userId: string, backUrl: string): Promise<{ url: string } | Payment> {
+    const plan = await this.planToPay(userId, backUrl)
+    return 'init_point' in plan ? { url: plan.init_point } : plan
+  }
+
+  async payWithCard({ id, email }: User, cardToken: string, backUrl: string): Promise<Payment> {
+    const plan = await this.planToPay(id, backUrl)
+    if (!('init_point' in plan)) return plan
+    const made = await mercadoPago.payWithCard(plan.id, email, cardToken)
+    return { state: made ? 'waiting' : 'failed', renews: !!made, until: null }
   }
 
   async stopRenewal(userId: string): Promise<Payment> {
-    const { payment, preapproval } = await this.current(userId)
-    if (!preapproval || !payment.renews) return payment
-    await mercadoPago.cancel(preapproval.id)
+    await this.cancelAll((await this.current(userId)).tries)
     return this.check(userId)
+  }
+
+  private async cancelAll(tries: Try[]): Promise<void> {
+    await Promise.all(tries.filter((t) => t.status !== 'cancelled').map((t) => mercadoPago.cancel(t.id)))
+  }
+
+  private async planToPay(userId: string, backUrl: string): Promise<Plan | Payment> {
+    const { payment, saved, tries } = await this.current(userId)
+    if (payment.state === 'paid' || payment.state === 'waiting') return payment
+    if (tries.some((t) => t.status !== 'cancelled')) {
+      await this.cancelAll(tries)
+      const late = await this.check(userId)
+      if (late.state === 'paid') return late
+    }
+    const known = saved && await mercadoPago.updatePlan(saved.plan_id, backUrl)
+    if (known) return known
+    const opened = await mercadoPago.openPlan(userId, backUrl)
+    if (await this.subscriptions.replace(userId, saved?.plan_id, opened.id)) return opened
+    const winner = await this.subscriptions.findByUser(userId)
+    const plan = winner && await mercadoPago.updatePlan(winner.plan_id, backUrl)
+    if (!plan) throw new Error('No plan for the player')
+    return plan
   }
 
   private async current(userId: string): Promise<Current> {
     const saved = await this.subscriptions.findByUser(userId)
-    if (!saved) return { payment: { state: 'none', renews: false, until: null } }
-    const [preapproval, charges] = await Promise.all([mercadoPago.find(saved.id), mercadoPago.charges(saved.id)])
-    if (!preapproval) return { saved, payment: { state: 'none', renews: false, until: saved.paid_until } }
-    const payment = read(preapproval, charges)
-    if (payment.until && payment.until.getTime() !== saved.paid_until?.getTime()) await this.subscriptions.savePaidUntil(saved.id, payment.until)
-    return { saved, preapproval, payment }
+    if (!saved) return { tries: [], payment: { state: 'none', renews: false, until: null } }
+    const tries = await Promise.all((await mercadoPago.preapprovals(saved.plan_id)).map(async (t) => ({ ...t, charges: await mercadoPago.charges(t.id) })))
+    const payment = read(tries)
+    if (payment.until && payment.until.getTime() !== saved.paid_until?.getTime()) await this.subscriptions.savePaidUntil(saved.plan_id, payment.until)
+    return { saved, tries, payment }
   }
 }
 

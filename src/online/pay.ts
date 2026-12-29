@@ -2,8 +2,20 @@ import { post } from './waitlist'
 
 const FIRST_WAIT_MS = 3000
 const LONGEST_WAIT_MS = 60_000
+/** Same price as api/_lib/mercadopago.ts, which decides the charge. */
+const PRICE = 19_999
+const SDK = 'https://sdk.mercadopago.com/js/v2'
+const PUBLIC_KEY = import.meta.env.VITE_MERCADOPAGO_PUBLIC_KEY as string | undefined
+const COLORS = { formBackgroundColor: 'transparent', inputBackgroundColor: '#2c2647', textPrimaryColor: '#f6eedd', textSecondaryColor: '#c9c2b4', baseColor: '#b9201b', baseColorFirstVariant: '#a01a16', baseColorSecondVariant: '#8a1512', errorColor: '#ffc944', buttonTextColor: '#fff6e0', formPadding: '0px' }
 
 export interface Payment { state: 'none' | 'waiting' | 'failed' | 'paid'; renews: boolean; until: string | null; email?: string }
+interface CardForm { unmount(): void }
+interface CardSettings {
+  initialization: object
+  customization: object
+  callbacks: { onReady(): void; onSubmit(data: { token: string }): Promise<void>; onError(error: unknown): void }
+}
+type MercadoPago = new (key: string, options: object) => { bricks(): { create(name: 'cardPayment', id: string, settings: CardSettings): Promise<CardForm> } }
 
 async function read<T>(answer: Response): Promise<T | null> {
   if (answer.status === 401) return null
@@ -15,17 +27,34 @@ async function read<T>(answer: Response): Promise<T | null> {
 export const askPayment = async (): Promise<Payment | null> => read(await fetch('/api/pay'))
 export const stopRenewal = async (): Promise<Payment | null> => read(await post('/api/pay/cancel', {}))
 
+let sdk: Promise<MercadoPago> | null = null
+const loadSdk = (): Promise<MercadoPago> => sdk ??= new Promise<MercadoPago>((done, fail) => {
+  const script = Object.assign(document.createElement('script'), { src: SDK })
+  script.onload = () => done((window as unknown as { MercadoPago: MercadoPago }).MercadoPago)
+  script.onerror = () => { sdk = null; script.remove(); fail(new Error('No Mercado Pago script')) }
+  document.head.append(script)
+})
+
 export function startPay(step: HTMLElement, room: string | null, paid: (email: string) => void, ended: () => void) {
-  const form = step.querySelector('form')!, button = form.querySelector<HTMLButtonElement>('.join')!
-  const email = form.querySelector<HTMLInputElement>('[name=email]')!
+  const go = step.querySelector<HTMLButtonElement>('.join')!, useCard = step.querySelector<HTMLButtonElement>('.plain')!, card = step.querySelector<HTMLElement>('#card')!, leaveCard = step.querySelector<HTMLButtonElement>('.back')!
+  if (!PUBLIC_KEY) useCard.remove()
   /** Mercado Pago adds this to the address when the player comes back. */
   let back = new URLSearchParams(location.search).has('preapproval_id')
-  let visit = 0, timer = 0
+  let visit = 0, timer = 0, email = '', cardForm: CardForm | null = null
 
   const say = (state: string): void => {
     step.querySelectorAll<HTMLElement>('[data-pay]').forEach((el) => { el.hidden = !el.dataset.pay!.split(' ').includes(state) })
   }
-  const close = (): void => { visit++; clearTimeout(timer) }
+  const showCard = (on: boolean): void => {
+    card.hidden = leaveCard.hidden = !on
+    go.hidden = useCard.hidden = on
+  }
+  const closeCard = (): void => {
+    cardForm?.unmount()
+    cardForm = null
+    showCard(false)
+  }
+  const close = (): void => { visit++; clearTimeout(timer); closeCard() }
 
   async function check(wait: number, now: number): Promise<void> {
     let payment: Payment | null | undefined
@@ -33,7 +62,7 @@ export function startPay(step: HTMLElement, room: string | null, paid: (email: s
     if (now !== visit) return
     if (payment === null) return ended()
     if (payment?.state === 'paid') return paid(payment.email!)
-    if (payment && !email.value) email.value = payment.email!
+    if (payment) email = payment.email!
     const late = back && payment?.state === 'none' && wait < FIRST_WAIT_MS * 4
     const state = !payment ? 'offline' : late ? 'waiting' : payment.state === 'failed' && !payment.renews ? 'refused' : payment.state
     say(state)
@@ -42,18 +71,18 @@ export function startPay(step: HTMLElement, room: string | null, paid: (email: s
   }
   const open = (address = ''): void => {
     close()
-    email.value ||= address
+    email ||= address
     say(back ? 'waiting' : 'none')
     void check(FIRST_WAIT_MS, visit)
   }
+  const wait = (): void => { back = true; open() }
 
-  form.addEventListener('submit', async (event) => {
-    event.preventDefault()
+  go.addEventListener('click', async () => {
     close()
     const now = visit
-    button.disabled = true
+    go.disabled = true
     try {
-      const answer = await read<Payment | { url: string }>(await post('/api/pay', { email: email.value, room }))
+      const answer = await read<Payment | { url: string }>(await post('/api/pay', { room }))
       if (now !== visit) return
       if (!answer) return ended()
       if ('url' in answer) return location.assign(answer.url)
@@ -61,8 +90,46 @@ export function startPay(step: HTMLElement, room: string | null, paid: (email: s
     } catch (e) {
       console.error('Payment not started', e)
       if (now === visit) say('error')
-    } finally { button.disabled = false }
+    } finally { go.disabled = false }
   })
+
+  async function payWithCard(token: string, now: number): Promise<void> {
+    let answer: Payment | null
+    try { answer = await read<Payment>(await post('/api/pay', { room, card: token })) } catch (e) {
+      // The charge can exist. Another try now can charge the player two times.
+      console.error('No answer about the card', e)
+      if (now === visit) wait()
+      return
+    }
+    if (now !== visit) return
+    if (!answer) return ended()
+    if (answer.state !== 'failed') return wait()
+    say('refused')
+    step.scrollIntoView({ block: 'start' })
+    throw new Error('The card was refused')
+  }
+
+  useCard.addEventListener('click', async () => {
+    close()
+    const now = visit
+    useCard.disabled = true
+    try {
+      const Sdk = await loadSdk()
+      if (now !== visit) return
+      showCard(true)
+      const made = await new Sdk(PUBLIC_KEY!, { locale: document.documentElement.lang === 'es' ? 'es-AR' : 'en-US' }).bricks().create('cardPayment', card.id, {
+        initialization: { amount: PRICE, payer: { email } },
+        customization: { paymentMethods: { maxInstallments: 1 }, visual: { hideFormTitle: true, style: { theme: 'dark', customVariables: COLORS } } },
+        callbacks: { onReady: () => {}, onSubmit: ({ token }) => payWithCard(token, now), onError: (e) => console.error('Card form', e) },
+      })
+      if (now === visit) cardForm = made
+      else made.unmount()
+    } catch (e) {
+      console.error('No card form', e)
+      if (now === visit) { closeCard(); say('error') }
+    } finally { useCard.disabled = false }
+  })
+  leaveCard.addEventListener('click', () => open())
   addEventListener('pageshow', (e) => { if (e.persisted && !step.hidden) open() })
   return { open, close }
 }
