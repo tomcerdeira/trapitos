@@ -323,6 +323,7 @@ export interface Save {
   cosas: CosaId[]
   botin: readonly BotinId[]
   novedad: number
+  gracias: boolean // saw the thank-you note
   conocidos: readonly Conocido[]
   perdidas: readonly Perdida[]
   clientes: Clientes
@@ -347,7 +348,7 @@ export const NOVEDAD = 13
 export const newSave = (): Save => ({
   money: 0, total: 0, day: 1, best: null,
   self: NO_SELF,
-  owned: ['boca'], spots: {}, daily: null, desafios: [], hazanas: [], muted: false, volumen: VOLUMEN, ropa: [], puesta: {}, cosas: [], botin: [], novedad: NOVEDAD, conocidos: [], perdidas: [], clientes: {}, novia: null, esquinas: [], calma: 0, bronca: false, asado: 0, suceso: 0, visto: 0, racha: 0, rulo: null, fafafa: false, fafa: false, metas: null, tutorial: { autos: 0, vistas: [] }, media: null,
+  owned: ['boca'], spots: {}, daily: null, desafios: [], hazanas: [], muted: false, volumen: VOLUMEN, ropa: [], puesta: {}, cosas: [], botin: [], novedad: NOVEDAD, gracias: false, conocidos: [], perdidas: [], clientes: {}, novia: null, esquinas: [], calma: 0, bronca: false, asado: 0, suceso: 0, visto: 0, racha: 0, rulo: null, fafafa: false, fafa: false, metas: null, tutorial: { autos: 0, vistas: [] }, media: null,
 })
 
 /** On day 1 nothing has started until the first car: a new player who reloads gets the normal start. */

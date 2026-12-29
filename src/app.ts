@@ -726,7 +726,10 @@ hud.loading(1, '')
 line.heard = () => {} // or a late file brings the loading screen back
 void traffic.loadLate()
 if (goOn || quick) go()
-else if (save.total > 0 && save.novedad < NOVEDAD) {
+else if (!save.gracias) { // unread news waits for the next visit
+  hud.thanks()
+  world.update({ gracias: true })
+} else if (save.total > 0 && save.novedad < NOVEDAD) {
   hud.news({ play() { hud.close(); begin() }, close: () => hud.close() })
   world.update({ novedad: NOVEDAD })
 }

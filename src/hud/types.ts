@@ -92,6 +92,7 @@ export interface Hud {
   credits(): void
   updates(): void
   news(a: { play(): void; close(): void }): void
+  thanks(): void
   welcome(a: { start(): void; skip(): void }): void
   cine: { open(on: boolean): void; film(on: boolean): void; dark(k: number): void; flash(): void; title(big: string | null, small?: string): void; say(who: string, line: string | null): void }
   mesa(m: Mesa | null, pick?: (j: Jugada) => void): void
