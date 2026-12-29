@@ -3,7 +3,7 @@
 :root { --banner: calc(76px + env(safe-area-inset-top)); }
 .no-online { --banner: 0px; }
 .no-online .online { display: none; }
-html[lang^='en'] :is(.online, #waitlist) [lang='es'], html[lang^='es'] :is(.online, #waitlist) [lang='en'] { display: none; }
+html[lang^='en'] :is(.online, #waitlist, #about) [lang='es'], html[lang^='es'] :is(.online, #waitlist, #about) [lang='en'] { display: none; }
 .online, #waitlist, .online *, #waitlist * { box-sizing: border-box; margin: 0; }
 
 .mark { display: grid; justify-items: center; width: 4.9em; }

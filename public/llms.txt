@@ -2,7 +2,7 @@
 
 > A free 3D browser game set in Buenos Aires. You play a trapito, one of the people who wave a rag on the street, guide drivers into a parking spot and ask for a tip.
 
-Trapitos runs in the browser on a computer or a phone. There is nothing to install, no account and no ads. It needs WebGL 2. The menus are in English or Spanish. The voices are in Argentine Spanish. Tomás Cerdeira made it, and the code is open source under the MIT license.
+Trapitos runs in the browser on a computer or a phone. There is nothing to install, no account and no ads. It needs WebGL 2. The menus are in Spanish or English. The voices are in Argentine Spanish. Tomás Cerdeira made it, and the code is open source under the MIT license.
 
 How a day works: whistle at a car, wave it back towards the kerb, shout "¡ahí!" at the right moment and choose how much to charge. The closer the car ends up to the kerb, the better the tip. If a driver does not pay, you can scratch the car, let the tyres down or drive it away. With the money you buy clothes and upgrades, and you take over new neighbourhoods.
 
@@ -26,8 +26,8 @@ On a phone, turn it sideways: the left thumb walks, the right thumb looks around
 
 ## Links
 
-- [Landing page](https://www.trapitos.xyz/): what the game is, in English
-- [Landing page in Spanish](https://www.trapitos.xyz/es/): the same page in Argentine Spanish
+- [Landing page](https://www.trapitos.xyz/): what the game is, in Argentine Spanish
+- [Landing page in English](https://www.trapitos.xyz/en/): the same page in English
 - [Play](https://www.trapitos.xyz/play/): the game itself
 - [Source code](https://github.com/tomcerdeira/trapitos): TypeScript and three.js
 - [3D model credits](https://github.com/tomcerdeira/trapitos/blob/main/src/credits.ts): authors and licenses
