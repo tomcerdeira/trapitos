@@ -50,8 +50,8 @@ html[lang='en'] [lang='es'], html[lang='es'] [lang='en'] { display: none; }
 #waitlist .count { font-size: 18px; }
 #waitlist [data-step='pay'] > p { max-width: 420px; margin: 0 0 18px; }
 #waitlist .price { margin: 0; font-weight: 650; }
-#waitlist .price b { display: block; font-size: 44px; line-height: 1.1; }
-#waitlist .price small { display: inline-block; font-size: 18px; font-weight: 650; }
+#waitlist .price b { display: block; font-size: 60px; line-height: 1.1; white-space: nowrap; }
+#waitlist .price small { display: inline-block; font-size: 24px; font-weight: 650; }
 #waitlist .ways .note { margin: -10px 0 clamp(36px, 100svh - 708px, 136px); font-size: 10px; }
 .ways { display: grid; gap: 14px; max-width: 420px; }
 #card div:has(> [name='HOLDER_NAME']) { padding-bottom: 20px; }
@@ -139,6 +139,7 @@ html[lang='en'] [lang='es'], html[lang='es'] [lang='en'] { display: none; }
   #waitlist { align-self: start; padding: 0; }
   #waitlist .line { margin-bottom: 16px; font-size: clamp(38px, 11.6vw, 56px); }
   #waitlist [data-step='pay'] .line { font-size: min(10.5vw, 56px); }
+  #waitlist .price small { display: block; }
   #waitlist form:is([data-step='signup'], [data-step='login']) { grid-template-columns: 1fr; gap: 10px; }
   #waitlist legend { font-size: 34px; }
 }
