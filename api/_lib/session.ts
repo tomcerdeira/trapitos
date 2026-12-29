@@ -1,5 +1,5 @@
 import jwt from 'jsonwebtoken'
-import type { Session, User } from './users.js'
+import { type Session, type User, userRepository } from './users.js'
 
 const COOKIE = 'Authorization'
 const TTL_SECONDS = 60 * 60 * 24 * 7
@@ -20,9 +20,15 @@ export const forPlayer = ({ id, email, username, look, paid }: User): Omit<User,
 export const startSession = (user: User, status = 200): Response =>
   answer({ user: forPlayer(user) }, status, cookie(jwt.sign({ id: user.id, version: user.version }, requireSecret(), { algorithm: ALGORITHM, expiresIn: TTL_SECONDS }), TTL_SECONDS))
 
-export const endSession = (body: object, status = 200): Response => answer(body, status, cookie('', 0))
+export const endSession = (): Response => answer({ ok: true }, 200, cookie('', 0))
+export const sessionEnded = (): Response => answer({ error: 'session' }, 401, cookie('', 0))
 
-export function readSession(request: Request): Session | null {
+export async function playerOf(request: Request): Promise<User | undefined> {
+  const session = readSession(request)
+  return session ? userRepository.findBySession(session) : undefined
+}
+
+function readSession(request: Request): Session | null {
   const token = request.headers.get('cookie')?.split('; ').find((c) => c.startsWith(`${COOKIE}=`))?.slice(COOKIE.length + 1)
   const key = requireSecret()
   if (!token) return null

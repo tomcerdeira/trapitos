@@ -14,14 +14,17 @@ export class TakenError extends Error {
 
 class UserRepository {
   private get sql() { return neon(process.env.DATABASE_URL!) }
+  private get player() {
+    return this.sql`id, email, username, look, exists (select 1 from subscriptions where user_id = users.id and paid_until > ${oldestValidEnd().toISOString()}) as paid, left(md5(password_hash), 16) as version`
+  }
 
   async findBySession({ id, version }: Session): Promise<User | undefined> {
-    const [user] = await this.sql`select id, email, username, look, exists (select 1 from subscriptions where user_id = users.id and paid_until > ${oldestValidEnd().toISOString()}) as paid, left(md5(password_hash), 16) as version from users where id = ${id} and left(md5(password_hash), 16) = ${version}`
+    const [user] = await this.sql`select ${this.player} from users where id = ${id} and left(md5(password_hash), 16) = ${version}`
     return user as User | undefined
   }
 
   async findWithPassword(email: string): Promise<(User & Password) | undefined> {
-    const [user] = await this.sql`select id, email, username, look, password_hash, password_salt, exists (select 1 from subscriptions where user_id = users.id and paid_until > ${oldestValidEnd().toISOString()}) as paid, left(md5(password_hash), 16) as version from users where email = ${email}`
+    const [user] = await this.sql`select ${this.player}, password_hash, password_salt from users where email = ${email}`
     return user as (User & Password) | undefined
   }
 
@@ -39,7 +42,7 @@ class UserRepository {
   async replacePassword(tokenHash: string, { password_hash, password_salt }: Password): Promise<User | undefined> {
     const [user] = await this.sql`with used as (delete from resets where token_hash = ${tokenHash} and expires_at > now() returning user_id)
       update users set password_hash = ${password_hash}, password_salt = ${password_salt} from used where id = used.user_id
-      returning id, email, username, look, exists (select 1 from subscriptions where user_id = users.id and paid_until > ${oldestValidEnd().toISOString()}) as paid, left(md5(password_hash), 16) as version`
+      returning ${this.player}`
     return user as User | undefined
   }
 

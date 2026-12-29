@@ -1,6 +1,6 @@
 import { readPersona } from '../../src/persona.js'
 import { answerOrFail, readForm, refuse, reply } from '../_lib/request.js'
-import { endSession, readSession } from '../_lib/session.js'
+import { playerOf, sessionEnded } from '../_lib/session.js'
 import { userRepository } from '../_lib/users.js'
 
 export async function POST(request: Request): Promise<Response> {
@@ -9,9 +9,8 @@ export async function POST(request: Request): Promise<Response> {
   const look = readPersona(body.look)
   if (!look) return refuse(400, 'invalid')
   return answerOrFail('look not saved', async () => {
-    const session = readSession(request)
-    const user = session && await userRepository.findBySession(session)
+    const user = await playerOf(request)
     const saved = user && await userRepository.saveLook(user.id, look)
-    return saved ? reply({ look }) : endSession({ error: 'session' }, 401)
+    return saved ? reply({ look }) : sessionEnded()
   })
 }

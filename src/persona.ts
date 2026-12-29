@@ -17,6 +17,8 @@ export type Choice = keyof typeof CHOICES
 export type Slider = (typeof SLIDERS)[number]
 export type Persona = Record<Choice | Slider, number>
 
+const FIELDS = [...Object.keys(CHOICES), ...SLIDERS] as (Choice | Slider)[]
+
 export const isWoman = (p: Pick<Persona, 'body'>): boolean => BODIES[p.body] === 'woman'
 
 const zero = Object.fromEntries(SLIDERS.map((k) => [k, 0])) as Record<Slider, number>
@@ -29,10 +31,9 @@ export function readPersona(value: unknown): Persona | null {
   if (!value || typeof value !== 'object') return null
   const from: Record<string, unknown> = { ...ADDED_LATER, ...value }
   const ok = Object.entries(CHOICES).every(([k, n]) => whole(from[k], 0, n - 1)) && SLIDERS.every((k) => whole(from[k], -REACH, REACH))
-  return ok ? Object.fromEntries([...Object.keys(CHOICES), ...SLIDERS].map((k) => [k, from[k]])) as Persona : null
+  return ok ? Object.fromEntries(FIELDS.map((k) => [k, from[k]])) as Persona : null
 }
 
-const FIELDS = [...Object.keys(CHOICES), ...SLIDERS] as (Choice | Slider)[]
 const lowest = (k: Choice | Slider): number => k in CHOICES ? 0 : -REACH
 
 export const packLook = (p: Persona): Uint8Array => Uint8Array.from(FIELDS, (k) => p[k] - lowest(k))

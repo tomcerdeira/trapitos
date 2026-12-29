@@ -4,7 +4,7 @@ import phone264 from './loop-phone.mp4?url'
 import wideAv1 from './loop-wide-av1.mp4?url'
 import wide264 from './loop-wide.mp4?url'
 import type { Persona } from '../persona'
-import { currentUser, logOut, type Player, remember, rememberedPlayer, saveLook, startAccount } from './account'
+import { currentUser, logOut, type Player, remember, rememberedPlayer, saveLook, startAccount, type User } from './account'
 import type { Creator } from './creator'
 import { findPicture, keepPicture, sameLook } from './picture'
 import { askPayment, type Payment, startPay, stopRenewal } from './pay'
@@ -215,18 +215,21 @@ const enter = (user: Player, then: 'wants' | 'account'): void => {
   if (user.look) next()
   else void create(null)
 }
+const enterLoggedIn = (user: User, then: 'wants' | 'account'): void => {
+  loggedIn = true
+  email = user.email
+  enter(user, then)
+}
 signup.addEventListener('input', () => { if (!saveData) studio().then(({ warm }) => warm()).catch((e) => console.warn('The 3D did not load early', e)) }, { once: true })
 startAccount(signup, '/api/auth/signup', async (user) => {
   const answer = await post('/api/waitlist', { email: user.email, lang: document.documentElement.lang }).catch(() => null)
   if (!answer?.ok) console.error('Waitlist not saved')
   const voted = hasJoined()
-  loggedIn = true
-  email = user.email
   if (answer?.ok) markJoined()
-  enter(user, voted || !answer?.ok ? 'account' : 'wants')
+  enterLoggedIn(user, voted || !answer?.ok ? 'account' : 'wants')
 })
-startAccount(login, '/api/auth/login', (user) => { loggedIn = true; email = user.email; enter(user, 'account') })
-startAccount(reset, '/api/auth/reset', (user) => { loggedIn = true; email = user.email; enter(user, 'account') })
+startAccount(login, '/api/auth/login', (user) => enterLoggedIn(user, 'account'))
+startAccount(reset, '/api/auth/reset', (user) => enterLoggedIn(user, 'account'))
 startWants(wants, () => email, () => { void home(player!.look) })
 root.querySelector('.close')!.addEventListener('click', () => { void home(player!.look) })
 
