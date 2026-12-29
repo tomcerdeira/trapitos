@@ -128,6 +128,7 @@ const world: World = {
   fightFor: (l, defending) => void fightFor(l, defending),
   slow(k, seconds) { slowly = { k, left: seconds } },
   chairAt: () => puesto.chairAt(),
+  puesto,
   bark() { puesto.bark(); sound.play('ladrido', puesto.dogAt() ?? player.pos) },
   async jail(a) {
     mode = 'preso'

@@ -8,7 +8,7 @@ import { type P3, pintura } from '../city/hitos/kit'
 import type { Crowd, Player } from '../people/types'
 import { rankOf, seeded } from '../rules'
 import { hacerChori } from './chori'
-import { hacerConos } from './conos'
+import { CONOS, hacerConos } from './conos'
 import { Gente, type Progreso } from './gente'
 import { cartel, refugio, rincon } from './rincon'
 import { Humo } from './humo'
@@ -22,7 +22,7 @@ import { Pista } from './pista'
 import { ARRIMO, type Sitio, alMundo, resolver } from './sitio'
 
 export interface Niveles { conos: 0 | 1 | 2 | 3; parlante: 0 | 1 | 2 | 3; chori: 0 | 1 | 2 | 3; perro: 0 | 1 }
-interface Puesto extends System {
+export interface Puesto extends System {
   set(edge: Edge, at: Vec2, levels: Niveles, slots: readonly Slot[], progreso: Progreso): void
   chairAt(): (Vec2 & { heading: number; y: number }) | null
   boxes(x: number, z: number, r: number): Box[]
@@ -32,6 +32,14 @@ interface Puesto extends System {
   readonly levels: Readonly<Niveles>
   bark(): void
   dogAt(): Vec2 | null
+  readonly dog: Perro
+  readonly fire: Fogon | null
+  readonly cones: Vec2[]
+  readonly quiet: boolean
+  group(what: 'chori' | 'parlante'): THREE.Group | null
+  make(build: (o: Obra) => void): THREE.Group
+  cook(on: boolean): void
+  tune(on: boolean): void
 }
 type Armado = 'conos' | 'parlante' | 'chori'
 const ARMADOS: readonly Armado[] = ['conos', 'parlante', 'chori']
@@ -75,6 +83,8 @@ class PuestoImpl implements Puesto {
   private haz = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
   private humo = new Humo(this.luz)
   private perro = new Perro(this.lamina)
+  private entera: THREE.BufferGeometry | null = null
+  quiet = false
   private cucha = this.armarCucha()
   private piezas = new Map<Armado, Pieza>()
   private pendientes = new Map<Armado, boolean>()
@@ -156,6 +166,25 @@ class PuestoImpl implements Puesto {
     return this.niveles.parlante && this.sitio && typeof x === 'number' ? alMundo(this.sitio, x, CENTRO) : null
   }
   get levels(): Readonly<Niveles> { return this.niveles }
+  get dog(): Perro { return this.perro }
+  get fire(): Fogon | null { return this.piezas.get('chori')?.fogon ?? null }
+  get cones(): Vec2[] { const s = this.sitio; return s ? s.conos.slice(0, CONOS[this.niveles.conos]).map((x) => alMundo(s, x, 0.24)) : [] }
+  group(what: 'chori' | 'parlante'): THREE.Group | null { return this.piezas.get(what)?.grupo ?? null }
+  make(build: (o: Obra) => void): THREE.Group { const o = new Obra(); build(o); return this.mallas(o) }
+  tune(on: boolean) { this.quiet = on }
+  cook(on: boolean) {
+    const solido = this.piezas.get('chori')?.grupo.children[0] as THREE.Mesh | undefined
+    if (solido && on !== !!this.entera) {
+      const antes = solido.geometry
+      if (this.entera) { solido.geometry = this.entera; this.entera = null; antes.dispose() }
+      else { const o = new Obra('chorizo'); hacerChori(o, this.niveles.chori); solido.geometry = o.solido.geometria('liso'); this.entera = antes }
+    }
+    this.servir(!on)
+  }
+  private servir(on: boolean) {
+    const s = this.sitio
+    this.gente.atender(on && s && this.niveles.chori && s.centro.chori !== null ? { origen: alMundo(s, s.centro.chori, 0), giro: s.giro } : null)
+  }
 
   chairAt() {
     const s = this.sitio
@@ -201,14 +230,12 @@ class PuestoImpl implements Puesto {
     }
     if (mudanza || antes.perro !== levels.perro) this.acomodarPerro(!mudanza && levels.perro > antes.perro)
     this.cajas = this.medir()
-    if (mudanza || antes.chori !== levels.chori) {
-      const s = this.sitio!
-      this.gente.atender(levels.chori && s.centro.chori !== null ? { origen: alMundo(s, s.centro.chori, 0), giro: s.giro } : null)
-    }
+    if (mudanza || antes.chori !== levels.chori) this.servir(true)
   }
   private quitar(c: Armado) {
     const p = this.piezas.get(c)
     if (!p) return
+    if (c === 'chori') { this.entera?.dispose(); this.entera = null }
     p.grupo.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose() })
     this.root.remove(p.grupo)
     this.piezas.delete(c)
@@ -245,7 +272,7 @@ class PuestoImpl implements Puesto {
     const caja = (x: number, z: number, medio: number, fondo: number): Box => ({ ...alMundo(s, x, z), heading: s.giro, halfWidth: medio, halfLen: fondo })
     const bultos = ARMADOS.flatMap((c) => { const x = s.centro[c]; return x === null ? [] : BULTOS[c][this.niveles[c]].map(([dx, m]) => caja(x + dx, CENTRO, m, 0.3)) })
     if (this.asiento && s.centro.silla !== null) bultos.push(caja(s.centro.silla, CENTRO, 0.82, 0.3))
-    return [...bultos, ...s.conos.slice(0, [0, 1, 3, 4][this.niveles.conos]).map((x) => caja(x, 0.24, 0.13, 0.13))]
+    return [...bultos, ...s.conos.slice(0, CONOS[this.niveles.conos]).map((x) => caja(x, 0.24, 0.13, 0.13))]
   }
   boxes(x: number, z: number, r: number): Box[] { return this.cajas.filter((b) => Math.hypot(b.x - x, b.z - z) < r + Math.max(b.halfLen, b.halfWidth)) }
 

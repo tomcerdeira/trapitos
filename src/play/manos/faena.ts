@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import type { Car } from '../../cars/types'
-import type { HudState } from '../../hud/types'
+import type { HudState, Medida } from '../../hud/types'
 import type { View } from '../../people/view'
 import type { World } from '../world'
 
@@ -16,6 +16,7 @@ export interface Juego {
   readonly text: string
   readonly part: number
   readonly seconds: number
+  readonly gauge?: Medida
   shot(out: View): void
   update(dt: number, p: Punta, rise: number): void
   close(): void
@@ -46,7 +47,7 @@ export class Faena {
     const ready = this.rise >= 1 && juego.part < 1
     if (ready) this.left -= dt
     juego.update(dt, this.aim(ready), this.rise)
-    w.hud.tarea({ text: juego.text, part: Math.min(1, juego.part), left: Math.max(0, this.left / juego.seconds) })
+    w.hud.tarea({ text: juego.text, part: Math.min(1, juego.part), left: Math.max(0, this.left / juego.seconds), gauge: juego.gauge })
     if (juego.part >= 1 && (this.savor -= dt) < 0) return this.end('hecho')
     if (juego.part >= 1) return
     if (this.left <= 0) return this.end('tiempo')

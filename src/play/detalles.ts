@@ -3,7 +3,7 @@ import type { Foco, FocoName } from '../sound/focos'
 import { type World, near } from './world'
 
 type Punto = { x: number; z: number }
-interface Rincon { readonly grill: Punto | null; readonly speaker: Punto | null; dogAt(): Punto | null; readonly levels: Readonly<Record<SpotUp, number>> }
+interface Rincon { readonly grill: Punto | null; readonly speaker: Punto | null; readonly quiet: boolean; dogAt(): Punto | null; readonly levels: Readonly<Record<SpotUp, number>> }
 
 const STEP_SPEED = 0.7
 const WET = 0.35
@@ -89,7 +89,7 @@ export function createDetalles(w: World, rincon: Rincon): { update(dt: number, p
       const { levels, grill, speaker } = rincon
       keep('chori', 'brasa', grill, levels.chori)
       keep('perro', 'jadeo', rincon.dogAt(), levels.perro)
-      keep('parlante', levels.parlante > 2 ? 'boliche' : 'parlante', power ? speaker : null, levels.parlante)
+      keep('parlante', levels.parlante > 2 ? 'boliche' : 'parlante', power && !rincon.quiet ? speaker : null, levels.parlante)
       if (!grill || (turn -= dt) > 0) return
       turn = TURN_EVERY * (0.7 + 0.6 * Math.random())
       if (near(grill, w.player.pos) < HEAR) w.sound.play('vueltaChori', grill)

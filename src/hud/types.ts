@@ -49,7 +49,8 @@ export type Controls = 'teclado' | 'tactil'
 export interface PauseActions { resume(): void; mute(): boolean; title(): void; credits(): void; volume: Volumen; tune(g: Grupo, v: number, done: boolean): void; muted?: boolean; tutorial?: { active: boolean; toggle(): void } }
 export type LessonId = 'mover' | 'silbar' | 'guiar' | 'frenar' | 'precio' | Leccion
 export interface PriceAsk { plan: CarPlan; amounts: Record<Exclude<Price, 'partido'>, number> & { partido?: number }; seconds: number }
-export interface Tarea { text: string; part: number; left: number }
+export interface Medida { at: number; from: number; to: number }
+export interface Tarea { text: string; part: number; left: number; gauge?: Medida }
 export interface OfferAsk { title?: string; options: { name: string; price?: number; pic?: BotinId }[]; seconds: number; valid?: () => boolean }
 export type Compra = 'self' | 'spot' | 'ropa' | 'cosa' | 'gente'
 export interface Mesa {

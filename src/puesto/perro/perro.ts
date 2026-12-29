@@ -22,6 +22,7 @@ export class Perro {
   private cambio = 6
   private mira = { x: 0, y: 0, k: 0 }
   private alegria = 0
+  private gusto: number | null = null
   private r = seeded(12)
 
   constructor(material: THREE.Material) {
@@ -29,10 +30,17 @@ export class Perro {
     this.malla = c.malla
     this.huesos = c.huesos
   }
+  mimar(gusto: number | null) { this.gusto = gusto }
+  hueso(h: Hueso, out: THREE.Vector3): THREE.Vector3 { return this.huesos[h].getWorldPosition(out) }
   ladrar() { this.pasar('ladra', LADRIDO * LADRIDOS + 0.5) }
   private pasar(e: Estado, dura: number) { this.estado = e; this.t = 0; this.cambio = dura }
 
   private decidir(d: number) {
+    if (this.gusto !== null) {
+      const e = this.gusto > (this.estado === 'rasca' ? 0.45 : 0.7) ? 'rasca' : 'sentado'
+      if (e !== this.estado) this.pasar(e, 1)
+      return
+    }
     if (this.estado === 'ladra' ? this.t < this.cambio : false) return
     if (d < CERCA) { if (this.estado !== 'parado' && this.estado !== 'sentado') this.pasar('parado', 3 + this.r() * 3); else if (this.t > this.cambio) this.pasar(this.estado === 'parado' ? 'sentado' : 'parado', 5 + this.r() * 5); return }
     if (this.t < this.cambio) return
@@ -67,7 +75,7 @@ export class Perro {
   }
   private detalles(t: number, dt: number, d: number) {
     const { huesos: h, estado } = this
-    this.alegria = damp(this.alegria, d < CERCA ? 1 : d < VISTA && estado !== 'duerme' ? 0.35 : 0, 3, dt)
+    this.alegria = damp(this.alegria, this.gusto ?? (d < CERCA ? 1 : d < VISTA && estado !== 'duerme' ? 0.35 : 0), 3, dt)
     const meneo = Math.sin(t * 13) * this.alegria
     h.cola1.rotation.z = meneo * 0.55; h.cola2.rotation.z = Math.sin(t * 13 - 0.7) * this.alegria * 0.4; h.cola3.rotation.z = Math.sin(t * 13 - 1.3) * this.alegria * 0.35
     if (estado === 'parado') h.cadera.rotation.y = meneo * 0.05
