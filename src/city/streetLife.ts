@@ -1,6 +1,8 @@
 import * as THREE from 'three'
 import type { Frame } from '../core/types'
 import { shareUniforms, U } from '../core/uniforms'
+import type { Box } from '../cars/types'
+import { temporary } from '../people/solid'
 import { Batch, NO_DYE, type Dress } from '../people/batch'
 import { outfit } from '../people/wardrobe'
 import { seeded } from '../rules'
@@ -32,6 +34,7 @@ const DOGS = [
   coat(0xa08059, 0x2b2623, MARKING.saddle), coat(0x292725, 0x8c6844, MARKING.under),
 ]
 const CATS = [coat(0x7f7466, 0x2f2a25, MARKING.tabby), coat(0xb07a45, 0x7d4620, MARKING.tabby), coat(0xd3cbbd, 0x2b2828, MARKING.patches), coat(0x242223, 0xd9d4ca, MARKING.under)]
+const STRAY_CHANCE = 0.1
 const LEAVES = [0x8d6130, 0xa88a4c, 0x74502d, 0x9a7437]
 const HAT_FIT = new THREE.Matrix4().makeRotationX(-.06).setPosition(0, -.085, .012)
 const PLUMAGE = [0xffffff, 0xd2d6dc, 0xb9b4b4, 0xe9e6e2]
@@ -87,7 +90,8 @@ function limbs({ texture, tracks, far }: Baked) {
 
 interface Spot { x: number; z: number; turn: number; seed: number; width: number; built: boolean; flight: number; side: Side; u: number; offset: number; heading: number; speaks?: number }
 
-export function createStreetLife({ city, crowd, player, look, traffic, sound }: World, buildings: Buildings, streets: Streets) {
+export function createStreetLife(world: World, buildings: Buildings, streets: Streets) {
+  const { city, crowd, player, look, traffic, sound } = world
   const root = new THREE.Group()
   const matte = new THREE.MeshStandardMaterial({ roughness: .83 })
   const batch = (geometry: THREE.BufferGeometry, max: number, material: THREE.Material = matte) => {
@@ -107,7 +111,7 @@ export function createStreetLife({ city, crowd, player, look, traffic, sound }: 
     for (const name of FIELDS) geometry.setAttribute(name, new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4).setUsage(THREE.DynamicDrawUsage))
     return batch(geometry, max, skin)
   }
-  const dogs = shaped(dogShape(), 4), cats = shaped(catShape(), 5), pigeons = shaped(pigeonShape(), 12)
+  const dogs = shaped(dogShape(), 1), cats = shaped(catShape(), 5), pigeons = shaped(pigeonShape(), 12)
   const frames = shaped(scaffoldShape(), 1), leaves = shaped(leafShape(), 176), props = shaped(propShape(), 32)
   const vapor = batch(new THREE.PlaneGeometry(), 24, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, opacity: .13 }))
   vapor.material.onBeforeCompile = (shader) => {
@@ -180,6 +184,7 @@ export function createStreetLife({ city, crowd, player, look, traffic, sound }: 
 
   const pets: Spot[] = [], flocks: Spot[] = []
   const dog = (p: Spot) => Math.floor(p.seed) % 12 >= 7
+  const comes = (p: Spot) => !dog(p) || (!pets.some(dog) && hash(p.seed + world.save.day * 7.3) < STRAY_CHANCE)
   function pet(p: Spot, f: Frame) {
     const t = f.t, cat = !dog(p)
     const k = p.seed % 1, scale = cat ? .64 : .76 + k * .56
@@ -257,11 +262,14 @@ export function createStreetLife({ city, crowd, player, look, traffic, sound }: 
     }
   }
 
+  const standing: Box[] = []
+  const stop = (x: number, z: number, half: number) => { const b: Box = { x, z, heading: 0, halfLen: half, halfWidth: half }; standing.push(b); temporary.add(b) }
   function scaffold(p: Spot, t: number) {
     const offset = .68 - p.width / 2
     const x = p.x + sin(p.turn) * offset, z = p.z + cos(p.turn) * offset
     place(x, .15, z, p.turn)
     dress(frames, add(frames, 0xffffff, anchor))
+    for (const u of [-2, 2]) for (const v of [-.51, .51]) stop(x + u * cos(p.turn) + v * sin(p.turn), z - u * sin(p.turn) + v * cos(p.turn), .05)
     if (hours.value < 7 || hours.value >= 19) return
     voice(p, t, 'martillo', true, 6)
     for (const side of [-1, 1]) {
@@ -344,6 +352,7 @@ export function createStreetLife({ city, crowd, player, look, traffic, sound }: 
         for (const side of [-1, 1]) {
           place(px + side * nz * .65, .15, pz - side * nx * .65, turn - side * PI / 2)
           person(side > 0 ? 'explica' : 'escucha', pair[side > 0 ? 0 : 1], f.t + side)
+          stop(px + side * nz * .65, pz - side * nx * .65, .16)
         }
         chatting = true
       }
@@ -391,6 +400,7 @@ export function createStreetLife({ city, crowd, player, look, traffic, sound }: 
         const side = b.id % 2 ? 1 : -1
         place(b.x + side * 1.62 * cos(b.turn), b.y, b.z - side * 1.62 * sin(b.turn), b.turn - side * PI / 2)
         person('trabaja', trash, f.t + n)
+        stop(b.x + side * 1.62 * cos(b.turn), b.z - side * 1.62 * sin(b.turn), .16)
         if (people && body) {
           body.fist(people.baked.tracks.get('trabaja')!, f.t + n, grip)
           anchor.multiply(piece.matrix.makeRotationZ(.07 * sin(2.42 * (f.t + n))).setPosition(grip.x, grip.y - .02, grip.z - .02))
@@ -485,6 +495,7 @@ export function createStreetLife({ city, crowd, player, look, traffic, sound }: 
   function update(f: Frame, fighting: boolean, police: boolean) {
     hours.value = look.env.hours
     root.visible = f.altitude < 55
+    for (const b of standing.splice(0)) temporary.delete(b)
     if (!root.visible) return
     const { x, z } = f.focus
     root.position.set(x, 0, z)
@@ -504,7 +515,7 @@ export function createStreetLife({ city, crowd, player, look, traffic, sound }: 
       if (kind === 0 && !site && p.built && p.width >= 2.4) { scaffold(p, f.t); site = true }
       if (kind === 1 && vents++ < (low ? 1 : 2)) steam(p, f)
       if (kind >= 2 && kind <= 4 && flocks.length < (low ? 1 : 3)) flocks.push(p)
-      if (kind >= 5 && kind <= 8 && pets.length < (low ? 2 : 4)) pets.push(p)
+      if (kind >= 5 && kind <= 8 && pets.length < (low ? 2 : 4) && comes(p)) pets.push(p)
     }
     for (const p of pets) pet(p, f)
     for (const p of flocks) flock(p, f.t)

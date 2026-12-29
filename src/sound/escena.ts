@@ -1,7 +1,7 @@
 import { azar, blanco, cerrarLazo, entre, filtrar, filtrarLazo, golpeEnv, hz, largo, modo, multiplicar, type Onda, rafaga, sierra, SR, suave, sumar, sumarLazo, terminar, vacia } from './dsp'
 import { arrugar, clic } from './cosas'
 import { canto } from './fauna'
-import { bombazo, material } from './golpes'
+import { bombazo } from './golpes'
 import { aplaudir, marimba } from './interfaz'
 import { radiollamada } from './voz'
 
@@ -17,14 +17,6 @@ export function obturador(i: number): Onda[] {
   clic(o, r, 0.075, 1100, 0.85)
   for (let t = 0.12; t < 0.32; t += 0.0085) modo(o, t, 760 + 500 * t, 0.004, 0.16, 0.0003)
   return terminar([o], 0.0006, 0.05)
-}
-export function caja(): Onda[] {
-  const r = azar(3410), o = vacia(1.5)
-  for (const t of [0.004, 0.09]) { bombazo(o, t, 260, 130, 0.025, 0.7); material(o, r, t, 700, 3600, 6, 0.02, 0.9) }
-  for (const [f, c, a] of [[2349, 0.4, 1], [2357, 0.44, 0.6], [4710, 0.22, 0.45], [7900, 0.1, 0.3]] as const) modo(o, 0.2, f, c, a * 0.75, 0.0003)
-  sumar(o, rafaga(r, 0.22, 420, 0.8, 0.05, 0.06), 0.28, 1.1)
-  material(o, r, 0.46, 1400, 5200, 14, 0.04, 1.2)
-  return terminar([o], 0.0006, 0.25)
 }
 export function objetivo(): Onda[] {
   const o = vacia(1.3)

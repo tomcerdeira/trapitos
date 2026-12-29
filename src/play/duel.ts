@@ -96,7 +96,7 @@ export class Duel implements Trouble {
       if (hit) this.hurt()
       if (!this.mine) return this.go('perdido')
       if (this.covered && hit) return this.go('viene')
-      if (this.covered) w.hud.shout('¡Erró!', 'bien', 'Pegale ahora')
+      if (this.covered) w.hud.shout('¡Erró!', 'bien', 'Pegale ahora', 'ya')
       this.covered = false
       this.go('cansado')
     } else if (this.state === 'cansado' && this.t > 1.1) this.go('viene')
@@ -115,14 +115,14 @@ export class Duel implements Trouble {
   private go(s: Duel['state']) { this.state = s; this.t = 0; if (s === 'viene') { this.boss.mood = this.covered ? 'cubre' : 'guardia'; this.guarded = 0 } }
   private bounce() {
     this.blow = null
-    this.w.hud.shout('¡La frenó!', 'mal')
+    this.w.hud.shout('¡La frenó!', 'mal', undefined, 'ya')
     this.w.sound.play('toque', this.boss)
   }
   private land(counter: boolean) {
     this.blow = null
     this.hp -= counter ? 2 : 1
     this.covered = !!this.foe.blocks && ++this.row >= BLOCKS_AFTER
-    this.w.hud.shout(counter ? '¡Contragolpe!' : '¡Trapazo!', 'bien')
+    if (counter) this.w.hud.shout('¡Contragolpe!', 'bien', undefined, 'ya')
     this.w.sound.play('golpe', this.boss, counter ? 1 : 0.6)
     this.w.rig.punch({ x: this.boss.x - this.w.player.pos.x, z: this.boss.z - this.w.player.pos.z }, counter ? 1 : 0.6)
     this.dust(this.w.player.pos, this.boss)
@@ -154,7 +154,7 @@ export class Duel implements Trouble {
     this.w.rig.shake(0.25)
     this.w.rig.punch({ x: pos.x - this.boss.x, z: pos.z - this.boss.z }, 1)
     this.w.sound.play('golpe', this.w.player.pos)
-    this.w.hud.shout(this.mine ? '¡Uh, te dio!' : this.foe.lost, 'mal', this.mine ? `Aguantás ${this.mine} más` : undefined)
+    this.w.hud.shout(this.mine ? '¡Uh, te dio!' : this.foe.lost, 'mal', this.mine ? `Aguantás ${this.mine} más` : undefined, 'ya')
     if (this.mine) return
     this.w.player.mode = 'quieto'
     this.w.rig.stage = { yaw: Math.atan2(this.boss.x - pos.x, this.boss.z - pos.z) + 1.1, pitch: 0.05, zoom: 0.8, low: 0.35 }

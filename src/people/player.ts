@@ -4,6 +4,7 @@ import { clips, model } from '../assets'
 import type { City } from '../city/city'
 import type { Input } from '../core/inputTypes'
 import { spread } from '../core/spread'
+import type { Box } from '../cars/types'
 import type { Frame, Vec2 } from '../core/types'
 import type { Persona } from '../persona'
 import type { Puesta } from '../ropa'
@@ -15,12 +16,13 @@ import { Aspecto, loadFace } from './aspecto'
 import { extraClips } from './clips'
 import { type Capsule, Cloth } from './cloth'
 import { holdBack } from './correa'
+import { Mano } from './mano'
 import { Locomotion, fitClip } from './motion'
 import { CH, PoseRig } from './pose'
 import { Head, Outfit } from './outfit'
 import { makeHats } from './sombreros'
 import { makeBotin } from './botin'
-import { makeGoods, makePhone, makeBilletes, makeCascote, makeLlave, makeMate, makeRamo } from './props'
+import { makeGoods, makePhone, makeBilletes, makeMate, makeRamo } from './props'
 import type { Prop } from './gestures'
 import { Rig, SIDES, type Side, detach } from './rig'
 import { type NearBoxes, angleTo, clearSpot, damp, duty, overlaps, around, slide, solids } from './solid'
@@ -30,6 +32,7 @@ const WALK = 1.7
 const JOG = 4.2
 const SPRINT = 6.5
 const RADIUS = 0.34
+const BODY = 0.16
 const SAFE = 0.7
 const KNOCK = 3.6
 const STUN = 0.42
@@ -56,7 +59,7 @@ class Trapito implements Player {
   private loco: Locomotion
   private acting = new Acting()
   private cloth = new Cloth()
-  private props: Record<Prop, THREE.Group> = { celular: makePhone(), mate: makeMate(), llave: makeLlave(), cascote: makeCascote(), botin: new THREE.Group(), ramo: makeRamo(), billetes: makeBilletes() }
+  private props: Record<Prop, THREE.Group> = { celular: makePhone(), mate: makeMate(), botin: new THREE.Group(), ramo: makeRamo(), billetes: makeBilletes() }
   private goods: Partial<Record<VentaId, THREE.Group>> = {}
   private accessories: ReturnType<typeof accessories>
   private effort = 0
@@ -68,6 +71,7 @@ class Trapito implements Player {
   private basis = [new THREE.Vector3(), new THREE.Vector3()] as const
   private grip = new THREE.Matrix4()
   private outfit: Outfit
+  private bodyMesh: THREE.SkinnedMesh
   private headLook: Head
   private hats = makeHats()
   private aspecto: Aspecto | null = null
@@ -96,6 +100,7 @@ class Trapito implements Player {
     const [head, body] = [/head/, /body/].map((n) => meshes.find((o) => n.test((o.material as THREE.Material).name))!)
     const whole = head.geometry
     this.outfit = new Outfit(body, textureSize)
+    this.bodyMesh = body
     this.headLook = new Head(head, textureSize)
     const hair = this.hats.pelo as THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial>
     this.makeAspecto = async () => new Aspecto({ head, body, hair, whole }, await loadFace(), textureSize ?? OWN_TEXTURE_SIZE)
@@ -138,8 +143,18 @@ class Trapito implements Player {
     })
     this.props.botin.clear().add(item)
   }
+  private lent: Mano | null = null
+  arm() { return this.lent ??= new Mano(this.bodyMesh) }
   face(p: Vec2 | null) { this.target = p }
   setObstacles(near: NearBoxes) { solids.near = near }
+  private people: () => readonly Vec2[] = () => []
+  setPeople(people: () => readonly Vec2[]) { this.people = people }
+  /** A person already too close does not count, or the player gets stuck. */
+  private bodies(): Box[] {
+    if (this._mode !== 'libre' || this.aim) return []
+    return this.people().filter((q) => { const d = Math.hypot(q.x - this.pos.x, q.z - this.pos.z); return d < 1.5 && d > RADIUS + BODY - 0.05 })
+      .map(({ x, z }) => ({ x, z, heading: 0, halfLen: BODY, halfWidth: BODY }))
+  }
   async setGear(trapo: number, zapatillas: number, puesta: Puesta = {}, slowly = false) {
     this.cloth.setLevel(trapo)
     const k = clamp(Math.round(zapatillas), 0, 4)
@@ -286,7 +301,7 @@ class Trapito implements Player {
       this.city.collide(this.pos, RADIUS)
     } else if (this.speed > 1e-3) {
       const boxes = solids.near(this.pos.x, this.pos.z, 6)
-      if (slide(this.city, this.pos, this.vel.x * dt, this.vel.z * dt, RADIUS, boxes)) this.vel = { x: (this.pos.x - ox) / dt, z: (this.pos.z - oz) / dt }
+      if (slide(this.city, this.pos, this.vel.x * dt, this.vel.z * dt, RADIUS, [...boxes, ...this.bodies()])) this.vel = { x: (this.pos.x - ox) / dt, z: (this.pos.z - oz) / dt }
     } else {
       const boxes = solids.near(this.pos.x, this.pos.z, 6)
       if (boxes.some((b) => overlaps(b, this.pos.x, this.pos.z, -0.2))) this.settle()
@@ -402,8 +417,6 @@ class Trapito implements Player {
       const [down, across] = this.basis
       this.rig.gripPoint('L', o.position, down)
       if (name === 'mate' || name === 'botin' || name === 'celular') {
-        const tilt = this.acting.current === 'limpiaIzq' ? 0.4 : this.acting.current === 'limpiaDer' ? -0.4 : 0
-        o.rotation.z = damp(o.rotation.z, tilt, 14, dt)
         if (name === 'celular') {
           const passing = this.currentGesture === 'entregarCelu'
           o.rotation.x = passing ? 1.32 : 0.52

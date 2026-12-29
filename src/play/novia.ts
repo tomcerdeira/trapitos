@@ -4,7 +4,7 @@ import { CALLADO, CALLADO_ENOJO, ENOJO, type Hechos, type Pregunta, RECLAMOS, ty
 import type { NoviaClip } from '../people/bake'
 import { angleTo, insideBuilding, overlaps, solids } from '../people/solid'
 import type { Npc } from '../people/types'
-import { type Rng, pick, plata } from '../rules'
+import { frescos, marcar, shuffled, type Rng, pick, plata } from '../rules'
 import { lleva, sinUno } from '../ventas'
 import { type Trouble, type World, near } from './world'
 
@@ -23,6 +23,10 @@ const SWEET = 0.34
 const SOUR = 0.72
 const GONE = 30
 const LEAVE_SECONDS = 16
+const CLAIM_CHANCE = 0.5
+const SCENES = ['¡Vecinos! ¡Salgan a mirar! ¡Este es el señor que no contesta!', '¡Miren bien, chicas! ¡Este está soltero desde ahora!', '¡Me voy a lo de mi vieja! ¡Y me llevo el ventilador!'] as const
+const COLD = ['En casa seguimos hablando. Y llevá pan.', 'Te salvó que tengo turno en la peluquería.', 'No te perdoné. Te di una prórroga.'] as const
+const HUGS = ['Vení, tonto. Te hice un sánguche de milanesa.', 'Dale, vení. Te guardé tarta de la buena.', 'Sos un desastre, pero sos mi desastre. Tomá, una empanada.'] as const
 
 const SHOTS = { ella: { turn: 0.66, zoom: 0.62 }, juntos: { turn: 1.25, zoom: 0.72 }, him: { turn: 2.3, zoom: 0.72 } } as const
 type Shot = keyof typeof SHOTS
@@ -38,6 +42,8 @@ export class Novia implements Trouble {
   private readonly text: string
   private shown = TEXT_SECONDS
   private asked = 0
+  private readonly topics: readonly (typeof preguntas)[number][]
+  private readonly claims: boolean
   private wait = 0
   private next: (() => void) | null = null
   private side: 1 | -1 = 1
@@ -59,6 +65,8 @@ export class Novia implements Trouble {
     this.npc = w.crowd.spawn('novia', this.exit.x, this.exit.z)
     const last = w.save.novia
     this.enojo = ENOJO[last ?? 'nueva']
+    this.topics = shuffled(rng, preguntas).slice(0, rng() < 0.5 ? 1 : 2)
+    this.claims = last === 'promesa' || rng() < CLAIM_CHANCE
     w.sound.play('telefono')
     navigator.vibrate?.(180)
     this.text = selfie ? '¿Y ese de la foto? Ya voy para allá.' : last === 'plantada' ? 'Ya sé en qué cuadra estás. No te muevas.' : '¿Dónde estás? Dejá, ya te vi.'
@@ -114,18 +122,18 @@ export class Novia implements Trouble {
     this.shot('juntos')
     if (this.selfie) {
       this.npc.mood = 'pide'
-      w.hud.say(YAMILA, 'A ver, prestame el celu.', 1.3)
-      this.later(0.55, () => {
+      w.hud.say(YAMILA, 'A ver, prestame el celu.', 2.5, 'ya')
+      this.later(1.4, () => {
         w.player.gesture('entregarCelu')
-        this.later(0.55, () => {
+        this.later(1.1, () => {
           this.npc.mood = 'revisaCelu'
-          w.hud.say(YAMILA, 'Ah, para las fotos sí tenés tiempo.', 2.4)
-          this.later(2.4, () => this.ask())
+          w.hud.say(YAMILA, 'Ah, para las fotos sí tenés tiempo.', 2.8, 'ya')
+          this.later(2.8, () => this.ask())
         })
       })
       return
     }
-    this.says(pick(this.rng, SALUDO[w.save.novia ?? 'nueva']), 'jarra', 3)
+    this.says(this.fresh(SALUDO[w.save.novia ?? 'nueva'], (x) => x), 'jarra', 3)
     this.later(3, () => this.ask())
   }
 
@@ -168,15 +176,22 @@ export class Novia implements Trouble {
 
   private says(line: string, pose: NoviaClip, seconds: number) {
     this.npc.mood = pose
-    this.w.hud.say(YAMILA, line, seconds)
+    this.w.hud.say(YAMILA, line, seconds, 'ya')
     this.w.sound.play(pose === 'dolida' || pose === 'abraza' || pose === 'huele' ? 'ternura' : 'reclamo', this.npc)
   }
   private move(by: number) { this.enojo = Math.min(1, Math.max(0, this.enojo + by)) }
 
+  private fresh<T>(list: readonly T[], text: (x: T) => string): T {
+    const { w } = this
+    const id = (x: T) => `yamila/${text(x)}`
+    const [first] = frescos(w.save, shuffled(this.rng, list), id)
+    w.update(marcar(w.save, id(first)))
+    return first
+  }
   private ask() {
-    const make = preguntas[this.asked++]
-    if (!make) return this.claim()
-    const p = mezcladas(this.rng, make(this.rng, this.facts(), this.enojo))
+    const make = this.topics[this.asked++]
+    if (!make) return this.claims || lleva(this.w.save).includes('flores') ? this.claim() : this.ending()
+    const p = mezcladas(this.rng, this.fresh(make(this.facts(), this.enojo), (q) => q.dice))
     this.shot('ella')
     this.says(p.dice, p.pose, ANSWER_SECONDS + 1)
     this.later(1.3, () => void this.listen(p))
@@ -195,10 +210,10 @@ export class Novia implements Trouble {
   private reply(a: Respuesta, next: () => void) {
     const { w } = this
     this.shot('him')
-    w.hud.say(VOS, a.dice, 2)
+    w.hud.say(VOS, a.dice, 2.5, 'ya')
     if (a.da) { w.player.hold(a.da); w.sound.play(`cosa/${a.da}`, w.player.pos); w.update({ botin: sinUno(w.save.botin, a.da) }) }
     w.player.gesture(a.gesto)
-    this.later(1.7, () => {
+    this.later(2.5, () => {
       this.move(a.enojo)
       if (a.enojo > 0.15) w.rig.shake(0.12)
       this.shot(a.enojo > 0 ? 'ella' : 'juntos')
@@ -219,7 +234,7 @@ export class Novia implements Trouble {
     }
     const all = reclamo(money, this.mult, this.enojo)
     const half = Math.round(all / 200) * 100
-    const why = pick(this.rng, RECLAMOS)
+    const why = this.fresh(RECLAMOS, (x) => x)
     this.says(why, 'pide', ANSWER_SECONDS + 1)
     this.later(1.5, async () => {
       const options = [`Darle ${plata(all)}`, `Darle la mitad: ${plata(half)}`, flowers ? 'Darle flores' : last === 'promesa' ? 'No tengo un mango' : 'El domingo te la doy']
@@ -236,26 +251,30 @@ export class Novia implements Trouble {
   private pay(sum: number, calm: number, end: () => void) {
     const { w } = this
     this.shot('juntos')
-    w.hud.say(VOS, 'Tomá. Es lo que hay.', 1.2)
+    w.hud.say(VOS, 'Tomá. Es lo que hay.', 2.5, 'ya')
     w.player.gesture('paga')
     this.later(1.1, () => {
       this.earn(-sum)
       w.sound.play('billete', this.npc)
       this.move(calm)
-      this.says(calm < -0.1 ? 'Así me gusta. Viste que se puede hablar.' : '¿La mitad? Entonces media sonrisa.', 'jarra', 2.8)
-      this.later(2.8, end)
+      this.later(1.4, () => {
+        this.says(calm < -0.1 ? 'Así me gusta. Viste que se puede hablar.' : '¿La mitad? Entonces media sonrisa.', 'jarra', 2.8)
+        this.later(2.8, end)
+      })
     })
   }
   private flowers(end: () => void) {
     const { w } = this
     this.shot('juntos')
-    w.hud.say(VOS, 'Son para vos.', 1.2)
+    w.hud.say(VOS, 'Son para vos.', 2.5, 'ya')
     w.player.gesture('regala')
     this.later(1.2, () => {
       w.sound.play('cosa/flores', this.npc)
       this.move(-0.35)
-      this.says('Ay, son hermosas. Igual no se come con flores.', 'huele', 3.2)
-      this.later(3.2, end)
+      this.later(1.3, () => {
+        this.says('Ay, son hermosas. Igual no se come con flores.', 'huele', 3.2)
+        this.later(3.2, end)
+      })
     })
   }
 
@@ -263,7 +282,7 @@ export class Novia implements Trouble {
     const { w } = this
     if (this.enojo > SOUR) {
       this.shot('juntos')
-      this.says('¡Vecinos! ¡Salgan a mirar! ¡Este es el señor que no contesta!', 'cielo', 3.6)
+      this.says(this.fresh(SCENES, (x) => x), 'cielo', 3.6)
       w.rig.shake(0.25)
       this.later(2, () => {
         w.hud.shout('¡Qué escándalo!', 'mal', 'Perdiste la racha')
@@ -271,11 +290,11 @@ export class Novia implements Trouble {
         this.later(1.4, () => { w.hud.say('Una vecina', '¡Dejalo, nena! ¡Vos valés más!', 3); this.finish('mal') })
       })
     } else if (this.enojo > SWEET) {
-      this.says('En casa seguimos hablando. Y llevá pan.', 'brazos', 3)
+      this.says(this.fresh(COLD, (x) => x), 'brazos', 3)
       this.later(2.8, () => { w.hud.shout('Zafaste por ahora', 'neutro'); this.finish('frio') })
     } else {
       this.shot('juntos')
-      this.says('Vení, tonto. Te hice un sánguche de milanesa.', 'abraza', 3.6)
+      this.says(this.fresh(HUGS, (x) => x), 'abraza', 3.6)
       w.player.face(this.npc)
       this.hugging = true
       this.later(3.4, () => { w.hud.shout('¡Te perdonó!', 'bien', 'Con la panza llena cobrás 20% más'); w.sound.play('bien'); this.finish('bien') })

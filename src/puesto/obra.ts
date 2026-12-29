@@ -57,8 +57,10 @@ export function fleje(eje: readonly P3[], medidas: readonly P2[], pasos: number,
 export class Obra {
   readonly solido = new Kit()
   readonly fuego = new Kit()
+  constructor(private sin?: NombreCelda) {}
 
   pieza(g: THREE.BufferGeometry, celda: NombreCelda, p: Pintura, at: Lugar = [0, 0, 0], parte?: readonly [number, number, number, number]): this {
+    if (celda === this.sin) { g.dispose(); return this }
     const [x, y, z, ry = 0, rx = 0, rz = 0] = at
     this.solido.con(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')).setPosition(x, y, z), () => { this.solido.geo('liso', enCelda(g, celda, parte), p) })
     g.dispose()

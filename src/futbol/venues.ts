@@ -15,6 +15,9 @@ export interface Venue {
   inside: string
   lugar(city: City): { x: number; z: number; giro: number }
   curve: readonly Paso[]
+  gates: readonly { x: number; z: number; giro: number; half: number; paint: string }[]
+  holds(x: number, z: number): boolean
+  boards?: { x: number; z: number }
   tiers: readonly Bandeja[]
   boxes?: { heights: readonly number[]; half: number; z: number }
   pull?(s: { y: number; z: number }): number
@@ -34,7 +37,7 @@ const REFEREE = kit('#15171b', '#15171b')
 export const VENUES: Partial<Record<BarrioId, Venue>> = {
   boca: {
     teams: ['Boca', 'Riachuelo'], hail: '¡Hay partido en la Bombonera!', inside: 'Adentro de la Bombonera',
-    lugar: bombonera.lugar, curve: bombonera.C, tiers: bombonera.BANDEJAS,
+    lugar: bombonera.lugar, gates: bombonera.PUERTAS.map((g) => ({ ...g, paint: '#0b2f86' })), holds: bombonera.adentro, boards: { x: 55, z: 35.7 }, curve: bombonera.C, tiers: bombonera.BANDEJAS,
     boxes: { heights: [3.05, 5.4, 10, 14.6, 19.2], half: 54, z: -43 },
     seat: { y: 15.5, z: -40.5 }, over: 54, papers: { width: 128, z: -26, depth: 74 },
     kits: {
@@ -49,7 +52,7 @@ export const VENUES: Partial<Record<BarrioId, Venue>> = {
   },
   nunez: {
     teams: ['River', 'Bajo Belgrano'], hail: '¡Hay partido en el Monumental!', inside: 'Adentro del Monumental',
-    lugar: monumental.lugar, curve: monumental.C, tiers: monumental.BANDEJAS,
+    lugar: monumental.lugar, gates: [{ ...monumental.PUERTA, paint: '#c3202a' }], holds: monumental.adentro, curve: monumental.C, tiers: monumental.BANDEJAS,
     pull: ({ y, z }) => (z < -20 ? 0.2 : 1) * (y < 24 ? 1 : 0.4),
     seat: { y: 16, z: -50 }, over: 62, papers: { width: 150, z: -34, depth: 90 },
     kits: {

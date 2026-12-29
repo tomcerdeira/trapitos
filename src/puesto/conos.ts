@@ -6,7 +6,7 @@ import type { Obra } from './obra'
 import { AMARILLO, BLANCO, CELESTE, CRUDO, MADERA } from './paleta'
 import type { Sitio } from './sitio'
 
-const CONOS = [0, 1, 3, 4]
+export const CONOS = [0, 1, 3, 4]
 const AL_CORDON = 0.24
 const CINTA_ANCHO = 0.07
 const CINTA_LARGO = 1.1

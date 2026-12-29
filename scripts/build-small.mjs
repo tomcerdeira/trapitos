@@ -12,7 +12,7 @@ async function half(bytes, quality) {
   const rgb = await sharp(bytes).removeAlpha().resize(...size).raw().toBuffer()
   const image = sharp(rgb, { raw: { width: size[0], height: size[1], channels: 3 } })
   if (hasAlpha) image.joinChannel(await sharp(bytes).extractChannel(3).resize(...size).raw().toBuffer(), { raw: { width: size[0], height: size[1], channels: 1 } })
-  return image.webp({ quality, alphaQuality: 90, exact: true }).toBuffer()
+  return image.webp({ quality, alphaQuality: 90, exact: true, effort: 6 }).toBuffer()
 }
 
 async function halfGlb(b) {
@@ -44,7 +44,7 @@ async function halfGlb(b) {
 let before = 0, after = 0
 for (const f of readdirSync(DIR).filter((f) => /\.(glb|webp)$/.test(f) && !WHOLE.includes(f)).sort()) {
   const b = readFileSync(`${DIR}/${f}`)
-  const out = f.endsWith('.glb') ? await halfGlb(b) : await half(b, 82)
+  const out = f.endsWith('.glb') ? await halfGlb(b) : await half(b, 65)
   writeFileSync(`${OUT}/${f}`, out)
   before += b.length; after += out.length
 }

@@ -22,6 +22,8 @@ const VENTANAL = pintura('#8fa3b0', 0.25, 0.2)
 export const BANDEJAS: Bandeja[] = [{ d0: 0, y0: 1.6, d1: 10.5, y1: 8.4, filas: 17 }, { d0: 5.4, y0: 10.4, d1: 14, y1: 20.4, filas: 18 }, { d0: 9.4, y0: 22.2, d1: 17.4, y1: 34, filas: 19 }]
 const COLORES = [AZUL, ORO, AZUL]
 export const C = herradura(57, 39, 17)
+export const PUERTAS = [-1, 1].map((s) => ({ x: s * 64, z: -40.45, giro: (s * Math.PI) / 2, half: 1.65 }))
+export const adentro = (x: number, z: number): boolean => Math.abs(x) < (z < -36 ? 67 : 58) && z > -42 && z < 39
 const BORDE = 17.8
 const [ORO0, ORO1] = [13.4, 23.4]
 const ALERO = 33.2

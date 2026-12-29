@@ -74,7 +74,6 @@ export class Auto implements Car {
   steer = 0
   /** See `dirtAt`. Negative: worn but washed. */
   dirt = 0.4
-  scratch = 0
   /** Hits on the window: 1 and 2 crack it, 3 takes it out. */
   cracks = 0
   side: 1 | -1 = 1

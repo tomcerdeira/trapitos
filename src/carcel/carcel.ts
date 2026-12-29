@@ -301,7 +301,7 @@ export class Carcel {
     const label = { reja: 'Hablar con el guardia', cama: 'Dormir', mate: this.played ? 'Charlar' : 'Jugar al truco' }
     const here = this.free && !this.game ? this.spot : null
     return {
-      money: save.money, today: 0, hours: this.before.hours, heat: 0, street: 'Comisaría 24', barrio: barrioById(this.a!.barrio).name, combo: 0, guide: null, phoneless: true,
+      money: save.money, hours: this.before.hours, heat: 0, street: 'Comisaría 24', barrio: barrioById(this.a!.barrio).name, combo: 0, guide: null, phoneless: true,
       prompts: here ? [{ action: 'usar', label: label[here] }] : [], objective: this.game ? null : this.played ? 'Hablá con el guardia en la reja, o dormí en la cama' : 'Hablá con el guardia, jugá al truco con El Tuerto o dormí',
     }
   }

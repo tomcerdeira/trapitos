@@ -18,6 +18,7 @@ import { createFront } from './hud/front'
 import { createHud } from './hud/hud'
 import { keepPhoto } from './hud/scrapbook'
 import { Carcel } from './carcel/carcel'
+import { gapBridges } from './city/route'
 import { Stadium } from './futbol/stadium'
 import { VENUES } from './futbol/venues'
 import { createLook } from './look/look'
@@ -28,6 +29,7 @@ import { createCamera } from './people/camera'
 import { farAway } from './people/correa'
 import { createCrowd } from './people/crowd'
 import type { PhotoPartner } from './people/types'
+import { temporaryNear } from './people/solid'
 import { createPlayer } from './people/player'
 import { cuadraOf, doorstep } from './play/cuadra'
 import { bought, createDetalles } from './play/detalles'
@@ -42,7 +44,7 @@ import { type Niveles, createPuesto } from './puesto/puesto'
 import { type HazanaId, HAZANAS, logradas } from './hazanas'
 import { type Lugar, type Novedad, type Orden, caja, mias, noche, ordenar, porNoche, premio, terminarDesafio, trapito, volver } from './imperio'
 import { precioKiosco, producto } from './kiosco'
-import { type RopaId, meta, prenda, puedeIr, regaloDeNavidad, traba, vestirPara } from './ropa'
+import { type RopaId, prenda, puedeIr, regaloDeNavidad, traba, vestirPara } from './ropa'
 import {
   BARRIOS, type BarrioId, type Grupo, NO_SELF, NO_SPOT, SELF_UPS, SPOT_UPS, type SelfUp, type SpotUp,
   type Media, aMedias, barrioById, dailyAverage, dailyGrid, dailyNumber, matchDay, plata, rankOf, spotOf, upCost, zonaCaliente, NOVEDAD,
@@ -111,7 +113,9 @@ const elenco = createElenco(crowd, sound)
 const systems = [...scenery, traffic, crowd, player, puesto, stadium, elenco]
 for (const s of systems) scene.add(s.root)
 let carcel: Carcel | null = null
-for (const s of [player, crowd, rig]) s.setObstacles((x, z, r) => [...traffic.boxesNear(x, z, r), ...streets.solids(x, z, r), ...hitos.trunks(x, z, r), ...puesto.boxes(x, z, r), ...(carcel?.boxes(x, z, r) ?? [])])
+for (const s of [player, crowd, rig]) s.setObstacles((x, z, r) => [...traffic.boxesNear(x, z, r), ...streets.solids(x, z, r), ...hitos.trunks(x, z, r), ...puesto.boxes(x, z, r), ...temporaryNear(x, z, r), ...(carcel?.boxes(x, z, r) ?? [])])
+player.setPeople(() => crowd.positions())
+traffic.things = (x, z, r) => [...streets.solids(x, z, r).filter((b) => !b.loose), ...hitos.trunks(x, z, r), ...puesto.boxes(x, z, r), ...temporaryNear(x, z, r)]
 traffic.onHonk = (c) => sound.play(c.plan.spec.kind === 'bus' ? 'bocinaBondi' : 'bocina', c)
 traffic.onBump = (c, force) => {
   sound.play(force > 5 ? 'choque' : 'toque', c, Math.min(1, force / 10))
@@ -130,6 +134,7 @@ const world: World = {
   fightFor: (l, defending) => void fightFor(l, defending),
   slow(k, seconds) { slowly = { k, left: seconds } },
   chairAt: () => puesto.chairAt(),
+  puesto,
   bark() { puesto.bark(); sound.play('ladrido', puesto.dogAt() ?? player.pos) },
   async jail(a) {
     mode = 'preso'
@@ -200,6 +205,7 @@ function joinRoom(invite: string | null) {
   front.hide()
   for (const s of [traffic, crowd, puesto, stadium, elenco, streetLife]) s.root.visible = false
   player.setObstacles((x, z, r) => streets.solids(x, z, r))
+  player.setPeople(() => [])
   player.mode = 'libre'
   player.tired = false
   player.stand(null)
@@ -275,11 +281,15 @@ const headline = ({ que, quien, barrio }: Novedad): string => {
   const { name } = trapito(quien)
   return que === 'traicion' ? `${name} te traicionó. Se llevó plata y la esquina de ${barrioById(barrio).name}.` : `La policía se llevó a ${name}.`
 }
-function tellFeats(): string[] {
-  const list = fresh
-  fresh = []
-  if (list.length > 2) return [`${list.length} hazañas nuevas. Están en el Álbum del celu.`]
-  return list.map((id) => `Hazaña nueva: ${HAZANAS.find((z) => z.id === id)!.text}`)
+function tellFeat(): string | undefined {
+  if (fresh.length > 2) {
+    const n = fresh.length
+    fresh = []
+    return `${n} hazañas nuevas. Están en el Álbum del celu.`
+  }
+  const [id, ...rest] = fresh
+  fresh = rest
+  return id && `Hazaña nueva: ${HAZANAS.find((z) => z.id === id)!.text}`
 }
 async function endShift() {
   const s = shift!
@@ -302,7 +312,13 @@ async function endShift() {
   const back = volver(save, today)
   const hot = zonaCaliente(save, new Date())
   const leave = () => { resting = false; hud.close(); restore(); s.quit() }
-  hud.dayEnd({ stats: s.stats, day: save.day - 1, money: save.money, night: { total: night.total, lines: [...(VENUES[b.id] && matchDay(save.day) ? [`Mañana hay partido en ${b.name}. Se paga más.`] : []), ...night.pasó.map(headline), ...(save.rulo === 'llega' ? [`Mañana arranca Rulo. Te da ${plata(porNoche(save))} por noche.`] : []), ...tellFeats(), ...(hot ? [`Zona caliente hasta el domingo: ${barrioById(hot).name}. Pagan el doble que en El Obelisco.`] : []), ...(back ? [back] : [])] }, meta: meta(save), known: save.day === 2 && save.conocidos.length > 0, rank: rankOf(save.total), card }, {
+  const news = night.pasó.length ? night.pasó.map(headline) : [
+    save.rulo === 'llega' ? `Mañana arranca Rulo. Te da ${plata(porNoche(save))} por noche.` : tellFeat()
+      ?? (VENUES[b.id] && matchDay(save.day) ? `Mañana hay partido en ${b.name}. Se paga más.` : null)
+      ?? (save.day === 2 && save.conocidos.length ? 'Mañana vuelve alguien que te conoce.' : null)
+      ?? (hot ? `Zona caliente hasta el domingo: ${barrioById(hot).name}. Pagan el doble que en El Obelisco.` : back),
+  ].filter((line) => line !== null)
+  hud.dayEnd({ stats: s.stats, day: save.day - 1, night: night.total, news, card }, {
     share: () => share(card, text, best), tweet: () => void open(tweetUrl(text, challengeUrl(best)), '_blank', 'noopener'),
     daily: save.daily?.n === today ? undefined : () => { leave(); shift = null; here = base(); showTitle(); openDaily() },
     next() { leave(); startShift(); player.mode = 'libre'; mode = 'juego'; collect() },
@@ -639,10 +655,9 @@ function step(real: number) {
   if (mode === 'juego') {
     warnFar()
     if (!shift?.job?.choosingPrice) {
-      if (player.sitting && (input.pressed('mapa') || input.pressed('telefono') || input.pressed('foto'))) shift?.standUp()
+      if (player.sitting && (input.pressed('mapa') || input.pressed('telefono'))) shift?.standUp()
       if (input.pressed('mapa')) openMap()
       else if (input.pressed('telefono')) openPhone()
-      else if (input.pressed('foto')) openPhoto()
       else if (before === 'juego' && input.pressed('pausa')) openPause()
     }
     if (mode === 'juego' && !covered()) (shift ?? daily)?.update(f)
@@ -666,7 +681,7 @@ function step(real: number) {
     const k = Math.min(4000, f.altitude / Math.max(0.15, -v.y))
     f.focus.set(camera.position.x + v.x * k, 0, camera.position.z + v.z * k)
   } else f.focus.set(player.pos.x, 0, player.pos.z)
-  U.uReveal.value.set(player.pos.x, player.pos.y + 1.2, player.pos.z, (room || mode === 'juego') && player.mode !== 'manejar' && !rig.stage?.at ? 1 : 0)
+  U.uReveal.value.set(player.pos.x, player.pos.y + 1.2, player.pos.z, (room || mode === 'juego') && player.mode !== 'manejar' && !rig.stage?.at && !rig.filming ? 1 : 0)
   if (room) {
     for (const s of scenery) s.update(f)
     room.update(f)
@@ -741,6 +756,7 @@ for (const g of Object.keys(save.volumen) as Grupo[]) sound.setVolume(g, save.vo
 place(here)
 /** With the player's street and the sky already in the scene all shaders get built: afterwards nothing stutters. */
 async function warm() {
+  gapBridges(city)
   const soon = () => new Promise((r) => setTimeout(r))
   rig.follow(player)
   for (let i = 0; i < 90; i++) { step(1 / 30); if (i % 6 === 0) { hud.loading(0.6 + i / 900, 'Barriendo la vereda'); await soon() } }
@@ -759,7 +775,10 @@ else {
   countVisit(save)
   void traffic.loadLate()
   if (goOn || quick) go()
-  else if (save.total > 0 && save.novedad < NOVEDAD) {
+  else if (!save.gracias) { // unread news waits for the next visit
+    hud.thanks()
+    world.update({ gracias: true })
+  } else if (save.total > 0 && save.novedad < NOVEDAD) {
     hud.news({ play() { hud.close(); begin() }, close: () => hud.close() })
     world.update({ novedad: NOVEDAD })
   }

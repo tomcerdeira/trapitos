@@ -119,7 +119,7 @@ class Rig implements CameraRig {
   follow(p: Player) {
     if (this.mode === 'seguir' && this.player === p) return
     const landed = this.mode === 'vuelo'
-    const cut = this.mode === 'cine'
+    const cut = this.mode === 'cine' && !this.gliding
     if (this.mode === 'cielo' || cut) { this.yaw = p.heading; this.pitch = 0.05 }
     else if (!landed) { const d = this.view.look.clone().sub(this.view.pos); this.yaw = Math.atan2(d.x, d.z); this.pitch = clamp(-Math.asin(clamp(d.y / (d.length() || 1), -1, 1)), -0.2, 0.5) }
     this.player = p
@@ -130,11 +130,14 @@ class Rig implements CameraRig {
     this.pivot.set(p.pos)
   }
   private shot: ((out: View) => void) | null = null
-  film(shot: (out: View) => void) {
+  private gliding = false
+  get filming() { return this.mode === 'cine' }
+  film(shot: (out: View) => void, glide = false) {
     this.stage = this.foe = null
     this.enter('cine')
     this.shot = shot
-    this.blend = 1
+    this.gliding = glide
+    if (!glide) this.blend = 1
   }
   guide(p: Player, car: Car, slot: Slot) {
     if (this.mode !== 'guiar' || this.slot?.id !== slot.id) { this.framing.reset(); this.orbit = { yaw: 0, pitch: 0 } }

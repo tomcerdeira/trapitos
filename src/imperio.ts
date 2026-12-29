@@ -15,7 +15,7 @@ export type Orden =
   | ({ que: 'echar' } & Lugar)
   | { que: 'asado' }
 
-const TRAPITOS: readonly Trapito[] = [
+export const TRAPITOS: readonly Trapito[] = [
   { id: 'rulo', name: 'Rulo', note: 'Llega temprano y silba con los dedos. No falta nunca.', maña: 1, fuerza: 1, leal: 75, look: { model: 'm01', shirt: '#2f5a45', pants: '#2d3b55' } },
   { id: 'pocha', name: 'Doña Pocha', note: 'Conoce a todos los vecinos. Y a las madres de todos.', maña: 2, fuerza: 1, leal: 80, look: { model: 'f12', shirt: '#8c2f49', pants: '#39424a', hair: '#8b8780' } },
   { id: 'laucha', name: 'Laucha', note: 'Rápido para cobrar. También para desaparecer.', maña: 3, fuerza: 1, leal: 45, look: { model: 'm08', shirt: '#b98a2f', pants: '#17181b' } },
@@ -49,7 +49,8 @@ const RISK = 0.4
 const RAID = 0.16
 const CAJA = 0.3
 const JAIL = 2
-const CALM_DAYS = 4
+const CALM_DAYS = [3, 7] as const
+export const diasDePaz = (rng: Rng): number => CALM_DAYS[0] + Math.floor(rng() * (CALM_DAYS[1] - CALM_DAYS[0] + 1))
 const PAZ = 0.12
 const REGALO = 5000
 const PREMIO = 3000
@@ -156,7 +157,7 @@ export function sucesoDe(s: Save, rng: Rng): Suceso | null {
 }
 export const aguanta = (e: Esquina & { quien: TrapitoId }, rng: Rng): boolean => rng() < 0.2 + 0.2 * trapito(e.quien).fuerza + e.leal / 500
 export const regatea = (labia: number, rng: Rng): boolean => rng() < 0.3 + 0.12 * labia
-export const pagarPaz = (s: Save, cost: number): Partial<Save> => ({ calma: CALM_DAYS, bronca: false, money: Math.max(0, s.money - cost) })
+export const pagarPaz = (s: Save, cost: number, days: number): Partial<Save> => ({ calma: days, bronca: false, money: Math.max(0, s.money - cost) })
 
 export const fianza = (s: Save, barrio: Barrio): number => round(Math.max(s.money * BAIL.part, BAIL.least * barrio.mult))
 export const ayudaPara = (s: Save): (Esquina & { quien: TrapitoId }) | null => mias(s).filter((e) => !e.preso).sort((a, b) => b.leal - a.leal)[0] ?? null

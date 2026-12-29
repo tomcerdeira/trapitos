@@ -1,10 +1,10 @@
-import type { Car } from '../cars/types'
 import type { Slot } from '../city/slots'
 import { Match } from '../futbol/match'
 import type { Venue } from '../futbol/venues'
 import { CALM } from '../people/crowd'
 import { planAt } from '../cars/flota'
 import { type Rng, conHincha } from '../rules'
+import { Solos } from './solos'
 import type { World } from './world'
 
 type Phase = 'espera' | 'previa' | 'juega' | 'salida' | 'fin'
@@ -19,16 +19,14 @@ const RUSH = 1.65
 const DEAR = 1.25
 
 const ALONE = 2
-const GIVE_UP = 45
-interface Alone { car: Car; slot: Slot; t: number; drift: number }
 
 export class Matchday {
   phase: Phase = 'espera'
   match: Match | null = null
   private left: number
-  private alone: Alone[] = []
+  private alone: Solos
 
-  constructor(private w: World, private rng: Rng, readonly venue: Venue, private home: { x: number; z: number }, private onGoal: () => void) { this.left = FIRST + rng() * SPREAD }
+  constructor(private w: World, private rng: Rng, readonly venue: Venue, private home: { x: number; z: number }, private onGoal: () => void) { this.left = FIRST + rng() * SPREAD; this.alone = new Solos(w) }
 
   get rush(): boolean { return this.phase === 'previa' || this.phase === 'juega' }
   get boost(): number { return this.rush ? DEAR : 1 }
@@ -46,7 +44,7 @@ export class Matchday {
   update(dt: number): void {
     if (this.phase === 'fin') return
     this.match?.update(dt)
-    this.steer(dt)
+    this.alone.update(dt)
     if ((this.left -= dt) > 0) return
     if (this.phase === 'espera') this.start()
     else if (this.phase === 'previa') this.kickoff()
@@ -55,28 +53,10 @@ export class Matchday {
   }
 
   parkAlone(slots: readonly Slot[]): void {
-    if (!slots.length || this.alone.length >= ALONE) return
+    if (!slots.length || this.alone.list.length >= ALONE) return
     const slot = slots[Math.floor(this.rng() * slots.length)]
-    const car = this.w.traffic.spawnSeeker(conHincha(this.rng, planAt(this.rng, slot, 0)), slot)
-    this.w.traffic.call(car, slot)
-    this.alone.push({ car, slot, t: 0, drift: 0 })
+    this.alone.park(slot, conHincha(this.rng, planAt(this.rng, slot, 0)))
   }
-  private steer(dt: number) {
-    const { traffic } = this.w
-    this.alone = this.alone.filter((a) => {
-      a.t += dt
-      if (a.car.state === 'listo') traffic.startGuide(a.car)
-      if (a.car.state === 'guiado') {
-        const g = traffic.guide(a.car, { back: 1, turn: Math.max(-1, Math.min(1, -a.drift * 2)) }, dt)
-        a.drift = g.drift
-        if (g.progress > 0.97) { traffic.park(a.car); return false }
-      }
-      if (a.t < GIVE_UP) return true
-      traffic.dismiss(a.car)
-      return false
-    })
-  }
-
   start(): void {
     const { hud, sound, stadium, look } = this.w
     this.phase = 'previa'
@@ -84,10 +64,10 @@ export class Matchday {
     stadium.gates(this.venue, look.quality)
     this.crowd(RUSH, false)
     sound.play('bocina', this.home)
-    hud.shout(this.venue.hail, 'bien', 'Llegan autos de todos lados. Hay menos lugares y se paga más')
+    hud.shout(this.venue.hail, 'bien', 'Las puertas están abiertas. Entrá a ver el partido')
   }
   private kickoff() {
-    const { w: { hud, sound, stadium }, venue: { teams } } = this
+    const { w: { hud, sound, stadium } } = this
     this.phase = 'juega'
     this.left = PLAY
     this.match = new Match(this.rng)
@@ -98,7 +78,6 @@ export class Matchday {
     }
     stadium.kickoff(this.match)
     sound.play('silba', undefined, 2)
-    hud.shout('Empezó el partido', 'neutro', `${teams[0]} contra ${teams[1]}`)
   }
   private whistle() {
     const { w: { hud, sound }, venue: { teams } } = this
@@ -120,8 +99,7 @@ export class Matchday {
     this.phase = 'fin'
     this.match = null
     const { traffic, crowd, stadium } = this.w
-    for (const a of this.alone) traffic.dismiss(a.car)
-    this.alone = []
+    this.alone.clear()
     traffic.setRush(1)
     crowd.setDensity(CALM)
     crowd.setFans(null)

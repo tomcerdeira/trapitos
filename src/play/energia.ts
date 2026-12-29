@@ -5,8 +5,7 @@ import { type World, near } from './world'
 const HALF = 0.5
 const TIRED = 0.25
 const RUNNING = 5
-const RUN_SECONDS = 300
-const WALK_SECONDS = 900
+const RUN_SECONDS = 200
 const COUNTER = 2.7
 const IN_SIGHT = 160
 
@@ -23,7 +22,7 @@ export class Energia {
 
   update(dt: number, trouble: boolean, quiet: boolean): void {
     const { player, hud } = this.w
-    if (player.mode === 'libre' && player.speed > 0.3) this.spend(dt / (player.speed > RUNNING ? RUN_SECONDS : WALK_SECONDS))
+    if (player.mode === 'libre' && player.speed > RUNNING) this.spend(dt / RUN_SECONDS)
     const low = this.level < TIRED
     player.tired = low && !trouble
     if (!low || this.warned || !quiet) return

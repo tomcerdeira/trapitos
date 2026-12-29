@@ -16,6 +16,7 @@ import { Flow, roomAt } from './flow'
 import { Fleet } from './fleet'
 import type { Baked } from '../people/bake'
 import type { FolkName } from '../people/clips'
+import type { NearBoxes } from '../people/solid'
 import { CarFx } from './fx'
 import { Kerb, kerbOf } from './kerb'
 import { bend, type Lane, Roads, type Track } from './lanes'
@@ -40,7 +41,7 @@ const TOO_LONG = 40
 const BUILD_MS = 2.2
 const still: GuideState = { progress: 0, kerb: 0, rear: 0, front: 0, angle: 0, bumps: 0, bumped: false, blind: false, sliding: false, drift: 0 }
 
-interface TrafficSounds { onHonk: ((c: Car) => void) | null; onBump: ((c: Car, force: number) => void) | null; dressWith(folk: (name: FolkName) => Baked | null): void }
+interface TrafficSounds { things: NearBoxes; onHonk: ((c: Car) => void) | null; onBump: ((c: Car, force: number) => void) | null; dressWith(folk: (name: FolkName) => Baked | null): void }
 
 class CityTraffic implements Traffic, TrafficSounds {
   readonly root = new THREE.Group()
@@ -80,6 +81,7 @@ class CityTraffic implements Traffic, TrafficSounds {
     this.root.add(this.fleet.root, this.fx.root)
   }
 
+  things: NearBoxes = () => []
   dressWith(folk: (name: FolkName) => Baked | null) { this.fx.folk = folk }
   get cars(): readonly Auto[] {
     if (this.kerb.changed || this.movers.changed) {
@@ -335,7 +337,7 @@ class CityTraffic implements Traffic, TrafficSounds {
     const a = car as Auto
     if (a.state !== 'manejado') this.takeWheel(a)
     const near = [...this.kerb.near(a.x, a.z, 9), ...this.movers.list.filter((o) => o !== a && Math.hypot(o.x - a.x, o.z - a.z) < 14)]
-    const hit = driveStep(a, input, dt, this.city, near, (o, force) => this.alarm(o, a, force))
+    const hit = driveStep(a, input, dt, this.city, this.things(a.x, a.z, a.dims.len / 2 + 2), near, (o, force) => this.alarm(o, a, force))
     if (hit > 0.4) this.onBump?.(a, hit)
     if (input.throttle > 0.5 && a.speed < 8 && this.rng() < dt * 14) this.fx.puff(a)
     return { hit }
@@ -349,19 +351,23 @@ class CityTraffic implements Traffic, TrafficSounds {
     a.blinker = a.backing = a.slide = a.spinRate = 0
   }
   headlights(car: Car) { (car as Auto).flash = 0.75 }
+  wait(car: Car, over: () => boolean) { (car as Auto).hold = over }
+  shape(car: Car) { return this.catalog.get((car as Auto).key)! }
+  skin(car: Car) { return this.fleet.skins.get((car as Auto).key)! }
+  place(car: Car, out: THREE.Matrix4) { const a = car as Auto; return out.makeRotationFromEuler(new THREE.Euler(a.pitch, a.heading, a.roll, 'YXZ')).setPosition(a.x, a.y, a.z) }
+  pane(car: Car) { const a = car as Auto; const door = openings[a.key]; return { x: a.dims.width * 0.42, y: door ? (door[2] + door[3]) / 2 : this.fx.paneOf(a), z: a.paneZ } }
+  chips(at: Vec2 & { y: number }, out: Vec2) { this.fx.debris.chips(at, out, 2) }
   wash(car: Car) { const a = car as Auto; a.dirt = Math.abs(a.dirt) > 1 ? -Math.abs(a.dirt) : 0 }
-  damage(car: Car, what: 'rayado' | 'vidrio' | 'gomas' | null, from: Vec2, part = 1) {
+  damage(car: Car, what: 'vidrio' | 'gomas' | null, from: Vec2, part = 1) {
     const a = car as Auto
     a.side = (from.x - a.x) * Math.cos(a.heading) - (from.z - a.z) * Math.sin(a.heading) < 0 ? -1 : 1
     const [s, c] = [Math.sin(a.heading), Math.cos(a.heading)]
     const out = { x: c * a.side, z: -s * a.side }
     const at = (along: number, y: number, wide = 0.5) => ({ x: a.x + s * along + out.x * a.dims.width * wide, y, z: a.z + c * along + out.z * a.dims.width * wide })
-    if (what === 'rayado') { a.scratch = part; this.fx.debris.chips(at(a.side * (1.35 - 2.7 * part), 0.8), out, 2) }
-    else if (what === 'vidrio') {
+    if (what === 'vidrio') {
       a.cracks = Math.round(part * 3)
       a.shove(0, -a.side * 0.3)
-      const door = openings[a.key]
-      const pane = at(a.paneZ, door ? (door[2] + door[3]) / 2 : this.fx.paneOf(a), 0.42)
+      const pane = at(a.paneZ, this.pane(a).y, 0.42)
       if (part < 1) this.fx.debris.chips(pane, out, 7)
       else { a.alarm = 6; this.fx.debris.shatter(pane, out, this.city.groundAt(pane.x + out.x * 0.5, pane.z + out.z * 0.5)) }
     } else if (what === 'gomas') { a.flat = part; a.shove(0, -a.side * 0.12); this.fx.debris.hiss({ x: from.x - out.x * 0.4, y: 0.32, z: from.z - out.z * 0.4 }, out) }
@@ -548,7 +554,7 @@ class CityTraffic implements Traffic, TrafficSounds {
       if (a.moving || a.alarm > 0 || a.sinking || Math.abs(a.pitch) + Math.abs(a.roll) > 0.0005) a.settle(dt)
       if (a.reaction) {
         const elapsed = f.t - a.reactedAt
-        if (a.moving || elapsed > reactionSeconds[a.reaction]) a.reaction = null
+        if ((a.moving && !a.hold) || elapsed > reactionSeconds[a.reaction]) a.reaction = null
         a.door = a.reaction === 'refuse' && openings[a.key] ? THREE.MathUtils.smoothstep(elapsed, 0.15, 0.48) * (1 - THREE.MathUtils.smoothstep(elapsed, 0.9, 1.28)) : 0
       }
       if (a.reaction || a.windowDown) {

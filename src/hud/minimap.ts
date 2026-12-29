@@ -60,7 +60,7 @@ export function createMinimap(city: City): Minimap {
       g.beginPath(); g.arc(0, 0, R, 0, TAU); g.clip()
       paintRoads(g, city, roads, put, z0)
       paintBlocks(g, blocks, put)
-      if (route && on) paintRoute(g, ahead(c, route), put, k)
+      if (route && on) paintRoute(g, route, put, k)
       const glow = g.createRadialGradient(0, 0, R * 0.62, 0, 0, R)
       glow.addColorStop(0, 'rgba(14,16,28,0)'); glow.addColorStop(1, 'rgba(14,16,28,.62)')
       g.fillStyle = glow; g.fillRect(-R, -R, R * 2, R * 2)
@@ -98,20 +98,7 @@ function paintRoads(g: G, city: City, roads: { e: Edge; avenue: boolean }[], put
   }
 }
 
-function ahead(c: Vec2, route: readonly Vec2[]): Vec2[] {
-  let best = { d: Infinity, i: 0, p: route[0] }
-  for (let i = 0; i < route.length - 1; i++) {
-    const [a, b] = [route[i], route[i + 1]]
-    const [ux, uz] = [b.x - a.x, b.z - a.z]
-    const f = clamp(((c.x - a.x) * ux + (c.z - a.z) * uz) / (ux * ux + uz * uz || 1), 0, 1)
-    const p = { x: a.x + ux * f, z: a.z + uz * f }
-    const d = Math.hypot(p.x - c.x, p.z - c.z)
-    if (d < best.d) best = { d, i, p }
-  }
-  return [c, best.p, ...route.slice(best.i + 1)]
-}
-
-function paintRoute(g: G, pts: Vec2[], put: Put, k: number) {
+function paintRoute(g: G, pts: readonly Vec2[], put: Put, k: number) {
   g.beginPath()
   pts.forEach((p, i) => { const q = put(p.x, p.z); if (i) g.lineTo(...q); else g.moveTo(...q) })
   g.lineCap = g.lineJoin = 'round'

@@ -1,18 +1,19 @@
 import type { City } from '../city/city'
 import type { Auto } from './auto'
 import { overlap } from './obb'
-import type { DriveInput } from './types'
+import { pushBoxes } from '../people/solid'
+import type { Box, DriveInput } from './types'
 
 const TOP = 33
 const REVERSE = 7
 const STEER = 0.6
 
-export function driveStep(a: Auto, input: DriveInput, dt: number, city: City, near: Auto[], onHit: (o: Auto, force: number) => void): number {
+export function driveStep(a: Auto, input: DriveInput, dt: number, city: City, things: readonly Box[], near: Auto[], onHit: (o: Auto, force: number) => void): number {
   let hit = 0
   for (let left = Math.min(dt, 0.1); left > 1e-5; left -= 1 / 90) {
     const h = Math.min(left, 1 / 90)
     motion(a, input, h)
-    hit = Math.max(hit, walls(a, city), others(a, near, onHit))
+    hit = Math.max(hit, walls(a, city, things), others(a, near, onHit))
   }
   return hit
 }
@@ -60,14 +61,16 @@ function bounce(a: Auto, nx: number, nz: number, arm: number): number {
   a.shove(-into * 0.25 * (nx * fx + nz * fz), into * 0.1)
   return into
 }
-function walls(a: Auto, city: City): number {
+function walls(a: Auto, city: City, things: readonly Box[]): number {
   let hit = 0
   const r = a.dims.width / 2
   const reach = a.dims.len / 2 - r
   for (const k of [1, 0, -1]) {
     const p = { x: a.x + Math.sin(a.heading) * reach * k, z: a.z + Math.cos(a.heading) * reach * k }
     const [x, z] = [p.x, p.z]
-    const wall = city.collide(p, r)
+    const post = pushBoxes(p, r, things)
+    const push = Math.hypot(p.x - x, p.z - z) || 1
+    const wall = post ? { hit: true, nx: (p.x - x) / push, nz: (p.z - z) / push } : city.collide(p, r)
     const bank = city.shore(p, r)
     const c = bank.hit ? bank : wall
     if (!c.hit) continue

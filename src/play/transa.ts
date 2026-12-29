@@ -1,12 +1,19 @@
 import { AUTORES } from '../autores'
 import type { Car } from '../cars/types'
 import type { Look } from '../people/wardrobe'
-import { type Barrio, plata } from '../rules'
+import { type Barrio, pick, plata } from '../rules'
 import { Visitante } from './gente'
 import type { World } from './world'
 
 const FAFA = 'El Fafa'
 const COST = 4000
+const HELLO = ['Psst. Eh, vos, el del trapo.', 'Psst. Acá, atrás del árbol. Bueno, no hay árbol.', '¿Tenés un minuto? Yo tengo uno muy largo.', 'No me mires. Hacé como que te vendo medias.', 'Che, trapito. Vos no me viste.']
+const AGAIN = [
+  'Volviste. Yo sabía. Un minuto mareado, 50% más de propina. Después te saca la energía.',
+  'Mi mejor cliente. Bueno, el único. Un minuto mareado, 50% más de propina. Después te saca la energía.',
+  'La receta es la misma. Un minuto mareado, 50% más de propina. Después te saca la energía.',
+  'Hoy está fresquita. Un minuto mareado, 50% más de propina. Después te saca la energía.',
+]
 const LOOK: Look = { model: 'm14', shirt: '#5b2a86', pants: '#e9e6de', tall: 1.02 }
 const door = (c: Car) => ({ x: c.x + Math.cos(c.heading) * 1.7, z: c.z - Math.sin(c.heading) * 1.7 })
 
@@ -17,7 +24,7 @@ export class Transa extends Visitante {
   constructor(w: World, private barrio: Barrio, private taste: (cost: number) => void, private car: Car | null) {
     super(w, 'peaton', LOOK, car ? door(car) : undefined)
     if (car) w.sound.play('puerta', car)
-    w.hud.say(FAFA, 'Psst. Eh, vos, el del trapo.', 3)
+    w.hud.say(FAFA, pick(Math.random, HELLO), 3)
   }
   private wait(seconds: number) { return new Promise<void>((go) => { this.timer = { left: seconds, go } }) }
   update(dt: number, held = false): void {
@@ -32,7 +39,7 @@ export class Transa extends Visitante {
     if (!w.save.fafafa) return this.gift()
     const cost = Math.round((COST * this.barrio.mult) / 100) * 100
     if (w.save.money < cost) return this.goodbye('Sin plata no hay fafafa, maestro.')
-    const i = await this.ask(FAFA, 'Volviste. Yo sabía. Un minuto mareado, 50% más de propina. Después te saca la energía.', [`Comprar por ${plata(cost)}`, 'No, gracias'], AUTORES.fafafa)
+    const i = await this.ask(FAFA, pick(Math.random, AGAIN), [`Comprar por ${plata(cost)}`, 'No, gracias'], AUTORES.fafafa)
     if (i === null) return
     if (i) return this.goodbye('Bueno. Ya vas a volver.')
     this.start()

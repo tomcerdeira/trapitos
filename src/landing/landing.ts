@@ -3,7 +3,7 @@ import { banner } from '../online/online'
 import { film } from './film'
 
 const urls = import.meta.glob<string>('./*.mp4', { eager: true, query: '?url', import: 'default' })
-const posters = import.meta.glob<string>('./{guide,price,steal,fight}.webp', { eager: true, query: '?url', import: 'default' })
+const posters = import.meta.glob<string>('./{guide,price,steal,fight,joaco,veiider,juanma}.webp', { eager: true, query: '?url', import: 'default' })
 
 const SHOTS = [
   ['16:36', 'La Boca'], ['17:12', 'Mataderos'], ['17:42', 'San Telmo'], ['18:18', 'Palermo'],
@@ -30,11 +30,14 @@ const near = new IntersectionObserver((entries) => {
   for (const { target, isIntersecting } of entries) {
     if (!isIntersecting) continue
     const video = target as HTMLVideoElement
-    withBackup(posters[`./${video.dataset.film}.webp`], (url) => { video.poster = url })
+    withBackup(posters[`./${video.dataset.film ?? video.id}.webp`], (url) => { video.poster = url })
     near.unobserve(video)
   }
 }, { rootMargin: '600px' })
-document.querySelectorAll('.job video').forEach((video) => near.observe(video))
+document.querySelectorAll('.job video, .clips video').forEach((video) => near.observe(video))
+
+const clips = document.querySelectorAll<HTMLVideoElement>('.clips video')
+clips.forEach((clip) => clip.addEventListener('play', () => clips.forEach((other) => { if (other !== clip) other.pause() })))
 
 if (!still) {
   const seen = new IntersectionObserver((entries) => {

@@ -1,4 +1,7 @@
+import type { Matrix4 } from 'three'
 import type { Roads } from './lanes'
+import type { Piel } from './piel'
+import type { VehicleModel } from './vehicles'
 import type { BotinId } from '../ventas'
 import type { CarKind, CarPlan } from '../rules'
 import type { Glow, System, Vec2 } from '../core/types'
@@ -70,7 +73,13 @@ export interface Traffic extends System {
   headlights(car: Car): void
   honk(car: Car): void
   wash(car: Car): void
-  damage(car: Car, what: 'rayado' | 'vidrio' | 'gomas' | null, from: Vec2, part?: number): void
+  wait(car: Car, over: () => boolean): void
+  shape(car: Car): VehicleModel
+  skin(car: Car): Piel
+  place(car: Car, out: Matrix4): Matrix4
+  pane(car: Car): { x: number; y: number; z: number }
+  chips(at: Vec2 & { y: number }, out: Vec2): void
+  damage(car: Car, what: 'vidrio' | 'gomas' | null, from: Vec2, part?: number): void
   glows(): Glow[]
   hail(kind: 'patrulla' | 'grua' | 'bondi' | 'transa', to: Vec2): Car
 }
