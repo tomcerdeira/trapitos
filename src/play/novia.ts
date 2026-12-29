@@ -114,13 +114,13 @@ export class Novia implements Trouble {
     this.shot('juntos')
     if (this.selfie) {
       this.npc.mood = 'pide'
-      w.hud.say(YAMILA, 'A ver, prestame el celu.', 1.3)
-      this.later(0.55, () => {
+      w.hud.say(YAMILA, 'A ver, prestame el celu.', 2.5, 'ya')
+      this.later(1.4, () => {
         w.player.gesture('entregarCelu')
-        this.later(0.55, () => {
+        this.later(1.1, () => {
           this.npc.mood = 'revisaCelu'
-          w.hud.say(YAMILA, 'Ah, para las fotos sí tenés tiempo.', 2.4)
-          this.later(2.4, () => this.ask())
+          w.hud.say(YAMILA, 'Ah, para las fotos sí tenés tiempo.', 2.8, 'ya')
+          this.later(2.8, () => this.ask())
         })
       })
       return
@@ -168,7 +168,7 @@ export class Novia implements Trouble {
 
   private says(line: string, pose: NoviaClip, seconds: number) {
     this.npc.mood = pose
-    this.w.hud.say(YAMILA, line, seconds)
+    this.w.hud.say(YAMILA, line, seconds, 'ya')
     this.w.sound.play(pose === 'dolida' || pose === 'abraza' || pose === 'huele' ? 'ternura' : 'reclamo', this.npc)
   }
   private move(by: number) { this.enojo = Math.min(1, Math.max(0, this.enojo + by)) }
@@ -195,10 +195,10 @@ export class Novia implements Trouble {
   private reply(a: Respuesta, next: () => void) {
     const { w } = this
     this.shot('him')
-    w.hud.say(VOS, a.dice, 2)
+    w.hud.say(VOS, a.dice, 2.5, 'ya')
     if (a.da) { w.player.hold(a.da); w.sound.play(`cosa/${a.da}`, w.player.pos); w.update({ botin: sinUno(w.save.botin, a.da) }) }
     w.player.gesture(a.gesto)
-    this.later(1.7, () => {
+    this.later(2.5, () => {
       this.move(a.enojo)
       if (a.enojo > 0.15) w.rig.shake(0.12)
       this.shot(a.enojo > 0 ? 'ella' : 'juntos')
@@ -236,26 +236,30 @@ export class Novia implements Trouble {
   private pay(sum: number, calm: number, end: () => void) {
     const { w } = this
     this.shot('juntos')
-    w.hud.say(VOS, 'Tomá. Es lo que hay.', 1.2)
+    w.hud.say(VOS, 'Tomá. Es lo que hay.', 2.5, 'ya')
     w.player.gesture('paga')
     this.later(1.1, () => {
       this.earn(-sum)
       w.sound.play('billete', this.npc)
       this.move(calm)
-      this.says(calm < -0.1 ? 'Así me gusta. Viste que se puede hablar.' : '¿La mitad? Entonces media sonrisa.', 'jarra', 2.8)
-      this.later(2.8, end)
+      this.later(1.4, () => {
+        this.says(calm < -0.1 ? 'Así me gusta. Viste que se puede hablar.' : '¿La mitad? Entonces media sonrisa.', 'jarra', 2.8)
+        this.later(2.8, end)
+      })
     })
   }
   private flowers(end: () => void) {
     const { w } = this
     this.shot('juntos')
-    w.hud.say(VOS, 'Son para vos.', 1.2)
+    w.hud.say(VOS, 'Son para vos.', 2.5, 'ya')
     w.player.gesture('regala')
     this.later(1.2, () => {
       w.sound.play('cosa/flores', this.npc)
       this.move(-0.35)
-      this.says('Ay, son hermosas. Igual no se come con flores.', 'huele', 3.2)
-      this.later(3.2, end)
+      this.later(1.3, () => {
+        this.says('Ay, son hermosas. Igual no se come con flores.', 'huele', 3.2)
+        this.later(3.2, end)
+      })
     })
   }
 

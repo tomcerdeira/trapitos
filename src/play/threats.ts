@@ -4,10 +4,12 @@ import type { Npc } from '../people/types'
 import { type Rng, pick, plata } from '../rules'
 import { type Parked, type Trouble, type World, near } from './world'
 import { sweetTalk } from './detalles'
+import type { Ritmo } from './ritmo'
 
 const WHIP = 2.8
 const WORK_SECONDS = 9
 const DOG_SLOWS = 2
+const THIEVES_A_DAY = 2
 
 class Thief implements Trouble {
   over = false
@@ -95,7 +97,8 @@ export class Threats {
   private now: Trouble | null = null
   private next = 45
   private barked = false
-  constructor(private w: World, private rng: Rng, private money: (delta: number) => void, private dog: () => boolean) {}
+  private thieves = 0
+  constructor(private w: World, private rng: Rng, private money: (delta: number) => void, private dog: () => boolean, private ritmo: Ritmo) {}
 
   update(dt: number, parked: Parked[], fee: number, busy: boolean, whipped: boolean): void {
     if (this.now) {
@@ -103,10 +106,13 @@ export class Threats {
       if (this.now.over) this.now = null
       return
     }
-    if (busy || !parked.length || (this.next -= dt) > 0) return
+    if (busy || !parked.length || (this.next -= dt) > 0 || !this.ritmo.open) return
     this.next = 50 + this.rng() * 45
     const crooked = parked.filter((p) => p.kerb > 0.6)
-    if (crooked.length && this.w.traffic.has('grua') && this.rng() < 0.7) { this.now = this.tow(pick(this.rng, crooked), fee); return }
+    if (crooked.length && this.w.traffic.has('grua') && this.rng() < 0.7) { this.ritmo.start(); this.now = this.tow(pick(this.rng, crooked), fee); return }
+    if (this.thieves >= THIEVES_A_DAY) return
+    this.thieves++
+    this.ritmo.start()
     if (this.dog() && !this.barked) { this.barked = true; this.w.bark(); this.w.hud.say('Tu perro', '¡Guau! Un chorro cruzó de vereda.', 3); return }
     this.now = this.thief(pick(this.rng, parked), fee, this.dog())
   }

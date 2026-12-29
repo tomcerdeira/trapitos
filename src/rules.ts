@@ -118,27 +118,27 @@ export interface Driver {
   lines: string[]
   tarifa: number
   picante: number
-  gracias: string
-  chau: string
+  gracias: readonly string[]
+  chau: readonly string[]
   kind?: boolean
 }
 
-const HINCHA: Driver = { name: 'Hincha', lines: ['¡Dale que empieza! ¿Cuánto es?', '¡Me pierdo el himno, maestro!', 'Si ganamos te doy el doble. Te juro.'], tarifa: 0.9, picante: 0.55, gracias: '¡Vamos, carajo!', chau: '¡Lo pagás en el arco, eh!' }
+const HINCHA: Driver = { name: 'Hincha', lines: ['¡Dale que empieza! ¿Cuánto es?', '¡Me pierdo el himno, maestro!', 'Si ganamos te doy el doble. Te juro.'], tarifa: 0.9, picante: 0.55, gracias: ['¡Vamos, carajo!', 'Tomá. Traés suerte, eh.'], chau: ['¡Lo pagás en el arco, eh!', '¿Ese precio incluye la platea?', '¡Pecho frío!'] }
 const DRIVERS: Driver[] = [
-  { name: 'Turista', lines: ['Hello! How much, my friend?', 'Is this... official?', 'Oi! Quanto custa, amigo?'], tarifa: 0.98, picante: 0.85, gracias: 'Wow, so authentic!', chau: 'I read about this online!' },
-  { name: 'Jubilado', lines: ['Cobro la mínima, pibe.', 'Vengo a la farmacia, nene. Dos minutos.', 'Este auto lo saqué cero kilómetro en el 82.'], tarifa: 0.35, picante: 0, gracias: 'Sos un sol, querido.', chau: '¡Qué barbaridad! ¡En mi época...!', kind: true },
-  { name: 'Cheto', lines: ['Tipo, cuidámelo bien, ¿ok?', 'Estoy re tarde al brunch, bro.', 'No lo toques. Literal, no lo toques.'], tarifa: 0.92, picante: 0.62, gracias: 'Tomá, quedate con el vuelto.', chau: 'Nada que ver, bro.' },
-  { name: 'Recién recibida', lines: ['Es la primera vez que lo saco. ¿Estoy cerca?', 'Rendí el registro ayer. No me grites.'], tarifa: 0.85, picante: 0.35, gracias: '¡No lo puedo creer, estacioné!', chau: '¡Bastante nerviosa estoy ya!' },
+  { name: 'Turista', lines: ['Hello! How much, my friend?', 'Is this... official?', 'Oi! Quanto custa, amigo?'], tarifa: 0.98, picante: 0.85, gracias: ['Wow, so authentic!', 'Muito obrigado, amigo!'], chau: ['I read about this online!', 'No, no, no. Police?', 'Sorry, no pesos!'] },
+  { name: 'Jubilado', lines: ['Cobro la mínima, pibe.', 'Vengo a la farmacia, nene. Dos minutos.', 'Este auto lo saqué cero kilómetro en el 82.'], tarifa: 0.35, picante: 0, gracias: ['Sos un sol, querido.', 'Tomá, nene. Para un café.'], chau: ['¡Qué barbaridad! ¡En mi época...!', 'Con eso como una semana, nene.', 'Me vuelvo en colectivo la próxima.'], kind: true },
+  { name: 'Cheto', lines: ['Tipo, cuidámelo bien, ¿ok?', 'Estoy re tarde al brunch, bro.', 'No lo toques. Literal, no lo toques.'], tarifa: 0.92, picante: 0.62, gracias: ['Tomá, quedate con el vuelto.', 'Gracias, bro. Re crack.'], chau: ['Nada que ver, bro.', 'Te juro que no tengo efectivo, tipo nada.', 'Ay, no. Qué bajón, bro.'] },
+  { name: 'Recién recibida', lines: ['Es la primera vez que lo saco. ¿Estoy cerca?', 'Rendí el registro ayer. No me grites.'], tarifa: 0.85, picante: 0.35, gracias: ['¡No lo puedo creer, estacioné!', 'Le voy a contar a mi instructor.'], chau: ['¡Bastante nerviosa estoy ya!', '¡Me gasté todo en el registro!', '¿Eso no lo tomaban en el examen?'] },
   HINCHA,
-  { name: 'Porteño de ley', lines: ['¿Y vos quién sos? ¿El dueño de la calle?', 'La calle es pública, flaco.', 'Yo pago mis impuestos, eh.'], tarifa: 0.3, picante: 0.04, gracias: 'Tomá. Pero que conste.', chau: '¡Llamo a un móvil!' },
-  { name: 'Influencer', lines: ['Hola, mi gente, acá con un trapito REAL.', '¿Hacés canje? Te etiqueto.', 'Repetilo mirando a cámara, porfa.'], tarifa: 0.7, picante: 0.5, gracias: 'Esto va directo a historias.', chau: 'Te hago un hilo. Vas a ver.' },
-  { name: 'Mamá al volante', lines: ['¡Bajen del auto! ¡Sin pelear! ¿Cuánto?', 'Llego tarde al cole, al dentista y a la vida.'], tarifa: 0.88, picante: 0.3, gracias: 'Sos el único que me ayudó hoy.', chau: '¡A tu madre le voy a contar!' },
-  { name: 'Economista de la tele', lines: ['¿Ese precio es en pesos constantes?', 'Te pago a 30, 60 y 90.', 'Depende del contexto internacional.'], tarifa: 0.6, picante: 0.45, gracias: 'Precio de equilibrio. Impecable.', chau: 'No hay plata.' },
+  { name: 'Porteño de ley', lines: ['¿Y vos quién sos? ¿El dueño de la calle?', 'La calle es pública, flaco.', 'Yo pago mis impuestos, eh.'], tarifa: 0.3, picante: 0.04, gracias: ['Tomá. Pero que conste.', 'Está bien. Hoy estoy de buen humor.'], chau: ['¡Llamo a un móvil!', 'Mostrame la ordenanza, a ver.', '¿Me viste cara de turista?'] },
+  { name: 'Influencer', lines: ['Hola, mi gente, acá con un trapito REAL.', '¿Hacés canje? Te etiqueto.', 'Repetilo mirando a cámara, porfa.'], tarifa: 0.7, picante: 0.5, gracias: ['Esto va directo a historias.', 'Te etiqueto y te pago. Doble premio.'], chau: ['Te hago un hilo. Vas a ver.', 'Yo cobro por venir, amor.', 'Mi gente, miren lo que me pide.'] },
+  { name: 'Mamá al volante', lines: ['¡Bajen del auto! ¡Sin pelear! ¿Cuánto?', 'Llego tarde al cole, al dentista y a la vida.'], tarifa: 0.88, picante: 0.3, gracias: ['Sos el único que me ayudó hoy.', 'Tomá. ¡Chicos, saluden al señor!'], chau: ['¡A tu madre le voy a contar!', '¡Ya pagué el cole, el inglés y el dentista!', 'A la cuenta de tres te corrés. Uno...'] },
+  { name: 'Economista de la tele', lines: ['¿Ese precio es en pesos constantes?', 'Te pago a 30, 60 y 90.', 'Depende del contexto internacional.'], tarifa: 0.6, picante: 0.45, gracias: ['Precio de equilibrio. Impecable.', 'Lo anoto como inversión.'], chau: ['No hay plata.', 'Eso es inflación de vereda.', 'El mercado dice que no.'] },
 ]
-const TACHERO: Driver = { name: 'Tachero', lines: ['¿A mí me vas a cobrar? ¿A mí?', 'Yo a esta cuadra la inventé, pibe.', 'Esto lo arreglo yo en cinco minutos. El país, digo.'], tarifa: 0.2, picante: 0.02, gracias: 'Entre laburantes nos entendemos.', chau: '¡Pero andá a laburar!', kind: true }
-const QUINCE: Driver = { name: 'Chofer de la quinceañera', lines: ['Hay catorce pibas gritando. Apurate.'], tarifa: 0.95, picante: 0.8, gracias: '¡Te ganaste una porción de torta!', chau: 'Ni torta ni nada.' }
-const ALIEN: Driver = { name: 'Marciano', lines: ['LLÉVAME CON TU LÍDER. ¿SE PAGA CON QR?', 'BIP. ¿ESTO ES UN LUGAR O UN GARAJE?'], tarifa: 0.9, picante: 0.9, gracias: 'ESTE PLANETA TIENE FUTURO.', chau: 'VOLVEREMOS. CON GRÚA.' }
-const CAMPEON: Driver = { name: 'Chofer del micro', lines: ['Hay cinco millones de personas atrás. Tranquilo.'], tarifa: 1, picante: 0.95, gracias: '¡Dale campeón, dale campeón!', chau: '¡Se nos cae uno del techo!' }
+const TACHERO: Driver = { name: 'Tachero', lines: ['¿A mí me vas a cobrar? ¿A mí?', 'Yo a esta cuadra la inventé, pibe.', 'Esto lo arreglo yo en cinco minutos. El país, digo.'], tarifa: 0.2, picante: 0.02, gracias: ['Entre laburantes nos entendemos.', 'Tomá, pibe. Y no lo cuentes en la parada.'], chau: ['¡Pero andá a laburar!', 'Con lo que está la nafta...', 'Yo cobro la bajada, no la pago.'], kind: true }
+const QUINCE: Driver = { name: 'Chofer de la quinceañera', lines: ['Hay catorce pibas gritando. Apurate.'], tarifa: 0.95, picante: 0.8, gracias: ['¡Te ganaste una porción de torta!'], chau: ['Ni torta ni nada.'] }
+const ALIEN: Driver = { name: 'Marciano', lines: ['LLÉVAME CON TU LÍDER. ¿SE PAGA CON QR?', 'BIP. ¿ESTO ES UN LUGAR O UN GARAJE?'], tarifa: 0.9, picante: 0.9, gracias: ['ESTE PLANETA TIENE FUTURO.'], chau: ['VOLVEREMOS. CON GRÚA.'] }
+const CAMPEON: Driver = { name: 'Chofer del micro', lines: ['Hay cinco millones de personas atrás. Tranquilo.'], tarifa: 1, picante: 0.95, gracias: ['¡Dale campeón, dale campeón!'], chau: ['¡Se nos cae uno del techo!'] }
 
 export type Price = 'voluntad' | 'tarifa' | 'picante' | 'partido'
 export type Grade = 'clavado' | 'bien' | 'lejos' | 'choque'
@@ -298,8 +298,8 @@ export type Clientes = Readonly<Record<string, 'bien' | 'mal'>>
 export interface Volante { x: number; z: number; heading: number; total: number; damage: number }
 /** A mission you said yes to. After a reload it goes on from the search for the car, or at the wheel. */
 export interface Pendiente { call: Llamado; slot: string; to: { x: number; z: number }; left?: number; volante?: Volante }
-/** treat: the limo of day 1, null once it came. pitched: Rulo already got an answer. ataque: a corner that waits for your help. */
-export interface Media { day: number; barrio: BarrioId; t: number; stats: Stats; encargo?: Pendiente; ataque?: Lugar; treat?: 'espera' | 'llega' | null; pitched?: boolean }
+/** treat: the limo of day 1, null once it came. pitched: Rulo already got an answer. eventos: how many the day had. ataque: a corner that waits for your help. */
+export interface Media { day: number; barrio: BarrioId; t: number; stats: Stats; encargo?: Pendiente; ataque?: Lugar; treat?: 'espera' | 'llega' | null; pitched?: boolean; eventos?: number }
 export type Grupo = 'musica' | 'voces' | 'efectos' | 'calle'
 export type Volumen = Readonly<Record<Grupo, number>> // 0 to 1
 export const VOLUMEN: Volumen = { musica: 1, voces: 1, efectos: 1, calle: 1 }

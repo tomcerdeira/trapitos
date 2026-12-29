@@ -60,7 +60,7 @@ export class Ventas {
     sweetTalk(w, 0.25)
     const need = necesita(rng, save, SABOR[this.barrio.id].quieren, w.look.env.weather === 'lluvia')
     const who = car.plan.driver.name
-    w.hud.say(who, pick(rng, venta(need).pistas), 7)
+    w.hud.say(who, pick(rng, venta(need).pistas), 7, 'ya')
     const list = bandeja(rng, save, need)
     const boost = this.boost()
     const got = await w.hud.offer({ options: list.map((id) => ({ name: venta(id).name, price: precio(this.barrio, venta(id), boost) })), seconds: 7, valid: () => !this.over })

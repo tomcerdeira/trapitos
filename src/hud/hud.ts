@@ -34,7 +34,7 @@ export function createHud(root: HTMLElement, city: City, front: Front = createFr
   const feed = createActividad()
   const play = createPlay(city, feed.el)
   const map = createBarrioMap()
-  const speech = createSpeech(el, stack)
+  const speech = createSpeech(el, stack, () => sheets.open)
   const photo = createPhoto(el)
   const tele = createTele(el)
   const cine = createCine(el)
@@ -42,6 +42,7 @@ export function createHud(root: HTMLElement, city: City, front: Front = createFr
   const mesa = createMesa(el, () => sheets.open)
   const lesson = createLesson(play.el, stack, play.top, play.glow)
   const pause = createPause(sheets)
+  const dayEnd = showDayEnd(sheets)
   el.prepend(play.el, map.el, stack)
   let input: Input | null = null
   let price: ReturnType<typeof askPrice> | null = null
@@ -85,7 +86,7 @@ export function createHud(root: HTMLElement, city: City, front: Front = createFr
     lesson,
     loading: front.loading,
     loadFailed: front.loadFailed,
-    title(on, save, reto, a) { if (on) feed.clear(); front.title(on, save, reto, a); mode() },
+    title(on, save, reto, a) { if (on) { feed.clear(); speech.clear() } front.title(on, save, reto, a); mode() },
     cityMap(save, a) {
       if (a) map.open(save, a)
       else map.el.hidden = true
@@ -97,9 +98,9 @@ export function createHud(root: HTMLElement, city: City, front: Front = createFr
       price?.finish('voluntad')
       const mine = price = askPrice(el, q, input)
       el.dataset.abajo = 'precio'
-      speech.say(q.plan.driver.name, q.plan.line, q.seconds)
+      speech.say(q.plan.driver.name, q.plan.line, q.seconds, 'ya')
       const picked = await mine.done
-      if (price === mine) { price = null; el.dataset.abajo = ''; speech.hush() }
+      if (price === mine) { price = null; el.dataset.abajo = '' }
       return picked
     },
     async offer(q) {
@@ -109,8 +110,8 @@ export function createHud(root: HTMLElement, city: City, front: Front = createFr
       if (tray === mine) tray = null
       return picked
     },
-    say(who, line, seconds, smallTalk) { if (!smallTalk) feed.add(who, line); speech.say(who, line, seconds) },
-    shout(line, tone, sub) { feed.add(line, sub, tone); speech.shout(line, tone, sub) },
+    say(who, line, seconds, turn) { if (turn !== 'charla') feed.add(who, line); speech.say(who, line, seconds, turn) },
+    shout(line, tone, sub, turn) { feed.add(line, sub, tone); speech.shout(line, tone, sub, turn) },
     choice(title, text, options, by) {
       cancelChoice?.()
       return new Promise<number>((ok) => {
@@ -121,7 +122,7 @@ export function createHud(root: HTMLElement, city: City, front: Front = createFr
     },
     phone: createPhone(sheets),
     kiosco: createKiosk(sheets),
-    dayEnd: showDayEnd(sheets),
+    dayEnd(r, a) { speech.clear(); dayEnd(r, a) },
     daily: showDaily(sheets),
     credits: creditsFrom(sheets, pause),
     updates: () => showUpdates(sheets),

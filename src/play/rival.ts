@@ -5,7 +5,7 @@ import { Duel } from './duel'
 import type { Job } from './job'
 import { type World, near } from './world'
 
-const CHANCE = 0.3
+const CHANCE = 0.1
 const FROM = 20
 const RUN = 5.2
 const CLOSE = 2.6

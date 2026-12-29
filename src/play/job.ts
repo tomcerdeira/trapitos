@@ -1,7 +1,8 @@
 import type { Car, GuideState } from '../cars/types'
 import type { Slot } from '../city/slots'
-import { type Barrio, type CarPlan, type Grade, NO_SELF, type Price, type Rng, type Save, comboMult, crashCost, plata, priceFor, resolveTip } from '../rules'
+import { type Barrio, type CarPlan, type Grade, NO_SELF, type Price, type Rng, type Save, comboMult, crashCost, pick, plata, priceFor, resolveTip } from '../rules'
 import type { PriceAsk } from '../hud/types'
+import { SABOR } from '../sabor'
 import { count } from '../stats'
 import { sweetTalk } from './detalles'
 import { confuse, stopDelaySeconds } from './mareo'
@@ -101,7 +102,7 @@ export class Job {
   }
 
   private waitCar() {
-    if (this.car.state === 'listo') { this.phase = 'espera'; this.t = 0; this.w.sound.play('freno', this.car); this.w.hud.say(this.car.plan.driver.name, this.terms.line ?? this.car.plan.line, 4) }
+    if (this.car.state === 'listo') { this.phase = 'espera'; this.t = 0; this.w.sound.play('freno', this.car); if (this.terms.free) this.w.hud.say(this.car.plan.driver.name, this.car.plan.line, 4) }
     else if (this.t > 40) this.cancel()
   }
 
@@ -166,7 +167,7 @@ export class Job {
     const result = { car, slot, plan: car.plan, grade, kerb: g.kerb }
     if (!terms.free && grade === 'choque') {
       const paid = -crashCost(terms.barrio, car.plan.spec)
-      w.hud.say(car.plan.driver.name, car.plan.driver.chau, 3)
+      w.hud.say(car.plan.driver.name, pick(terms.rng, car.plan.driver.chau), 3)
       this.release()
       return this.end({ ...result, price: 'voluntad', paid })
     }
@@ -182,11 +183,11 @@ export class Job {
     sweetTalk(w)
     const boost = terms.boost(grade === 'clavado')
     const amounts = Object.fromEntries((['voluntad', 'tarifa', 'picante', ...(terms.match?.() ? ['partido' as const] : [])] as const).map((p) => [p, Math.round((priceFor(terms.barrio, car.plan.spec, p) * comboMult(terms.combo) * boost) / 100) * 100])) as PriceAsk['amounts']
-    const price = await w.hud.askPrice({ plan: { ...car.plan, line: terms.line ?? car.plan.line }, amounts, seconds: terms.seconds ?? 5 })
+    const price = await w.hud.askPrice({ plan: { ...car.plan, line: terms.line ?? car.plan.line }, amounts, seconds: terms.seconds ?? 7 })
     if (this.phase !== 'cobrar') return
     const tip = resolveTip(terms.rng, { barrio: terms.barrio, plan: car.plan, price, grade, combo: terms.combo, labia: w.save.self.labia + (terms.fear ?? 0), boost })
     w.traffic.react(car, tip.ok ? 'pay' : 'refuse')
-    w.hud.say(car.plan.driver.name, tip.ok ? car.plan.driver.gracias : car.plan.driver.chau, 3)
+    w.hud.say(car.plan.driver.name, pick(terms.rng, tip.ok ? [...car.plan.driver.gracias, ...SABOR[terms.barrio.id].gracias] : car.plan.driver.chau), 3)
     if (tip.ok) { w.hud.shout(`+${plata(tip.amount)}`, 'plata'); w.sound.play('billete') } else w.sound.play('mal')
     w.player.gesture(!tip.ok ? 'bronca' : grade === 'clavado' && terms.combo ? 'racha' : tip.amount >= amounts.tarifa ? 'contar' : 'recibir')
     this.release()

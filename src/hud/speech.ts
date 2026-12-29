@@ -1,37 +1,89 @@
 import './speech.css'
 import { h, sized } from './dom'
 import { garland } from './filete'
-import type { Hud } from './types'
+import type { Hud, Turn } from './types'
 
-const SHOUT_MS = 1100
-const SHOUT_SUB_MS = 1600
-const SHOUT_LETTER_MS = 30
+const LEAST = 2.5
+const TICK_MS = 100
+const MAX_STEP = 0.25
+const WAITING = 3
+const QUICK = 1.1
 
-export function createSpeech(host: HTMLElement, stack: HTMLElement): Pick<Hud, 'say' | 'shout'> & { hush(): void } {
-  let bubble: HTMLElement | null = null
+/** Seconds that a line needs to be read. */
+const reading = (line: string) => Math.max(LEAST, 1 + line.length * 0.04)
+
+interface Text { seconds: number; least: number; turn?: Turn; show(): HTMLElement }
+
+/** One place on the screen. Texts wait here, so a new one does not erase one that nobody read yet. */
+function createLane(covered: () => boolean): { add(t: Text): void; clear(): void } {
+  let now: { el: HTMLElement; text: Text; age: number } | null = null
+  let waiting: readonly Text[] = []
   let timer = 0
-  let loud: HTMLElement | null = null
-  const hush = () => { clearTimeout(timer); bubble?.remove(); bubble = null }
+  let last = 0
+
+  const take = () => { now?.el.remove(); now = null }
+  const clear = () => { clearInterval(timer); timer = 0; waiting = []; take() }
+  const next = () => {
+    take()
+    const [text, ...rest] = waiting
+    if (!text) return clear()
+    waiting = rest
+    now = { text, age: 0, el: text.show() }
+  }
+  const tick = () => {
+    const t = performance.now()
+    const dt = Math.min(MAX_STEP, (t - last) / 1000)
+    last = t
+    if (!now) return
+    const hold = covered()
+    now.el.style.animationPlayState = hold ? 'paused' : ''
+    if (hold) return
+    now.age += dt
+    if (now.age >= (waiting.length ? now.text.least : now.text.seconds)) next()
+  }
 
   return {
-    hush,
-    say(who, line, seconds = Math.min(6, 1.6 + line.length * 0.055)) {
-      hush()
-      const wave = h('span.onda', { 'aria-hidden': 'true' }, ...Array.from({ length: 7 }, () => h('i')))
-      bubble = h('div.subtitulo', { role: 'status' }, who ? h('header', {}, wave, who) : null, h('p', {}, line))
-      stack.append(bubble)
-      timer = window.setTimeout(hush, seconds * 1000)
+    clear,
+    add(text) {
+      if (text.turn === 'charla' && now) return
+      const atOnce = text.turn === 'ya' || now?.text.turn === 'charla'
+      waiting = atOnce ? [text] : [...waiting, text].slice(-WAITING)
+      if (atOnce || !now) next()
+      if (timer) return
+      last = performance.now()
+      timer = window.setInterval(tick, TICK_MS)
     },
-    shout(line, tone, sub) {
-      loud?.remove()
-      const cv = h('canvas', { 'aria-hidden': 'true' })
-      const el = h(`div.grito.${tone === 'plata' ? 'plata-t' : tone}`, { role: 'status' }, h('b', {}, line), tone === 'bien' && cv, sub ? h('span', {}, sub) : null)
-      const ms = sub ? SHOUT_SUB_MS + sub.length * SHOUT_LETTER_MS : SHOUT_MS
-      el.style.animationDuration = `${ms}ms`
-      loud = el
-      host.append(el)
-      if (tone === 'bien') garland(sized(cv, cv.clientWidth, cv.clientHeight), cv.clientWidth / 2, cv.clientHeight / 2, cv.clientWidth / 2)
-      setTimeout(() => el.remove(), ms)
+  }
+}
+
+interface Speech extends Pick<Hud, 'say' | 'shout'> { hush(): void; clear(): void }
+
+export function createSpeech(host: HTMLElement, stack: HTMLElement, covered: () => boolean): Speech {
+  const talk = createLane(() => covered() || stack.classList.contains('fuera'))
+  const loud = createLane(covered)
+
+  return {
+    hush: talk.clear,
+    clear() { talk.clear(); loud.clear() },
+    say(who, line, seconds = Math.min(6, 1.6 + line.length * 0.055), turn) {
+      const least = reading(line)
+      talk.add({ seconds: Math.max(seconds, least), least, turn, show() {
+        const wave = h('span.onda', { 'aria-hidden': 'true' }, ...Array.from({ length: 7 }, () => h('i')))
+        const el = h('div.subtitulo', { role: 'status' }, who ? h('header', {}, wave, who) : null, h('p', {}, line))
+        stack.append(el)
+        return el
+      } })
+    },
+    shout(line, tone, sub, turn) {
+      const seconds = turn === 'ya' && !sub ? QUICK : reading(`${line} ${sub ?? ''}`)
+      loud.add({ seconds, least: seconds, turn, show() {
+        const cv = h('canvas', { 'aria-hidden': 'true' })
+        const el = h(`div.grito.${tone === 'plata' ? 'plata-t' : tone}`, { role: 'status' }, h('b', {}, line), tone === 'bien' && cv, sub ? h('span', {}, sub) : null)
+        el.style.animationDuration = `${seconds}s`
+        host.append(el)
+        if (tone === 'bien') garland(sized(cv, cv.clientWidth, cv.clientHeight), cv.clientWidth / 2, cv.clientHeight / 2, cv.clientWidth / 2)
+        return el
+      } })
     },
   }
 }

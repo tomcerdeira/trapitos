@@ -97,7 +97,7 @@ export class Gente {
       p.npc.mood = 'habla'
       if (!free || p.quiet > 0) continue
       p.quiet = QUIET_SECONDS
-      w.hud.say(p.e.quien ? trapito(p.e.quien).name : BANDA, pick(this.rng, p.e.contra ? ENEMIGO : DICE[animo(p.e.leal)]), 3.5)
+      w.hud.say(p.e.quien ? trapito(p.e.quien).name : BANDA, pick(this.rng, p.e.contra ? ENEMIGO : DICE[animo(p.e.leal)]), 3.5, 'charla')
     }
     const { enemy } = this
     if (enemy && free && w.input.pressed('usar')) this.fight(enemy.e)

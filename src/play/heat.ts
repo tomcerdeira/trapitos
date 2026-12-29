@@ -42,7 +42,7 @@ export class Heat implements Trouble {
     if (this.w.save.calma) return
     const before = this.stars
     this.value = Math.min(3.4, this.value + k)
-    if (this.stars > before) { this.hidden = 0; this.w.sound.play('sirena', this.patrol ?? undefined); this.w.sound.play('handy', this.patrol ?? undefined, undefined, 0.5); this.w.hud.say('Radio policial', 'Atención, móviles: trapito en actitud de laburo.', 3) }
+    if (this.stars > before) { this.hidden = 0; this.w.sound.play('sirena', this.patrol ?? undefined); this.w.sound.play('handy', this.patrol ?? undefined, undefined, 0.5); this.w.hud.say('Radio policial', 'Atención, móviles: trapito en actitud de laburo.', 3, 'charla') }
   }
 
   update(dt: number, fleeing = false): void {

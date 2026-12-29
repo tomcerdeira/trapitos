@@ -67,6 +67,8 @@ export interface Mesa {
   tiro: boolean
   cantos: readonly { label: string; note?: string; jugada: Jugada }[]
 }
+/** 'charla' is small talk: it never waits and never covers another line. 'ya' shows at once and drops the rest. */
+export type Turn = 'charla' | 'ya'
 export interface Hud {
   mount(input: Input): void
   set(s: HudState): void
@@ -82,8 +84,8 @@ export interface Hud {
   placeBarrios(at: (id: BarrioId) => { x: number; y: number; visible: boolean }): void
   askPrice(q: PriceAsk): Promise<Price>
   offer(q: OfferAsk): Promise<number | null>
-  say(who: string, text: string, seconds?: number, smallTalk?: boolean): void
-  shout(text: string, tone: 'bien' | 'mal' | 'plata' | 'neutro', sub?: string): void
+  say(who: string, text: string, seconds?: number, turn?: Turn): void
+  shout(text: string, tone: 'bien' | 'mal' | 'plata' | 'neutro', sub?: string, turn?: 'ya'): void
   choice(title: string, text: string, options: string[], by?: readonly Autor[]): Promise<number>
   phone(save: Save, barrio: Barrio, a: { buy(group: Compra, id: SelfUp | SpotUp | RopaId | CosaId): void; wear(id: RopaId): void; order(o: Orden): void; fight(l: Lugar): void; call(c: Llamado): void; map(): void; photo(): void; close(): void }, open?: Compra): void
   kiosco(s: { money: number; energy: number; barrio: Barrio }, a: { buy(id: ProductoId): void; close(): void }): void

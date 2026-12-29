@@ -1,16 +1,15 @@
 import type { CarKind, Rng } from '../rules'
-import { pick, seeded } from '../rules'
+import { pick, seeded, shuffled } from '../rules'
 import { SABOR, type Sorpresa } from '../sabor'
 import { RARE, type Rare, vignette } from './vignettes'
+import type { Ritmo } from './ritmo'
 import type { Cuadra, World } from './world'
 
-type Kind = 'lluvia' | 'apagon' | 'gol' | 'dolar' | 'filmando' | 'limo' | 'campeones' | 'ufo' | 'barrio'
+type Kind = 'lluvia' | 'gol' | 'filmando' | 'limo' | 'campeones' | 'ufo' | 'barrio'
 interface Encounter { title: string; sub: string; seconds: number; car?: CarKind }
 const ALL: Record<Exclude<Kind, 'barrio'>, Encounter> = {
   lluvia: { title: 'Se largó', sub: 'Bajo la lluvia pagan 30% más', seconds: 95 },
-  apagon: { title: 'Se cortó la luz', sub: 'Edesur, siempre presente', seconds: 32 },
   gol: { title: '¡GOOOOL!', sub: 'Propinas x3 mientras dure el festejo', seconds: 26 },
-  dolar: { title: 'Subió el dólar', sub: 'Remarcás todo: +25%', seconds: 9999 },
   filmando: { title: 'Te están filmando', sub: 'Clavá el próximo y pagan x4', seconds: 70 },
   limo: { title: 'Cayó la quinceañera', sub: 'Es larguísima. Silbale', seconds: 80, car: 'limo' },
   campeones: { title: '¡Llegó el micro de los campeones!', sub: 'No lo rayes. Silbale', seconds: 90, car: 'bus' },
@@ -18,6 +17,8 @@ const ALL: Record<Exclude<Kind, 'barrio'>, Encounter> = {
 }
 
 const QUIET = 30
+const CHANCE: Partial<Record<Kind, number>> = { barrio: 0.4, limo: 0.25, campeones: 0.15 }
+const UFO = 0.1
 
 export class Encounters {
   private on = new Map<Kind, number>()
@@ -31,10 +32,11 @@ export class Encounters {
   private rareLeft = 0
   private readonly wet: boolean
   special: CarKind | null = null
+  get showing(): boolean { return !!this.scene || !!this.special }
   private here(k: Kind): boolean { const { car } = this.info(k); return !car || this.w.traffic.has(car) }
   private info(k: Kind): Encounter { return k === 'barrio' ? this.local : ALL[k] }
 
-  constructor(private w: World, private rng: Rng, level: number, firstDay: boolean, private home: Cuadra) {
+  constructor(private w: World, private rng: Rng, level: number, firstDay: boolean, private home: Cuadra, private ritmo: Ritmo) {
     this.local = SABOR[home.barrio.id].sorpresa
     this.wet = home.barrio.id === 'madero'
     if (this.wet) w.look.env.weather = 'mojado'
@@ -44,9 +46,9 @@ export class Encounters {
       this.rareIn = 145 + ambient() * 85
     }
     this.next = firstDay ? 75 : 40
-    this.night = firstDay
-    this.bag = firstDay ? ['gol', 'lluvia'] : (['lluvia', 'gol', 'apagon', 'dolar', 'filmando', 'limo', ...(level > 3 ? ['campeones'] : [])] as Kind[]).sort(() => rng() - 0.5)
-    this.bag.unshift('barrio')
+    this.night = firstDay || rng() >= UFO
+    const all: readonly Kind[] = ['barrio', 'lluvia', 'filmando', 'limo', ...(level > 3 ? ['campeones' as const] : [])]
+    this.bag = firstDay ? ['barrio', 'lluvia'] : shuffled(rng, all.filter((k) => rng() < (CHANCE[k] ?? 1)))
   }
 
   update(dt: number, busy: boolean): void {
@@ -55,17 +57,19 @@ export class Encounters {
     if (this.rare) this.rareIn -= dt
     if (busy) return
     if (this.rareLeft > 0 && (this.rareLeft -= dt) <= 0) this.closeScene()
-    if (this.rare && this.rareIn <= 0 && !this.scene) {
+    if (this.rare && this.rareIn <= 0 && !this.scene && this.ritmo.open) {
+      this.ritmo.start()
       this.startRare(this.rare)
       return
     }
     if (this.rareLeft > 0) { this.next -= dt; return }
-    if (!this.night && this.here('ufo') && this.w.look.env.hours > 21.5) { this.night = true; this.start('ufo'); return }
-    if ((this.next -= dt) > 0) return
+    if (!this.night && this.here('ufo') && this.w.look.env.hours > 21.5 && this.ritmo.open) { this.night = true; this.ritmo.start(); this.start('ufo'); return }
+    if ((this.next -= dt) > 0 || !this.ritmo.open) return
     this.next = 55 + this.rng() * 30
     const k = this.bag.find((k) => this.here(k))
     if (!k) return
     this.bag = this.bag.filter((other) => other !== k)
+    this.ritmo.start()
     this.start(k)
   }
   private startRare(kind: Rare) {
@@ -95,10 +99,8 @@ export class Encounters {
     }
     if (e.car) this.special = e.car
     if (k === 'lluvia') { look.env.weather = 'lluvia'; look.env.flash(); sound.play('trueno', undefined, 0.8) }
-    else if (k === 'apagon') { look.env.setPower(false); sound.play('apagon') }
     else if (k === 'gol') { sound.play('gol'); rig.shake(0.4) }
     else if (k === 'ufo') { sound.play('ovni'); look.env.flash() }
-    else if (k === 'dolar') sound.play('caja')
     else if (k === 'filmando') { sound.play('obturador'); sound.play('aviso', undefined, undefined, 0.3) }
     else if (k === 'limo') sound.play('bocinaLimo')
     else if (k === 'campeones') { sound.play('corneta'); sound.play('cantito', undefined, undefined, 1.2) }
@@ -108,7 +110,6 @@ export class Encounters {
     this.on.delete(k)
     if (k === 'barrio') this.closeScene()
     if (k === 'lluvia') this.w.look.env.weather = this.wet ? 'mojado' : 'nublado'
-    if (k === 'apagon') this.w.look.env.setPower(true)
     const { car } = this.info(k)
     if (car && this.special === car) this.special = null
   }
@@ -117,7 +118,6 @@ export class Encounters {
     if (this.on.has('lluvia')) k *= 1.3
     if (this.on.has('gol')) k *= 3
     if (this.on.has('barrio')) k *= this.local.boost
-    if (this.on.has('dolar')) k *= 1.25
     if (perfect && this.on.has('filmando')) { k *= 4; this.stop('filmando') }
     return k
   }
@@ -126,4 +126,3 @@ export class Encounters {
 }
 
 export const wantsValet = (rng: Rng, kind: CarKind): boolean => !['limo', 'bus', 'ufo', 'flete'].includes(kind) && rng() < 0.22
-export const thanks = (rng: Rng, local: readonly string[]): string => pick(rng, [...local, 'Impecable, maestro. Tomá.', 'Ni un rayón. Crack.', 'Gracias, jefe. Hasta mañana.', 'Está más limpio que cuando lo dejé.'])

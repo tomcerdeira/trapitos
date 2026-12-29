@@ -62,7 +62,7 @@ export const EN: Record<string, string> = {
   'Música': 'Music', 'Voces': 'Voices', 'Efectos': 'Effects', 'Calle': 'Street',
   'Te desafiaron: dejá un auto a menos de ': "You've been challenged: park a car closer than ",
 
-  'No te pagó': "They didn't pay you",
+  'No te pagó': "They didn't pay you", 'Desquitarte': 'Get even',
   'Rayarle el auto': 'Scratch the car', 'Romper el vidrio y manotear': 'Smash the window and grab', 'Desinflarle las gomas': 'Let the tires down',
   'Llevarte el auto': 'Steal the car', 'Dejarlo ir': 'Let it go',
   'Rayar': 'Scratch', 'Pegarle al vidrio': 'Hit the window', 'Desinflar': 'Let the air out',
@@ -148,9 +148,7 @@ export const EN: Record<string, string> = {
   'La cuadra es tuya': 'The block is yours',
 
   'Se largó': 'Here comes the rain', 'Bajo la lluvia pagan 30% más': 'They pay 30% more in the rain',
-  'Se cortó la luz': 'Power cut', 'Edesur, siempre presente': 'Thanks, power company',
   '¡GOOOOL!': 'GOOOOAL!', 'Propinas x3 mientras dure el festejo': 'Tips x3 while the party lasts',
-  'Subió el dólar': 'The dollar went up', 'Remarcás todo: +25%': 'You reprice everything: +25%',
   'Te están filmando': "You're on camera", 'Clavá el próximo y pagan x4': 'Nail the next one for x4',
   'Lo que había en el auto': 'What was in the car',
   'Si no te pagan y rompés el vidrio, elegís qué llevarte.': "If they don't pay and you break the window, you choose what to take.",
