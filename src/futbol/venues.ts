@@ -15,6 +15,8 @@ export interface Venue {
   inside: string
   lugar(city: City): { x: number; z: number; giro: number }
   curve: readonly Paso[]
+  /** Open on match days. Without them, nobody walks in. */
+  gates?: readonly { x: number; z0: number; z1: number }[]
   tiers: readonly Bandeja[]
   boxes?: { heights: readonly number[]; half: number; z: number }
   pull?(s: { y: number; z: number }): number
@@ -34,7 +36,7 @@ const REFEREE = kit('#15171b', '#15171b')
 export const VENUES: Partial<Record<BarrioId, Venue>> = {
   boca: {
     teams: ['Boca', 'Riachuelo'], hail: '¡Hay partido en la Bombonera!', inside: 'Adentro de la Bombonera',
-    lugar: bombonera.lugar, curve: bombonera.C, tiers: bombonera.BANDEJAS,
+    lugar: bombonera.lugar, gates: bombonera.PUERTAS, curve: bombonera.C, tiers: bombonera.BANDEJAS,
     boxes: { heights: [3.05, 5.4, 10, 14.6, 19.2], half: 54, z: -43 },
     seat: { y: 15.5, z: -40.5 }, over: 54, papers: { width: 128, z: -26, depth: 74 },
     kits: {

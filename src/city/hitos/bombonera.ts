@@ -22,6 +22,8 @@ const VENTANAL = pintura('#8fa3b0', 0.25, 0.2)
 export const BANDEJAS: Bandeja[] = [{ d0: 0, y0: 1.6, d1: 10.5, y1: 8.4, filas: 17 }, { d0: 5.4, y0: 10.4, d1: 14, y1: 20.4, filas: 18 }, { d0: 9.4, y0: 22.2, d1: 17.4, y1: 34, filas: 19 }]
 const COLORES = [AZUL, ORO, AZUL]
 export const C = herradura(57, 39, 17)
+/** The gaps between the ends of the stands and the boxes. The stadium closes them with gates. */
+export const PUERTAS = [-64, 64].map((x) => ({ x, z0: -42.1, z1: -38.8 }))
 const BORDE = 17.8
 const [ORO0, ORO1] = [13.4, 23.4]
 const ALERO = 33.2
@@ -151,7 +153,6 @@ function* palcos(k: Kit, fino: boolean): Generator<void> {
   k.tramo('liso', -56, 56, 0.2, 2.6, PZ1, PZ1 + 3.2, AZUL)
   for (const s of [-1, 1]) {
     k.tramo(muro, s < 0 ? -65 : 56, s < 0 ? -56 : 65, 0.1, 29.5, PZ0 - 1, PZ1 + 2.5, AZUL_MURO)
-    k.tramo('liso', s * 64 - 0.15, s * 64 + 0.15, 0.1, 3.2, PZ1 + 2.4, -38.8, AZUL)
     k.tramo('liso', s < 0 ? -65.3 : 55.7, s < 0 ? -55.7 : 65.3, 29.5, 30.3, PZ0 - 1.3, PZ1 + 2.8, AZUL)
     if (fino) for (let y = 6; y < 29; y += 3.6) k.caja('liso', s * 60.5, y, PZ1 + 2.55, 7, 1.7, 0.12, vidrio(seeded(y), 0.3), 'Z')
   }
