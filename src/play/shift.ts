@@ -205,9 +205,9 @@ export class Shift {
     w.look.env.hours = this.hours
     this.card = frescos(w.save, shuffled(this.rng, [...CARDS, SABOR[home.barrio.id].historia]), cardId)[0]
     const today = (id: string) => w.save.memoria?.[id] === w.save.day
-    if (!today(YAMILA_CAME) && (w.save.novia ? !firstDay && this.rng() < VISIT_DAYS : w.save.day >= VISIT_FROM_DAY)) { const [a, b] = w.save.novia ? VISIT_AGAIN : VISIT_FIRST; this.visit = a + this.rng() * (b - a); this.ritmo.keep() }
+    if (!today(YAMILA_CAME) && (w.save.novia ? !firstDay && this.rng() < VISIT_DAYS : w.save.day >= VISIT_FROM_DAY)) { this.visit = between(this.rng, w.save.novia ? VISIT_AGAIN : VISIT_FIRST); this.ritmo.keep() }
     const met = w.save.fafafa || w.save.fafa
-    if (!today(FAFA_CAME) && (met ? !firstDay && this.rng() < DEALER_DAYS : w.save.day >= DEALER_FROM_DAY && w.save.novia)) { const [a, b] = met ? DEALER_AGAIN : DEALER_FIRST; this.dealer = a + this.rng() * (b - a); this.ritmo.keep() }
+    if (!today(FAFA_CAME) && (met ? !firstDay && this.rng() < DEALER_DAYS : w.save.day >= DEALER_FROM_DAY && w.save.novia)) { this.dealer = between(this.rng, met ? DEALER_AGAIN : DEALER_FIRST); this.ritmo.keep() }
     this.alarm = ALARM[0] + this.rng() * (ALARM[1] - ALARM[0])
     this.gente = new Gente(w, this.rng, home, (l) => this.takeOn(l, false))
     this.openSlots()

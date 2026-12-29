@@ -10,11 +10,7 @@ const GOAL = -1
 interface Going { drive?: boolean; heading?: number }
 
 const LONGEST_GAP = 120
-const bridges = new WeakMap<City, Map<number, number[]>>()
-export function gapBridges(city: City): Map<number, number[]> {
-  const known = bridges.get(city)
-  if (known) return known
-  const { nodes, edges } = city
+function connectedParts({ nodes, edges }: City): { part: Int32Array; size: number[] } {
   const part = new Int32Array(nodes.length).fill(-1)
   const size: number[] = []
   for (const { id } of nodes) {
@@ -24,6 +20,14 @@ export function gapBridges(city: City): Map<number, number[]> {
     for (const n of queue) for (const e of nodes[n].edges) for (const o of [edges[e].a, edges[e].b]) if (part[o] < 0) { part[o] = size.length; queue.push(o) }
     size.push(queue.length)
   }
+  return { part, size }
+}
+const bridges = new WeakMap<City, Map<number, number[]>>()
+export function gapBridges(city: City): Map<number, number[]> {
+  const known = bridges.get(city)
+  if (known) return known
+  const { nodes } = city
+  const { part, size } = connectedParts(city)
   const cells = new Map<string, number[]>()
   const cell = (v: number) => Math.floor(v / LONGEST_GAP)
   for (const n of nodes) if (n.edges.length) { const k = `${cell(n.x)},${cell(n.z)}`; const list = cells.get(k); if (list) list.push(n.id); else cells.set(k, [n.id]) }

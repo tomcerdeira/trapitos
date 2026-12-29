@@ -10,6 +10,7 @@ import { Person } from '../people/person'
 import type { Npc } from '../people/types'
 import type { Look } from '../people/wardrobe'
 import { type Rng, pick, seeded, shuffled } from '../rules'
+import { between } from './ritmo'
 import { Solos } from './solos'
 import { type Cuadra, type World, near } from './world'
 
@@ -67,7 +68,7 @@ export class Colega {
     this.t += dt
     const [work] = this.solos.list
     this.solos.update(dt)
-    if (work?.car.state === 'estacionado') { this.parked = [...this.parked, work]; this.next = CAR_EVERY[0] + this.rng() * (CAR_EVERY[1] - CAR_EVERY[0]) }
+    if (work?.car.state === 'estacionado') { this.parked = [...this.parked, work]; this.next = between(this.rng, CAR_EVERY) }
     if (work && work.slot !== this.at) { this.at = work.slot; this.going = WALK_SECONDS }
     if ((this.going -= dt) > 0) { npc.mood = 'camina'; if (w.crowd.goTo(npc, this.beside(this.at), WALK)) this.going = 0 }
     else {

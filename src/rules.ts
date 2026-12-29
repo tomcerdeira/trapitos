@@ -205,7 +205,8 @@ export const choriIncome = (barrio: Barrio, lvl: number) => 500 * lvl * barrio.m
 export interface Stats { parked: number; perfect: number; crashes: number; maxCombo: number; row: number; best: number; picantes: number; earned: number; sold: number; voluntad: number; tarifa: number; pegaditos: number; kiosco: number; desquites: number; vidrios: number; chupetines: number; regalos: number; botellas: number; saludos: number; cancha: number }
 export const emptyStats = (): Stats => ({ parked: 0, perfect: 0, crashes: 0, maxCombo: 0, row: 0, best: Infinity, picantes: 0, earned: 0, sold: 0, voluntad: 0, tarifa: 0, pegaditos: 0, kiosco: 0, desquites: 0, vidrios: 0, chupetines: 0, regalos: 0, botellas: 0, saludos: 0, cancha: 0 })
 
-export type ChangaId = 'vidrios' | 'chupetines' | 'regalo' | 'botellas' | 'saludo' | 'cancha'
+const CHANGAS = ['cancha', 'vidrios', 'chupetines', 'regalo', 'botellas', 'saludo'] as const
+export type ChangaId = (typeof CHANGAS)[number]
 export type GoalId = ChangaId | 'clavados' | 'sanos' | 'cerca' | 'seguidos' | 'picantes' | 'autos' | 'ventas' | 'voluntad' | 'tarifa' | 'pegaditos' | 'kiosco' | 'desquite'
 export interface Goal { id: GoalId; text: string; of: number; count: (s: Stats) => number; lost?: (s: Stats) => boolean }
 const FIRST_DAYS = 3
@@ -213,7 +214,7 @@ const GOALS_A_DAY = 3
 export const PEGADITO_CM = 25
 const PRICE_GOALS: readonly GoalId[] = ['picantes', 'voluntad', 'tarifa']
 const NOT_AT_FIRST: readonly GoalId[] = ['kiosco', 'desquite']
-const CHANGAS: readonly GoalId[] = ['cancha', 'vidrios', 'chupetines', 'regalo', 'botellas', 'saludo']
+const isChanga = (g: Goal): boolean => (CHANGAS as readonly GoalId[]).includes(g.id)
 const CHANGAS_A_DAY = 2
 export const goalsFor = (day: number): Goal[] => {
   const n = day <= FIRST_DAYS ? { clavados: 2, sanos: 3, cm: 20, picantes: 1, autos: 5, ventas: 2, voluntad: 2, tarifa: 2, pegaditos: 2, vidrios: 1, chupetines: 2, botellas: 3 } : { clavados: 3, sanos: 8, cm: 10, picantes: 2, autos: 11, ventas: 5, voluntad: 4, tarifa: 4, pegaditos: 5, vidrios: 3, chupetines: 4, botellas: 5 }
@@ -254,8 +255,8 @@ export const metasDe = (s: Save, rng: Rng, stats: Stats, can: (id: GoalId) => bo
   const fair = open.filter((g) => g === price || !PRICE_GOALS.includes(g.id))
   const list = s.day === 1 ? [...fair.filter((g) => g.id === 'clavados'), ...fair.filter((g) => g.id !== 'clavados')] : fair
   const rank = (g: Goal) => (g.id === 'cancha' ? 0 : s.memoria?.[metaId(g)] === s.day - 1 ? 2 : 1)
-  const walks = shuffled(rng, list.filter((g) => CHANGAS.includes(g.id))).sort((a, b) => rank(a) - rank(b)).slice(0, s.day === 1 ? 1 : CHANGAS_A_DAY)
-  const work = list.filter((g) => !CHANGAS.includes(g.id)).slice(0, GOALS_A_DAY - walks.length)
+  const walks = shuffled(rng, list.filter(isChanga)).sort((a, b) => rank(a) - rank(b)).slice(0, s.day === 1 ? 1 : CHANGAS_A_DAY)
+  const work = list.filter((g) => !isChanga(g)).slice(0, GOALS_A_DAY - walks.length)
   return { day: s.day, hoy: [...work, ...walks].map((g) => g.id), pagas: [] }
 }
 
