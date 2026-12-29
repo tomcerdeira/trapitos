@@ -4,7 +4,7 @@ import { CALLADO, CALLADO_ENOJO, ENOJO, type Hechos, type Pregunta, RECLAMOS, ty
 import type { NoviaClip } from '../people/bake'
 import { angleTo, insideBuilding, overlaps, solids } from '../people/solid'
 import type { Npc } from '../people/types'
-import { type Rng, pick, plata } from '../rules'
+import { frescos, marcar, shuffled, type Rng, pick, plata } from '../rules'
 import { lleva, sinUno } from '../ventas'
 import { type Trouble, type World, near } from './world'
 
@@ -125,7 +125,7 @@ export class Novia implements Trouble {
       })
       return
     }
-    this.says(pick(this.rng, SALUDO[w.save.novia ?? 'nueva']), 'jarra', 3)
+    this.says(this.fresh(SALUDO[w.save.novia ?? 'nueva'], (x) => x), 'jarra', 3)
     this.later(3, () => this.ask())
   }
 
@@ -173,10 +173,18 @@ export class Novia implements Trouble {
   }
   private move(by: number) { this.enojo = Math.min(1, Math.max(0, this.enojo + by)) }
 
+  /** She does not repeat what she said the last time. */
+  private fresh<T>(list: readonly T[], text: (x: T) => string): T {
+    const { w } = this
+    const id = (x: T) => `yamila/${text(x)}`
+    const [first] = frescos(w.save, shuffled(this.rng, list), id)
+    w.update(marcar(w.save, id(first)))
+    return first
+  }
   private ask() {
     const make = preguntas[this.asked++]
     if (!make) return this.claim()
-    const p = mezcladas(this.rng, make(this.rng, this.facts(), this.enojo))
+    const p = mezcladas(this.rng, this.fresh(make(this.facts(), this.enojo), (q) => q.dice))
     this.shot('ella')
     this.says(p.dice, p.pose, ANSWER_SECONDS + 1)
     this.later(1.3, () => void this.listen(p))
@@ -219,7 +227,7 @@ export class Novia implements Trouble {
     }
     const all = reclamo(money, this.mult, this.enojo)
     const half = Math.round(all / 200) * 100
-    const why = pick(this.rng, RECLAMOS)
+    const why = this.fresh(RECLAMOS, (x) => x)
     this.says(why, 'pide', ANSWER_SECONDS + 1)
     this.later(1.5, async () => {
       const options = [`Darle ${plata(all)}`, `Darle la mitad: ${plata(half)}`, flowers ? 'Darle flores' : last === 'promesa' ? 'No tengo un mango' : 'El domingo te la doy']

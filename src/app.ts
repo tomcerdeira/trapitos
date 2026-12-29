@@ -40,7 +40,7 @@ import { type Niveles, createPuesto } from './puesto/puesto'
 import { type HazanaId, HAZANAS, logradas } from './hazanas'
 import { type Lugar, type Novedad, type Orden, caja, mias, noche, ordenar, porNoche, premio, terminarDesafio, trapito, volver } from './imperio'
 import { precioKiosco, producto } from './kiosco'
-import { type RopaId, meta, prenda, puedeIr, regaloDeNavidad, traba, vestirPara } from './ropa'
+import { type RopaId, prenda, puedeIr, regaloDeNavidad, traba, vestirPara } from './ropa'
 import {
   BARRIOS, type BarrioId, type Grupo, NO_SELF, NO_SPOT, SELF_UPS, SPOT_UPS, type SelfUp, type SpotUp,
   type Media, aMedias, barrioById, dailyAverage, dailyGrid, dailyNumber, matchDay, plata, rankOf, spotOf, upCost, zonaCaliente, NOVEDAD,
@@ -280,7 +280,13 @@ async function endShift() {
   const back = volver(save, today)
   const hot = zonaCaliente(save, new Date())
   const leave = () => { resting = false; hud.close(); restore(); s.quit() }
-  hud.dayEnd({ stats: s.stats, day: save.day - 1, money: save.money, night: { total: night.total, lines: [...(VENUES[b.id] && matchDay(save.day) ? [`Mañana hay partido en ${b.name}. Se paga más.`] : []), ...night.pasó.map(headline), ...(save.rulo === 'llega' ? [`Mañana arranca Rulo. Te da ${plata(porNoche(save))} por noche.`] : []), ...tellFeats(), ...(hot ? [`Zona caliente hasta el domingo: ${barrioById(hot).name}. Pagan el doble que en El Obelisco.`] : []), ...(back ? [back] : [])] }, meta: meta(save), known: save.day === 2 && save.conocidos.length > 0, rank: rankOf(save.total), card }, {
+  // The screen shows the first one only. Bad news goes first.
+  const news = [
+    ...night.pasó.map(headline), ...(save.rulo === 'llega' ? [`Mañana arranca Rulo. Te da ${plata(porNoche(save))} por noche.`] : []), ...tellFeats(),
+    ...(VENUES[b.id] && matchDay(save.day) ? [`Mañana hay partido en ${b.name}. Se paga más.`] : []), ...(save.day === 2 && save.conocidos.length ? ['Mañana vuelve alguien que te conoce.'] : []),
+    ...(hot ? [`Zona caliente hasta el domingo: ${barrioById(hot).name}. Pagan el doble que en El Obelisco.`] : []), ...(back ? [back] : []),
+  ]
+  hud.dayEnd({ stats: s.stats, day: save.day - 1, night: night.total, news: news[0], card }, {
     share: () => share(card, text, best), tweet: () => void open(tweetUrl(text, challengeUrl(best)), '_blank', 'noopener'),
     daily: save.daily?.n === today ? undefined : () => { leave(); shift = null; here = base(); showTitle(); openDaily() },
     next() { leave(); startShift(); player.mode = 'libre'; mode = 'juego'; collect() },

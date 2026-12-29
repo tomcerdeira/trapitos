@@ -4,7 +4,7 @@ import type { Blip, HudState } from '../hud/types'
 import { type Esquina, type Lugar, type TrapitoId, animo, costoPaz, mias, pagarPaz, regatea, trapito } from '../imperio'
 import type { Npc, NpcRole } from '../people/types'
 import type { Look } from '../people/wardrobe'
-import { type Rng, pick, plata } from '../rules'
+import { type Rng, marcar, pick, plata } from '../rules'
 import { count } from '../stats'
 import { type Cuadra, type Trouble, type World, near } from './world'
 
@@ -12,7 +12,6 @@ const APART = 17
 const EDGE_ROOM = 5
 const CLOSE = 5
 const FACE_TO_FACE = 3.4
-const QUIET_SECONDS = 45
 const POSES = ['habla', 'quieto', 'festeja', 'quieto'] as const
 const POSE_SECONDS = 4
 const BANDA = 'Uno de la banda'
@@ -26,7 +25,7 @@ const DICE = {
 const TONO = { fiel: 'explica', bien: 'habla', raro: 'duda', traidor: 'discute' } as const
 const ENEMIGO = ['Esta esquina ya tiene dueño. Seguí caminando.', '¿Qué mirás? Acá mando yo.'] as const
 
-interface Parado { npc: Npc; at: Vec2; face: number; e: Esquina; quiet: number; walk: 'saluda' | 'vuelve' | null; left: number }
+interface Parado { npc: Npc; at: Vec2; face: number; e: Esquina; walk: 'saluda' | 'vuelve' | null; left: number }
 
 export class Gente {
   private list: Parado[] = []
@@ -61,7 +60,7 @@ export class Gente {
     const npc = crowd.spawn(e.contra ? 'rival' : 'mio', from.x, from.z, e.quien ? trapito(e.quien).look : undefined)
     const face = Math.atan2(road.x - at.x, road.z - at.z)
     npc.heading = face
-    return { npc, at: arrives ? at : { x: npc.x, z: npc.z }, face, e, quiet: 0, walk: arrives ? 'saluda' : null, left: PATIENCE }
+    return { npc, at: arrives ? at : { x: npc.x, z: npc.z }, face, e, walk: arrives ? 'saluda' : null, left: PATIENCE }
   }
   private arrive(p: Parado, dt: number, free: boolean) {
     const { w } = this
@@ -79,8 +78,10 @@ export class Gente {
     w.update({ rulo: null })
     p.walk = 'vuelve'
     p.left = PATIENCE
-    p.quiet = QUIET_SECONDS
+    this.greeted(p)
   }
+  private id({ e }: Parado): string { return `saludo/${e.barrio}/${e.n}/${e.quien ?? BANDA}` }
+  private greeted(p: Parado) { this.w.update(marcar(this.w.save, this.id(p))) }
 
   update(dt: number, free: boolean): void {
     this.sync()
@@ -90,13 +91,12 @@ export class Gente {
     for (const p of this.list) {
       p.npc.talk = TONO[animo(p.e.leal)]
       if (p.walk) { this.arrive(p, dt, free); continue }
-      p.quiet -= dt
       const d = near(p.npc, pos)
       if (d > CLOSE) { p.npc.mood = POSES[Math.floor(this.t / POSE_SECONDS + p.e.n * 2) % POSES.length]; p.npc.heading = p.face; continue }
       p.npc.heading = Math.atan2(pos.x - p.npc.x, pos.z - p.npc.z)
       p.npc.mood = 'habla'
-      if (!free || p.quiet > 0) continue
-      p.quiet = QUIET_SECONDS
+      if (!free || w.save.memoria?.[this.id(p)] === w.save.day) continue
+      this.greeted(p)
       w.hud.say(p.e.quien ? trapito(p.e.quien).name : BANDA, pick(this.rng, p.e.contra ? ENEMIGO : DICE[animo(p.e.leal)]), 3.5, 'charla')
     }
     const { enemy } = this

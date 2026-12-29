@@ -89,7 +89,7 @@ export interface Hud {
   choice(title: string, text: string, options: string[], by?: readonly Autor[]): Promise<number>
   phone(save: Save, barrio: Barrio, a: { buy(group: Compra, id: SelfUp | SpotUp | RopaId | CosaId): void; wear(id: RopaId): void; order(o: Orden): void; fight(l: Lugar): void; call(c: Llamado): void; map(): void; photo(): void; close(): void }, open?: Compra): void
   kiosco(s: { money: number; energy: number; barrio: Barrio }, a: { buy(id: ProductoId): void; close(): void }): void
-  dayEnd(r: { stats: Stats; day: number; money: number; night: { total: number; lines: string[] }; meta: Meta | null; known: boolean; rank: string; card: HTMLCanvasElement }, a: { share(): Promise<string>; tweet(): void; next(): void; daily?(): void }): void
+  dayEnd(r: { stats: Stats; day: number; night: number; news?: string; card: HTMLCanvasElement }, a: { share(): Promise<string>; tweet(): void; next(): void; daily?(): void }): void
   daily(r: { n: number; cms: (number | null)[] | null; card: HTMLCanvasElement | null; prize: number; past: readonly DailyResult[] }, a: { start(): void; share(): Promise<string>; tweet(): void; close(): void }): void
   credits(): void
   updates(): void

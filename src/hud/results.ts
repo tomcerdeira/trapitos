@@ -3,7 +3,6 @@ import type { Autor } from '../autores'
 import { authors } from './autores'
 import { type DailyResult, dailyAverage, plata } from '../rules'
 import { animate, calm, h, text } from './dom'
-import { metaLine } from './meta'
 import type { Sheets } from './sheet'
 import type { Hud } from './types'
 
@@ -19,16 +18,12 @@ export const showDayEnd = (sheets: Sheets): Hud['dayEnd'] => (r, a) => {
   const { stats } = r
   const won = h('b.ganado.fina', {}, plata(0))
   const lines: [string, string][] = [
-    ...(r.night.total ? [['Tu gente', `+${plata(r.night.total)}`] as [string, string]] : []), ['Autos', String(stats.parked)], ['Clavados', String(stats.perfect)], ['Choques', String(stats.crashes)],
-    ['Ventas', String(stats.sold)], ['Mejor racha', String(stats.maxCombo)], ['El más cerca', Number.isFinite(stats.best) ? `${stats.best} cm` : 'Ninguno'], ['En el bolsillo', plata(r.money)],
+    ['El más cerca', Number.isFinite(stats.best) ? `${stats.best} cm` : 'Ninguno'], ...(r.night ? [['Tu gente', `+${plata(r.night)}`] as [string, string]] : []),
   ]
-  const aim = metaLine()
-  aim.set(r.meta)
   const rows = lines.map(([k, v]) => h('div', {}, h('dt', {}, k), h('dd.fina', {}, v)))
-  const stamp = h('span.sello.fina', {}, r.rank)
   sheets.show({ kind: 'cierre', label: `Fin del día ${r.day}` }, h('section.hoja.cierre', {},
     h('div.tarjeta', {}, r.card),
-    h('div', {}, h('h2.fina', {}, stats.earned > 0 ? `Día ${r.day}. Te llevaste` : `Día ${r.day}. Ni para el bondi`), won, aim.el, r.known && h('p.vuelve', {}, 'Mañana vuelve alguien que te conoce.'), ...r.night.lines.map((line) => h('p.vuelve', {}, line)), h('dl', {}, ...rows), stamp),
+    h('div', {}, h('h2.fina', {}, stats.earned > 0 ? `Día ${r.day}. Te llevaste` : `Día ${r.day}. Ni para el bondi`), won, h('dl', {}, ...rows), !!r.news && h('p.vuelve', {}, r.news)),
     h('div.cola', {}, h('button.btn.lleno', { type: 'button', onclick: a.next }, 'Mañana será otro día'), !!a.daily && h('button.btn', { type: 'button', onclick: a.daily }, 'Jugar el desafío de hoy'), ...shareButtons(a))))
   const steps = rows.length + 1
   animate(calm.matches ? 1 : 2100, (f) => {
@@ -36,7 +31,6 @@ export const showDayEnd = (sheets: Sheets): Hud['dayEnd'] => (r, a) => {
     text(won, plata(stats.earned * (1 - (1 - sum) ** 3)))
     const n = Math.floor(((f - 0.35) / 0.62) * steps)
     rows.forEach((el, i) => el.classList.toggle('on', i <= n - 1 || f === 1))
-    stamp.classList.toggle('on', f === 1)
   })
 }
 

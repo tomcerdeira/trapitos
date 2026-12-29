@@ -122,7 +122,7 @@ export class Duel implements Trouble {
     this.blow = null
     this.hp -= counter ? 2 : 1
     this.covered = !!this.foe.blocks && ++this.row >= BLOCKS_AFTER
-    this.w.hud.shout(counter ? '¡Contragolpe!' : '¡Trapazo!', 'bien', undefined, 'ya')
+    if (counter) this.w.hud.shout('¡Contragolpe!', 'bien', undefined, 'ya')
     this.w.sound.play('golpe', this.boss, counter ? 1 : 0.6)
     this.w.rig.punch({ x: this.boss.x - this.w.player.pos.x, z: this.boss.z - this.w.player.pos.z }, counter ? 1 : 0.6)
     this.dust(this.w.player.pos, this.boss)

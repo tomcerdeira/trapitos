@@ -113,7 +113,7 @@ export class Threats {
     if (this.thieves >= THIEVES_A_DAY) return
     this.thieves++
     this.ritmo.start()
-    if (this.dog() && !this.barked) { this.barked = true; this.w.bark(); this.w.hud.say('Tu perro', '¡Guau! Un chorro cruzó de vereda.', 3); return }
+    if (this.dog() && !this.barked) { this.barked = true; this.w.bark(); return }
     this.now = this.thief(pick(this.rng, parked), fee, this.dog())
   }
   private tow(target: Parked, fee: number) {

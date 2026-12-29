@@ -4,7 +4,6 @@ import { model } from '../assets'
 import { Auto, openings } from '../cars/auto'
 import type { Slot } from '../city/slots'
 import { diques } from '../city/terrain/lugares'
-import { EN } from '../hud/en'
 import { attachment } from '../people/cartera'
 import { overlaps, solids } from '../people/solid'
 import { Person } from '../people/person'
@@ -23,20 +22,8 @@ import { sceneSpot } from './sceneSpot'
 import { carBow, collar, container, easel, garageDoor, leash, marchBanner, sofa, stall, terrace } from './streetProps'
 import { near, type Cuadra, type World } from './world'
 
-export const RARE = {
-  inspector: ['¡La municipalidad!', '¡Agachate atrás del tacho!', 'City inspector!', 'Duck behind the bin!'],
-  cortejo: ['¡Que vivan los novios!', 'Seguí las bocinas', 'Just married!', 'Follow the horns'],
-  marcha: ['Corte de calle', 'Los autos doblan antes de la marcha', 'Street protest', 'Cars are taking a detour'],
-  mudanza: ['Llegó el flete', '¡De costado entra el sillón!', 'Moving day', 'Turn the sofa sideways!'],
-  bondi: ['Se quedó el bondi', 'Todos abajo, hasta el chofer', 'The bus broke down', 'Everybody off, even the driver'],
-  entrevista: ['Estás en vivo', '¿Cuánto sacás por día?', "You're live", 'How much do you make a day?'],
-  garage: ['¡Es mi garage!', '¡Dejame salir, maestro!', "That's my garage!", 'Let me out, pal!'],
-  despedida: ['Despedida de soltero', 'Al del sombrero lo casan mañana', 'Bachelor party', 'The one in the hat gets married tomorrow'],
-  coleccionista: ['Ni una huella', 'Revisa la pintura con lupa', 'No fingerprints', 'Checking the paint with a magnifying glass'],
-  copa: ['¡Campeones del barrio!', '¡Levantá la copa, capitán!', 'Neighborhood champions!', 'Lift the trophy, captain!'],
-} as const
-export type Rare = keyof typeof RARE
-for (const [title, sub, en, detail] of Object.values(RARE)) { EN[title] = en; EN[sub] = detail }
+export const RARE = ['inspector', 'cortejo', 'marcha', 'mudanza', 'bondi', 'entrevista', 'garage', 'despedida', 'coleccionista', 'copa'] as const
+export type Rare = (typeof RARE)[number]
 
 const half = Math.PI / 2
 const { sin, cos } = Math

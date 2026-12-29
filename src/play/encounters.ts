@@ -1,5 +1,5 @@
 import type { CarKind, Rng } from '../rules'
-import { pick, seeded, shuffled } from '../rules'
+import { frescos, marcar, seeded, shuffled } from '../rules'
 import { SABOR, type Sorpresa } from '../sabor'
 import { RARE, type Rare, vignette } from './vignettes'
 import type { Ritmo } from './ritmo'
@@ -17,8 +17,10 @@ const ALL: Record<Exclude<Kind, 'barrio'>, Encounter> = {
 }
 
 const QUIET = 30
-const CHANCE = { barrio: 0.4, limo: 0.25, campeones: 0.15 }
+/** Not on two days in a row. So the real part of days is less: 3 in 8, 1 in 4 and 1 in 7. */
+const CHANCE = { barrio: 0.6, limo: 0.33, campeones: 0.17 }
 const UFO = 0.1
+const sceneId = (r: Rare): string => `escena/${r}`
 
 export class Encounters {
   private on = new Map<Kind, number>()
@@ -27,13 +29,15 @@ export class Encounters {
   private night = false
   private local: Sorpresa
   private scene: ReturnType<typeof vignette> | null = null
+  private kept: readonly Kind[] = []
   private rare: Rare | null = null
   private rareIn = 0
   private rareLeft = 0
   private readonly wet: boolean
   special: CarKind | null = null
-  get showing(): boolean { return !!this.scene || !!this.special }
+  get showing(): boolean { return this.on.has('barrio') || !!this.special }
   private here(k: Kind): boolean { const { car } = this.info(k); return !car || this.w.traffic.has(car) }
+  private id(k: Kind): string { return k === 'barrio' ? `calle/${this.home.barrio.id}` : `calle/${k}` }
   private info(k: Kind): Encounter { return k === 'barrio' ? this.local : ALL[k] }
 
   constructor(private w: World, private rng: Rng, level: number, firstDay: boolean, private home: Cuadra, private ritmo: Ritmo) {
@@ -42,15 +46,17 @@ export class Encounters {
     if (this.wet) w.look.env.weather = 'mojado'
     const ambient = seeded(w.save.day * 3989 + home.edge.id)
     if (!firstDay && ambient() < 0.65) {
-      this.rare = pick(ambient, Object.keys(RARE) as Rare[])
+      this.rare = frescos(w.save, shuffled(ambient, RARE), sceneId)[0]
       this.rareIn = 145 + ambient() * 85
-      ritmo.keep()
     }
     this.next = firstDay ? 75 : 40
     this.night = firstDay || rng() >= UFO
     if (!this.night) ritmo.keep()
-    const rare = (['barrio', 'limo', 'campeones'] as const).filter((k) => rng() < CHANCE[k] && (k !== 'campeones' || level > 3))
-    this.bag = firstDay ? ['barrio', 'lluvia'] : [...shuffled(rng, rare), ...shuffled(rng, ['lluvia', 'filmando'] as const)]
+    const yesterday = (k: Kind) => w.save.memoria?.[this.id(k)] === w.save.day - 1
+    this.kept = firstDay ? [] : (['barrio', 'limo', 'campeones'] as const).filter((k) => !yesterday(k) && rng() < CHANCE[k] && (k !== 'campeones' || level > 3))
+    for (const _ of this.kept) ritmo.keep()
+    const [common] = frescos(w.save, shuffled(rng, ['lluvia', 'filmando'] as const), (k) => this.id(k))
+    this.bag = firstDay ? ['barrio', 'lluvia'] : shuffled(rng, [...this.kept, common])
   }
 
   update(dt: number, busy: boolean): void {
@@ -59,19 +65,18 @@ export class Encounters {
     if (this.rare) this.rareIn -= dt
     if (busy) return
     if (this.rareLeft > 0 && (this.rareLeft -= dt) <= 0) this.closeScene()
-    if (this.rare && this.rareIn <= 0 && !this.scene && this.ritmo.calm) {
-      this.ritmo.startKept()
+    if (this.rare && this.rareIn <= 0 && !this.scene) {
       this.startRare(this.rare)
       return
     }
     if (this.rareLeft > 0) { this.next -= dt; return }
     if (!this.night && this.here('ufo') && this.w.look.env.hours > 21.5 && this.ritmo.calm) { this.night = true; this.ritmo.startKept(); this.start('ufo'); return }
-    if ((this.next -= dt) > 0 || !this.ritmo.open) return
-    this.next = 55 + this.rng() * 30
-    const k = this.bag.find((k) => this.here(k))
+    if ((this.next -= dt) > 0) return
+    const k = this.bag.find((k) => this.here(k) && (this.kept.includes(k) ? this.ritmo.calm : this.ritmo.open))
     if (!k) return
+    this.next = 55 + this.rng() * 30
     this.bag = this.bag.filter((other) => other !== k)
-    this.ritmo.start()
+    if (this.kept.includes(k)) this.ritmo.startKept(); else this.ritmo.start()
     this.start(k)
   }
   private startRare(kind: Rare) {
@@ -79,9 +84,7 @@ export class Encounters {
     this.rare = null
     this.rareLeft = 24
     this.scene = vignette(this.w, this.home, kind)
-    const [title, sub] = RARE[kind]
-    this.w.hud.shout(title, 'neutro', sub)
-    this.w.sound.play('aviso')
+    this.w.update(marcar(this.w.save, sceneId(kind)))
   }
   private closeScene() {
     this.scene?.close()
@@ -94,6 +97,7 @@ export class Encounters {
     const e = this.info(k)
     const { look, sound, hud, rig } = this.w
     this.on.set(k, e.seconds)
+    this.w.update(marcar(this.w.save, this.id(k)))
     hud.shout(e.title, 'neutro', e.sub)
     if (k === 'barrio') {
       this.closeScene()
