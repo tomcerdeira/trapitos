@@ -1,13 +1,11 @@
 import * as THREE from 'three'
 import type { Car } from '../cars/types'
-import type { Edge } from '../city/city'
-import { Guia, route } from '../city/route'
+import { Guia } from '../city/route'
 import type { Vec2 } from '../core/types'
 import type { Blip, HudState } from '../hud/types'
 import { makeGoods } from '../people/props'
-import { clearSpot } from '../people/solid'
 import type { Npc } from '../people/types'
-import { type ChangaId, type Rng, pick, shuffled } from '../rules'
+import { type ChangaId, type Rng, pick } from '../rules'
 import { lleva, precio, venta } from '../ventas'
 import type { Colega } from './colega'
 import { pause } from './job'
@@ -15,19 +13,17 @@ import { alVecino } from './manos/clientes'
 import { Elegir } from './manos/elegir'
 import { Faena } from './manos/faena'
 import { prop, stuff } from './propTools'
+import { Despedida, vereda } from './vereda'
 import { type Cuadra, type World, near } from './world'
 
 const REACH = 2.4
 const CAR_REACH = 3.4
 const CAR_SEES = 70
 const ROUTE_FROM = 45
-const LEAVE_SECONDS = 16
-const GONE = 30
 const WATCH_SECONDS = 8
 const LOOK_EVERY = 0.5
 const LOLLIPOP = 1.25
 const BOTTLE = 1000
-const TRIES = 12
 const NOT_THESE = ['ufo', 'bus']
 const YAMILA = 'Yamila'
 
@@ -59,22 +55,15 @@ export class Changas {
   private her: Npc | null = null
   private greeted = false
   private watched = 0
-  private leaving: { npc: Npc; to: Vec2; left: number }[] = []
+  private leaving: Despedida
   private guia: Guia | null = null
   private spots: Spot[] = []
 
-  constructor(private w: World, private rng: Rng, private home: Cuadra, private colegas: readonly Colega[], private deals: Deals) {}
+  constructor(private w: World, private rng: Rng, private home: Cuadra, private colegas: readonly Colega[], private deals: Deals) { this.leaving = new Despedida(w, rng, home) }
 
   get dating(): boolean { return !!this.her || this.carries }
 
-  private sidewalk(from: number, to: number): Vec2 {
-    const { city } = this.w
-    const { home, rng } = this
-    const edges = city.edgesNear(home.x, home.z, to).filter((e) => e.length > 30 && e.road > 5 && near(city.pointOn(e, e.length / 2), home) >= from)
-    const on = (e: Edge) => clearSpot(city, city.pointOn(e, e.length * (0.2 + rng() * 0.6), (rng() < 0.5 ? -1 : 1) * (e.road / 2 + 1.1)), 0.4)
-    for (const e of shuffled(rng, edges).slice(0, TRIES)) { const at = on(e); if (route(city, home, at).length) return at }
-    return on(home.edge)
-  }
+  private sidewalk(from: number, to: number): Vec2 { return vereda(this.w, this.rng, this.home, from, to) }
   private put(at: Vec2, build: (root: THREE.Object3D) => void): Thing {
     const root = new THREE.Group()
     build(root)
@@ -84,18 +73,11 @@ export class Changas {
     return { ...at, root }
   }
   private face(npc: Npc) { const { pos } = this.w.player; if (near(npc, pos) < 12) npc.heading = Math.atan2(pos.x - npc.x, pos.z - npc.z) }
-  private send(npc: Npc) { this.leaving = [...this.leaving, { npc, to: this.sidewalk(60, 200), left: LEAVE_SECONDS }] }
 
   update(dt: number, free: boolean, pressed: boolean): void {
     const { w } = this
     const { pos } = w.player
-    this.leaving = this.leaving.filter((l) => {
-      l.npc.mood = 'camina'
-      w.crowd.goTo(l.npc, l.to, 1.5)
-      if ((l.left -= dt) > 0 && near(l.npc, pos) < GONE) return true
-      w.crowd.remove(l.npc)
-      return false
-    })
+    this.leaving.update(dt)
     this.faena?.update(dt)
     if (this.busy) return
     if (this.deals.wants('vidrios') && (this.look -= dt) < 0) {
@@ -183,7 +165,7 @@ export class Changas {
       w.player.gesture('recibir')
       w.sound.play('moneda', w.player.pos)
       this.buyer = null
-      this.send(npc)
+      this.leaving.send(npc)
       this.deals.did('chupetines', paid)
     })
   }
@@ -255,7 +237,7 @@ export class Changas {
       if (this.over) return
       this.her = null
       this.carries = false
-      this.send(her)
+      this.leaving.send(her)
       w.update({ novia: 'bien' })
       this.deals.did('regalos')
     })
@@ -273,9 +255,9 @@ export class Changas {
     this.over = true
     this.faena?.close()
     if (this.busy) { this.busy = false; w.player.face(null); w.player.mode = 'libre' }
-    for (const n of [this.buyer, this.her, ...this.leaving.map((l) => l.npc)]) if (n) w.crowd.remove(n)
+    for (const n of [this.buyer, this.her]) if (n) w.crowd.remove(n)
     for (const t of [...(this.bottles ?? []), this.flowers]) t?.root.removeFromParent()
     this.buyer = this.her = this.flowers = this.bottles = null
-    this.leaving = []
+    this.leaving.close()
   }
 }
