@@ -85,7 +85,7 @@ export interface CameraRig {
   readonly still: boolean
   travel(p: Player, to: Vec2 & { heading: number }, mid: () => void): Promise<void>
   watch(seat: Seat): Promise<void>
-  /** The scene places the camera itself, with straight cuts, until the next `follow`. */
+  /** The scene places the camera itself, with straight cuts unless `glide`, until the next `follow`. */
   film(shot: Seat['view'], glide?: boolean): void
   readonly filming: boolean
   leave(p: Player): Promise<void>
