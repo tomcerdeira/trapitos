@@ -1,13 +1,12 @@
 import './room.css'
 import { device, h, show, text } from './dom'
-import type { Input } from '../core/inputTypes'
-import { createLobby } from './lobby'
+import type { GameId } from '../online/socket'
+import { createLobby, GAMES } from './lobby'
 import { createMarkers } from './markers'
-import { createMatchHud } from './match'
 import { KEY } from './prompts'
 import { createShouts } from './shouts'
 
-export function roomHud(root: HTMLElement, input: Input, teamSize: number, leave: () => void, pause: () => void, whistle: () => void, shout: (id: number) => void, play: () => void) {
+export function roomHud(root: HTMLElement, game: GameId, teamSize: number, leave: () => void, pause: () => void, whistle: () => void, shout: (id: number) => void, play: () => void) {
   const status = h('p', { role: 'status' }, 'Buscando partida')
   const again = h('button.btn.lleno', { type: 'button', hidden: true, onclick: play }, 'Jugar otra vez')
   const exit = h('button.btn', { type: 'button', onclick: leave }, 'Volver')
@@ -16,14 +15,12 @@ export function roomHud(root: HTMLElement, input: Input, teamSize: number, leave
   const hint = h('p.indicacion', { hidden: true }, device.touch ? 'Arrastrá a la izquierda para moverte' : 'Movete con WASD o las flechas')
   const markers = createMarkers()
   const shouts = createShouts(shout)
-  const where = h('b.fina', {}, 'Copá la cuadra')
+  const where = h('b.fina', {}, GAMES[game].name)
   const title = h('p.destino.fina', { hidden: true })
-  const lobby = createLobby(teamSize)
+  const lobby = createLobby(game, teamSize)
   const el = h('div.hud.sala', {}, markers.el, shouts.bubbles,
     h('div.cabecera', {}, h('div.cartel', {}, where, status), again, exit, menu),
     title, lobby.el, lobby.guide, hint)
-  const match = createMatchHud(el, input)
-  el.append(h('div.manos', {}, shouts.button, call, match.hit), shouts.menu)
   el.classList.toggle('tactil', device.touch)
   root.append(el)
   document.addEventListener('keydown', e => {
@@ -32,9 +29,11 @@ export function roomHud(root: HTMLElement, input: Input, teamSize: number, leave
   })
   let moved = false
   return {
+    el,
+    /** The button of the mini game goes next to the others. */
+    act(button: HTMLElement) { el.append(h('div.manos', {}, shouts.button, call, button), shouts.menu) },
     markers,
     shouts,
-    match,
     lobby,
     status(label: string, playing = false) {
       text(status, label)

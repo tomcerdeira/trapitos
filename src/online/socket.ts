@@ -35,8 +35,25 @@ export interface MatchState {
 /** `by` is null when the thing that crosses the street does it. */
 export interface Struck { type: 'struck'; seat: number; by: number | null; fell: boolean }
 export interface Took { type: 'took'; seat: number; kind: DropKind }
-type Message = MatchState | Struck | Took | { type: 'swing'; seat: number } | Joined | { type: 'looks'; looks: Looks } | { type: 'state'; players: Position[] } | { type: 'whistle'; seat: number } | { type: 'shout'; seat: number; id: number } | { type: 'result'; id: string } | { type: 'pong' }
-export type Action = { type: 'move'; x: number; z: number } | { type: 'play'; team_size: number } | { type: 'shout'; id: number } | { type: 'whistle' | 'ping' | 'leave' | 'hit' }
+/** The two mini games. The room server uses the same names. */
+export type GameId = 'copa-la-cuadra' | 'a-ver-quien-clava'
+export interface ParkingState {
+  type: 'parking'
+  phase: 'countdown' | 'park' | 'reveal' | 'over'
+  ends_in_ms: number
+  /** From 0. */
+  round: number
+  cars: { seed: number; x: number }[]
+  /** The last car gives twice the points. */
+  is_double: boolean
+  /** The last one of this car chooses who gets dizzy. */
+  picker: number | null
+  winners: number[]
+  /** `cm` is null after a crash, or without a car. */
+  players: { seat: number; points: number; gained: number; cm: number | null; done: boolean; dizzy: boolean; best: number | null; xp: number }[]
+}
+type Message = MatchState | ParkingState | Struck | Took | { type: 'swing'; seat: number } | Joined | { type: 'looks'; looks: Looks } | { type: 'state'; players: Position[] } | { type: 'whistle'; seat: number } | { type: 'shout'; seat: number; id: number } | { type: 'result'; id: string } | { type: 'pong' }
+export type Action = { type: 'move'; x: number; z: number } | { type: 'play'; game: GameId; team_size: number } | { type: 'park'; round: number; cm: number | null } | { type: 'dizzy'; seat: number } | { type: 'shout'; id: number } | { type: 'whistle' | 'ping' | 'leave' | 'hit' }
 
 function decodeSnapshot(data: ArrayBuffer, identity: Joined | null): Message | null {
   const count = (data.byteLength - 1) / SNAPSHOT_PLAYER_BYTES
@@ -68,7 +85,7 @@ async function askTicket(): Promise<string | null> {
   return (await answer.json() as { ticket: string }).ticket
 }
 
-export function connectRoom(receive: (message: Message) => void, status: (label: string) => void, logIn: () => void, teamSize: number) {
+export function connectRoom(receive: (message: Message) => void, status: (label: string) => void, logIn: () => void, game: GameId, teamSize: number) {
   let socket: WebSocket | null = null
   let identity: Joined | null = null
   let deadline = performance.now() + JOIN_TIMEOUT_MS
@@ -107,7 +124,7 @@ export function connectRoom(receive: (message: Message) => void, status: (label:
     let last = performance.now()
     ws.onopen = () => {
       const hello = identity ? { type: 'resume', room_id: identity.room_id, token: identity.token }
-        : { type: 'play', ticket, team_size: teamSize }
+        : { type: 'play', ticket, game, team_size: teamSize }
       ws.send(JSON.stringify(hello))
     }
     ws.onmessage = e => {

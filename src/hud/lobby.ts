@@ -1,5 +1,5 @@
 import './lobby.css'
-import type { DropKind, PassKind, Prize, PrizeKind } from '../online/socket'
+import type { DropKind, GameId, PassKind, Prize, PrizeKind } from '../online/socket'
 import { h, show, text } from './dom'
 
 const PICTURES = import.meta.glob<string>('./peligros/*.webp', { eager: true, query: '?url&no-inline', import: 'default' })
@@ -11,6 +11,15 @@ const DROPS: readonly [DropKind, string, string][] = [
   ['trapo', 'Trapo mojado', 'Tu próximo trapazo empuja el doble'],
   ['mate', 'Mate', 'Corrés más rápido por 10 segundos'],
   ['conos', 'Conos', 'Cierran una esquina a los rivales'],
+]
+
+export const GAMES: Record<GameId, { name: string; how: string }> = {
+  'copa-la-cuadra': { name: 'Copá la cuadra', how: 'Quedate en las esquinas para sumar y sacá a los otros a trapazos. Gana el primero en llegar a 100.' },
+  'a-ver-quien-clava': { name: 'A ver quién clava', how: 'Todos estacionan el mismo auto. El que lo deja más cerca del cordón suma más. Son 5 autos.' },
+}
+const PARKING_GUIDE: readonly [string, string][] = [
+  ['Dale, dale', 'Con S el auto va para atrás. En el celu, pulgar abajo'], ['Quebrá', 'Con A y D lo acercás al cordón. En el celu, a los costados'],
+  ['¡Ahí!', 'Con Espacio o el botón lo frenás y queda'], ['Mareo', 'El último de cada auto elige a quién marear en el próximo'],
 ]
 
 const minutes = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
@@ -40,14 +49,15 @@ export function personLine({ name, face, me, level }: Person, prize?: Prize | nu
 }
 
 /** The queue of a mini game: one line for each place, and the time until it starts. */
-export function createLobby(teamSize: number) {
+export function createLobby(game: GameId, teamSize: number) {
+  const { name, how } = GAMES[game], isParking = game === 'a-ver-quien-clava'
   const places = h(teamSize > 2 ? 'ul.muchos' : 'ul')
   const size = h('small')
-  size.textContent = `${teamSize}v${teamSize}`
+  size.textContent = isParking ? '' : `${teamSize}v${teamSize}`
   const clock = h('p.reloj', { role: 'timer' })
-  const el = h('section.espera', { hidden: true, 'aria-label': 'Copá la cuadra' },
-    h('h2.fina', {}, 'Copá la cuadra', size),
-    h('p', {}, 'Quedate en las esquinas para sumar y sacá a los otros a trapazos. Gana el primero en llegar a 100.'),
+  const el = h('section.espera', { hidden: true, 'aria-label': name },
+    h('h2.fina', {}, name, size),
+    h('p', {}, how),
     places, clock)
   const line = (name: string, what: string) => {
     const image = h('img', { alt: '' }), title = h('b', {}, name)
@@ -55,7 +65,9 @@ export function createLobby(teamSize: number) {
   }
   const danger = line('', 'Si ves la franja roja, correte')
   const drops = new Map(DROPS.map(([kind, name, what]) => [kind, line(name, what)]))
-  const guide = h('section.espera.sucesos', { hidden: true, 'aria-label': 'Qué pasa en esta cuadra' },
+  const guide = isParking ? h('section.espera.sucesos', { hidden: true, 'aria-label': 'Cómo se estaciona' },
+    h('h3.fina', {}, 'Cómo se estaciona'), h('ul', {}, ...PARKING_GUIDE.map(([what, does]) => h('li', {}, h('p', {}, h('b', {}, what), h('span', {}, does))))),
+    h('p.doble', {}, h('b.fina', {}, 'x2'), h('span', {}, 'El último auto vale doble'))) : h('section.espera.sucesos', { hidden: true, 'aria-label': 'Qué pasa en esta cuadra' },
     h('h3.fina', {}, 'Qué pasa en esta cuadra'), h('ul', {}, danger.el),
     h('h3.fina', {}, 'Qué cae del cielo'), h('ul', {}, ...[...drops.values()].map(({ el }) => el)),
     h('p.doble', {}, h('b.fina', {}, 'x2'), h('span', {}, 'Al final, el medio vale doble')))

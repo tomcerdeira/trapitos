@@ -14,9 +14,10 @@ import { type Persona, randomPersona, START, unpackLook } from '../persona'
 import { type BarrioId, seeded } from '../rules'
 import { drawFace } from './face'
 import { createMatch } from './match'
+import { createParking } from './parking'
 import { type Place, placeOf } from './places'
 import { type Progress, saveResult } from './progress'
-import { connectRoom, type Looks, type Position } from './socket'
+import { connectRoom, type GameId, type Looks, type Position } from './socket'
 
 const MOVE_MS = 50
 const FOLLOW_SPEED = 10
@@ -31,7 +32,7 @@ type Project = (x: number, y: number, z: number) => { x: number; y: number; visi
 
 const readLook = (look: string): Persona => unpackLook(Uint8Array.from(atob(look.replaceAll('-', '+').replaceAll('_', '/')), c => c.charCodeAt(0))) ?? START
 
-export function createRoom(world: World, ui: HTMLElement, project: Project, teamSize: number, pause: () => void) {
+export function createRoom(world: World, ui: HTMLElement, project: Project, game: GameId, teamSize: number, pause: () => void) {
   const { look, city, rig, input, player, sound } = world
   const page = window.frameElement ? parent : window
   const root = new Group()
@@ -68,9 +69,11 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, team
   }
   const whistle = () => { if (target) connection.send({ type: 'whistle' }) }
   const shout = (id: number) => connection.send({ type: 'shout', id })
-  const hud = roomHud(ui, input, teamSize, leave, pause, whistle, shout, () => connection.send({ type: 'play', team_size: teamSize }))
+  const hud = roomHud(ui, game, teamSize, leave, pause, whistle, shout, () => connection.send({ type: 'play', game, team_size: teamSize }))
   const actorOf = (id: number) => id === seat ? player : guests.get(id)
-  const match = createMatch(world, hud.match, {
+  const match = (game === 'a-ver-quien-clava' ? createParking : createMatch)(world, hud.el, input, {
+    ready: () => !!target && !flight,
+    barrio: () => place!.barrio,
     me: () => seat,
     actor: actorOf,
     person,
@@ -78,6 +81,7 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, team
     send: action => connection.send(action),
     pictured: (kind, image) => hud.lobby.picture(kind, image),
   })
+  hud.act(match.hud.hit)
   root.add(match.root)
 
   /** Everybody draws the same bot, because the seed is the room and the seat. */
@@ -93,7 +97,7 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, team
     saved.add(id)
     let progress: Progress | null = null
     try { progress = await saveResult(id) } catch (e) { console.error('The match was not saved', e) }
-    hud.match.progress(progress)
+    match.hud.progress(progress)
   }
 
   async function picture(id: number, actor: Player) {
@@ -166,7 +170,7 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, team
 
   function positionGuest(id: number) {
     const actor = guests.get(id), p = present.find(p => p.seat === id)
-    if (!actor || !p?.connected || worn.get(id) !== looks.get(id)) return
+    if (!actor || !p?.connected || match.isAway || worn.get(id) !== looks.get(id)) return
     const at = point(p)
     const heading = yaw - p.heading
     if (!actor.root.visible || Math.hypot(actor.pos.x - at.x, actor.pos.z - at.z) > reach(id)) {
@@ -262,8 +266,8 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, team
         break
       }
       case 'result': void keep(message.id); break
-      case 'match': waiting = false; match.receive(message); showLobby(); break
-      case 'swing': case 'struck': case 'took': match.receive(message)
+      case 'match': case 'parking': waiting = false; match.receive(message as never); showLobby(); break
+      case 'swing': case 'struck': case 'took': match.receive(message as never)
     }
   }, label => {
     target = null
@@ -272,9 +276,10 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, team
     hud.lobby.hide()
     for (const actor of guests.values()) actor.root.visible = false
     hud.status(label)
-  }, () => page.location.replace('/online'), teamSize)
+  }, () => page.location.replace('/online'), game, teamSize)
 
   function move(f: Frame, at: Vec2, now: number) {
+    if (match.isAway) return player.update(f)
     const pos = player.pos
     if (Math.hypot(pos.x - at.x, pos.z - at.z) > reach(seat)) {
       moveTo(present.find(p => p.seat === seat)!)
@@ -319,13 +324,14 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, team
       if (input.pressed('silbar')) whistle()
       if (input.pressed('latigazo')) match.hit()
       if (target && input.pressed('usar')) hud.shouts.toggle()
-      SHOUT_KEYS.forEach((key, id) => { if (target && input.pressed(key)) hud.shouts.pick(id) })
+      SHOUT_KEYS.forEach((key, id) => { if (target && input.pressed(key) && !match.pick(id)) hud.shouts.pick(id) })
       const plain = present.find(({ seat: id }) => !faces.has(id) && worn.has(id) && worn.get(id) === looks.get(id) && actorOf(id)?.root.visible)
       if (plain) void picture(plain.seat, actorOf(plain.seat)!)
       match.update(f)
-      hud.offer(hud.match.tick())
+      hud.offer(match.hud.tick())
       hud.lobby.tick()
       for (const [id, actor] of guests) {
+        if (match.isAway) actor.root.visible = false
         if (!actor.root.visible) continue
         const at = match.carries(id) && present.find(p => p.seat === id)
         if (at) {

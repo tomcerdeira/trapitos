@@ -1,0 +1,37 @@
+.autos { position: absolute; top: var(--arr); left: 50%; transform: translateX(-50%); display: grid; justify-items: center; padding: 8px 20px 10px; border-radius: 4px; background: var(--velo); text-shadow: var(--sombra); white-space: nowrap; }
+.autos b { font-size: 26px; }
+.autos time { font-size: 24px; line-height: 1.2; }
+.autos span { color: var(--oro); font-size: 14px; font-weight: 700; }
+.clavadas { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; text-shadow: var(--sombra); }
+.sala > .clavadas { position: absolute; top: calc(var(--arr) + 92px); left: var(--izq); width: 230px; }
+.clavadas li { display: flex; align-items: center; gap: 9px; padding: 5px 10px 5px 8px; border-radius: 3px; background: var(--velo); }
+.resultado .clavadas { margin-top: 12px; }
+.resultado .clavadas li { background: rgba(255, 246, 224, 0.2); }
+.clavadas li.yo { box-shadow: inset 4px 0 0 var(--oro); }
+.clavadas :is(img, i) { flex: none; width: 32px; height: 32px; border-radius: 50%; background: #8fa9c4; }
+.clavadas span { overflow: hidden; margin-right: auto; }
+.clavadas span b { display: block; overflow: hidden; font-size: 16px; text-overflow: ellipsis; white-space: nowrap; }
+.clavadas small { display: block; font-size: 13px; }
+.clavadas .fina { color: var(--oro); font-size: 26px; }
+.sala .guia { position: absolute; }
+.sala .ayuda { position: absolute; left: 0; right: 0; bottom: calc(var(--aba) + 194px); text-align: center; font-weight: 650; text-shadow: var(--sombra); }
+.sala .trapazo.lejos { opacity: 0.55; }
+.marear { position: absolute; left: 0; right: 0; bottom: calc(var(--aba) + 60px); display: grid; justify-items: center; gap: 10px; font-size: 20px; font-weight: 700; text-shadow: var(--sombra); }
+.marear div { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+@media (max-height: 460px), (max-width: 700px) {
+  .autos { padding: 4px 12px 6px; }
+  .autos b { font-size: 19px; }
+  .autos time { font-size: 17px; }
+  .autos span { font-size: 11px; }
+  .sala > .clavadas { top: calc(var(--arr) + 56px); width: 160px; }
+  .clavadas { gap: 3px; }
+  .clavadas li { gap: 6px; padding: 2px 7px; }
+  .clavadas :is(img, i) { width: 22px; height: 22px; }
+  .clavadas span b { font-size: 12px; }
+  .clavadas small { font-size: 11px; }
+  .clavadas .fina { font-size: 18px; }
+  .sala .guia { zoom: 0.72; }
+  .sala .ayuda { bottom: calc(var(--aba) + 142px); font-size: 13px; }
+  .marear { bottom: calc(var(--aba) + 54px); font-size: 15px; }
+}
+.sala:has(> .autos:not([hidden])) .indicacion { display: none; }

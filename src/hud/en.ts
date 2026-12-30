@@ -113,6 +113,13 @@ export const EN: Record<string, string> = {
   '¡Trapo mojado!': 'Wet rag!', 'Tu próximo trapazo empuja el doble': 'Your next hit pushes twice as far', '¡Un mate!': 'A mate!', 'Corrés más rápido por 10 segundos': 'You run faster for 10 seconds', '¡Conos!': 'Cones!', 'Los rivales no pueden copar esa esquina': 'Rivals cannot take that corner',
   '¡Guarda, el bondi!': 'Watch out, the bus!', '¡Viene la hinchada!': 'Here come the fans!', '¡Guarda la pelota!': 'Watch out for the ball!', '¡Guarda los caballos!': 'Watch out for the horses!', '¡Viene un tacho loco!': 'Here comes a crazy taxi!', '¡Vienen las bicis!': 'Here come the bikes!', '¡Pasa la limusina!': 'Here comes the limo!', '¡Guarda, un deportivo!': 'Watch out, a sports car!',
   'Salí de la franja roja': 'Get out of the red band', '¡Te llevó puesto!': 'It ran you over!', '¡Se define!': 'Final stretch!', 'La esquina del medio vale doble': 'The middle corner counts double',
+  'A ver quién clava': 'Who Nails It', '¡A ver quién clava!': 'Who nails it?', 'Todos estacionan el mismo auto. El que lo deja más cerca del cordón suma más. Son 5 autos.': 'Everybody parks the same car. The closest to the kerb scores the most. There are 5 cars.',
+  'Cómo se estaciona': 'How to park', 'Con S el auto va para atrás. En el celu, pulgar abajo': 'S moves the car back. On a phone, thumb down', 'Con A y D lo acercás al cordón. En el celu, a los costados': 'A and D bring it to the kerb. On a phone, thumb to the sides',
+  'Con Espacio o el botón lo frenás y queda': 'Space or the button stops the car there', 'Mareo': 'Dizzy', 'El último de cada auto elige a quién marear en el próximo': 'The last one of each car chooses who gets dizzy for the next one', 'El último auto vale doble': 'The last car counts double',
+  'Vale doble': 'Counts double', 'Posiciones': 'Standings', 'S: dale, dale. A y D: quebrá. Espacio: ¡ahí!': 'S: back up. A and D: turn. Space: stop!', 'Pulgar abajo: dale, dale. A los costados: quebrá.': 'Thumb down: back up. To the sides: turn.',
+  'Con mareo': 'Dizzy', 'Estacionando': 'Parking', '¡Nada!': 'Nothing!', 'Quedaste último. ¿A quién mareás?': 'You came last. Who gets dizzy?', 'Te marearon. El próximo auto va a costar': 'You are dizzy now. The next car will be hard',
+  'va con mareo al próximo auto': 'will park the next car dizzy', 'elige a quién marear': 'is choosing who gets dizzy', 'Clavaste mejor que nadie': 'You nailed it best', 'Ganó': 'Winner:', 'No clavó ninguno': 'Parked no cars',
+  'El más cerca del cordón gana el auto': 'The closest to the kerb wins the car', '¡Tenés mareo!': 'You are dizzy!', 'Este auto va a costar': 'This car will be hard', '¡Último auto!': 'Last car!', '¡La clavaste!': 'You nailed it!', 'Sin puntos': 'No points',
   'Qué pasa en esta cuadra': 'What happens on this block', 'Qué cae del cielo': 'What falls from the sky', 'Si ves la franja roja, correte': 'If you see the red band, move away',
   'Una pelota gigante': 'A giant ball', 'Caballos sueltos': 'Loose horses', 'Un tacho loco': 'A crazy taxi', 'Un montón de bicis': 'A lot of bikes', 'La hinchada': 'The football fans', 'Una limusina': 'A limo', 'Un deportivo': 'A sports car', 'El bondi': 'The bus',
   'Trapo mojado': 'Wet rag', 'Al final, el medio vale doble': 'At the end, the middle counts double', 'Cierran una esquina a los rivales': 'They close a corner to your rivals', 'Buscando otra cuadra': 'Looking for another block', '¿Seguís ahí?': 'Are you still there?',
@@ -1205,6 +1212,11 @@ export const PATTERNS: [RegExp, (...groups: string[]) => string][] = [
   [/^Si ganás, te llevás (\$[\d.]+)\.$/, (money) => `Win and you take ${money}.`],
   [/^Está en la comisaría\. Vuelve en (\d) noches?\.$/, (n) => `At the police station. Back in ${n} ${n === '1' ? 'night' : 'nights'}.`],
   [/^Asado para todos: (\$[\d.]+)$/, (money) => `Barbecue for everyone: ${money}`],
+
+  [/^Auto (\d+) de (\d+)$/, (a, b) => `Car ${a} of ${b}`],
+  [/^a (\d+) cm$/, (n) => `${n} cm away`],
+  [/^\+?(\d+) puntos?$/, (n) => `+${n} ${n === '1' ? 'point' : 'points'}`],
+  [/^Su mejor auto: (\d+) cm$/, (n) => `Best car: ${n} cm`],
 
   // The most open patterns go last: each part is translated on its own.
   [/^(.+?) · (.+)$/, (a, b) => `${a} · ${b}`],
