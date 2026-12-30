@@ -102,7 +102,7 @@ class PaymentService {
   private async save({ plan_id, paid_until }: Subscription, until: Date): Promise<void> {
     if (paid_until) return this.subscriptions.savePaidUntil(plan_id, until)
     const payer = await this.subscriptions.saveFirstPayment(plan_id, until)
-    if (payer) waitUntil(resend.sendWelcome(payer, plan_id, until).catch((e) => console.error('welcome email not sent', e instanceof Error ? e.message : 'unknown error')))
+    if (payer) waitUntil(resend.sendWelcome(payer, plan_id).catch((e) => console.error('welcome email not sent', e instanceof Error ? e.message : 'unknown error')))
   }
 }
 

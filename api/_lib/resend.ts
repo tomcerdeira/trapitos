@@ -7,8 +7,6 @@ const TIMEOUT_MS = 10_000
 const RETRY_WAITS_MS = [1000, 4000]
 const TOO_MANY = 429
 
-const day = (date: Date, lang: string): string => date.toLocaleDateString(lang, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Argentina/Buenos_Aires' })
-
 class ResendError extends Error {
   constructor(readonly status: number, name: string) { super(`Resend ${status}: ${name}`) }
 }
@@ -21,8 +19,8 @@ class Resend {
     return this.send('password-reset', to, createHash('sha256').update(link).digest('hex'), { USERNAME: username, LINK: link })
   }
 
-  sendWelcome({ email, username }: Payer, planId: string, until: Date): Promise<void> {
-    return this.send('welcome', email, planId, { USERNAME: username, PRICE: PRICE.toLocaleString('es-AR'), UNTIL: day(until, 'es-AR'), UNTIL_ENGLISH: day(until, 'en-US') })
+  sendWelcome({ email, username }: Payer, planId: string): Promise<void> {
+    return this.send('welcome', email, planId, { USERNAME: username, PRICE: PRICE.toLocaleString('es-AR') })
   }
 
   private async send(template: Template, to: string, key: string, variables: Record<string, string>): Promise<void> {
