@@ -1,4 +1,5 @@
 .sumado { position: absolute; top: 44%; left: 59%; color: var(--oro); font-size: 34px; text-shadow: var(--sombra); pointer-events: none; }
+.nivel { animation: aparece 0.3s 2.4s backwards; } /* the big word needs this place first */
 .nivel h3 { font-size: 40px; }
 .nivel .subio { color: var(--oro); font-size: 18px; font-weight: 750; }
 .nivel .barra { height: 12px; margin: 10px 0 8px; border-radius: 6px; background: rgba(255, 246, 224, 0.28); overflow: hidden; }
@@ -10,7 +11,6 @@
 .nivel .cuentas span { font-size: 13px; }
 @media (max-height: 460px), (max-width: 700px) {
   .sumado { font-size: 24px; }
-  .nivel { animation: aparece 0.3s 2.4s backwards; }
   .nivel h3 { font-size: 26px; }
   .nivel .subio { font-size: 14px; }
   .nivel .barra { height: 8px; margin: 6px 0; }

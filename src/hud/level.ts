@@ -4,6 +4,8 @@ import type { Progress } from '../online/progress'
 import { calm, h, show, text } from './dom'
 
 const FILL_MS = 1400
+/** The panel shows after the big word. See level.css. */
+const FILL_AFTER_MS = 2600
 const POP_MS = 1300
 
 /** The points that a player gets, over the street and then in a panel at the end of the match. */
@@ -54,7 +56,7 @@ export function createLevel() {
       bar.style.transform = to
       if (calm.matches) return
       const steps = after.level > before.level ? [{ transform: from }, { transform: 'scaleX(1)', offset: 0.55 }, { transform: 'scaleX(0)', offset: 0.56 }, { transform: to }] : [{ transform: from }, { transform: to }]
-      bar.animate(steps, { duration: FILL_MS, easing: 'ease-out' })
+      bar.animate(steps, { duration: FILL_MS, delay: FILL_AFTER_MS, fill: 'backwards', easing: 'ease-out' })
     },
     clear() { last = sum = poppedAt = 0; show(pop, false); show(el, false) },
   }
