@@ -92,7 +92,10 @@ export function createMatch({ city, rig, player, sound }: World, edge: Edge, hud
       root.add(corner.root)
       return corner
     })
-    next.corners.forEach(({ owner, taker, progress }, i) => corners[i].show(owner, taker, progress))
+    next.corners.forEach(({ owner, taker, progress }, i) => {
+      corners[i].root.visible = true
+      corners[i].show(owner, taker, progress)
+    })
   }
 
   function drawRings() {
@@ -192,6 +195,11 @@ export function createMatch({ city, rig, player, sound }: World, edge: Edge, hud
       dust.update(f.dt, f.t, null, 0, U.uWind.value)
       drawRings()
     },
-    lost() { state = null; hold(); hud.hide() },
+    lost() {
+      state = null
+      for (const { root } of corners) root.visible = false
+      hold()
+      hud.hide()
+    },
   }
 }

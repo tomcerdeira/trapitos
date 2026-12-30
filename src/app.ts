@@ -56,8 +56,7 @@ import { createSound } from './sound/sound'
 const canvas = document.querySelector<HTMLCanvasElement>('#c')!
 let save = loadSave()
 let fresh: readonly HazanaId[] = [] // feats the day end has not told yet
-const invite = new URLSearchParams(location.hash.slice(1)).get('sala')
-const online = ROOM_URL && (location.hash === '#crear-sala' || invite !== null)
+const online = ROOM_URL && location.hash === '#copa-la-cuadra'
 if (!online) countReload()
 const retoRaw = Number(new URLSearchParams(location.search).get('reto'))
 const reto = Number.isInteger(retoRaw) && retoRaw > 0 && retoRaw < 200 ? retoRaw : null
@@ -200,7 +199,7 @@ function showTitle() {
   rig.sky(center, 900)
   hud.title(true, save, reto, { play: begin, daily: openDaily, credits: () => hud.credits(), updates: () => hud.updates(), mute: toggleMute })
 }
-function joinRoom(invite: string | null) {
+function joinRoom() {
   mode = 'sala'
   front.hide()
   for (const s of [traffic, crowd, puesto, stadium, elenco, streetLife]) s.root.visible = false
@@ -213,7 +212,7 @@ function joinRoom(invite: string | null) {
   rig.foe = rig.stage = null
   sound.place('boca')
   look.env.hours = 16
-  room = createRoom(world, cuadras.get('boca')!.edge, ui, invite, toScreen)
+  room = createRoom(world, cuadras.get('boca')!.edge, ui, toScreen)
   scene.add(room.root)
 }
 function go() { count('juega'); void enter(() => startShift()).then(collect) }
@@ -770,7 +769,7 @@ async function warm() {
 await warm()
 hud.loading(1, '')
 line.heard = () => {} // or a late file brings the loading screen back
-if (online) joinRoom(invite)
+if (online) joinRoom()
 else {
   countVisit(save)
   void traffic.loadLate()

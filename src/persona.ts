@@ -41,9 +41,9 @@ export const unpackLook = (bytes: Uint8Array): Persona | null =>
   bytes.length === FIELDS.length ? readPersona(Object.fromEntries(FIELDS.map((k, i) => [k, bytes[i] + lowest(k)]))) : null
 
 const MARK_CHANCE = 0.4
-export function randomPersona(): Persona {
-  const pick = (n: number): number => Math.floor(Math.random() * n)
-  const near = (): number => Math.round((Math.random() + Math.random() - 1) * REACH)
+export function randomPersona(random: () => number = Math.random): Persona {
+  const pick = (n: number): number => Math.floor(random() * n)
+  const near = (): number => Math.round((random() + random() - 1) * REACH)
   const look = { ...Object.fromEntries(SLIDERS.map((k) => [k, near()])), ...Object.fromEntries(Object.entries(CHOICES).map(([k, n]) => [k, pick(n)])) } as Persona
-  return { ...look, beard: isWoman(look) ? 0 : look.beard, mark: Math.random() < MARK_CHANCE ? look.mark : 0 }
+  return { ...look, beard: isWoman(look) ? 0 : look.beard, mark: random() < MARK_CHANCE ? look.mark : 0 }
 }

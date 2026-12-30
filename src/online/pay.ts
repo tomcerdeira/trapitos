@@ -41,7 +41,7 @@ const loadSdk = (): Promise<MercadoPago> => sdk ??= new Promise<MercadoPago>((do
   document.head.append(script)
 })
 
-export function startPay(step: HTMLElement, room: string | null, paid: (email: string) => void, ended: () => void) {
+export function startPay(step: HTMLElement, paid: (email: string) => void, ended: () => void) {
   const go = step.querySelector<HTMLButtonElement>('.join')!, useCard = step.querySelector<HTMLButtonElement>('.plain')!, card = step.querySelector<HTMLElement>('#card')!, leaveCard = step.querySelector<HTMLButtonElement>('.back')!
   if (!PUBLIC_KEY) useCard.remove()
   let back = new URLSearchParams(location.search).has('preapproval_id')
@@ -87,7 +87,7 @@ export function startPay(step: HTMLElement, room: string | null, paid: (email: s
     const now = visit
     go.disabled = true
     try {
-      const answer = await read<Payment | { url: string }>(await post('/api/pay', { room }))
+      const answer = await read<Payment | { url: string }>(await post('/api/pay', {}))
       if (now !== visit) return
       if (!answer) return ended()
       if ('url' in answer) return location.assign(answer.url)
@@ -100,7 +100,7 @@ export function startPay(step: HTMLElement, room: string | null, paid: (email: s
 
   async function payWithCard(token: string, now: number): Promise<void> {
     let answer: Payment | null
-    try { answer = await read<Payment>(await post('/api/pay', { room, card: token })) } catch (e) {
+    try { answer = await read<Payment>(await post('/api/pay', { card: token })) } catch (e) {
       if (e instanceof TriesError) {
         if (now === visit) { closeCard(); say('tries') }
         return

@@ -164,23 +164,16 @@ stop.addEventListener('click', async () => {
   stop.disabled = false
 })
 
-const room = new URLSearchParams(location.search).get('sala')
-if (room === null) find<HTMLElement>('.invited').remove()
-let loggedIn = false
-
 const VOTE_AFTER_PAY = 'trapitos-votar'
 let email = ''
-const pay = startPay(find<HTMLElement>('[data-step=pay]'), room, (address) => {
+const pay = startPay(find<HTMLElement>('[data-step=pay]'), (address) => {
   email = address
-  loggedIn = true
   player = { ...player!, paid: true }
   remember(player)
   enter(player, after)
 }, () => { remember(null); show('login') })
 
 const next = (): void => {
-  // Without the answer of the server, an ended session would send the player from one page to the other forever.
-  if (room !== null && loggedIn && player!.look) return location.replace('/play/' + (room ? `#sala=${encodeURIComponent(room)}` : '#crear-sala'))
   if (after === 'wants') show('wants'); else void home(player!.look)
 }
 
@@ -206,7 +199,7 @@ const enter = (user: Player, then: 'wants' | 'account'): void => {
   player = user
   after = then
   find('.tag span').textContent = user.username
-  history.replaceState(null, '', location.pathname + (room === null ? '' : `?sala=${encodeURIComponent(room)}`))
+  history.replaceState(null, '', location.pathname)
   try {
     if (!user.paid && then === 'wants') sessionStorage.setItem(VOTE_AFTER_PAY, '1')
     else if (user.paid) sessionStorage.removeItem(VOTE_AFTER_PAY)
@@ -216,7 +209,6 @@ const enter = (user: Player, then: 'wants' | 'account'): void => {
   else void create(null)
 }
 const enterLoggedIn = (user: User, then: 'wants' | 'account'): void => {
-  loggedIn = true
   email = user.email
   enter(user, then)
 }
@@ -270,11 +262,9 @@ if (known) enter(known, vote ? 'wants' : 'account')
 else show(token ? 'reset' : asked(), false)
 if (known) void currentUser().then((user) => {
   if (player !== known) return
-  loggedIn = !!user
   if (user) email = user.email
   if (user === null) { leave(false); show(asked(), false) }
   else if (user && (user.paid !== known.paid || (!sameLook(user.look, known.look) && !(creator && known.look)))) { leave(false); enter(user, after) }
-  else if (user?.paid && user.look && room !== null && !creator) next()
 })
 startCount(() => true)
 

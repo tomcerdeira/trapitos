@@ -10,6 +10,6 @@ export function GET(request: Request): Promise<Response> {
     if (!user) return sessionEnded()
     if (!await paymentService.isPaid(user)) return refuse(402, 'unpaid')
     const look = readPersona(user.look)
-    return look ? reply({ ticket: roomTicket(user.id, look) }) : refuse(409, 'look')
+    return look ? reply({ ticket: roomTicket(user, look) }) : refuse(409, 'look')
   })
 }

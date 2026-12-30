@@ -1,0 +1,16 @@
+.espera { position: absolute; top: calc(var(--arr) + 92px); left: var(--izq); width: min(340px, 44vw); padding: 18px 20px 20px; border-radius: 4px; background: var(--velo); text-shadow: var(--sombra); }
+.espera h2 { font-size: 40px; }
+.espera > p { margin-top: 8px; }
+.espera ul { display: grid; gap: 6px; margin: 16px 0 14px; }
+.espera li { padding: 9px 12px; border-radius: 3px; background: rgba(255, 246, 224, 0.2); overflow: hidden; font-size: 17px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.espera li.yo { box-shadow: inset 4px 0 0 var(--oro); }
+.espera li.libre { background: rgba(255, 246, 224, 0.08); color: rgba(255, 255, 255, 0.72); font-weight: 500; }
+.espera .reloj { font-size: 17px; font-weight: 700; color: var(--oro); }
+@media (max-height: 460px), (max-width: 700px) {
+  .espera { top: calc(var(--arr) + 60px); padding: 10px 14px 12px; }
+  .espera h2 { font-size: 26px; }
+  .espera > p { margin-top: 4px; font-size: 12px; }
+  .espera ul { grid-template-columns: 1fr 1fr; margin: 8px 0; }
+  .espera li { padding: 6px 9px; font-size: 13px; }
+  .espera .reloj { font-size: 14px; }
+}

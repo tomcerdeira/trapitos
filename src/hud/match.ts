@@ -52,8 +52,7 @@ export function createMatchHud(host: HTMLElement, input: Input) {
       if (phase === 'play' && before) speech.shout('¡Dale!', 'bien', undefined, 'ya')
       if (phase !== 'over' || !before) return
       const { winner, score } = next
-      const left = winner !== null && score[winner] <= score[winner ? 0 : 1]
-      speech.shout(winner === null ? '¡Empate!' : WON[winner], winner === null ? 'neutro' : winner === mine ? 'bien' : 'mal', left ? 'El otro equipo se fue' : `${score[0]} - ${score[1]}`, 'ya')
+      speech.shout(winner === null ? '¡Empate!' : WON[winner], winner === null ? 'neutro' : winner === mine ? 'bien' : 'mal', `${score[0]} - ${score[1]}`, 'ya')
     },
     strike(me: boolean, mine: boolean, fell: boolean) {
       if (!fell) return

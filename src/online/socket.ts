@@ -6,8 +6,9 @@ const SNAPSHOT_TYPE = 1
 const SNAPSHOT_PLAYER_BYTES = 10
 
 export interface Position { seat: number; x: number; z: number; heading: number; connected: boolean }
-interface Joined { type: 'joined'; room_id: string; seat: number; token: string; capacity: number; half_length: number; half_width: number }
-export type Looks = [seat: number, look: string][]
+interface Joined { type: 'joined'; room_id: string; seat: number; token: string; capacity: number; half_length: number; half_width: number; fill_in_ms: number }
+/** The look of a bot is empty. */
+export type Looks = [seat: number, look: string, name: string][]
 export type Team = 0 | 1
 export interface MatchState {
   type: 'match'
@@ -21,7 +22,7 @@ export interface MatchState {
 }
 export interface Struck { type: 'struck'; seat: number; by: number; fell: boolean }
 type Message = MatchState | Struck | { type: 'swing'; seat: number } | Joined | { type: 'looks'; looks: Looks } | { type: 'state'; players: Position[] } | { type: 'whistle'; seat: number } | { type: 'pong' }
-export type Action = { type: 'move'; x: number; z: number } | { type: 'whistle' | 'ping' | 'leave' | 'start' | 'hit' }
+export type Action = { type: 'move'; x: number; z: number } | { type: 'whistle' | 'ping' | 'leave' | 'play' | 'hit' }
 
 function decodeSnapshot(data: ArrayBuffer, identity: Joined | null): Message | null {
   const count = (data.byteLength - 1) / SNAPSHOT_PLAYER_BYTES
@@ -53,7 +54,7 @@ async function askTicket(): Promise<string | null> {
   return (await answer.json() as { ticket: string }).ticket
 }
 
-export function connectRoom(invite: string | null, receive: (message: Message) => void, status: (label: string) => void, logIn: () => void) {
+export function connectRoom(receive: (message: Message) => void, status: (label: string) => void, logIn: () => void) {
   let socket: WebSocket | null = null
   let identity: Joined | null = null
   let deadline = performance.now() + JOIN_TIMEOUT_MS
@@ -67,9 +68,8 @@ export function connectRoom(invite: string | null, receive: (message: Message) =
   function dropped(code: number) {
     clearInterval(timer)
     if (left) return
-    if (code === 4409) return status('La sala está llena')
-    if (code === 4404 || code === 4400) return status('Esta sala ya cerró')
-    if (code === 4429) return status('Hay muchas salas abiertas')
+    if (code === 4404 || code === 4400) return status('Esta partida ya cerró')
+    if (code === 4429) return status('Hay muchas partidas ahora')
     if (code === 4410) return status('Entraste desde otro lugar')
     if (performance.now() >= deadline) return status('No se pudo conectar')
     status('Volviendo a conectar')
@@ -93,7 +93,7 @@ export function connectRoom(invite: string | null, receive: (message: Message) =
     let last = performance.now()
     ws.onopen = () => {
       const hello = identity ? { type: 'resume', room_id: identity.room_id, token: identity.token }
-        : invite === null ? { type: 'create', ticket } : { type: 'join', room_id: invite, ticket }
+        : { type: 'play', ticket }
       ws.send(JSON.stringify(hello))
     }
     ws.onmessage = e => {

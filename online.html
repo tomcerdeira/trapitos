@@ -53,7 +53,6 @@
       </div>
 
       <section id="waitlist">
-        <p class="said invited" data-step="signup login"><span lang="en">Log in or create an account to enter the room.</span><span lang="es">Ingresá o creá una cuenta para entrar a la sala.</span></p>
         <h1 class="line" data-step="signup"><span lang="en">You had the block to yourself. <em>Not anymore.</em></span><span lang="es">Tenías la cuadra para vos solo. <em>Ya no.</em></span></h1>
         <form data-step="signup">
           <label><span lang="en">Player name</span><span lang="es">Nombre de jugador</span><input name="username" type="text" autocomplete="nickname" autocapitalize="none" spellcheck="false" minlength="3" maxlength="16" pattern="[A-Za-z0-9_.]+" required /></label>
@@ -140,10 +139,15 @@
         </div>
         <div data-step="account" hidden>
           <h1 class="line" tabindex="-1"><span class="none"><span lang="en">Your block <em>waits for you.</em></span><span lang="es">Tu cuadra <em>te espera.</em></span></span><span class="made"><span lang="en">This is <em>your trapito.</em></span><span lang="es">Este es <em>tu trapito.</em></span></span></h1>
-          <p class="made open"><span lang="en">Open a room and send the link to your friends. Each friend needs an account.</span><span lang="es">Abrí una sala y pasales el link a tus amigos. Cada amigo necesita su cuenta.</span></p>
-          <a class="play made open" href="/play/#crear-sala"><span lang="en">Open a room</span><span lang="es">Abrir una sala</span></a>
+          <p class="made open"><span lang="en">Choose a game. We look for the other players.</span><span lang="es">Elegí un juego. Nosotros buscamos a los otros jugadores.</span></p>
+          <ul class="games made open">
+            <li><a href="/play/#copa-la-cuadra">
+              <img src="/src/online/copa-la-cuadra.webp" width="800" height="450" alt="" />
+              <b><span lang="en">Take the Block</span><span lang="es">Copá la cuadra</span></b>
+              <span><span lang="en">2 against 2. Hold the corners.</span><span lang="es">2 contra 2. Quedate con las esquinas.</span></span>
+            </a></li>
+          </ul>
           <a class="play solo" href="/play/"><span lang="en">Play solo</span><span lang="es">Jugar solo</span></a>
-          <a class="plain solo link" href="/play/"><span lang="en">Play solo</span><span lang="es">Jugar solo</span></a>
           <button class="plain change" type="button"><span class="made"><span lang="en">Change your trapito</span><span lang="es">Cambiar tu trapito</span></span><span class="none"><span lang="en">Make your trapito</span><span lang="es">Armar tu trapito</span></span></button>
           <div class="plan" hidden>
             <p data-plan="renews"><span lang="en">Paid. It renews on <b></b>.</span><span lang="es">Pagado. Se renueva el <b></b>.</span> <button class="plain stop" type="button"><span lang="en">Cancel renewal</span><span lang="es">Cancelar renovación</span></button></p>
