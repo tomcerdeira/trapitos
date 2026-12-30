@@ -34,6 +34,8 @@ export interface Player extends System {
   hold(id: VentaId): void
   arm(): Mano
   face(p: Vec2 | null): void
+  /** The place of the head in the world. */
+  headAt(out: THREE.Vector3): void
   hurt(from: Vec2, down?: boolean): void
   seat(at: Vec2 & { y: number; heading: number } | null): void
   stand(at: Vec2 | null, face?: Vec2, speed?: number): void

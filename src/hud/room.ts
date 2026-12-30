@@ -6,16 +6,17 @@ import { createMarkers } from './markers'
 import { createMatchHud } from './match'
 import { KEY } from './prompts'
 
-export function roomHud(root: HTMLElement, input: Input, leave: () => void, whistle: () => void, play: () => void) {
+export function roomHud(root: HTMLElement, input: Input, teamSize: number, leave: () => void, pause: () => void, whistle: () => void, play: () => void) {
   const status = h('p', { role: 'status' }, 'Buscando partida')
   const again = h('button.btn.lleno', { type: 'button', hidden: true, onclick: play }, 'Jugar otra vez')
   const exit = h('button.btn', { type: 'button', onclick: leave }, 'Volver')
+  const menu = h('button.btn.menu', { type: 'button', onclick: pause, hidden: true }, 'Pausa', h('kbd.tecla', {}, KEY.pausa))
   const call = h('button.btn', { type: 'button', onclick: whistle, hidden: true }, 'Silbar', h('kbd.tecla', {}, KEY.silbar))
   const hint = h('p.indicacion', { hidden: true }, device.touch ? 'Arrastrá a la izquierda para moverte' : 'Movete con WASD o las flechas')
   const markers = createMarkers()
-  const lobby = createLobby()
+  const lobby = createLobby(teamSize)
   const el = h('div.hud.sala', {}, markers.el,
-    h('div.cabecera', {}, h('div.cartel', {}, h('b.fina', {}, 'La Boca'), status), again, exit),
+    h('div.cabecera', {}, h('div.cartel', {}, h('b.fina', {}, 'La Boca'), status), again, exit, menu),
     lobby.el, hint)
   const match = createMatchHud(el, input)
   el.append(h('div.manos', {}, call, match.hit))
@@ -32,7 +33,8 @@ export function roomHud(root: HTMLElement, input: Input, leave: () => void, whis
     lobby,
     status(label: string, playing = false) {
       text(status, label)
-      text(exit, playing ? 'Salir de la partida' : 'Volver')
+      show(exit, !playing)
+      show(menu, playing)
       show(call, playing)
       show(hint, playing && !moved)
     },

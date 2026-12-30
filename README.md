@@ -89,9 +89,9 @@ An account pays before it makes a trapito: 19,999 pesos each 12 months, as a Mer
 
 A player needs a paid account and a trapito to play online. `GET room` gives a ticket that lasts two minutes and carries the id of the account, the player name and the look. An account has one seat: when it enters again, the room server closes the first one. The API signs the ticket with a key that it makes from `JWT_SECRET`, and the [room server](https://github.com/tomcerdeira/trapitos-server) checks it with the public half. If `JWT_SECRET` changes, change `TICKET_PUBLIC_KEY` there too. `bun run dev` does not serve `api`, so a mini game does not open there.
 
-`/online` shows a card for each mini game. A card opens the lobby, which is the block itself with a list of the players. The room server puts together the people who wait. The match starts when the four places are full. After a minute the server fills the empty places with bots.
+`/online` shows a card for each mini game. A card opens the lobby, which is the block itself with a list of the players. The room server puts together the people who wait. The match starts when all the places are full. After a minute the server fills the empty places with bots.
 
-There is one mini game, Copá la cuadra, at `/play/#copa-la-cuadra`. Two teams of two fight for three corners of the block. The room server decides the hits, the pushes and the score. `src/online/match.ts` draws them and `src/hud/match.ts` shows the score.
+There is one mini game, Copá la cuadra. The card asks for the size of the teams, from `/play/#copa-la-cuadra-1v1` to `/play/#copa-la-cuadra-4v4`. Two teams fight for three corners of the block. The room server decides the hits, the pushes and the score. `src/online/match.ts` draws them and `src/hud/match.ts` shows the score.
 
 ## Hosting
 

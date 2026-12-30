@@ -22,7 +22,7 @@ export interface MatchState {
 }
 export interface Struck { type: 'struck'; seat: number; by: number; fell: boolean }
 type Message = MatchState | Struck | { type: 'swing'; seat: number } | Joined | { type: 'looks'; looks: Looks } | { type: 'state'; players: Position[] } | { type: 'whistle'; seat: number } | { type: 'pong' }
-export type Action = { type: 'move'; x: number; z: number } | { type: 'whistle' | 'ping' | 'leave' | 'play' | 'hit' }
+export type Action = { type: 'move'; x: number; z: number } | { type: 'play'; team_size: number } | { type: 'whistle' | 'ping' | 'leave' | 'hit' }
 
 function decodeSnapshot(data: ArrayBuffer, identity: Joined | null): Message | null {
   const count = (data.byteLength - 1) / SNAPSHOT_PLAYER_BYTES
@@ -54,7 +54,7 @@ async function askTicket(): Promise<string | null> {
   return (await answer.json() as { ticket: string }).ticket
 }
 
-export function connectRoom(receive: (message: Message) => void, status: (label: string) => void, logIn: () => void) {
+export function connectRoom(receive: (message: Message) => void, status: (label: string) => void, logIn: () => void, teamSize: number) {
   let socket: WebSocket | null = null
   let identity: Joined | null = null
   let deadline = performance.now() + JOIN_TIMEOUT_MS
@@ -93,7 +93,7 @@ export function connectRoom(receive: (message: Message) => void, status: (label:
     let last = performance.now()
     ws.onopen = () => {
       const hello = identity ? { type: 'resume', room_id: identity.room_id, token: identity.token }
-        : { type: 'play', ticket }
+        : { type: 'play', ticket, team_size: teamSize }
       ws.send(JSON.stringify(hello))
     }
     ws.onmessage = e => {

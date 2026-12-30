@@ -178,6 +178,10 @@ class Trapito implements Player {
     this.aspecto.wear(look)
     this.body.scale.setScalar(this.aspecto.height)
   }
+  headAt(out: THREE.Vector3) {
+    this.root.updateWorldMatrix(true, true)
+    this.body.localToWorld(out.copy(this.rig.pos[this.rig.id('Head')]))
+  }
   teleport(x: number, z: number, heading: number) {
     this.seat(null)
     this.pos.set(x, 0, z)

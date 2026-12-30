@@ -3,30 +3,36 @@ import { h, show, text } from './dom'
 
 const minutes = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 
+export interface Person { name: string; face?: string; me: boolean }
+
+/** A line of a list of players. */
+export function personLine({ name, face, me }: Person) {
+  const label = h('span')
+  label.textContent = name // a name is never translated
+  return h(me ? 'li.yo' : 'li', {}, face ? h('img', { src: face, alt: '' }) : h('i'), label)
+}
+
 /** The queue of a mini game: one line for each place, and the time until it starts. */
-export function createLobby() {
-  const places = h('ul')
+export function createLobby(teamSize: number) {
+  const places = h(teamSize > 2 ? 'ul.muchos' : 'ul')
+  const size = h('small')
+  size.textContent = `${teamSize}v${teamSize}`
   const clock = h('p.reloj', { role: 'timer' })
   const el = h('section.espera', { hidden: true, 'aria-label': 'Copá la cuadra' },
-    h('h2.fina', {}, 'Copá la cuadra'),
-    h('p', {}, 'Dos contra dos. Quedate en las esquinas para sumar y sacá a los otros a trapazos. Gana el primero en llegar a 100.'),
+    h('h2.fina', {}, 'Copá la cuadra', size),
+    h('p', {}, 'Quedate en las esquinas para sumar y sacá a los otros a trapazos. Gana el primero en llegar a 100.'),
     places, clock)
   let startsAt = 0
   let shown = ''
   return {
     el,
     wait(ms: number) { startsAt = performance.now() + ms },
-    show(names: readonly string[], mine: string, capacity: number) {
+    show(people: readonly Person[], capacity: number) {
       show(el, true)
-      const now = [capacity, mine, ...names].join(' ')
+      const now = JSON.stringify([capacity, people])
       if (now === shown) return
       shown = now
-      places.replaceChildren(...Array.from({ length: capacity }, (_, i) => {
-        const place = h(names[i] ? 'li' : 'li.libre', {}, names[i] ? '' : 'Buscando…')
-        if (names[i]) place.textContent = names[i] // a name is never translated
-        place.classList.toggle('yo', !!names[i] && names[i] === mine)
-        return place
-      }))
+      places.replaceChildren(...Array.from({ length: capacity }, (_, i) => people[i] ? personLine(people[i]) : h('li.libre', {}, h('i'), h('span', {}, 'Buscando…'))))
     },
     tick() {
       if (el.hidden) return

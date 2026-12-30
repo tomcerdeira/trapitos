@@ -11,6 +11,7 @@ import type { Player } from '../people/types'
 import type { World } from '../play/world'
 import { type Persona, randomPersona, START, unpackLook } from '../persona'
 import { seeded } from '../rules'
+import { drawFace } from './face'
 import { createMatch } from './match'
 import { connectRoom, type Looks, type Position } from './socket'
 
@@ -23,8 +24,8 @@ type Project = (x: number, y: number, z: number) => { x: number; y: number; visi
 
 const readLook = (look: string): Persona => unpackLook(Uint8Array.from(atob(look.replaceAll('-', '+').replaceAll('_', '/')), c => c.charCodeAt(0))) ?? START
 
-export function createRoom(world: World, edge: Edge, ui: HTMLElement, project: Project) {
-  const { city, rig, input, player, sound } = world
+export function createRoom(world: World, edge: Edge, ui: HTMLElement, project: Project, teamSize: number, pause: () => void) {
+  const { look, city, rig, input, player, sound } = world
   const page = window.frameElement ? parent : window
   const root = new Group()
   player.root.visible = false
@@ -32,6 +33,8 @@ export function createRoom(world: World, edge: Edge, ui: HTMLElement, project: P
   const looks = new Map<number, string>()
   const worn = new Map<number, string>()
   const names = new Map<number, string>()
+  /** Undefined while the picture is on its way. */
+  const faces = new Map<number, string | undefined>()
   let present: Position[] = []
   let dressing = Promise.resolve()
   const yaw = Math.atan2(edge.dx, edge.dz)
@@ -51,12 +54,12 @@ export function createRoom(world: World, edge: Edge, ui: HTMLElement, project: P
     page.location.replace('/online')
   }
   const whistle = () => { if (target) connection.send({ type: 'whistle' }) }
-  const hud = roomHud(ui, input, leave, whistle, () => connection.send({ type: 'play' }))
+  const hud = roomHud(ui, input, teamSize, leave, pause, whistle, () => connection.send({ type: 'play', team_size: teamSize }))
   const actorOf = (id: number) => id === seat ? player : guests.get(id)?.actor
   const match = createMatch(world, edge, hud.match, {
     me: () => seat,
     actor: actorOf,
-    name: id => names.get(id) ?? '…',
+    person,
     dress(id) { const look = looks.get(id); if (look !== undefined) dressing = dressing.then(() => dress(id, look)) },
     send: action => connection.send(action),
   })
@@ -65,9 +68,24 @@ export function createRoom(world: World, edge: Edge, ui: HTMLElement, project: P
   /** Everybody draws the same bot, because the seed is the room and the seat. */
   const lookOf = (id: number, look: string) => look ? readLook(look) : randomPersona(seeded(parseInt(roomId, 16) + id))
 
+  function person(id: number) {
+    return { name: names.get(id) ?? '…', face: faces.get(id), me: id === seat }
+  }
+
+  async function picture(id: number, actor: Player) {
+    const room = roomId, worn = looks.get(id)
+    faces.set(id, undefined)
+    try {
+      const face = await drawFace(look.renderer, actor)
+      if (room !== roomId || worn !== looks.get(id) || !faces.has(id)) return
+      faces.set(id, face)
+      showLobby()
+    } catch (e) { console.error('A trapito has no picture', e) }
+  }
+
   function showLobby() {
     if (!waiting) return hud.lobby.hide()
-    hud.lobby.show(present.filter(p => p.connected).map(p => names.get(p.seat) ?? '…'), names.get(seat) ?? '', capacity)
+    hud.lobby.show(present.filter(p => p.connected).map(p => person(p.seat)), capacity)
   }
 
   async function dress(id: number, look: string) {
@@ -92,6 +110,7 @@ export function createRoom(world: World, edge: Edge, ui: HTMLElement, project: P
       names.set(id, name)
       if (looks.get(id) === look) continue
       looks.set(id, look)
+      faces.delete(id)
       const old = guests.get(id)
       if (old) old.actor.root.visible = false
       dressing = dressing.then(() => dress(id, look))
@@ -109,6 +128,7 @@ export function createRoom(world: World, edge: Edge, ui: HTMLElement, project: P
     looks.clear()
     worn.clear()
     names.clear()
+    faces.clear()
     match.lost()
     for (const { actor } of guests.values()) actor.root.visible = false
   }
@@ -187,7 +207,7 @@ export function createRoom(world: World, edge: Edge, ui: HTMLElement, project: P
     hud.offer(false)
     for (const { actor } of guests.values()) actor.root.visible = false
     hud.status(label)
-  }, () => page.location.replace('/online'))
+  }, () => page.location.replace('/online'), teamSize)
 
   function move(f: Frame, at: Vec2, now: number) {
     const pos = player.pos
@@ -222,12 +242,15 @@ export function createRoom(world: World, edge: Edge, ui: HTMLElement, project: P
 
   return {
     root,
+    leave,
     get ready() { return !!target },
     update(f: Frame) {
       const now = performance.now()
       if (target) move(f, target, now)
       if (input.pressed('silbar')) whistle()
       if (input.pressed('latigazo')) match.hit()
+      const plain = present.find(({ seat: id }) => !faces.has(id) && worn.has(id) && worn.get(id) === looks.get(id) && actorOf(id)?.root.visible)
+      if (plain) void picture(plain.seat, actorOf(plain.seat)!)
       match.update(f)
       hud.match.tick()
       hud.lobby.tick()

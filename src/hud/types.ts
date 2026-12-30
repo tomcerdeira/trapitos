@@ -46,7 +46,7 @@ export interface Marker {
 }
 export type SelfiePose = 'selfieBeso' | 'selfieFuerza' | 'selfieSaludo' | 'selfieTrapo' | 'selfiePulgar' | 'selfieDedos'
 export type Controls = 'teclado' | 'tactil'
-export interface PauseActions { resume(): void; mute(): boolean; title(): void; credits(): void; volume: Volumen; tune(g: Grupo, v: number, done: boolean): void; muted?: boolean; tutorial?: { active: boolean; toggle(): void } }
+export interface PauseActions { resume(): void; mute(): boolean; title(): void; credits(): void; volume: Volumen; tune(g: Grupo, v: number, done: boolean): void; muted?: boolean; tutorial?: { active: boolean; toggle(): void }; online?: boolean }
 export type LessonId = 'mover' | 'silbar' | 'guiar' | 'frenar' | 'precio' | Leccion
 export interface PriceAsk { plan: CarPlan; amounts: Record<Exclude<Price, 'partido'>, number> & { partido?: number }; seconds: number }
 export interface Medida { at: number; from: number; to: number }
@@ -76,6 +76,7 @@ export interface Hud {
   minimap(center: Vec2, yaw: number, blips: readonly Blip[], route?: readonly Vec2[]): void
   markers(list: readonly Marker[]): void
   visible(on: boolean): void
+  /** `online` is the menu of a mini game: it does not stop, and `title` leaves it. */
   pause(a: PauseActions | null, controls?: Controls): void
   lesson(id: LessonId | null): void
   loading(f: number, text: string): void

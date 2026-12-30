@@ -1,8 +1,8 @@
 import './match.css'
-import './lobby.css'
 import type { Input } from '../core/inputTypes'
 import type { MatchState, Team } from '../online/socket'
 import { h, show, text } from './dom'
+import { type Person, personLine } from './lobby'
 import { KEY } from './prompts'
 import { createSpeech } from './speech'
 
@@ -14,7 +14,7 @@ const WON = ['¡Ganan las camisas!', '¡Ganan los chalecos!'] as const
 /** The same number as POINTS_TO_WIN in the room server. */
 const GOAL = 100
 
-export interface Member { name: string; team: Team; me: boolean }
+export interface Member extends Person { team: Team }
 
 export type MatchHud = ReturnType<typeof createMatchHud>
 
@@ -48,11 +48,7 @@ export function createMatchHud(host: HTMLElement, input: Input) {
     text(verdict, winner === null ? 'Empate' : mine === undefined ? WON[winner] : winner === mine ? 'Ganó tu equipo' : 'Perdió tu equipo')
     const order: readonly Team[] = winner === 1 ? [1, 0] : [0, 1]
     teams.replaceChildren(...order.map(team => {
-      const list = h('ul', {}, ...members.filter(m => m.team === team).map(({ name, me }) => {
-        const line = h(me ? 'li.yo' : 'li')
-        line.textContent = name // a name is never translated
-        return line
-      }))
+      const list = h(members.length > 4 ? 'ul.muchos' : 'ul', {}, ...members.filter(m => m.team === team).map(personLine))
       const el = h(winner === null || winner === team ? 'div' : 'div.pierde', {},
         h('header', {}, h('b', {}, winner === null ? NAMES[team] : winner === team ? 'Ganadores' : 'Perdedores'), h('b.fina', {}, String(score[team]))), list)
       el.style.setProperty('--equipo', TEAM_COLORS[team])

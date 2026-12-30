@@ -11,7 +11,7 @@ import { createStreetLife } from './city/streetLife'
 import { createTerrain } from './city/terrain'
 import { createInput } from './core/input'
 import type { Frame } from './core/types'
-import type { SelfiePose } from './hud/types'
+import type { PauseActions, SelfiePose } from './hud/types'
 import { U } from './core/uniforms'
 import { challengeUrl, download, drawCard, drawShot, shareNative, shiftText, toPng, tweetUrl } from './hud/card'
 import { createFront } from './hud/front'
@@ -56,7 +56,9 @@ import { createSound } from './sound/sound'
 const canvas = document.querySelector<HTMLCanvasElement>('#c')!
 let save = loadSave()
 let fresh: readonly HazanaId[] = [] // feats the day end has not told yet
-const online = ROOM_URL && location.hash === '#copa-la-cuadra'
+const game = /^#copa-la-cuadra(?:-([1-4])v\1)?$/.exec(location.hash)
+const teamSize = Number(game?.[1] ?? 2)
+const online = ROOM_URL && game
 if (!online) countReload()
 const retoRaw = Number(new URLSearchParams(location.search).get('reto'))
 const reto = Number.isInteger(retoRaw) && retoRaw > 0 && retoRaw < 200 ? retoRaw : null
@@ -212,7 +214,7 @@ function joinRoom() {
   rig.foe = rig.stage = null
   sound.place('boca')
   look.env.hours = 16
-  room = createRoom(world, cuadras.get('boca')!.edge, ui, toScreen)
+  room = createRoom(world, cuadras.get('boca')!.edge, ui, toScreen, teamSize, openRoomPause)
   scene.add(room.root)
 }
 function go() { count('juega'); void enter(() => startShift()).then(collect) }
@@ -236,7 +238,7 @@ function welcome(then: () => void) {
 function skipTutorial(tutorial: ReturnType<typeof skipped> = null) { count('salta-tutorial'); world.update({ tutorial }) }
 /** Another tab saved after this one: this one stops, so it can not write over it. */
 function otherTab() {
-  if (elsewhere || lost) return
+  if (elsewhere || lost || room) return
   elsewhere = true
   sound.setMuted(true)
   void hud.choice('Abierto en otra pestaña', 'El juego sigue en la otra pestaña. Si jugás acá, arranca de lo último que se guardó.', ['Jugar acá']).then(() => location.reload())
@@ -577,9 +579,7 @@ function loseImage() {
   })
 }
 
-function openPause() {
-  const back = mode
-  mode = 'panel'
+function pauseWith(rest: Pick<PauseActions, 'resume' | 'title' | 'credits' | 'tutorial' | 'online'>) {
   sound.play('uiAbrir')
   hud.pause({
     get volume() { return save.volumen },
@@ -590,7 +590,18 @@ function openPause() {
       if (g === 'voces') sound.play('dale')
       if (g === 'efectos') sound.play('moneda')
     },
-    muted: save.muted, credits: () => hud.credits(), mute() { toggleMute(); return save.muted },
+    muted: save.muted, mute() { toggleMute(); return save.muted },
+    ...rest,
+  })
+}
+function openRoomPause() {
+  pauseWith({ online: true, credits() {}, resume() { sound.play('uiCerrar'); hud.pause(null) }, title: () => room!.leave() })
+}
+function openPause() {
+  const back = mode
+  mode = 'panel'
+  pauseWith({
+    credits: () => hud.credits(),
     resume() { sound.play('uiCerrar'); hud.pause(null); mode = back },
     tutorial: daily || back === 'preso' ? undefined : {
       active: practicing(save),
@@ -682,6 +693,7 @@ function step(real: number) {
   } else f.focus.set(player.pos.x, 0, player.pos.z)
   U.uReveal.value.set(player.pos.x, player.pos.y + 1.2, player.pos.z, (room || mode === 'juego') && player.mode !== 'manejar' && !rig.stage?.at && !rig.filming ? 1 : 0)
   if (room) {
+    if (room.ready && !hud.open && input.pressed('pausa')) openRoomPause()
     for (const s of scenery) s.update(f)
     room.update(f)
     look.setGlows([...streets.glows(), ...buildings.glows(), ...hitos.glows()])
@@ -745,7 +757,7 @@ function resize() {
 }
 addEventListener('resize', resize)
 // Chrome uses the first Esc to release the mouse: that is also a pause.
-document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) interrupt() })
+document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) return; if (room?.ready && !hud.open) openRoomPause(); else interrupt() })
 const keepDay = () => { if (!takenOver()) shift?.keep() }
 document.addEventListener('visibilitychange', () => { if (document.hidden) keepDay() })
 addEventListener('pagehide', keepDay)
