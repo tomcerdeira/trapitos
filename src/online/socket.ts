@@ -14,7 +14,7 @@ export type Looks = [seat: number, look: string, name: string][]
 export type Team = 0 | 1
 export type DropKind = 'trapo' | 'mate' | 'conos'
 export type PassKind = 'pelota' | 'caballos' | 'taxi' | 'bicis' | 'hinchada' | 'limusina' | 'deportivo' | 'colectivo'
-export interface Pass { kind: PassKind; direction: 1 | -1; z: number; sway: number; speed: number; half_width: number; starts_in_ms: number }
+export interface Pass { kind: PassKind; direction: 1 | -1; z: number; sway: number; speed: number; half_length: number; half_width: number; starts_in_ms: number }
 export interface MatchState {
   type: 'match'
   phase: 'countdown' | 'play' | 'over'

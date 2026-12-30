@@ -204,6 +204,7 @@ export function createMatch(world: World, hud: MatchHud, room: Room) {
     const mine = next.players.find(p => p.seat === room.me())?.team
     state = next
     paint(next)
+    double!.rotation.y = mine === 0 ? Math.PI : 0 // it reads well from the base of this team
     hud.show(next, mine, next.players.map(({ seat, team }) => ({ ...room.person(seat), team })))
     putDrop(next.drop)
     givePowers(next.players)

@@ -86,6 +86,13 @@ export function createPassers({ city, crowd, traffic, puesto, sound }: World) {
     path.geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(points, 3)).setIndex(faces)
   }
 
+  /** The band goes away behind the thing. */
+  function erasePath({ direction, speed, half_length }: Pass, seconds: number) {
+    const all = path.geometry.index!.count
+    const gone = THREE.MathUtils.clamp(Math.floor((speed * seconds - START - half_length + DANGER) / PATH_STEP) * 6, 0, all)
+    path.geometry.setDrawRange(direction > 0 ? gone : 0, all - gone)
+  }
+
   function makeHorses() {
     return COATS.map(([coat, mane], i) => {
       const steps = [0.9, -0.9].map(step => puesto.make(`caballo ${i} ${step}`, o => caballo(o.solido, pintura(coat, 0.95), pintura(mane, 0.95), false, step)))
@@ -150,6 +157,7 @@ export function createPassers({ city, crowd, traffic, puesto, sound }: World) {
       if (now && seconds * now.pass.speed > START * 2) clear()
       if (now) {
         path.visible = true
+        erasePath(now.pass, seconds)
         paint.opacity = left > 0 ? 0.24 + 0.12 * Math.sin(f.t * 9) : 0.16
       }
       const poses = (spots: readonly Spot[]) => spots.map(spot => poseOf(now!.pass, seconds, spot))
