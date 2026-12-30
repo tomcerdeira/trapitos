@@ -35,3 +35,4 @@
   .marear { bottom: calc(var(--aba) + 54px); font-size: 15px; }
 }
 .sala:has(> .autos:not([hidden])) .indicacion { display: none; }
+.sala:has(> .guia:not([hidden])) .manos .btn:not(.trapazo) { display: none; }
