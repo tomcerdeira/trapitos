@@ -172,11 +172,9 @@ class Trapito implements Player {
     this.speedBonus = 1 + k * 0.03
     if (slowly) this.accessories.update() // here and not in the next frame, which has work of its own
   }
-  async wear(look: Persona) {
-    if (!this.aspecto) {
-      await this.setGear(0, 0, {}, true)
-      this.aspecto = await this.makeAspecto()
-    }
+  async wear(look: Persona, puesta: Puesta = {}) {
+    await this.setGear(0, 0, puesta, true)
+    this.aspecto ??= await this.makeAspecto()
     this.aspecto.wear(look)
     this.body.scale.setScalar(this.aspecto.height)
   }

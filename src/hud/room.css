@@ -2,7 +2,8 @@
 .sala .cartel { margin-right: auto; padding: 10px 16px; background: var(--velo); border-left: 4px solid var(--oro); border-radius: 3px; text-shadow: var(--sombra); }
 .sala .cartel b { font-size: 24px; color: var(--oro); }
 .sala .cartel p { font-weight: 650; }
-.sala > button { position: absolute; bottom: var(--aba); right: var(--der); }
+.sala .manos { position: absolute; bottom: var(--aba); right: var(--der); display: flex; align-items: flex-end; gap: 12px; }
+.sala.en-partido .invitar { display: none; }
 .sala .indicacion { position: absolute; bottom: var(--aba); left: var(--izq); font-weight: 650; text-shadow: var(--sombra); }
 .sala input { position: absolute; top: calc(var(--arr) + 84px); right: var(--der); width: min(400px, 84vw); padding: 12px; font-size: 16px; user-select: text; pointer-events: auto; }
 @media (max-height: 460px), (max-width: 700px) {

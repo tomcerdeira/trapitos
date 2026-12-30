@@ -8,8 +8,20 @@ const SNAPSHOT_PLAYER_BYTES = 10
 export interface Position { seat: number; x: number; z: number; heading: number; connected: boolean }
 interface Joined { type: 'joined'; room_id: string; seat: number; token: string; capacity: number; half_length: number; half_width: number }
 export type Looks = [seat: number, look: string][]
-type Message = Joined | { type: 'looks'; looks: Looks } | { type: 'state'; players: Position[] } | { type: 'whistle'; seat: number } | { type: 'pong' }
-type Action = { type: 'move'; x: number; z: number } | { type: 'whistle' | 'ping' | 'leave' }
+export type Team = 0 | 1
+export interface MatchState {
+  type: 'match'
+  phase: 'countdown' | 'play' | 'over'
+  ends_in_ms: number
+  winner: Team | null
+  score: [number, number]
+  corner_half_length: number
+  corners: { x: number; owner: Team | null; taker: Team | null; progress: number }[]
+  players: { seat: number; team: Team; down: boolean }[]
+}
+export interface Struck { type: 'struck'; seat: number; by: number; fell: boolean }
+type Message = MatchState | Struck | { type: 'swing'; seat: number } | Joined | { type: 'looks'; looks: Looks } | { type: 'state'; players: Position[] } | { type: 'whistle'; seat: number } | { type: 'pong' }
+export type Action = { type: 'move'; x: number; z: number } | { type: 'whistle' | 'ping' | 'leave' | 'start' | 'hit' }
 
 function decodeSnapshot(data: ArrayBuffer, identity: Joined | null): Message | null {
   const count = (data.byteLength - 1) / SNAPSHOT_PLAYER_BYTES

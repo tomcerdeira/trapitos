@@ -8,8 +8,8 @@ const SHAPE = {
   rombo: 'M13 0l12 13-12 18L1 13Z',
   triangulo: 'M1 3h24L13 31Z',
 } as const
-const RANK: Record<Kind, number> = { chorro: 9, policia: 8, grua: 7, jefe: 6, novia: 5.5, cliente: 5, mision: 4, lugar: 3, kiosco: 2, busca: 1 }
-const EDGE: ReadonlySet<Kind> = new Set(['chorro', 'policia', 'grua', 'cliente', 'jefe', 'novia'])
+const RANK: Record<Kind, number> = { chorro: 9, policia: 8, grua: 7, jefe: 6, novia: 5.5, cliente: 5, camisa: 5, chaleco: 5, esquina: 5.2, esquinaCamisa: 5.2, esquinaChaleco: 5.2, mision: 4, lugar: 3, kiosco: 2, busca: 1 }
+const EDGE: ReadonlySet<Kind> = new Set(['chorro', 'policia', 'grua', 'cliente', 'jefe', 'novia', 'camisa', 'chaleco', 'esquina', 'esquinaCamisa', 'esquinaChaleco'])
 const BOX = { w: 54, h: 76 }
 const SHIFTS: [number, number][] = [[0, 0], [BOX.w, 0], [-BOX.w, 0], [0, -BOX.h]]
 const PHONE_SHIFTS: [number, number][] = [...SHIFTS, [0, BOX.h], [BOX.w * 2, 0], [-BOX.w * 2, 0], [BOX.w, BOX.h], [-BOX.w, BOX.h]]

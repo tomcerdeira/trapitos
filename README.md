@@ -89,6 +89,8 @@ An account pays before it makes a trapito: 19,999 pesos each 12 months, as a Mer
 
 A player needs a paid account and a trapito to enter a room. `GET room` gives a ticket that lasts two minutes and carries the id of the account and the look. An account has one seat: when it enters again, the room server closes the first one. The API signs the ticket with a key that it makes from `JWT_SECRET`, and the [room server](https://github.com/tomcerdeira/trapitos-server) checks it with the public half. If `JWT_SECRET` changes, change `TICKET_PUBLIC_KEY` there too. `bun run dev` does not serve `api`, so a room does not open there.
 
+A room has one mini game, Copá la cuadra. Two teams fight for three corners of the block. The room server decides the hits, the pushes and the score. `src/online/match.ts` draws them and `src/hud/match.ts` shows the score.
+
 ## Hosting
 
 The site is static. The live game loads the big files in `public/a` from [jsDelivr](https://www.jsdelivr.com), at the commit written in `COMMIT` in [src/files.ts](src/files.ts). If that fails, it loads them from its own domain. When you change a file in `public/a`:

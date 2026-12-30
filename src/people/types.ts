@@ -42,7 +42,7 @@ export interface Player extends System {
   teleport(x: number, z: number, heading: number): void
   setGear(trapo: number, zapatillas: number, puesta?: Puesta, slowly?: boolean): Promise<void>
   /** In the basic clothes. `setGear` does not work after it. */
-  wear(look: Persona): Promise<void>
+  wear(look: Persona, puesta?: Puesta): Promise<void>
   setObstacles(near: (x: number, z: number, r: number) => Box[]): void
 }
 

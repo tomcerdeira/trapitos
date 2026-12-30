@@ -10,11 +10,13 @@ import { damp } from '../people/solid'
 import type { Player } from '../people/types'
 import type { World } from '../play/world'
 import { type Persona, START, unpackLook } from '../persona'
+import { createMatch } from './match'
 import { connectRoom, type Looks, type Position } from './socket'
 
 const MOVE_MS = 50
 const FOLLOW_SPEED = 7.5
 const SHOW_PIN_AT = 12
+const JUMP = 5
 const GUEST_TEXTURE_SIZE = 256
 type Project = (x: number, y: number, z: number) => { x: number; y: number; visible: boolean; behind: boolean }
 
@@ -40,18 +42,30 @@ export function createRoom(world: World, edge: Edge, ui: HTMLElement, invite: st
   let moving = false, lastSent = 0
   let capacity = 0
   let occupancy = ''
+  let onlineCount = 0
+  let running = false, played = false
 
   const leave = () => {
     connection.leave()
     page.location.replace('/online')
   }
   const whistle = () => { if (target) connection.send({ type: 'whistle' }) }
-  const hud = roomHud(ui, leave, whistle)
+  const hud = roomHud(ui, input, leave, whistle, () => connection.send({ type: 'start' }))
+  const actorOf = (id: number) => id === seat ? player : guests.get(id)?.actor
+  const match = createMatch(world, edge, hud.match, {
+    me: () => seat,
+    actor: actorOf,
+    dress(id) { const look = looks.get(id); if (look !== undefined) dressing = dressing.then(() => dress(id, look)) },
+    send: action => connection.send(action),
+  })
+  root.add(match.root)
+
+  const offer = () => hud.offer(!running, onlineCount, played)
 
   async function dress(id: number, look: string) {
     await turn()
     if (looks.get(id) !== look) return
-    let actor = id === seat ? player : guests.get(id)?.actor
+    let actor = actorOf(id)
     if (!actor) {
       actor = createPlayer(city, input, () => 0, GUEST_TEXTURE_SIZE)
       actor.root.visible = false
@@ -59,7 +73,7 @@ export function createRoom(world: World, edge: Edge, ui: HTMLElement, invite: st
       guests.set(id, { actor, pinUntil: 0 })
       await turn()
     }
-    try { await actor.wear(readLook(look)) } catch (e) { console.error('A trapito has no look', e) }
+    try { await actor.wear(readLook(look), match.clothes(id)) } catch (e) { console.error('A trapito has no look', e) }
     worn.set(id, look)
     if (id === seat) player.root.visible = true
     else positionGuest(id)
@@ -81,7 +95,7 @@ export function createRoom(world: World, edge: Edge, ui: HTMLElement, invite: st
     const { actor } = guest
     const at = point(p)
     const heading = yaw - p.heading
-    if (!actor.root.visible) {
+    if (!actor.root.visible || Math.hypot(actor.pos.x - at.x, actor.pos.z - at.z) > JUMP) {
       actor.teleport(at.x, at.z, heading)
       actor.root.visible = true
       guest.pinUntil = 0
@@ -104,7 +118,9 @@ export function createRoom(world: World, edge: Edge, ui: HTMLElement, invite: st
     const label = offline ? `${online.length}/${capacity} · ${offline} sin conexión` : `${online.length}/${capacity} en la sala`
     if (first || label !== occupancy) {
       occupancy = label
+      onlineCount = online.length
       hud.status(label, players.length < capacity ? link : '', true)
+      offer()
     }
     for (const [id, { actor }] of guests) {
       if (!online.some(p => p.seat === id)) actor.root.visible = false
@@ -126,28 +142,41 @@ export function createRoom(world: World, edge: Edge, ui: HTMLElement, invite: st
       case 'state': state(message.players); break
       case 'whistle': {
         const guest = guests.get(message.seat)
-        const who = message.seat === seat ? player : guest?.actor
+        const who = actorOf(message.seat)
         if (!who?.root.visible) break
         who.gesture('silbar')
         sound.play('silbido', who.pos)
         if (guest) guest.pinUntil = performance.now() + 1500
+        break
       }
+      case 'match': running = message.phase !== 'over'; played = true; match.receive(message); offer(); break
+      case 'swing': case 'struck': match.receive(message)
     }
   }, label => {
     target = null
     present = []
+    running = false
+    match.lost()
     for (const { actor } of guests.values()) actor.root.visible = false
     hud.status(label)
   }, () => page.location.replace('/online?sala=' + encodeURIComponent(invite ?? '')))
 
   function move(f: Frame, at: Vec2, now: number) {
     const pos = player.pos
-    if (player.speed < 0.1 || Math.hypot(pos.x - at.x, pos.z - at.z) > 1) {
+    if (Math.hypot(pos.x - at.x, pos.z - at.z) > JUMP) {
+      const me = present.find(p => p.seat === seat)!
+      player.teleport(at.x, at.z, yaw - me.heading)
+      rig.film(() => {}) // a cut: follow() alone keeps the old camera direction
+      rig.follow(player)
+    }
+    const carried = match.carries(seat)
+    if (carried || player.speed < 0.1 || Math.hypot(pos.x - at.x, pos.z - at.z) > 1) {
       pos.x = damp(pos.x, at.x, 12, f.dt)
       pos.z = damp(pos.z, at.z, 12, f.dt)
     }
     const { x, z } = pos
     player.update(f)
+    if (carried) { moving = false; return }
     const on = city.onEdge(edge, pos.x, pos.z)
     if (Math.abs(on.t - center) > halfLength || Math.abs(on.side) > halfWidth) {
       const bounded = city.pointOn(edge, clamp(on.t, center - halfLength, center + halfLength), clamp(on.side, -halfWidth, halfWidth))
@@ -173,16 +202,26 @@ export function createRoom(world: World, edge: Edge, ui: HTMLElement, invite: st
       const now = performance.now()
       if (target) move(f, target, now)
       if (input.pressed('silbar')) whistle()
+      if (input.pressed('latigazo')) match.hit()
+      match.update(f)
+      hud.match.tick()
       const pins: Marker[] = []
       for (const [id, { actor, pinUntil }] of guests) {
         if (!actor.root.visible) continue
+        const at = match.carries(id) && present.find(p => p.seat === id)
+        if (at) {
+          const to = point(at)
+          actor.pos.x = damp(actor.pos.x, to.x, 12, f.dt)
+          actor.pos.z = damp(actor.pos.z, to.z, 12, f.dt)
+        }
         actor.update(f)
         if (!rig.still) continue
         const pos = actor.pos
         const screen = project(pos.x, pos.y + 2.2, pos.z)
         const dist = pos.distanceTo(player.pos)
-        if (dist > SHOW_PIN_AT || !screen.visible || now < pinUntil) pins.push({ ...screen, id: String(id), kind: 'cliente', dist })
+        if (dist > SHOW_PIN_AT || !screen.visible || now < pinUntil) pins.push({ ...screen, id: String(id), kind: match.kind(id), dist })
       }
+      if (rig.still) pins.push(...match.pins(project))
       hud.markers.set(pins)
     },
   }
