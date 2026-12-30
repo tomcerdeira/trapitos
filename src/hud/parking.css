@@ -36,3 +36,7 @@
 }
 .sala:has(> .autos:not([hidden])) .indicacion { display: none; }
 .sala:has(> .guia:not([hidden])) .manos .btn:not(.trapazo) { display: none; }
+@media (max-width: 700px) and (orientation: portrait) {
+  .autos { top: calc(var(--arr) + 76px); }
+  .sala > .clavadas { top: calc(var(--arr) + 140px); }
+}

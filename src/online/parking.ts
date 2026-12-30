@@ -100,13 +100,15 @@ export function createParking(world: World, host: HTMLElement, input: Input, roo
   }
 
   /** From the other side of the road, with the players and the car behind them. */
-  function shot(view: View) {
-    const { x } = state!.cars[state!.round], middle = edge.length / 2 + x
+  function filmRow({ cars, round }: ParkingState) {
+    const middle = edge.length / 2 + cars[round].x
     const from = city.pointOn(edge, middle + 1.4, -edge.road / 2 + 0.9), to = city.pointOn(edge, middle, 1)
-    view.pos.set(from.x, city.groundAt(from.x, from.z) + 2.3, from.z)
-    view.look.set(to.x, city.groundAt(to.x, to.z) + 1, to.z)
-    view.fov = 62
-    view.roll = 0
+    rig.film((view: View) => {
+      view.pos.set(from.x, city.groundAt(from.x, from.z) + 2.3, from.z)
+      view.look.set(to.x, city.groundAt(to.x, to.z) + 1, to.z)
+      view.fov = 62
+      view.roll = 0
+    })
   }
 
   function receive(next: ParkingState) {
@@ -203,7 +205,7 @@ export function createParking(world: World, host: HTMLElement, input: Input, roo
       dust.update(Math.min(f.dt, 0.1))
       react(f.dt)
       if (isPosing && Math.hypot(input.move.x, input.move.y) > 0.2) walk()
-      if ((inRow() || isPosing) && room.ready() && !rig.filming) rig.film(shot)
+      if (state && (inRow() || isPosing) && room.ready() && !rig.filming) filmRow(state)
     },
   }
 }

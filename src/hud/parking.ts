@@ -62,8 +62,8 @@ export function createParkingHud(host: HTMLElement, input: Input, choose: (seat:
     const dizzy = parkers.find(p => p.dizzy), chooser = parkers.find(p => p.seat === seat)
     show(picker, phase === 'reveal' && !!(dizzy || chooser))
     if (picker.hidden) return
-    choices = seat === me ? parkers.filter(p => p.seat !== me).sort((a, b) => b.points - a.points).slice(0, PICK_KEYS.length).map(p => p.seat) : []
-    rivals.replaceChildren(...choices.map((id, i) => h('button.btn', { type: 'button', onclick: () => pick(i) }, h('kbd.tecla', {}, KEY[PICK_KEYS[i]]), name(h('span'), parkers.find(p => p.seat === id)!))))
+    choices = seat === me ? parkers.filter(p => p.seat !== me).sort((a, b) => b.points - a.points).map(p => p.seat) : []
+    rivals.replaceChildren(...choices.map((id, i) => h('button.btn', { type: 'button', onclick: () => pick(i) }, !!PICK_KEYS[i] && h('kbd.tecla', {}, KEY[PICK_KEYS[i]]), name(h('span'), parkers.find(p => p.seat === id)!))))
     if (seat === me) return text(title, 'Quedaste último. ¿A quién mareás?')
     if (dizzy) return dizzy.seat === me ? text(title, 'Te marearon. El próximo auto va a costar') : title.replaceChildren(name(h('b'), dizzy), ' ', h('span', {}, 'va con mareo al próximo auto'))
     title.replaceChildren(name(h('b'), chooser!), ' ', h('span', {}, players.length > 2 ? 'elige a quién marear' : ''))
@@ -72,7 +72,10 @@ export function createParkingHud(host: HTMLElement, input: Input, choose: (seat:
   function finish({ winners }: ParkingState, me: number, parkers: readonly Parker[], isNew: boolean) {
     const won = winners.includes(me), tied = winners.length > 1
     if (won) text(verdict, tied ? 'Empate' : 'Clavaste mejor que nadie')
-    else verdict.replaceChildren(h('span', {}, 'Ganó'), ' ', name(h('span'), parkers.find(p => p.seat === winners[0])!))
+    else {
+      const best = parkers.filter(p => winners.includes(p.seat)) // a winner can leave before the end of the result
+      if (best.length) verdict.replaceChildren(h('span', {}, best.length > 1 ? 'Ganaron' : 'Ganó'), ' ', ...best.flatMap((p, i) => i ? [', ', name(h('span'), p)] : [name(h('span'), p)]))
+    }
     ranking.replaceChildren(...[...parkers].sort((a, b) => b.points - a.points || (a.best ?? 1e6) - (b.best ?? 1e6)).map(p => line(p, p.best === null ? 'No clavó ninguno' : `Su mejor auto: ${p.best} cm`, String(p.points))))
     if (isNew) speech.shout(won ? tied ? '¡Empate!' : '¡Ganaste!' : '¡Perdiste!', won ? 'bien' : 'mal', undefined, 'ya')
   }

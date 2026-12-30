@@ -223,7 +223,7 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, game
     const first = !target
     target = point(me)
     if (arriving) arrive(me)
-    else if (first && flight !== 'sube') moveTo(me)
+    else if (first && flight !== 'sube' && !match.isAway) moveTo(me)
     const online = players.filter(p => p.connected)
     const offline = players.length - online.length
     const label = offline ? `${online.length}/${capacity} · ${offline} sin conexión` : `${online.length}/${capacity} jugadores`
