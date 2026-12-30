@@ -12,9 +12,10 @@ function roomKey() {
   return createPrivateKey({ key: Buffer.concat([PKCS8_ED25519, seed]), format: 'der', type: 'pkcs8' })
 }
 
-export function roomTicket({ id, username }: Pick<User, 'id' | 'username'>, look: Persona): string {
-  const expiry = Buffer.alloc(4)
-  expiry.writeUInt32LE(Math.floor(Date.now() / 1000) + TTL_SECONDS)
-  const body = Buffer.concat([expiry, Buffer.from(id.replaceAll('-', ''), 'hex'), Buffer.from([username.length]), Buffer.from(username), packLook(look)])
+export function roomTicket({ id, username }: Pick<User, 'id' | 'username'>, look: Persona, xp: number): string {
+  const head = Buffer.alloc(8)
+  head.writeUInt32LE(Math.floor(Date.now() / 1000) + TTL_SECONDS)
+  head.writeUInt32LE(xp, 4)
+  const body = Buffer.concat([head, Buffer.from(id.replaceAll('-', ''), 'hex'), Buffer.from([username.length]), Buffer.from(username), packLook(look)])
   return `${body.toString('base64url')}.${sign(null, body, roomKey()).toString('base64url')}`
 }

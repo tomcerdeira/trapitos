@@ -29,6 +29,16 @@ await sql`create table if not exists tries (
   n int not null,
   until timestamptz not null
 )`
+await sql`create table if not exists results (
+  id uuid primary key,
+  user_id uuid not null references users,
+  game text not null,
+  outcome text not null check (outcome in ('won', 'lost', 'tied')),
+  xp int not null check (xp >= 0),
+  stats jsonb not null,
+  created_at timestamptz not null default now()
+)`
+await sql`create index if not exists results_user_id on results (user_id, created_at)`
 const rows = await sql`select email, username, look is not null as trapito, paid_until, users.created_at from users left join subscriptions on user_id = users.id order by users.created_at`
 console.log(`Total accounts: ${rows.length}`)
 console.table(rows)

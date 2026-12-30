@@ -7,6 +7,8 @@ import type { Persona } from '../persona'
 import { currentUser, logOut, type Player, remember, rememberedPlayer, saveLook, startAccount, startForm, type User } from './account'
 import type { Creator } from './creator'
 import { findPicture, keepPicture, sameLook } from './picture'
+import { levelOf } from '../levels'
+import { askProgress } from './progress'
 import { askPayment, type Payment, startPay, stopRenewal } from './pay'
 import { hasJoined, markJoined, post, startCount, startWants } from './waitlist'
 
@@ -102,6 +104,7 @@ let after: 'wants' | 'account' = 'account'
 async function home(look: Persona | null): Promise<void> {
   show('account')
   void showPlan(askPayment)
+  void showLevel()
   const now = ++visit
   body.classList.remove('on')
   lobby.classList.toggle('empty', !look)
@@ -141,6 +144,19 @@ function leave(done: boolean): void {
   creator?.close(done)
   creator = null
   visit++
+}
+
+const levelBox = find<HTMLElement>('.level')
+async function showLevel(): Promise<void> {
+  const asked = player
+  try {
+    const { xp, ...counts } = await askProgress()
+    if (player !== asked) return
+    const { level, into, need } = levelOf(xp)
+    for (const [name, value] of Object.entries({ ...counts, level, left: need - into })) levelBox.querySelectorAll(`[data-count=${name}]`).forEach((el) => { el.textContent = String(value) })
+    levelBox.querySelector('u')!.style.transform = `scaleX(${into / need})`
+    levelBox.hidden = false
+  } catch (e) { console.error('No level', e) }
 }
 
 const plan = find<HTMLElement>('.plan'), stop = find('.stop')
@@ -238,7 +254,7 @@ out.addEventListener('click', async () => {
   leave(true)
   email = ''
   player = null
-  plan.hidden = true
+  plan.hidden = levelBox.hidden = true
   root.querySelectorAll('form').forEach((form) => form.reset())
   show('login')
 })

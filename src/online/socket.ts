@@ -9,12 +9,15 @@ const SNAPSHOT_PLAYER_BYTES = 10
 
 export interface Position { seat: number; x: number; z: number; heading: number; connected: boolean }
 interface Joined { type: 'joined'; room_id: string; place: BarrioId; danger: PassKind; seat: number; token: string; capacity: number; half_length: number; half_width: number; fill_in_ms: number }
-/** The look of a bot is empty. */
-export type Looks = [seat: number, look: string, name: string][]
+/** The look of a bot is empty. The last number is the experience before this match. */
+export type Looks = [seat: number, look: string, name: string, xp: number][]
 export type Team = 0 | 1
 export type DropKind = 'trapo' | 'mate' | 'conos'
 export type PassKind = 'pelota' | 'caballos' | 'taxi' | 'bicis' | 'hinchada' | 'limusina' | 'deportivo' | 'colectivo'
 export interface Pass { kind: PassKind; direction: 1 | -1; z: number; sway: number; speed: number; half_length: number; half_width: number; starts_in_ms: number }
+/** What a player did more than usual in the match. */
+export type PrizeKind = 'hits' | 'throws' | 'falls' | 'struck' | 'run_over' | 'captures' | 'objects'
+export interface Prize { kind: PrizeKind; count: number }
 export interface MatchState {
   type: 'match'
   phase: 'countdown' | 'play' | 'over'
@@ -27,13 +30,13 @@ export interface MatchState {
   is_double: boolean
   drop: { id: number; kind: DropKind; x: number; z: number } | null
   pass: Pass | null
-  players: { seat: number; team: Team; down: boolean; wet_rag: boolean; mate: boolean }[]
+  players: { seat: number; team: Team; down: boolean; wet_rag: boolean; mate: boolean; xp: number; prize: Prize | null }[]
 }
 /** `by` is null when the thing that crosses the street does it. */
 export interface Struck { type: 'struck'; seat: number; by: number | null; fell: boolean }
 export interface Took { type: 'took'; seat: number; kind: DropKind }
-type Message = MatchState | Struck | Took | { type: 'swing'; seat: number } | Joined | { type: 'looks'; looks: Looks } | { type: 'state'; players: Position[] } | { type: 'whistle'; seat: number } | { type: 'pong' }
-export type Action = { type: 'move'; x: number; z: number } | { type: 'play'; team_size: number } | { type: 'whistle' | 'ping' | 'leave' | 'hit' }
+type Message = MatchState | Struck | Took | { type: 'swing'; seat: number } | Joined | { type: 'looks'; looks: Looks } | { type: 'state'; players: Position[] } | { type: 'whistle'; seat: number } | { type: 'shout'; seat: number; id: number } | { type: 'result'; id: string } | { type: 'pong' }
+export type Action = { type: 'move'; x: number; z: number } | { type: 'play'; team_size: number } | { type: 'shout'; id: number } | { type: 'whistle' | 'ping' | 'leave' | 'hit' }
 
 function decodeSnapshot(data: ArrayBuffer, identity: Joined | null): Message | null {
   const count = (data.byteLength - 1) / SNAPSHOT_PLAYER_BYTES

@@ -5,8 +5,9 @@ import { createLobby } from './lobby'
 import { createMarkers } from './markers'
 import { createMatchHud } from './match'
 import { KEY } from './prompts'
+import { createShouts } from './shouts'
 
-export function roomHud(root: HTMLElement, input: Input, teamSize: number, leave: () => void, pause: () => void, whistle: () => void, play: () => void) {
+export function roomHud(root: HTMLElement, input: Input, teamSize: number, leave: () => void, pause: () => void, whistle: () => void, shout: (id: number) => void, play: () => void) {
   const status = h('p', { role: 'status' }, 'Buscando partida')
   const again = h('button.btn.lleno', { type: 'button', hidden: true, onclick: play }, 'Jugar otra vez')
   const exit = h('button.btn', { type: 'button', onclick: leave }, 'Volver')
@@ -14,14 +15,15 @@ export function roomHud(root: HTMLElement, input: Input, teamSize: number, leave
   const call = h('button.btn', { type: 'button', onclick: whistle, hidden: true }, 'Silbar', h('kbd.tecla', {}, KEY.silbar))
   const hint = h('p.indicacion', { hidden: true }, device.touch ? 'Arrastrá a la izquierda para moverte' : 'Movete con WASD o las flechas')
   const markers = createMarkers()
+  const shouts = createShouts(shout)
   const where = h('b.fina', {}, 'Copá la cuadra')
   const title = h('p.destino.fina', { hidden: true })
   const lobby = createLobby(teamSize)
-  const el = h('div.hud.sala', {}, markers.el,
+  const el = h('div.hud.sala', {}, markers.el, shouts.bubbles,
     h('div.cabecera', {}, h('div.cartel', {}, where, status), again, exit, menu),
     title, lobby.el, lobby.guide, hint)
   const match = createMatchHud(el, input)
-  el.append(h('div.manos', {}, call, match.hit))
+  el.append(h('div.manos', {}, shouts.button, call, match.hit), shouts.menu)
   el.classList.toggle('tactil', device.touch)
   root.append(el)
   document.addEventListener('keydown', e => {
@@ -31,6 +33,7 @@ export function roomHud(root: HTMLElement, input: Input, teamSize: number, leave
   let moved = false
   return {
     markers,
+    shouts,
     match,
     lobby,
     status(label: string, playing = false) {
@@ -38,6 +41,7 @@ export function roomHud(root: HTMLElement, input: Input, teamSize: number, leave
       show(exit, !playing)
       show(menu, playing)
       show(call, playing)
+      shouts.offer(playing)
       show(hint, playing && !moved)
     },
     /** While the camera flies to a place, only its name shows. */

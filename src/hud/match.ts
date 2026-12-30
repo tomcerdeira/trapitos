@@ -1,7 +1,9 @@
 import './match.css'
 import type { Input } from '../core/inputTypes'
-import type { DropKind, MatchState, PassKind, Team } from '../online/socket'
+import type { DropKind, MatchState, PassKind, Prize, Team } from '../online/socket'
 import { h, show, text } from './dom'
+import { createLevel } from './level'
+import type { Progress } from '../online/progress'
 import { type Person, personLine } from './lobby'
 import { KEY } from './prompts'
 import { createSpeech } from './speech'
@@ -25,7 +27,7 @@ const COMING: Record<PassKind, string> = {
   taxi: '¡Viene un tacho loco!', bicis: '¡Vienen las bicis!', limusina: '¡Pasa la limusina!', deportivo: '¡Guarda, un deportivo!',
 }
 
-export interface Member extends Person { team: Team }
+export interface Member extends Person { team: Team; prize: Prize | null }
 
 export type MatchHud = ReturnType<typeof createMatchHud>
 
@@ -50,7 +52,8 @@ export function createMatchHud(host: HTMLElement, input: Input) {
   const teams = h('div.equipos')
   const onward = h('p.reloj', { role: 'timer' })
   const result = h('section.espera.resultado', { hidden: true, 'aria-label': 'Resultado' }, verdict, teams, onward)
-  host.append(board, result)
+  const level = createLevel()
+  host.append(board, result, level.el, level.pop)
   const speech = createSpeech(host, h('div'), () => false)
   let endsAt = 0
   let phase: MatchState['phase'] | null = null
@@ -63,7 +66,7 @@ export function createMatchHud(host: HTMLElement, input: Input) {
     text(verdict, winner === null ? 'Empate' : mine === undefined ? WON[winner] : winner === mine ? 'Ganó tu equipo' : 'Perdió tu equipo')
     const order: readonly Team[] = winner === 1 ? [1, 0] : [0, 1]
     teams.replaceChildren(...order.map(team => {
-      const list = h(members.length > 4 ? 'ul.muchos' : 'ul', {}, ...members.filter(m => m.team === team).map(personLine))
+      const list = h(members.length > 4 ? 'ul.muchos' : 'ul', {}, ...members.filter(m => m.team === team).map(({ level: _, ...m }) => personLine(m, m.prize)))
       const el = h(winner === null || winner === team ? 'div' : 'div.pierde', {},
         h('header', {}, h('b', {}, winner === null ? NAMES[team] : winner === team ? 'Ganadores' : 'Perdedores'), h('b.fina', {}, String(score[team]))), list)
       el.style.setProperty('--equipo', TEAM_COLORS[team])
@@ -73,6 +76,9 @@ export function createMatchHud(host: HTMLElement, input: Input) {
 
   return {
     hit,
+    earn: level.earn,
+    /** The site answers after the end of the match, or too late, in the next lobby. */
+    progress(now: Progress | null) { if (phase === 'over') level.tell(now) },
     show(next: MatchState, mine: Team | undefined, members: readonly Member[]) {
       const before = phase
       phase = next.phase
@@ -117,6 +123,7 @@ export function createMatchHud(host: HTMLElement, input: Input) {
     },
     /** Returns true when the server did not take this player to the next lobby, because they did not play. */
     tick() {
+      level.tick()
       if (!phase) return false
       const left = Math.max(0, Math.ceil((endsAt - performance.now()) / 1000))
       if (phase === 'over') {
@@ -127,6 +134,6 @@ export function createMatchHud(host: HTMLElement, input: Input) {
       text(clock, `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`)
       return false
     },
-    hide() { phase = null; show(board, false); show(hit, false); show(result, false); speech.clear() },
+    hide() { phase = null; show(board, false); show(hit, false); show(result, false); level.clear(); speech.clear() },
   }
 }

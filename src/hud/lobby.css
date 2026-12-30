@@ -7,6 +7,7 @@
 .espera li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .espera li :is(img, i) { flex: none; width: 34px; height: 34px; border-radius: 50%; background: #8fa9c4; }
 .espera li.libre i { background: rgba(255, 246, 224, 0.16); }
+.espera li em { flex: none; margin-left: auto; color: var(--oro); font-size: 14px; font-style: normal; font-weight: 700; }
 .espera .muchos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .espera:has(.muchos) { width: min(420px, 44vw); }
 .espera li.yo { box-shadow: inset 4px 0 0 var(--oro); }
@@ -27,6 +28,7 @@
   .espera ul { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 8px 0; }
   .espera li { gap: 6px; padding: 3px 7px; font-size: 13px; }
   .espera li :is(img, i) { width: 22px; height: 22px; }
+  .espera li em { font-size: 11px; }
   .espera:has(.muchos) > h2 + p, .sala:has(.espera:not([hidden]) .muchos) .indicacion { display: none; }
   .espera .reloj { font-size: 14px; }
   .sucesos { width: min(290px, 38vw); }

@@ -247,7 +247,8 @@ export function createMatch(world: World, hud: MatchHud, room: Room) {
     state = next
     paint(next)
     double!.rotation.y = mine === 0 ? Math.PI : 0 // it reads well from the base of this team
-    hud.show(next, mine, next.players.map(({ seat, team }) => ({ ...room.person(seat), team })))
+    hud.show(next, mine, next.players.map(({ seat, team, prize }) => ({ ...room.person(seat), team, prize })))
+    hud.earn(next.players.find(p => p.seat === room.me())?.xp ?? 0)
     putDrop(next.drop)
     givePowers(next.players)
     if (next.pass && !before?.pass) {
@@ -326,6 +327,7 @@ export function createMatch(world: World, hud: MatchHud, room: Room) {
 
   return {
     root,
+    teamOf,
     receive(message: MatchState | Struck | Took | { type: 'swing'; seat: number }) {
       if (message.type === 'match') return update(message)
       if (message.type === 'struck') return strike(message)

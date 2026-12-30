@@ -8,7 +8,7 @@ const KEYS: [string[], string][] = [
   [['W', 'A', 'S', 'D'], 'Caminar'], [['Shift'], 'Correr'], [['Q'], 'Silbar'], [['E'], 'Usar'], [['F'], 'Trapazo'],
   [['M'], 'Mapa'], [['Tab'], 'Celu'], [['P'], 'Foto'],
 ]
-const ONLINE_KEYS = [KEYS.slice(0, 2), KEYS.filter(([, what]) => what === 'Silbar' || what === 'Trapazo')]
+const ONLINE_KEYS = [KEYS.slice(0, 2), [...KEYS.filter(([, what]) => what === 'Silbar' || what === 'Trapazo'), [['1', '2', '3', '4'], 'Gritar'] as [string[], string]]]
 const GUIDE_KEYS: [string[], string][] = [[['S'], 'Dale, dale'], [['W'], 'Para adelante'], [['A', 'D'], 'Quebrá'], [['Espacio'], '¡Ahí!']]
 const TOUCHES: [string, string][] = [
   ['Pulgar izquierdo', 'Caminar. A fondo, correr'], ['Arrastrar a la derecha', 'Mirar'], ['Pellizcar', 'Acercar'], ['Tocar el mapita', 'Mapa'],

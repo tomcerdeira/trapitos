@@ -1,5 +1,5 @@
 import './lobby.css'
-import type { DropKind, PassKind } from '../online/socket'
+import type { DropKind, PassKind, Prize, PrizeKind } from '../online/socket'
 import { h, show, text } from './dom'
 
 const PICTURES = import.meta.glob<string>('./peligros/*.webp', { eager: true, query: '?url&no-inline', import: 'default' })
@@ -15,13 +15,28 @@ const DROPS: readonly [DropKind, string, string][] = [
 
 const minutes = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 
-export interface Person { name: string; face?: string; me: boolean }
+/** The title, one of the things that it counts, and more than one. */
+const PRIZES: Record<PrizeKind, readonly [string, string, string]> = {
+  hits: ['Trapo de oro', 'trapazo', 'trapazos'],
+  throws: ['Limpió la cuadra', 'rival afuera', 'rivales afuera'],
+  falls: ['Besó el cordón', 'caída', 'caídas'],
+  struck: ['Imán de trapazos', 'recibido', 'recibidos'],
+  run_over: ['No miró al cruzar', 'golpe', 'golpes'],
+  captures: ['Vino a copar', 'esquina', 'esquinas'],
+  objects: ['Manoteó todo', 'objeto', 'objetos'],
+}
+
+export interface Person { name: string; face?: string; me: boolean; level?: number }
 
 /** A line of a list of players. */
-export function personLine({ name, face, me }: Person) {
+export function personLine({ name, face, me, level }: Person, prize?: Prize | null) {
   const label = h('span')
   label.textContent = name // a name is never translated
-  return h(me ? 'li.yo' : 'li', {}, face ? h('img', { src: face, alt: '' }) : h('i'), label)
+  if (prize) {
+    const [title, one, many] = PRIZES[prize.kind]
+    label.append(h('small', {}, h('b', {}, title), h('span', {}, `${prize.count} `, prize.count === 1 ? one : many)))
+  }
+  return h(me ? 'li.yo' : 'li', {}, face ? h('img', { src: face, alt: '' }) : h('i'), label, level === undefined ? null : h('em', {}, `Nv. ${level}`))
 }
 
 /** The queue of a mini game: one line for each place, and the time until it starts. */
