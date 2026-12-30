@@ -9,16 +9,18 @@ import { damp } from '../people/solid'
 import type { Player } from '../people/types'
 import type { World } from '../play/world'
 import { type Persona, randomPersona, START, unpackLook } from '../persona'
-import { seeded } from '../rules'
+import { type BarrioId, seeded } from '../rules'
 import { drawFace } from './face'
 import { createMatch } from './match'
 import { type Place, placeOf } from './places'
 import { connectRoom, type Looks, type Position } from './socket'
 
 const MOVE_MS = 50
-const FOLLOW_SPEED = 7.5
+const FOLLOW_SPEED = 10
 const SHOW_PIN_AT = 12
 const JUMP = 5
+/** A wet rag throws a player this far. */
+const THROW = 12
 const ARRIVE_SECONDS = 5.5
 const START_SECONDS = 3
 const GUEST_TEXTURE_SIZE = 256
@@ -124,12 +126,12 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, team
   }
 
   /** A new match can give this player another seat, next to other people. */
-  function enter(id: string) {
+  function enter(id: string, where: BarrioId) {
     waiting = true
     hud.offer(false)
     if (id === roomId) return
     roomId = id
-    place = placeOf(city, id)
+    place = placeOf(city, where)
     yaw = Math.atan2(place.edge.dx, place.edge.dz)
     center = place.edge.length / 2
     sound.place(place.barrio.id)
@@ -150,13 +152,15 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, team
     const { actor } = guest
     const at = point(p)
     const heading = yaw - p.heading
-    if (!actor.root.visible || Math.hypot(actor.pos.x - at.x, actor.pos.z - at.z) > JUMP) {
+    if (!actor.root.visible || Math.hypot(actor.pos.x - at.x, actor.pos.z - at.z) > reach(id)) {
       actor.teleport(at.x, at.z, heading)
       actor.root.visible = true
       guest.pinUntil = 0
     }
     actor.stand(at, { x: at.x + Math.sin(heading), z: at.z + Math.cos(heading) }, FOLLOW_SPEED)
   }
+
+  const reach = (id: number) => match.carries(id) ? THROW : JUMP
 
   function put(me: Position) {
     const at = point(me)
@@ -217,7 +221,7 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, team
   const connection = connectRoom(message => {
     switch (message.type) {
       case 'joined':
-        enter(message.room_id)
+        enter(message.room_id, message.place)
         seat = message.seat
         capacity = message.capacity
         halfLength = message.half_length
@@ -236,7 +240,7 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, team
         break
       }
       case 'match': waiting = false; match.receive(message); hud.offer(message.phase === 'over'); showLobby(); break
-      case 'swing': case 'struck': match.receive(message)
+      case 'swing': case 'struck': case 'took': match.receive(message)
     }
   }, label => {
     target = null
@@ -250,7 +254,7 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, team
 
   function move(f: Frame, at: Vec2, now: number) {
     const pos = player.pos
-    if (Math.hypot(pos.x - at.x, pos.z - at.z) > JUMP) {
+    if (Math.hypot(pos.x - at.x, pos.z - at.z) > reach(seat)) {
       moveTo(present.find(p => p.seat === seat)!)
     }
     const carried = match.carries(seat)
@@ -283,6 +287,7 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, team
   return {
     root,
     leave,
+    get engines() { return match.engines },
     get ready() { return !!target && !flight },
     update(f: Frame) {
       const now = performance.now()

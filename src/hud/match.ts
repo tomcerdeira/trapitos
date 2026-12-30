@@ -1,6 +1,6 @@
 import './match.css'
 import type { Input } from '../core/inputTypes'
-import type { MatchState, Team } from '../online/socket'
+import type { DropKind, MatchState, PassKind, Team } from '../online/socket'
 import { h, show, text } from './dom'
 import { type Person, personLine } from './lobby'
 import { KEY } from './prompts'
@@ -13,6 +13,16 @@ const WON = ['¡Ganan las camisas!', '¡Ganan los chalecos!'] as const
 
 /** The same number as POINTS_TO_WIN in the room server. */
 const GOAL = 100
+
+const TOOK: Record<DropKind, readonly [string, string]> = {
+  trapo: ['¡Trapo mojado!', 'Tu próximo trapazo empuja el doble'],
+  mate: ['¡Un mate!', 'Corrés más rápido por 10 segundos'],
+  conos: ['¡Conos!', 'Los rivales no pueden copar esa esquina'],
+}
+const COMING: Record<PassKind, string> = {
+  colectivo: '¡Guarda, el bondi!', hinchada: '¡Viene la hinchada!', pelota: '¡Guarda la pelota!', caballos: '¡Guarda los caballos!',
+  taxi: '¡Viene un tacho loco!', bicis: '¡Vienen las bicis!', limusina: '¡Pasa la limusina!', deportivo: '¡Guarda, un deportivo!',
+}
 
 export interface Member extends Person { team: Team }
 
@@ -29,6 +39,8 @@ export function createMatchHud(host: HTMLElement, input: Input) {
   })
   const clock = h('time.fina')
   const corners = [0, 1, 2].map(() => h('i', {}, h('u')))
+  const double = h('b', { hidden: true }, 'x2')
+  corners[1].append(double)
   const lead = h('span.ventaja')
   const board = h('div.tanteador', { hidden: true }, sides[0].el, h('div.medio', {}, clock, h('div.esquinas', { 'aria-hidden': 'true' }, ...corners), lead), sides[1].el)
   const hit = h('button.btn.lleno.trapazo', { type: 'button', hidden: true }, 'Trapazo', h('kbd.tecla', {}, KEY.latigazo))
@@ -40,6 +52,7 @@ export function createMatchHud(host: HTMLElement, input: Input) {
   const speech = createSpeech(host, h('div'), () => false)
   let endsAt = 0
   let phase: MatchState['phase'] | null = null
+  let isDouble = false
 
   const paint = (el: HTMLElement, team: Team | null) => { el.style.background = team === null ? '' : TEAM_COLORS[team] }
 
@@ -80,6 +93,9 @@ export function createMatchHud(host: HTMLElement, input: Input) {
         paint(fill, taker)
         fill.style.transform = `scaleX(${taker === null ? 0 : progress})`
       })
+      show(double, next.is_double)
+      if (before && phase === 'play' && next.is_double && !isDouble) speech.shout('¡Se define!', 'neutro', 'La esquina del medio vale doble', 'ya')
+      isDouble = next.is_double
       if (phase === before) return
       if (phase === 'over') tell(next, mine, members)
       if (phase === 'countdown' && mine !== undefined) speech.shout('¡Copá la cuadra!', 'neutro', WELCOME[mine], 'ya')
@@ -90,9 +106,11 @@ export function createMatchHud(host: HTMLElement, input: Input) {
       else if (mine === undefined) speech.shout(WON[winner], 'neutro', undefined, 'ya')
       else speech.shout(winner === mine ? '¡Ganaste!' : '¡Perdiste!', winner === mine ? 'bien' : 'mal', WON[winner], 'ya')
     },
-    strike(me: boolean, mine: boolean, fell: boolean) {
+    took(kind: DropKind) { speech.shout(TOOK[kind][0], 'bien', TOOK[kind][1], 'ya') },
+    warn(kind: PassKind) { speech.shout(COMING[kind], 'mal', 'Salí de la franja roja', 'ya') },
+    strike(me: boolean, mine: boolean, fell: boolean, passed: boolean) {
       if (!fell) return
-      if (me) speech.shout('¡Te sacaron!', 'mal', undefined, 'ya')
+      if (me) speech.shout(passed ? '¡Te llevó puesto!' : '¡Te sacaron!', 'mal', undefined, 'ya')
       else if (mine) speech.shout('¡Afuera!', 'bien', undefined, 'ya')
     },
     tick() {

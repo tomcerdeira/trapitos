@@ -27,6 +27,8 @@ export interface Player extends System {
   readonly stride: number
   readonly sitting: boolean
   tired: boolean
+  /** Multiplies the speed. */
+  boost: number
   home: Vec2 | null
   readonly currentGesture: Gesture | null
   mode: PlayerMode

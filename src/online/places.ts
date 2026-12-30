@@ -1,7 +1,7 @@
 import type { City, Edge } from '../city/city'
 import { ARRIVALS } from '../people/arrivals'
 import { cuadraOf } from '../play/cuadra'
-import { type Barrio, type BarrioId, BARRIOS } from '../rules'
+import { type Barrio, type BarrioId, barrioById } from '../rules'
 
 export interface Place { barrio: Barrio; edge: Edge; via?: (typeof ARRIVALS)[BarrioId] }
 
@@ -11,9 +11,9 @@ const STREETS: Partial<Record<BarrioId, [number, number]>> = {
 }
 const VIA_REACH = 600
 
-/** Everybody in a room goes to the same place, because the room picks it. */
-export function placeOf(city: City, roomId: string): Place {
-  const barrio = BARRIOS[parseInt(roomId, 16) % BARRIOS.length]
+/** Everybody in a room goes to the same place, because the room server picks it. */
+export function placeOf(city: City, id: BarrioId): Place {
+  const barrio = barrioById(id)
   const at = STREETS[barrio.id]
   const edge = at ? city.nearestEdge(...at)! : cuadraOf(city, barrio).edge
   const via = ARRIVALS[barrio.id], middle = city.pointOn(edge, edge.length / 2)

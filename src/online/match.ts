@@ -9,7 +9,9 @@ import { Pelea } from '../people/pelea'
 import type { Gesture, Player } from '../people/types'
 import type { World } from '../play/world'
 import type { Puesta } from '../ropa'
-import type { Action, MatchState, Struck, Team } from './socket'
+import { dropModels, fallAt } from './drops'
+import { createPassers } from './passers'
+import type { Action, DropKind, MatchState, Struck, Team, Took } from './socket'
 
 const CLOTHES: readonly [Puesta, Puesta] = [{ torso: 'camisa' }, { torso: 'chaleco' }]
 const SWINGS: readonly Gesture[] = ['latigazo', 'reves', 'giro']
@@ -20,12 +22,34 @@ const THUD_SECONDS = 0.38
 const LINE = 0.18
 const NEUTRAL = '#f6eedd'
 const LIFT = 0.03
+const MATE_SPEED = 1.3
+const OVER_HEAD = 2.35
+const GOLD = '#ffc944'
 const ROOM_LIMIT = 12
 
 type Project = (x: number, y: number, z: number) => { x: number; y: number; visible: boolean; behind: boolean }
 interface Room { me(): number; actor(seat: number): Player | undefined; person(seat: number): Person; dress(seat: number): void; send(action: Action): void }
 
 const roadPaint = (opacity: number) => new THREE.MeshBasicMaterial({ transparent: true, opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })
+
+/** Painted flat in the middle corner when it gives two points. */
+function paintDouble() {
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 256
+  const g = canvas.getContext('2d')!
+  g.font = '900 170px Archivo, sans-serif'
+  g.textAlign = 'center'
+  g.textBaseline = 'middle'
+  g.fillStyle = GOLD
+  g.fillText('x2', 128, 138)
+  const material = roadPaint(1)
+  material.map = new THREE.CanvasTexture(canvas)
+  material.map.colorSpace = THREE.SRGBColorSpace
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 4.6).rotateX(-Math.PI / 2), material)
+  sign.position.y = 0.02
+  sign.visible = false
+  return sign
+}
 
 /** A painted piece of road. The inner part grows while a team takes the corner. */
 function paintCorner(length: number, width: number) {
@@ -39,9 +63,9 @@ function paintCorner(length: number, width: number) {
   root.add(new THREE.Group().add(line, floor, taken).rotateX(-Math.PI / 2))
   return {
     root,
-    show(owner: Team | null, taker: Team | null, progress: number) {
+    show(owner: Team | null, taker: Team | null, progress: number, isDouble: boolean) {
       const color = owner === null ? NEUTRAL : TEAM_COLORS[owner]
-      line.material.color.set(color)
+      line.material.color.set(isDouble ? GOLD : color)
       floor.material.color.set(color)
       floor.visible = owner !== null
       taken.visible = taker !== null && progress > 0
@@ -51,10 +75,13 @@ function paintCorner(length: number, width: number) {
   }
 }
 
-export function createMatch({ city, rig, player, sound }: World, hud: MatchHud, room: Room) {
+export function createMatch(world: World, hud: MatchHud, room: Room) {
+  const { city, rig, player, sound } = world
   const root = new THREE.Group()
+  const passers = createPassers(world)
+  const models = dropModels(world.puesto)
   const dust = new Pelea()
-  root.add(dust.root)
+  root.add(dust.root, passers.root)
   const circle = new THREE.RingGeometry(0.36, 0.46, 28).rotateX(-Math.PI / 2)
   const rings = TEAM_COLORS.map(color => {
     const ring = new THREE.InstancedMesh(circle, roadPaint(0.9), ROOM_LIMIT)
@@ -68,6 +95,10 @@ export function createMatch({ city, rig, player, sound }: World, hud: MatchHud, 
   let edge: Edge
   let state: MatchState | null = null
   let corners: ReturnType<typeof paintCorner>[] = []
+  let fences: THREE.Group[] = []
+  let double: ReturnType<typeof paintDouble> | null = null
+  let drop: { id: number; seen: number; root: THREE.Group } | null = null
+  const powers = new Map<number, { kind: DropKind; root: THREE.Group }>()
   let swungAt = 0
   const swings = new Map<number, number>()
   const pushedUntil = new Map<number, number>()
@@ -91,13 +122,72 @@ export function createMatch({ city, rig, player, sound }: World, hud: MatchHud, 
       const at = city.pointOn(edge, edge.length / 2 + x)
       corner.root.position.set(at.x, city.groundAt(at.x, at.z) + LIFT, at.z)
       corner.root.rotation.y = Math.atan2(edge.dx, edge.dz)
+      const fence = models.fence(next.corner_half_length * 2, edge.road)
+      fences = [...fences, fence]
+      corner.root.add(fence)
+      if (x === 0) corner.root.add(double = paintDouble())
       root.add(corner.root)
       return corner
     })
-    next.corners.forEach(({ owner, taker, progress }, i) => {
+    next.corners.forEach(({ x, owner, taker, progress, closed_by }, i) => {
       corners[i].root.visible = true
-      corners[i].show(owner, taker, progress)
+      corners[i].show(owner, taker, progress, next.is_double && x === 0)
+      fences[i].visible = closed_by !== null
     })
+    double!.visible = next.is_double
+  }
+
+  function putDrop(next: MatchState['drop']) {
+    if (next?.id === drop?.id) return
+    drop?.root.removeFromParent()
+    drop = null
+    if (!next) return
+    const at = city.pointOn(edge, edge.length / 2 + next.x, next.z)
+    const model = models.make(next.kind)
+    model.position.set(at.x, 0, at.z)
+    root.add(model)
+    drop = { id: next.id, seen: performance.now(), root: model }
+    sound.play('whoosh', at)
+  }
+
+  function givePowers(players: MatchState['players']) {
+    for (const { seat, wet_rag, mate } of players) {
+      const kind = wet_rag ? 'trapo' : mate ? 'mate' : null
+      const old = powers.get(seat)
+      if (old?.kind === kind || (!old && !kind)) continue
+      old?.root.removeFromParent()
+      powers.delete(seat)
+      if (!kind) continue
+      const model = models.make(kind)
+      model.scale.multiplyScalar(0.6)
+      root.add(model)
+      powers.set(seat, { kind, root: model })
+    }
+    player.boost = players.find(p => p.seat === room.me())?.mate ? MATE_SPEED : 1
+  }
+
+  function drawThings(t: number) {
+    if (drop) {
+      const { position, rotation } = drop.root
+      position.y = city.groundAt(position.x, position.z) + fallAt((performance.now() - drop.seen) / 1000, t)
+      rotation.y = t * 1.6
+    }
+    for (const [seat, { root: model }] of powers) {
+      const actor = room.actor(seat)
+      model.visible = !!actor?.root.visible
+      if (!actor) continue
+      model.position.set(actor.pos.x, actor.pos.y + OVER_HEAD + 0.05 * Math.sin(t * 3), actor.pos.z)
+      model.rotation.y = t * 1.6
+    }
+  }
+
+  function took({ seat, kind }: Took) {
+    const actor = room.actor(seat)
+    if (!actor) return
+    sound.play(kind === 'mate' ? 'mate' : kind === 'conos' ? 'cono' : 'ropa', actor.pos)
+    if (seat !== room.me()) return
+    sound.play('bien')
+    hud.took(kind)
   }
 
   function drawRings() {
@@ -115,6 +205,13 @@ export function createMatch({ city, rig, player, sound }: World, hud: MatchHud, 
     state = next
     paint(next)
     hud.show(next, mine, next.players.map(({ seat, team }) => ({ ...room.person(seat), team })))
+    putDrop(next.drop)
+    givePowers(next.players)
+    if (next.pass && !before?.pass) {
+      passers.start(next.pass)
+      if (next.pass.starts_in_ms > 0) hud.warn(next.pass.kind)
+    }
+    if (before && next.is_double && !before.is_double) sound.play('objetivo')
     hold()
     for (const { seat, team } of next.players) if (before?.players.find(p => p.seat === seat)?.team !== team) room.dress(seat)
     if (before && mine !== undefined) next.corners.forEach(({ owner }, i) => { if (owner !== null && owner !== before.corners[i].owner) sound.play(owner === mine ? 'bien' : 'mal') })
@@ -156,34 +253,41 @@ export function createMatch({ city, rig, player, sound }: World, hud: MatchHud, 
   }
 
   function strike({ seat, by, fell }: Struck) {
-    const actor = room.actor(seat), from = room.actor(by)
+    const actor = room.actor(seat), from = by === null ? passers.at : room.actor(by)?.pos
     if (!actor || !from) return
     pushedUntil.set(seat, performance.now() + PUSHED_MS)
-    actor.hurt(from.pos, fell)
+    actor.hurt(from, fell)
     const { x, y, z } = actor.pos
-    const far = Math.hypot(x - from.pos.x, z - from.pos.z) || 1
-    const push = { x: (x - from.pos.x) / far, z: (z - from.pos.z) / far }
+    const far = Math.hypot(x - from.x, z - from.z) || 1
+    const push = { x: (x - from.x) / far, z: (z - from.z) / far }
     dust.burst({ x, y: y + 1.25, z }, push)
     sound.play('golpe', actor.pos)
     if (fell) sound.play('desplome', actor.pos, undefined, THUD_SECONDS)
     if (seat === room.me()) { rig.shake(0.3); rig.punch(push, 1) } else if (by === room.me()) rig.punch(push, 0.6)
-    hud.strike(seat === room.me(), by === room.me(), fell)
+    hud.strike(seat === room.me(), by === room.me(), fell, by === null)
   }
 
   function lost() {
     state = null
     for (const { root } of corners) root.visible = false
+    putDrop(null)
+    for (const { root } of powers.values()) root.removeFromParent()
+    powers.clear()
+    player.boost = 1
+    passers.clear()
     hold()
     hud.hide()
   }
 
   return {
     root,
-    receive(message: MatchState | Struck | { type: 'swing'; seat: number }) {
+    receive(message: MatchState | Struck | Took | { type: 'swing'; seat: number }) {
       if (message.type === 'match') return update(message)
       if (message.type === 'struck') return strike(message)
+      if (message.type === 'took') return took(message)
       if (message.seat !== room.me()) swing(message.seat)
     },
+    get engines() { return passers.engines },
     /** The server moves this player now. */
     carries: (seat: number) => pushed(seat) || (seat === room.me() ? held() : !!fighter(seat)?.down),
     clothes(seat: number): Puesta {
@@ -204,14 +308,17 @@ export function createMatch({ city, rig, player, sound }: World, hud: MatchHud, 
     },
     pins(project: Project): Marker[] {
       if (!state || state.phase === 'over') return []
-      return state.corners.map(({ owner }, i) => {
+      const things: Marker[] = drop ? [{ ...project(drop.root.position.x, drop.root.position.y + 0.9, drop.root.position.z), id: 'objeto', kind: 'objeto', dist: drop.root.position.distanceTo(player.pos) }] : []
+      return things.concat(state.corners.map(({ x, owner }, i) => {
         const at = corners[i].root.position
-        return { ...project(at.x, at.y + 2.6, at.z), id: `esquina${i}`, kind: owner === null ? 'esquina' : owner ? 'esquinaChaleco' : 'esquinaCamisa', dist: at.distanceTo(player.pos) }
-      })
+        return { ...project(at.x, at.y + 2.6, at.z), id: `esquina${i}`, label: state!.is_double && x === 0 ? 'x2' : '', kind: owner === null ? 'esquina' : owner ? 'esquinaChaleco' : 'esquinaCamisa', dist: at.distanceTo(player.pos) }
+      }))
     },
     update(f: Frame) {
       dust.update(f.dt, f.t, null, 0, U.uWind.value)
       drawRings()
+      drawThings(f.t)
+      passers.update(f)
       react()
     },
     lost,
@@ -219,6 +326,8 @@ export function createMatch({ city, rig, player, sound }: World, hud: MatchHud, 
       lost()
       for (const corner of corners) root.remove(corner.root)
       corners = []
+      fences = []
+      passers.move(to)
       edge = to
     },
   }

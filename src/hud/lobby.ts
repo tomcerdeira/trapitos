@@ -20,7 +20,7 @@ export function createLobby(teamSize: number) {
   const clock = h('p.reloj', { role: 'timer' })
   const el = h('section.espera', { hidden: true, 'aria-label': 'Copá la cuadra' },
     h('h2.fina', {}, 'Copá la cuadra', size),
-    h('p', {}, 'Quedate en las esquinas para sumar y sacá a los otros a trapazos. Gana el primero en llegar a 100.'),
+    h('p', {}, 'Quedate en las esquinas para sumar y sacá a los otros a trapazos. Agarrá lo que cae del cielo y cuidado con lo que cruza. Gana el primero en llegar a 100.'),
     places, clock)
   let startsAt = 0
   let shown = ''

@@ -1,6 +1,6 @@
 import type { BotinId } from '../ventas'
 import * as THREE from 'three'
-import { LATE, loadLate } from '../assets'
+import { LATE, type LateModel, loadLate } from '../assets'
 import type { City, Edge } from '../city/city'
 import { type Slot, slotsOf } from '../city/slots'
 import type { Frame, Glow, Vec2 } from '../core/types'
@@ -68,6 +68,7 @@ class CityTraffic implements Traffic, TrafficSounds {
   private boxOwner = new WeakMap<Box, Auto>()
   private demand: { x: number; z: number; n: number } | null = null
   private jobs: Generator<void, void>[] = []
+  private troupe: Auto[] = []
 
   constructor(private city: City) {
     this.roads = new Roads(city)
@@ -126,10 +127,10 @@ class CityTraffic implements Traffic, TrafficSounds {
   fill(slots: readonly Slot[]) { for (const s of slots) if (this.caller.hidden(s, 5) && this.isFree(s)) this.kerb.take(s) }
   setRush(k: number) { this.movers.rush = k }
 
-  async loadLate() {
-    for (const name of LATE) { await loadLate(name); this.jobs.push(this.addLate(name)) }
+  async loadLate(names: readonly LateModel[] = LATE) {
+    for (const name of names) { await loadLate(name); this.jobs.push(this.addLate(name)) }
   }
-  private *addLate(name: (typeof LATE)[number]): Generator<void, void> {
+  private *addLate(name: LateModel): Generator<void, void> {
     const v = yield* buildLate(name)
     this.fleet.stock(v)
     this.catalog.set(name, v)
@@ -413,11 +414,29 @@ class CityTraffic implements Traffic, TrafficSounds {
     a.route = r?.turns ?? []
   }
 
+  private aim(f: Frame) {
+    this.view.multiplyMatrices(f.camera.projectionMatrix, this.view.copy(f.camera.matrixWorld).invert())
+    this.frustum.setFromProjectionMatrix(this.view)
+  }
+  parade(key: VehicleKey | null, poses: readonly (Vec2 & { heading: number; speed: number })[], f: Frame) {
+    this.work()
+    this.aim(f)
+    this.focus = { x: f.focus.x, z: f.focus.z }
+    if (this.troupe[0]?.key !== key) this.troupe = []
+    if (key && this.catalog.has(key)) while (this.troupe.length < poses.length) {
+      const [first] = poses
+      const a = this.movers.make(planCar(this.rng, 0), key, first)
+      a.place(first.x, first.z, first.heading)
+      this.troupe.push(a)
+    }
+    const cars = this.troupe.slice(0, poses.length)
+    cars.forEach((a, i) => Object.assign(a, poses[i]))
+    this.draw(f, Math.min(f.dt, 0.1), cars)
+  }
   update(f: Frame) {
     const dt = Math.min(f.dt, 0.1)
     this.work()
-    this.view.multiplyMatrices(f.camera.projectionMatrix, this.view.copy(f.camera.matrixWorld).invert())
-    this.frustum.setFromProjectionMatrix(this.view)
+    this.aim(f)
     const fresh = Math.hypot(f.focus.x - this.focus.x, f.focus.z - this.focus.z) > 150 || !Number.isFinite(this.focus.x)
     this.focus = { x: f.focus.x, z: f.focus.z }
     this.kerb.stream(f.focus.x, f.focus.z, fresh)
@@ -542,7 +561,7 @@ class CityTraffic implements Traffic, TrafficSounds {
     a.blinker = Math.abs(bearing) > 0.5 ? Math.sign(bearing) : a.state === 'busca' ? -1 : 0
   }
 
-  private draw(f: Frame, dt: number) {
+  private draw(f: Frame, dt: number, cars: readonly Auto[] = this.cars) {
     const night = U.uNight.value
     const cam = f.camera.position
     const lod = NEAR[f.quality]
@@ -550,7 +569,7 @@ class CityTraffic implements Traffic, TrafficSounds {
     this.fx.begin()
     // Near to far: so each pass cuts the list where it stops seeing (look/trim).
     const away = (a: Auto) => Math.hypot(a.x - cam.x, a.z - cam.z, cam.y)
-    for (const { a, dist } of this.cars.map((a) => ({ a, dist: away(a) })).sort((p, q) => p.dist - q.dist)) {
+    for (const { a, dist } of cars.map((a) => ({ a, dist: away(a) })).sort((p, q) => p.dist - q.dist)) {
       if (a.moving || a.alarm > 0 || a.sinking || Math.abs(a.pitch) + Math.abs(a.roll) > 0.0005) a.settle(dt)
       if (a.reaction) {
         const elapsed = f.t - a.reactedAt

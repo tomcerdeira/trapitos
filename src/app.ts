@@ -204,7 +204,7 @@ function showTitle() {
 function joinRoom() {
   mode = 'sala'
   front.hide()
-  for (const s of [traffic, crowd, puesto, stadium, elenco, streetLife]) s.root.visible = false
+  for (const s of [puesto, stadium, elenco, streetLife]) s.root.visible = false
   player.setObstacles((x, z, r) => streets.solids(x, z, r))
   player.setPeople(() => [])
   player.mode = 'libre'
@@ -698,7 +698,7 @@ function step(real: number) {
     for (const s of scenery) s.update(f)
     room.update(f)
     look.setGlows([...streets.glows(), ...buildings.glows(), ...hitos.glows()])
-    sound.update(dt, { x: camera.position.x, z: camera.position.z, yaw: rig.yaw }, [], { hours: look.env.hours, rain: 0, altitude: f.altitude, crowd: 0, tension: 0, match: 0 })
+    sound.update(dt, { x: camera.position.x, z: camera.position.z, yaw: rig.yaw }, room.engines, { hours: look.env.hours, rain: 0, altitude: f.altitude, crowd: 0, tension: 0, match: 0 })
     sound.music('calle')
     input.end()
     return
@@ -782,8 +782,10 @@ async function warm() {
 await warm()
 hud.loading(1, '')
 line.heard = () => {} // or a late file brings the loading screen back
-if (online) joinRoom()
-else {
+if (online) {
+  joinRoom()
+  void traffic.loadLate(['limo'])
+} else {
   countVisit(save)
   void traffic.loadLate()
   if (goOn || quick) go()

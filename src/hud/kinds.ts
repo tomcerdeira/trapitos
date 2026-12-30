@@ -18,5 +18,6 @@ export const KINDS: Record<Kind, Look> = {
   esquina: { color: '#f6eedd', shape: 'cuadro', edge: true },
   esquinaCamisa: { color: '#6db9f2', shape: 'cuadro', edge: true },
   esquinaChaleco: { color: '#ff8a3d', shape: 'cuadro', edge: true },
+  objeto: { color: '#8df0b0', shape: 'rombo', edge: true },
   kiosco: { color: '#9bd6f5', shape: 'cuadro', edge: true },
 }

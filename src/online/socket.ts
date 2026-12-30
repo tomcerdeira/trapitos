@@ -1,3 +1,5 @@
+import type { BarrioId } from '../rules'
+
 export const ROOM_URL: string = import.meta.env.VITE_ROOM_URL || (import.meta.env.DEV ? 'ws://127.0.0.1:3000/rooms' : '')
 const HEARTBEAT_MS = 4000
 const JOIN_TIMEOUT_MS = 8000
@@ -6,10 +8,13 @@ const SNAPSHOT_TYPE = 1
 const SNAPSHOT_PLAYER_BYTES = 10
 
 export interface Position { seat: number; x: number; z: number; heading: number; connected: boolean }
-interface Joined { type: 'joined'; room_id: string; seat: number; token: string; capacity: number; half_length: number; half_width: number; fill_in_ms: number }
+interface Joined { type: 'joined'; room_id: string; place: BarrioId; seat: number; token: string; capacity: number; half_length: number; half_width: number; fill_in_ms: number }
 /** The look of a bot is empty. */
 export type Looks = [seat: number, look: string, name: string][]
 export type Team = 0 | 1
+export type DropKind = 'trapo' | 'mate' | 'conos'
+export type PassKind = 'pelota' | 'caballos' | 'taxi' | 'bicis' | 'hinchada' | 'limusina' | 'deportivo' | 'colectivo'
+export interface Pass { kind: PassKind; direction: 1 | -1; z: number; sway: number; speed: number; half_width: number; starts_in_ms: number }
 export interface MatchState {
   type: 'match'
   phase: 'countdown' | 'play' | 'over'
@@ -17,11 +22,17 @@ export interface MatchState {
   winner: Team | null
   score: [number, number]
   corner_half_length: number
-  corners: { x: number; owner: Team | null; taker: Team | null; progress: number }[]
-  players: { seat: number; team: Team; down: boolean }[]
+  corners: { x: number; owner: Team | null; taker: Team | null; progress: number; closed_by: Team | null }[]
+  /** The middle corner gives two points. */
+  is_double: boolean
+  drop: { id: number; kind: DropKind; x: number; z: number } | null
+  pass: Pass | null
+  players: { seat: number; team: Team; down: boolean; wet_rag: boolean; mate: boolean }[]
 }
-export interface Struck { type: 'struck'; seat: number; by: number; fell: boolean }
-type Message = MatchState | Struck | { type: 'swing'; seat: number } | Joined | { type: 'looks'; looks: Looks } | { type: 'state'; players: Position[] } | { type: 'whistle'; seat: number } | { type: 'pong' }
+/** `by` is null when the thing that crosses the street does it. */
+export interface Struck { type: 'struck'; seat: number; by: number | null; fell: boolean }
+export interface Took { type: 'took'; seat: number; kind: DropKind }
+type Message = MatchState | Struck | Took | { type: 'swing'; seat: number } | Joined | { type: 'looks'; looks: Looks } | { type: 'state'; players: Position[] } | { type: 'whistle'; seat: number } | { type: 'pong' }
 export type Action = { type: 'move'; x: number; z: number } | { type: 'play'; team_size: number } | { type: 'whistle' | 'ping' | 'leave' | 'hit' }
 
 function decodeSnapshot(data: ArrayBuffer, identity: Joined | null): Message | null {

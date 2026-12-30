@@ -11,7 +11,7 @@ import type { Input } from '../core/inputTypes'
 import type { PhotoPartner } from '../people/types'
 import type { GuideState } from '../cars/types'
 
-export interface Blip { x: number; z: number; kind: 'lugar' | 'busca' | 'cliente' | 'chorro' | 'policia' | 'grua' | 'mision' | 'jefe' | 'kiosco' | 'novia' | 'camisa' | 'chaleco' | 'esquina' | 'esquinaCamisa' | 'esquinaChaleco' }
+export interface Blip { x: number; z: number; kind: 'lugar' | 'busca' | 'cliente' | 'chorro' | 'policia' | 'grua' | 'mision' | 'jefe' | 'kiosco' | 'novia' | 'camisa' | 'chaleco' | 'esquina' | 'esquinaCamisa' | 'esquinaChaleco' | 'objeto' }
 export interface HudState {
   money: number
   hours: number
