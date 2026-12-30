@@ -56,6 +56,7 @@ export function createRoom(world: World, edge: Edge, ui: HTMLElement, project: P
   const match = createMatch(world, edge, hud.match, {
     me: () => seat,
     actor: actorOf,
+    name: id => names.get(id) ?? '…',
     dress(id) { const look = looks.get(id); if (look !== undefined) dressing = dressing.then(() => dress(id, look)) },
     send: action => connection.send(action),
   })

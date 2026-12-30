@@ -1,4 +1,5 @@
 import './match.css'
+import './lobby.css'
 import type { Input } from '../core/inputTypes'
 import type { MatchState, Team } from '../online/socket'
 import { h, show, text } from './dom'
@@ -9,6 +10,8 @@ export const TEAM_COLORS = ['#6db9f2', '#ff8a3d'] as const
 const NAMES = ['Camisas', 'Chalecos'] as const
 const WELCOME = ['Sos de las camisas celestes', 'Sos de los chalecos naranjas'] as const
 const WON = ['¡Ganan las camisas!', '¡Ganan los chalecos!'] as const
+
+export interface Member { name: string; team: Team; me: boolean }
 
 export type MatchHud = ReturnType<typeof createMatchHud>
 
@@ -25,21 +28,42 @@ export function createMatchHud(host: HTMLElement, input: Input) {
   const board = h('div.tanteador', { hidden: true }, sides[0].el, h('div.medio', {}, clock, h('div.esquinas', { 'aria-hidden': 'true' }, ...corners)), sides[1].el)
   const hit = h('button.btn.lleno.trapazo', { type: 'button', hidden: true }, 'Trapazo', h('kbd.tecla', {}, KEY.latigazo))
   input.bind(hit, 'latigazo')
-  host.append(board)
+  const verdict = h('h2.fina')
+  const teams = h('div.equipos')
+  const result = h('section.espera.resultado', { hidden: true, 'aria-label': 'Resultado' }, verdict, teams)
+  host.append(board, result)
   const speech = createSpeech(host, h('div'), () => false)
   let endsAt = 0
   let phase: MatchState['phase'] | null = null
 
   const paint = (el: HTMLElement, team: Team | null) => { el.style.background = team === null ? '' : TEAM_COLORS[team] }
 
+  /** The winners go first. It stays until the player leaves or plays again. */
+  function tell({ winner, score }: MatchState, mine: Team | undefined, members: readonly Member[]) {
+    text(verdict, winner === null ? 'Empate' : mine === undefined ? WON[winner] : winner === mine ? 'Ganó tu equipo' : 'Perdió tu equipo')
+    const order: readonly Team[] = winner === 1 ? [1, 0] : [0, 1]
+    teams.replaceChildren(...order.map(team => {
+      const list = h('ul', {}, ...members.filter(m => m.team === team).map(({ name, me }) => {
+        const line = h(me ? 'li.yo' : 'li')
+        line.textContent = name // a name is never translated
+        return line
+      }))
+      const el = h(winner === null || winner === team ? 'div' : 'div.pierde', {},
+        h('header', {}, h('b', {}, winner === null ? NAMES[team] : winner === team ? 'Ganadores' : 'Perdedores'), h('b.fina', {}, String(score[team]))), list)
+      el.style.setProperty('--equipo', TEAM_COLORS[team])
+      return el
+    }))
+  }
+
   return {
     hit,
-    show(next: MatchState, mine: Team | undefined) {
+    show(next: MatchState, mine: Team | undefined, members: readonly Member[]) {
       const before = phase
       phase = next.phase
       endsAt = performance.now() + next.ends_in_ms
       show(board, phase !== 'over')
       show(hit, phase === 'play' && mine !== undefined)
+      show(result, phase === 'over')
       sides.forEach(({ points, you }, i) => { text(points, String(next.score[i])); show(you, i === mine) })
       next.corners.forEach(({ owner, taker, progress }, i) => {
         const fill = corners[i].firstElementChild as HTMLElement
@@ -48,11 +72,14 @@ export function createMatchHud(host: HTMLElement, input: Input) {
         fill.style.transform = `scaleX(${taker === null ? 0 : progress})`
       })
       if (phase === before) return
+      if (phase === 'over') tell(next, mine, members)
       if (phase === 'countdown' && mine !== undefined) speech.shout('¡Copá la cuadra!', 'neutro', WELCOME[mine], 'ya')
       if (phase === 'play' && before) speech.shout('¡Dale!', 'bien', undefined, 'ya')
       if (phase !== 'over' || !before) return
-      const { winner, score } = next
-      speech.shout(winner === null ? '¡Empate!' : WON[winner], winner === null ? 'neutro' : winner === mine ? 'bien' : 'mal', `${score[0]} - ${score[1]}`, 'ya')
+      const { winner } = next
+      if (winner === null) speech.shout('¡Empate!', 'neutro', undefined, 'ya')
+      else if (mine === undefined) speech.shout(WON[winner], 'neutro', undefined, 'ya')
+      else speech.shout(winner === mine ? '¡Ganaste!' : '¡Perdiste!', winner === mine ? 'bien' : 'mal', WON[winner], 'ya')
     },
     strike(me: boolean, mine: boolean, fell: boolean) {
       if (!fell) return
@@ -64,6 +91,6 @@ export function createMatchHud(host: HTMLElement, input: Input) {
       const left = Math.max(0, Math.ceil((endsAt - performance.now()) / 1000))
       text(clock, `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`)
     },
-    hide() { phase = null; show(board, false); show(hit, false); speech.clear() },
+    hide() { phase = null; show(board, false); show(hit, false); show(result, false); speech.clear() },
   }
 }

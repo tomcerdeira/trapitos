@@ -22,7 +22,7 @@ const LIFT = 0.03
 const ROOM_LIMIT = 12
 
 type Project = (x: number, y: number, z: number) => { x: number; y: number; visible: boolean; behind: boolean }
-interface Room { me(): number; actor(seat: number): Player | undefined; dress(seat: number): void; send(action: Action): void }
+interface Room { me(): number; actor(seat: number): Player | undefined; name(seat: number): string; dress(seat: number): void; send(action: Action): void }
 
 const roadPaint = (opacity: number) => new THREE.MeshBasicMaterial({ transparent: true, opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })
 
@@ -112,13 +112,22 @@ export function createMatch({ city, rig, player, sound }: World, edge: Edge, hud
     const mine = next.players.find(p => p.seat === room.me())?.team
     state = next
     paint(next)
-    hud.show(next, mine)
+    hud.show(next, mine, next.players.map(({ seat, team }) => ({ name: room.name(seat), team, me: seat === room.me() })))
     hold()
     for (const { seat, team } of next.players) if (before?.players.find(p => p.seat === seat)?.team !== team) room.dress(seat)
     if (before && mine !== undefined) next.corners.forEach(({ owner }, i) => { if (owner !== null && owner !== before.corners[i].owner) sound.play(owner === mine ? 'bien' : 'mal') })
     if (next.phase === before?.phase) return
     if (next.phase === 'over') { if (before) sound.play(next.winner === mine ? 'conquista' : 'mal') }
     else sound.play('silba', player.pos, next.phase === 'play' ? 2 : 1)
+  }
+
+  /** After the match the winners dance and the losers complain, while they stand still. */
+  function react() {
+    if (state?.phase !== 'over' || state.winner === null) return
+    for (const { seat, team } of state.players) {
+      const actor = room.actor(seat)
+      if (actor?.root.visible && !actor.currentGesture && actor.speed < 0.1) actor.gesture(team === state.winner ? 'festejo' : 'bronca')
+    }
   }
 
   function rivalNear(seat: number): Vec2 | null {
@@ -194,6 +203,7 @@ export function createMatch({ city, rig, player, sound }: World, edge: Edge, hud
     update(f: Frame) {
       dust.update(f.dt, f.t, null, 0, U.uWind.value)
       drawRings()
+      react()
     },
     lost() {
       state = null

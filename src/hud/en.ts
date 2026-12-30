@@ -115,6 +115,7 @@ export const EN: Record<string, string> = {
   'Camisas': 'Shirts', 'Chalecos': 'Vests', 'Tu equipo': 'Your team', '¡Copá la cuadra!': 'Take the block!',
   'Sos de las camisas celestes': 'You are with the blue shirts', 'Sos de los chalecos naranjas': 'You are with the orange vests',
   '¡Dale!': 'Go!', '¡Ganan las camisas!': 'Shirts win!', '¡Ganan los chalecos!': 'Vests win!', '¡Empate!': 'Draw!', '¡Te sacaron!': 'You are out!', '¡Afuera!': 'Out!',
+  '¡Ganaste!': 'You won!', '¡Perdiste!': 'You lost!', 'Ganó tu equipo': 'Your team won', 'Perdió tu equipo': 'Your team lost', 'Empate': 'Draw', 'Ganadores': 'Winners', 'Perdedores': 'Losers', 'Resultado': 'Result',
   'Movete con WASD o las flechas': 'Move with WASD or the arrow keys', 'Arrastrá a la izquierda para moverte': 'Drag on the left to move',
   'Jugar': 'Play', 'Continuar': 'Continue', 'Cerrar': 'Close',
   'Abierto en otra pestaña': 'Open in another tab', 'El juego sigue en la otra pestaña. Si jugás acá, arranca de lo último que se guardó.': 'The game goes on in the other tab. If you play here, it starts from the last save.', 'Jugar acá': 'Play here',

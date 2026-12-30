@@ -8,12 +8,23 @@
 .tanteador .esquinas i { width: 22px; height: 12px; border-radius: 2px; background: rgba(255, 246, 224, 0.28); overflow: hidden; }
 .tanteador .esquinas u { display: block; height: 100%; transform: scaleX(0); transform-origin: left; transition: transform 0.2s linear; }
 .hud.tactil .trapazo { width: 104px; height: 104px; padding: 0; border-radius: 50%; font-size: 22px; font-stretch: 62%; font-weight: 900; }
+.resultado .equipos { display: grid; gap: 14px; margin-top: 14px; }
+.resultado .equipos > div { padding-left: 12px; border-left: 4px solid var(--equipo); }
+.resultado .pierde { opacity: 0.72; }
+.resultado header { display: flex; align-items: center; justify-content: space-between; color: var(--equipo); font-size: 19px; }
+.resultado header .fina { font-size: 32px; line-height: 1; }
+.resultado .equipos ul { margin: 6px 0 0; }
 @media (max-height: 460px), (max-width: 700px) {
   .tanteador { gap: 10px; padding: 5px 10px 6px; }
   .tanteador > div { min-width: 56px; }
   .tanteador b { font-size: 26px; }
   .tanteador time { font-size: 18px; }
   .tanteador :is(span, small) { font-size: 11px; }
+  .resultado { animation: aparece 0.3s 2.4s backwards; } /* the big word needs this place first */
+  .resultado .equipos { gap: 8px; margin-top: 6px; }
+  .resultado header { font-size: 14px; }
+  .resultado header .fina { font-size: 20px; }
+  .resultado .equipos ul { margin: 3px 0 0; }
 }
 @media (max-width: 700px) and (orientation: portrait) {
   .tanteador { top: calc(var(--arr) + 76px); }
