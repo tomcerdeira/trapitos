@@ -10,6 +10,7 @@ import type { Gesture, Player } from '../people/types'
 import type { World } from '../play/world'
 import type { Puesta } from '../ropa'
 import { dropModels, fallAt } from './drops'
+import { drawThing } from './face'
 import { createPassers } from './passers'
 import type { Action, DropKind, MatchState, Struck, Team, Took } from './socket'
 
@@ -97,7 +98,8 @@ export function createMatch(world: World, hud: MatchHud, room: Room) {
   let corners: ReturnType<typeof paintCorner>[] = []
   let fences: THREE.Group[] = []
   let double: ReturnType<typeof paintDouble> | null = null
-  let drop: { id: number; seen: number; root: THREE.Group } | null = null
+  let drop: { id: number; kind: DropKind; seen: number; root: THREE.Group } | null = null
+  const pictures = new Map<DropKind, string>()
   const powers = new Map<number, { kind: DropKind; root: THREE.Group }>()
   let swungAt = 0
   const swings = new Map<number, number>()
@@ -117,6 +119,7 @@ export function createMatch(world: World, hud: MatchHud, room: Room) {
   }
 
   function paint(next: MatchState) {
+    if (!corners.length && !pictures.size) void drawPictures()
     if (!corners.length) corners = next.corners.map(({ x }) => {
       const corner = paintCorner(next.corner_half_length * 2, edge.road)
       const at = city.pointOn(edge, edge.length / 2 + x)
@@ -146,8 +149,14 @@ export function createMatch(world: World, hud: MatchHud, room: Room) {
     const model = models.make(next.kind)
     model.position.set(at.x, 0, at.z)
     root.add(model)
-    drop = { id: next.id, seen: performance.now(), root: model }
+    drop = { id: next.id, kind: next.kind, seen: performance.now(), root: model }
     sound.play('whoosh', at)
+  }
+
+  async function drawPictures() {
+    try {
+      for (const kind of ['trapo', 'mate', 'conos'] as const) pictures.set(kind, await drawThing(world.look.renderer, models.make(kind)))
+    } catch (e) { console.error('An object has no picture', e) }
   }
 
   function givePowers(players: MatchState['players']) {
@@ -303,17 +312,12 @@ export function createMatch(world: World, hud: MatchHud, room: Room) {
       swing(me)
       room.send({ type: 'hit' })
     },
-    kind(seat: number): Marker['kind'] {
-      const team = teamOf(seat)
-      return team === undefined ? 'cliente' : team ? 'chaleco' : 'camisa'
-    },
-    pins(project: Project): Marker[] {
-      if (!state || state.phase === 'over') return []
-      const things: Marker[] = drop ? [{ ...project(drop.root.position.x, drop.root.position.y + 0.9, drop.root.position.z), id: 'objeto', kind: 'objeto', dist: drop.root.position.distanceTo(player.pos) }] : []
-      return things.concat(state.corners.map(({ x, owner }, i) => {
-        const at = corners[i].root.position
-        return { ...project(at.x, at.y + 2.6, at.z), id: `esquina${i}`, label: state!.is_double && x === 0 ? 'x2' : '', kind: owner === null ? 'esquina' : owner ? 'esquinaChaleco' : 'esquinaCamisa', dist: at.distanceTo(player.pos) }
-      }))
+    pin(project: Project): Marker[] {
+      if (!drop || state?.phase === 'over') return []
+      const { x, y, z } = drop.root.position, image = pictures.get(drop.kind)
+      const at = project(x, y + 0.9, z)
+      // The camera looks down, so a thing behind it comes out above. The HUD mirrors this 0, and the arrow points down.
+      return [{ ...at, y: at.behind ? 0 : at.y, id: image ? drop.kind : '', kind: 'objeto', image }]
     },
     update(f: Frame) {
       dust.update(f.dt, f.t, null, 0, U.uWind.value)

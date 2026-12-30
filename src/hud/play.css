@@ -107,6 +107,9 @@
 .marca3d u { display: none; position: absolute; left: 50%; top: 14px; width: 0; height: 0; margin: -7px 0 0 -6px; border: 7px solid transparent; border-left: 11px solid var(--color); border-right: 0; filter: drop-shadow(0 0 2px #0e1019) drop-shadow(0 0 1px #0e1019); }
 .marca3d.borde u { display: block; }
 .marca3d svg { display: block; width: 26px; height: 32px; overflow: visible; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5)); }
+.marca3d .foto { --lejos: 34px; }
+.marca3d .foto u { top: 24px; }
+.marca3d img { display: block; box-sizing: border-box; width: 48px; height: 48px; padding: 4px; border: 2px solid #0e1019; border-radius: 50%; background: var(--papel); }
 .marca3d b { max-width: 160px; margin-bottom: 4px; font-size: 14px; font-weight: 700; line-height: 1.15; }
 .marca3d span:not(:empty) { margin-top: 3px; padding: 1px 7px; border-radius: 9px; background: var(--velo); font-size: 13px; font-weight: 650; text-shadow: none; }
 

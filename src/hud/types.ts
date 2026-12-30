@@ -11,7 +11,7 @@ import type { Input } from '../core/inputTypes'
 import type { PhotoPartner } from '../people/types'
 import type { GuideState } from '../cars/types'
 
-export interface Blip { x: number; z: number; kind: 'lugar' | 'busca' | 'cliente' | 'chorro' | 'policia' | 'grua' | 'mision' | 'jefe' | 'kiosco' | 'novia' | 'camisa' | 'chaleco' | 'esquina' | 'esquinaCamisa' | 'esquinaChaleco' | 'objeto' }
+export interface Blip { x: number; z: number; kind: 'lugar' | 'busca' | 'cliente' | 'chorro' | 'policia' | 'grua' | 'mision' | 'jefe' | 'kiosco' | 'novia' | 'objeto' }
 export interface HudState {
   money: number
   hours: number
@@ -39,6 +39,8 @@ export interface Marker {
   y: number
   kind: Blip['kind']
   label?: string
+  /** A small picture instead of a colored shape. */
+  image?: string
   dist?: number
   visible?: boolean
   /** Behind the camera (projected z > 1): x and y come out mirrored and the HUD corrects them. */
