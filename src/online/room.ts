@@ -68,6 +68,7 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, team
     person,
     dress(id) { const look = looks.get(id); if (look !== undefined) dressing = dressing.then(() => dress(id, look)) },
     send: action => connection.send(action),
+    pictured: (kind, image) => hud.lobby.picture(kind, image),
   })
   root.add(match.root)
 
@@ -126,7 +127,6 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, team
   /** A new match can give this player another seat, next to other people. */
   function enter(id: string, where: BarrioId) {
     waiting = true
-    hud.offer(false)
     if (id === roomId) return
     roomId = id
     place = placeOf(city, where)
@@ -223,6 +223,7 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, team
         halfLength = message.half_length
         halfWidth = message.half_width
         hud.lobby.wait(message.fill_in_ms)
+        hud.lobby.warn(message.danger)
         break
       case 'looks': dressAll(message.looks); showLobby(); break
       case 'state': state(message.players); break
@@ -233,7 +234,7 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, team
         sound.play('silbido', who.pos)
         break
       }
-      case 'match': waiting = false; match.receive(message); hud.offer(message.phase === 'over'); showLobby(); break
+      case 'match': waiting = false; match.receive(message); showLobby(); break
       case 'swing': case 'struck': case 'took': match.receive(message)
     }
   }, label => {
@@ -241,7 +242,6 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, team
     present = []
     match.lost()
     hud.lobby.hide()
-    hud.offer(false)
     for (const actor of guests.values()) actor.root.visible = false
     hud.status(label)
   }, () => page.location.replace('/online'), teamSize)
@@ -293,7 +293,7 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, team
       const plain = present.find(({ seat: id }) => !faces.has(id) && worn.has(id) && worn.get(id) === looks.get(id) && actorOf(id)?.root.visible)
       if (plain) void picture(plain.seat, actorOf(plain.seat)!)
       match.update(f)
-      hud.match.tick()
+      hud.offer(hud.match.tick())
       hud.lobby.tick()
       for (const [id, actor] of guests) {
         if (!actor.root.visible) continue

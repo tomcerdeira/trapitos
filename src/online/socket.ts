@@ -8,7 +8,7 @@ const SNAPSHOT_TYPE = 1
 const SNAPSHOT_PLAYER_BYTES = 10
 
 export interface Position { seat: number; x: number; z: number; heading: number; connected: boolean }
-interface Joined { type: 'joined'; room_id: string; place: BarrioId; seat: number; token: string; capacity: number; half_length: number; half_width: number; fill_in_ms: number }
+interface Joined { type: 'joined'; room_id: string; place: BarrioId; danger: PassKind; seat: number; token: string; capacity: number; half_length: number; half_width: number; fill_in_ms: number }
 /** The look of a bot is empty. */
 export type Looks = [seat: number, look: string, name: string][]
 export type Team = 0 | 1

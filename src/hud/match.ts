@@ -13,6 +13,7 @@ const WON = ['¡Ganan las camisas!', '¡Ganan los chalecos!'] as const
 
 /** The same number as POINTS_TO_WIN in the room server. */
 const GOAL = 100
+const STUCK_MS = 2000
 
 const TOOK: Record<DropKind, readonly [string, string]> = {
   trapo: ['¡Trapo mojado!', 'Tu próximo trapazo empuja el doble'],
@@ -47,7 +48,8 @@ export function createMatchHud(host: HTMLElement, input: Input) {
   input.bind(hit, 'latigazo')
   const verdict = h('h2.fina')
   const teams = h('div.equipos')
-  const result = h('section.espera.resultado', { hidden: true, 'aria-label': 'Resultado' }, verdict, teams)
+  const onward = h('p.reloj', { role: 'timer' })
+  const result = h('section.espera.resultado', { hidden: true, 'aria-label': 'Resultado' }, verdict, teams, onward)
   host.append(board, result)
   const speech = createSpeech(host, h('div'), () => false)
   let endsAt = 0
@@ -113,10 +115,17 @@ export function createMatchHud(host: HTMLElement, input: Input) {
       if (me) speech.shout(passed ? '¡Te llevó puesto!' : '¡Te sacaron!', 'mal', undefined, 'ya')
       else if (mine) speech.shout('¡Afuera!', 'bien', undefined, 'ya')
     },
+    /** Returns true when the server did not take this player to the next lobby, because they did not play. */
     tick() {
-      if (!phase || phase === 'over') return
+      if (!phase) return false
       const left = Math.max(0, Math.ceil((endsAt - performance.now()) / 1000))
+      if (phase === 'over') {
+        const isStuck = performance.now() > endsAt + STUCK_MS
+        text(onward, left > 0 ? `Vamos a otra cuadra en ${left}` : isStuck ? '¿Seguís ahí?' : 'Buscando otra cuadra')
+        return isStuck
+      }
       text(clock, `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`)
+      return false
     },
     hide() { phase = null; show(board, false); show(hit, false); show(result, false); speech.clear() },
   }

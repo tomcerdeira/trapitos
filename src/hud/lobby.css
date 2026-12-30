@@ -12,6 +12,14 @@
 .espera li.yo { box-shadow: inset 4px 0 0 var(--oro); }
 .espera li.libre { background: rgba(255, 246, 224, 0.08); color: rgba(255, 255, 255, 0.72); font-weight: 500; }
 .espera .reloj { font-size: 17px; font-weight: 700; color: var(--oro); }
+.sucesos { left: auto; right: var(--der); width: min(330px, 40vw); }
+.sucesos h3 { font-size: 24px; }
+.sucesos ul { margin: 8px 0 16px; }
+.sucesos li { gap: 12px; padding: 0; background: none; font-size: 16px; }
+.sucesos li img { width: 48px; height: 48px; object-fit: cover; background: var(--papel); }
+.sucesos li span, .sucesos .doble span { display: block; overflow: visible; font-size: 14px; font-weight: 500; line-height: 1.25; white-space: normal; }
+.sucesos .doble { display: flex; align-items: center; gap: 12px; }
+.sucesos .doble b { flex: none; width: 48px; color: var(--oro); font-size: 32px; text-align: center; }
 @media (max-height: 460px), (max-width: 700px) {
   .espera, .espera:has(.muchos) { top: calc(var(--arr) + 60px); width: min(340px, 52vw); padding: 10px 14px 12px; }
   .espera h2 { font-size: 26px; }
@@ -21,4 +29,12 @@
   .espera li :is(img, i) { width: 22px; height: 22px; }
   .espera:has(.muchos) > h2 + p, .sala:has(.espera:not([hidden]) .muchos) .indicacion { display: none; }
   .espera .reloj { font-size: 14px; }
+  .sucesos { width: min(290px, 38vw); }
+  .sucesos h3 { font-size: 16px; }
+  .sucesos ul { grid-template-columns: 1fr; gap: 4px; margin: 4px 0 8px; }
+  .sucesos li, .sucesos .doble { gap: 8px; padding: 0; font-size: 13px; }
+  .sucesos li img { width: 28px; height: 28px; }
+  .sucesos li span, .sucesos .doble span { font-size: 11px; line-height: 1.15; }
+  .sucesos .doble { margin: 0; }
+  .sucesos .doble b { width: 28px; font-size: 18px; }
 }

@@ -19,7 +19,7 @@ export function roomHud(root: HTMLElement, input: Input, teamSize: number, leave
   const lobby = createLobby(teamSize)
   const el = h('div.hud.sala', {}, markers.el,
     h('div.cabecera', {}, h('div.cartel', {}, where, status), again, exit, menu),
-    title, lobby.el, hint)
+    title, lobby.el, lobby.guide, hint)
   const match = createMatchHud(el, input)
   el.append(h('div.manos', {}, call, match.hit))
   el.classList.toggle('tactil', device.touch)

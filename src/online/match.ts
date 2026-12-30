@@ -9,7 +9,8 @@ import { Pelea } from '../people/pelea'
 import type { Gesture, Player } from '../people/types'
 import type { World } from '../play/world'
 import type { Puesta } from '../ropa'
-import { dropModels, fallAt } from './drops'
+import { createDrops, dropModels, moveFence, pop } from './drops'
+import { createDust, DUST } from './dust'
 import { drawThing } from './face'
 import { createPassers } from './passers'
 import type { Action, DropKind, MatchState, Struck, Team, Took } from './socket'
@@ -27,9 +28,13 @@ const MATE_SPEED = 1.3
 const OVER_HEAD = 2.35
 const GOLD = '#ffc944'
 const ROOM_LIMIT = 12
+const HELD = 0.6
+/** The object needs this long to fly to the player. */
+const HELD_AFTER = 0.25
+const STEP_SECONDS = 0.09
 
 type Project = (x: number, y: number, z: number) => { x: number; y: number; visible: boolean; behind: boolean }
-interface Room { me(): number; actor(seat: number): Player | undefined; person(seat: number): Person; dress(seat: number): void; send(action: Action): void }
+interface Room { me(): number; actor(seat: number): Player | undefined; person(seat: number): Person; dress(seat: number): void; send(action: Action): void; pictured(kind: DropKind, image: string): void }
 
 const roadPaint = (opacity: number) => new THREE.MeshBasicMaterial({ transparent: true, opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })
 
@@ -79,10 +84,12 @@ function paintCorner(length: number, width: number) {
 export function createMatch(world: World, hud: MatchHud, room: Room) {
   const { city, rig, player, sound } = world
   const root = new THREE.Group()
-  const passers = createPassers(world)
+  const dust = createDust()
+  const passers = createPassers(world, dust)
   const models = dropModels(world.puesto)
-  const dust = new Pelea()
-  root.add(dust.root, passers.root)
+  const drops = createDrops(models, dust)
+  const blows = new Pelea()
+  root.add(blows.root, passers.root, drops.root, ...dust.points)
   const circle = new THREE.RingGeometry(0.36, 0.46, 28).rotateX(-Math.PI / 2)
   const rings = TEAM_COLORS.map(color => {
     const ring = new THREE.InstancedMesh(circle, roadPaint(0.9), ROOM_LIMIT)
@@ -96,11 +103,14 @@ export function createMatch(world: World, hud: MatchHud, room: Room) {
   let edge: Edge
   let state: MatchState | null = null
   let corners: ReturnType<typeof paintCorner>[] = []
-  let fences: THREE.Group[] = []
+  let fences: { root: THREE.Group; isOn: boolean; since: number }[] = []
   let double: ReturnType<typeof paintDouble> | null = null
-  let drop: { id: number; kind: DropKind; seen: number; root: THREE.Group } | null = null
+  let doubleSince = 0
+  let dropId: number | undefined
+  let takenBy: number | null = null
+  let sinceStep = 0
   const pictures = new Map<DropKind, string>()
-  const powers = new Map<number, { kind: DropKind; root: THREE.Group }>()
+  const powers = new Map<number, { kind: DropKind; root: THREE.Group; since: number }>()
   let swungAt = 0
   const swings = new Map<number, number>()
   const pushedUntil = new Map<number, number>()
@@ -119,14 +129,14 @@ export function createMatch(world: World, hud: MatchHud, room: Room) {
   }
 
   function paint(next: MatchState) {
-    if (!corners.length && !pictures.size) void drawPictures()
     if (!corners.length) corners = next.corners.map(({ x }) => {
       const corner = paintCorner(next.corner_half_length * 2, edge.road)
       const at = city.pointOn(edge, edge.length / 2 + x)
       corner.root.position.set(at.x, city.groundAt(at.x, at.z) + LIFT, at.z)
       corner.root.rotation.y = Math.atan2(edge.dx, edge.dz)
       const fence = models.fence(next.corner_half_length * 2, edge.road)
-      fences = [...fences, fence]
+      fence.visible = false
+      fences = [...fences, { root: fence, isOn: false, since: 0 }]
       corner.root.add(fence)
       if (x === 0) corner.root.add(double = paintDouble())
       root.add(corner.root)
@@ -135,27 +145,32 @@ export function createMatch(world: World, hud: MatchHud, room: Room) {
     next.corners.forEach(({ x, owner, taker, progress, closed_by }, i) => {
       corners[i].root.visible = true
       corners[i].show(owner, taker, progress, next.is_double && x === 0)
-      fences[i].visible = closed_by !== null
+      const isOn = closed_by !== null
+      if (fences[i].isOn !== isOn) fences[i] = { ...fences[i], isOn, since: performance.now() }
     })
+    if (next.is_double && !double!.visible) doubleSince = performance.now()
     double!.visible = next.is_double
   }
 
   function putDrop(next: MatchState['drop']) {
-    if (next?.id === drop?.id) return
-    drop?.root.removeFromParent()
-    drop = null
+    if (next?.id === dropId) return
+    const seat = takenBy
+    drops.drop(seat === null ? null : () => overHead(seat))
+    takenBy = null
+    dropId = next?.id
     if (!next) return
-    const at = city.pointOn(edge, edge.length / 2 + next.x, next.z)
-    const model = models.make(next.kind)
-    model.position.set(at.x, 0, at.z)
-    root.add(model)
-    drop = { id: next.id, kind: next.kind, seen: performance.now(), root: model }
-    sound.play('whoosh', at)
+    const { x, z } = city.pointOn(edge, edge.length / 2 + next.x, next.z)
+    drops.put(next.kind, new THREE.Vector3(x, city.groundAt(x, z), z))
+    sound.play('whoosh', { x, z })
   }
 
   async function drawPictures() {
     try {
-      for (const kind of ['trapo', 'mate', 'conos'] as const) pictures.set(kind, await drawThing(world.look.renderer, models.make(kind)))
+      for (const kind of ['trapo', 'mate', 'conos'] as const) {
+        const image = await drawThing(world.look.renderer, models.make(kind))
+        pictures.set(kind, image)
+        room.pictured(kind, image)
+      }
     } catch (e) { console.error('An object has no picture', e) }
   }
 
@@ -168,29 +183,47 @@ export function createMatch(world: World, hud: MatchHud, room: Room) {
       powers.delete(seat)
       if (!kind) continue
       const model = models.make(kind)
-      model.scale.multiplyScalar(0.6)
       root.add(model)
-      powers.set(seat, { kind, root: model })
+      powers.set(seat, { kind, root: model, since: performance.now() })
     }
     player.boost = players.find(p => p.seat === room.me())?.mate ? MATE_SPEED : 1
   }
 
   function drawThings(t: number) {
-    if (drop) {
-      const { position, rotation } = drop.root
-      position.y = city.groundAt(position.x, position.z) + fallAt((performance.now() - drop.seen) / 1000, t)
-      rotation.y = t * 1.6
-    }
-    for (const [seat, { root: model }] of powers) {
-      const actor = room.actor(seat)
-      model.visible = !!actor?.root.visible
-      if (!actor) continue
-      model.position.set(actor.pos.x, actor.pos.y + OVER_HEAD + 0.05 * Math.sin(t * 3), actor.pos.z)
+    const now = performance.now()
+    drops.update(t)
+    for (const { root: fence, isOn, since } of fences) if (isOn || fence.visible) fence.visible = moveFence(fence, isOn, (now - since) / 1000)
+    if (double?.visible) double.scale.setScalar(pop((now - doubleSince) / 1000, 0.5) * (1 + 0.04 * Math.sin(t * 4)))
+    for (const [seat, { root: model, since }] of powers) {
+      const seconds = (now - since) / 1000 - HELD_AFTER, at = overHead(seat)
+      model.visible = !!at && seconds > 0
+      if (!at || seconds <= 0) continue
+      model.position.copy(at)
+      model.position.y += 0.05 * Math.sin(t * 3)
+      model.scale.setScalar(HELD * pop(seconds))
       model.rotation.y = t * 1.6
     }
   }
 
+  /** Dust behind the players who run with a mate. */
+  function kickDust(dt: number) {
+    if ((sinceStep += dt) < STEP_SECONDS) return
+    sinceStep = 0
+    for (const [seat, { kind }] of powers) {
+      const actor = room.actor(seat)
+      if (kind !== 'mate' || !actor?.root.visible || actor.speed < 2) continue
+      const { x, y, z } = actor.pos
+      dust.puff({ x: x + (Math.random() - 0.5) * 0.3, y: y + 0.06, z: z + (Math.random() - 0.5) * 0.3, vy: 0.5, size: [0.12, 0.5], color: DUST, alpha: 0.4, seconds: 0.5 })
+    }
+  }
+
+  function overHead(seat: number) {
+    const actor = room.actor(seat)
+    return actor?.root.visible ? actor.pos.clone().setY(actor.pos.y + OVER_HEAD) : null
+  }
+
   function took({ seat, kind }: Took) {
+    takenBy = seat
     const actor = room.actor(seat)
     if (!actor) return
     sound.play(kind === 'mate' ? 'mate' : kind === 'conos' ? 'cono' : 'ropa', actor.pos)
@@ -270,7 +303,7 @@ export function createMatch(world: World, hud: MatchHud, room: Room) {
     const { x, y, z } = actor.pos
     const far = Math.hypot(x - from.x, z - from.z) || 1
     const push = { x: (x - from.x) / far, z: (z - from.z) / far }
-    dust.burst({ x, y: y + 1.25, z }, push)
+    blows.burst({ x, y: y + 1.25, z }, push)
     sound.play('golpe', actor.pos)
     if (fell) sound.play('desplome', actor.pos, undefined, THUD_SECONDS)
     if (seat === room.me()) { rig.shake(0.3); rig.punch(push, 1) } else if (by === room.me()) rig.punch(push, 0.6)
@@ -280,7 +313,9 @@ export function createMatch(world: World, hud: MatchHud, room: Room) {
   function lost() {
     state = null
     for (const { root } of corners) root.visible = false
-    putDrop(null)
+    drops.clear()
+    dropId = undefined
+    takenBy = null
     for (const { root } of powers.values()) root.removeFromParent()
     powers.clear()
     player.boost = 1
@@ -313,21 +348,25 @@ export function createMatch(world: World, hud: MatchHud, room: Room) {
       room.send({ type: 'hit' })
     },
     pin(project: Project): Marker[] {
-      if (!drop || state?.phase === 'over') return []
-      const { x, y, z } = drop.root.position, image = pictures.get(drop.kind)
+      const { kind, at: thing } = drops
+      if (!kind || !thing || state?.phase === 'over') return []
+      const { x, y, z } = thing, image = pictures.get(kind)
       const at = project(x, y + 0.9, z)
       // The camera looks down, so a thing behind it comes out above. The HUD mirrors this 0, and the arrow points down.
-      return [{ ...at, y: at.behind ? 0 : at.y, id: image ? drop.kind : '', kind: 'objeto', image }]
+      return [{ ...at, y: at.behind ? 0 : at.y, id: image ? kind : '', kind: 'objeto', image }]
     },
     update(f: Frame) {
-      dust.update(f.dt, f.t, null, 0, U.uWind.value)
+      blows.update(f.dt, f.t, null, 0, U.uWind.value)
       drawRings()
       drawThings(f.t)
+      kickDust(f.dt)
       passers.update(f)
+      dust.update(Math.min(f.dt, 0.1))
       react()
     },
     lost,
     move(to: Edge) {
+      if (!pictures.size) void drawPictures()
       lost()
       for (const corner of corners) root.remove(corner.root)
       corners = []

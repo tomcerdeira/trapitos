@@ -109,10 +109,13 @@ export const EN: Record<string, string> = {
   'Se cortó la imagen. Tu partida está guardada.': 'The picture stopped. Your game is saved.', 'Tocá para seguir': 'Tap to continue',
   'Buscando partida': 'Looking for a game',
   'Jugar otra vez': 'Play again', 'Salir de la partida': 'Leave game', 'Buscando…': 'Looking…', 'Ya casi empieza': 'Almost there',
-  'Copá la cuadra': 'Take the Block', 'Quedate en las esquinas para sumar y sacá a los otros a trapazos. Agarrá lo que cae del cielo y cuidado con lo que cruza. Gana el primero en llegar a 100.': 'Stay on the corners to score, and whip the others off the road. Grab what falls from the sky and watch out for what crosses. First to 100 wins.',
+  'Copá la cuadra': 'Take the Block', 'Quedate en las esquinas para sumar y sacá a los otros a trapazos. Gana el primero en llegar a 100.': 'Stay on the corners to score, and whip the others off the road. First to 100 wins.',
   '¡Trapo mojado!': 'Wet rag!', 'Tu próximo trapazo empuja el doble': 'Your next hit pushes twice as far', '¡Un mate!': 'A mate!', 'Corrés más rápido por 10 segundos': 'You run faster for 10 seconds', '¡Conos!': 'Cones!', 'Los rivales no pueden copar esa esquina': 'Rivals cannot take that corner',
   '¡Guarda, el bondi!': 'Watch out, the bus!', '¡Viene la hinchada!': 'Here come the fans!', '¡Guarda la pelota!': 'Watch out for the ball!', '¡Guarda los caballos!': 'Watch out for the horses!', '¡Viene un tacho loco!': 'Here comes a crazy taxi!', '¡Vienen las bicis!': 'Here come the bikes!', '¡Pasa la limusina!': 'Here comes the limo!', '¡Guarda, un deportivo!': 'Watch out, a sports car!',
   'Salí de la franja roja': 'Get out of the red band', '¡Te llevó puesto!': 'It ran you over!', '¡Se define!': 'Final stretch!', 'La esquina del medio vale doble': 'The middle corner counts double',
+  'Qué pasa en esta cuadra': 'What happens on this block', 'Qué cae del cielo': 'What falls from the sky', 'Si ves la franja roja, correte': 'If you see the red band, move away',
+  'Una pelota gigante': 'A giant ball', 'Caballos sueltos': 'Loose horses', 'Un tacho loco': 'A crazy taxi', 'Un montón de bicis': 'A lot of bikes', 'La hinchada': 'The football fans', 'Una limusina': 'A limo', 'Un deportivo': 'A sports car', 'El bondi': 'The bus',
+  'Trapo mojado': 'Wet rag', 'Al final, el medio vale doble': 'At the end, the middle counts double', 'Cierran una esquina a los rivales': 'They close a corner to your rivals', 'Buscando otra cuadra': 'Looking for another block', '¿Seguís ahí?': 'Are you still there?',
   'Volviendo a conectar': 'Reconnecting', 'Esta partida ya cerró': 'This game has closed',
   'No se pudo conectar': 'Could not connect', 'Entraste desde otro lugar': 'You entered from another place', 'Hay muchas partidas ahora': 'Too many games right now',
   'Camisas': 'Shirts', 'Chalecos': 'Vests', 'Tu equipo': 'Your team', '¡Copá la cuadra!': 'Take the block!',
@@ -1056,6 +1059,7 @@ const dot = (n: string) => n.replace(',', '.')
 
 export const PATTERNS: [RegExp, (...groups: string[]) => string][] = [
   [/^(\d+\/\d+) jugadores$/, (n) => `${n} players`],
+  [/^Vamos a otra cuadra en (\d+)$/, (n) => `On to another block in ${n}`],
   [/^Empieza en (\d+:\d+) o antes$/, (n) => `Starts in ${n} or sooner`],
   [/^(\d+\/\d+) · (\d+) sin conexión$/, (n, offline) => `${n} · ${offline} offline`],
   [/^Ponele (chimichurri|criolla|mayonesa), maestro\.$/, (what) => `Put ${{ chimichurri: 'chimichurri', criolla: 'salsa criolla', mayonesa: 'mayonnaise' }[what]} on it, boss.`],

@@ -8,6 +8,8 @@ import { makeBotin } from '../people/botin'
 import type { Npc } from '../people/types'
 import type { World } from '../play/world'
 import type { Emitter, SfxName } from '../sound/sound'
+import { DUST, type Dust, SMOKE } from './dust'
+import { makeHorse } from './horse'
 import type { Pass, PassKind } from './socket'
 
 /** The same numbers as PASS_START, PASS_LENGTH_BOUND and PASS_SWAY_LENGTH in the room server. */
@@ -17,7 +19,13 @@ const SWAY_LENGTH = 6
 const SEEN_BEFORE_MS = 700
 const PATH_STEP = 2
 const LIFT = 0.04
-const GALLOP = 2.4
+const BALL_RADIUS = 1.2
+const BOUNCE = 0.85
+const BOUNCE_SECONDS = 0.72
+const PUFF_SECONDS = 0.035
+/** How much the ground shakes near them. */
+const HEAVY: Partial<Record<PassKind, number>> = { caballos: 2.6, colectivo: 2.4, pelota: 2, hinchada: 2 }
+const SHAKES_WITHIN = 14
 
 /** Meters ahead of the middle of the group, and to its side. */
 type Spot = readonly [ahead: number, side: number]
@@ -39,22 +47,23 @@ const HORNS: Record<PassKind, SfxName> = {
 }
 
 /** What crosses the street during a match. The server decides when, and who it pushes. */
-export function createPassers({ city, crowd, traffic, puesto, sound }: World) {
+export function createPassers({ city, crowd, traffic, puesto, sound, rig, player }: World, dust: Dust) {
   const root = new THREE.Group()
   const paint = new THREE.MeshBasicMaterial({ color: '#ff4a3a', transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 })
   const path = new THREE.Mesh(new THREE.BufferGeometry(), paint)
   path.frustumCulled = false
   path.visible = false
   root.add(path)
-  const ball = makeBotin('pelota')
-  ball.scale.setScalar(1.2 / new THREE.Box3().setFromObject(ball).getBoundingSphere(new THREE.Sphere()).radius)
+  const leather = makeBotin('pelota'), ball = new THREE.Group().add(leather)
+  leather.scale.setScalar(BALL_RADIUS / new THREE.Box3().setFromObject(leather).getBoundingSphere(new THREE.Sphere()).radius)
   ball.visible = false
   root.add(ball)
-  let horses: THREE.Group[] = []
+  let horses: ReturnType<typeof makeHorse>[] = []
   let fans: Npc[] = []
   let edge: Edge
   let now: { pass: Pass; startsAt: number } | null = null
   let middle: Pose | null = null
+  let bounces = 0, sincePuff = 0
   crowd.setDensity(0)
   crowd.root.visible = traffic.root.visible = true
 
@@ -95,9 +104,8 @@ export function createPassers({ city, crowd, traffic, puesto, sound }: World) {
 
   function makeHorses() {
     return COATS.map(([coat, mane], i) => {
-      const steps = [0.9, -0.9].map(step => puesto.make(`caballo ${i} ${step}`, o => caballo(o.solido, pintura(coat, 0.95), pintura(mane, 0.95), false, step)))
-      const horse = new THREE.Group().add(...steps)
-      root.add(horse)
+      const horse = makeHorse(puesto.make(`caballo ${i}`, o => caballo(o.solido, pintura(coat, 0.95), pintura(mane, 0.95), false, 0)))
+      root.add(horse.root)
       return horse
     })
   }
@@ -105,19 +113,17 @@ export function createPassers({ city, crowd, traffic, puesto, sound }: World) {
   function clear() {
     for (const fan of fans) crowd.remove(fan)
     fans = []
-    for (const horse of horses) horse.visible = false
+    for (const horse of horses) horse.root.visible = false
     ball.visible = path.visible = false
     now = middle = null
   }
 
   function drawHorses(poses: readonly Pose[], t: number) {
     horses.forEach((horse, i) => {
-      const { x, z, heading } = poses[i]
-      const beat = t * GALLOP + i * 0.37
-      horse.visible = true
-      horse.position.set(x, city.groundAt(x, z) + 0.16 * Math.abs(Math.sin(beat * Math.PI)), z)
-      horse.rotation.set(0.07 * Math.sin(beat * Math.PI * 2), heading, 0, 'YXZ')
-      horse.children.forEach((step, k) => { step.visible = Math.floor(beat) % 2 === k })
+      const { x, z, heading } = poses[i], y = city.groundAt(x, z)
+      for (const foot of horse.gallop({ x, y, z, heading }, t + i * 0.17)) for (let k = 0; k < 3; k++) {
+        dust.puff({ ...foot, y: y + 0.06, vx: (Math.random() - 0.5) * 1.6, vy: 0.4 + Math.random() * 0.9, vz: (Math.random() - 0.5) * 1.6, size: [0.2, 1], color: DUST, alpha: 0.62, seconds: 0.7 })
+      }
     })
   }
 
@@ -126,11 +132,31 @@ export function createPassers({ city, crowd, traffic, puesto, sound }: World) {
     fans.forEach((fan, i) => { Object.assign(fan, { x: poses[i].x, z: poses[i].z, heading: poses[i].heading }) })
   }
 
+  /** It bounces like a real ball: fast near the road, slow at the top, and flat for a moment when it lands. */
   function drawBall({ x, z, heading, speed }: Pose, seconds: number) {
-    const hop = Math.abs(Math.sin(seconds * 3.4))
+    const beat = seconds / BOUNCE_SECONDS, k = beat - Math.floor(beat), high = 4 * BOUNCE * k * (1 - k)
+    const flat = 0.2 * Math.max(0, 1 - high / 0.22), y = city.groundAt(x, z)
     ball.visible = true
-    ball.position.set(x, city.groundAt(x, z) + 1.2 + hop * 0.5, z)
-    ball.rotation.set(seconds * speed / 1.2, heading, 0, 'YXZ')
+    ball.position.set(x, y + high + BALL_RADIUS * (1 - flat), z)
+    ball.scale.set(1 + flat * 0.45, 1 - flat, 1 + flat * 0.45)
+    ball.rotation.y = heading
+    ball.children[0].rotation.x = seconds * speed / BALL_RADIUS
+    if (Math.floor(beat) === bounces) return
+    bounces = Math.floor(beat)
+    dust.ring({ x, y, z }, 16, 3.4)
+    sound.play('golpe', { x, z }, 0.7)
+  }
+
+  /** Little white papers, as in the stadium. */
+  function throwPapers(poses: readonly Pose[]) {
+    const { x, z, speed, heading } = poses[Math.floor(Math.random() * poses.length)]
+    dust.puff({ x, y: city.groundAt(x, z) + 2, z, vx: Math.sin(heading) * speed * 0.8 + (Math.random() - 0.5) * 3, vy: 2 + Math.random() * 2, vz: Math.cos(heading) * speed * 0.8 + (Math.random() - 0.5) * 3, size: [0.13, 0.1], color: Math.random() < 0.7 ? [1, 1, 1] : [0.85, 0.12, 0.14], seconds: 1.8, falls: 4.5 })
+  }
+
+  function smoke({ x, z, heading, speed }: Pose, { half_length, half_width }: Pass) {
+    const [s, c] = [Math.sin(heading), Math.cos(heading)], side = (Math.random() < 0.5 ? -1 : 1) * half_width * 0.7
+    const at = { x: x - s * half_length * 0.8 + c * side, z: z - c * half_length * 0.8 - s * side }
+    dust.puff({ ...at, y: city.groundAt(at.x, at.z) + 0.12, vx: s * speed * 0.15, vy: 0.5, vz: c * speed * 0.15, size: [0.2, 1.1], color: SMOKE, alpha: 0.03 * speed - 0.13, seconds: 0.8 })
   }
 
   return {
@@ -167,6 +193,12 @@ export function createPassers({ city, crowd, traffic, puesto, sound }: World) {
         if (now!.pass.kind === 'pelota') drawBall(middle, seconds)
         if (now!.pass.kind === 'caballos') drawHorses(poses(HORSES), f.t)
         if (now!.pass.kind === 'hinchada') drawFans(poses(FANS))
+        const far = Math.hypot(middle.x - player.pos.x, middle.z - player.pos.z)
+        if (far < SHAKES_WITHIN) rig.shake((HEAVY[now!.pass.kind] ?? 0) * (1 - far / SHAKES_WITHIN) * f.dt)
+        for (sincePuff += Math.min(f.dt, 0.1); sincePuff > PUFF_SECONDS; sincePuff -= PUFF_SECONDS) {
+          if (now!.pass.kind === 'hinchada') for (let i = 0; i < 3; i++) throwPapers(poses(FANS))
+          else if (vehicle && vehicle.key !== 'bici') smoke(middle, now!.pass)
+        }
       }
       traffic.parade(vehicle ? keyOf(vehicle.key) : null, seen && vehicle ? poses(vehicle.spots) : [], f)
       crowd.update(f)
