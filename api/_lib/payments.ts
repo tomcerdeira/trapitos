@@ -13,8 +13,11 @@ const LOST = ['rejected', 'cancelled', 'refunded', 'charged_back']
 const newest = <T>(items: T[], date: (item: T) => string): T | undefined => [...items].sort((a, b) => Date.parse(date(b)) - Date.parse(date(a)))[0]
 
 /** "authorized" only says that the card is valid. Only an approved charge is money. */
+const approved = (t: Try): Charge[] => t.charges.filter((c) => c.payment?.status === 'approved' && c.transaction_amount >= t.auto_recurring.transaction_amount)
+const lastApproved = (tries: Try[]): Charge | undefined => newest(tries.flatMap(approved), (c) => c.debit_date)
+
 function read(tries: Try[]): Payment {
-  const paid = newest(tries.flatMap((t) => t.charges.filter((c) => c.payment?.status === 'approved' && c.transaction_amount >= t.auto_recurring.transaction_amount)), (c) => c.debit_date)
+  const paid = lastApproved(tries)
   const until = paid ? mercadoPago.paidUntil(paid) : null
   const renews = tries.some((t) => t.status === 'authorized')
   if (until && until > oldestValidEnd()) return { state: 'paid', renews, until }
@@ -92,10 +95,26 @@ class PaymentService {
   private async current(userId: string): Promise<Current> {
     const saved = await this.subscriptions.findByUser(userId)
     if (!saved) return { tries: [], payment: { state: 'none', renews: false, until: null } }
-    const tries = await Promise.all((await mercadoPago.preapprovals(saved.plan_id)).map(async (t) => ({ ...t, charges: await mercadoPago.charges(t.id) })))
+    const found = await Promise.all((await mercadoPago.preapprovals(saved.plan_id)).map(async (t) => ({ ...t, charges: await mercadoPago.charges(t.id) })))
+    const tries = read(found).state === 'paid' ? await this.keepPaid(found) : found
     const payment = read(tries)
     if (payment.until && payment.until.getTime() !== saved.paid_until?.getTime()) await this.save(saved, payment.until)
     return { saved, tries, payment }
+  }
+
+  /** A player can pay in two tabs, and each payment makes a subscription that renews. */
+  private keepPaid(tries: Try[]): Promise<Try[]> {
+    const paid = lastApproved(tries)!
+    return Promise.all(tries.map(async (t) => {
+      if (t.status === 'cancelled' || t.charges.includes(paid)) return t
+      try { await mercadoPago.cancel(t.id) } catch (e) {
+        console.error('extra subscription not cancelled', t.id, e instanceof Error ? e.message : 'unknown error')
+        return t
+      }
+      const alsoPaid = approved(t).some((c) => mercadoPago.paidUntil(c) > oldestValidEnd())
+      if (alsoPaid) console.error('a player paid two times, refund the subscription', t.id)
+      return { ...t, status: 'cancelled' as const }
+    }))
   }
 
   private async save({ plan_id, paid_until }: Subscription, until: Date): Promise<void> {
