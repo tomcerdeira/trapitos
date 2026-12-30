@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { waitUntil } from '@vercel/functions'
 import { PRICE } from './mercadopago.js'
 import type { Payer } from './subscriptions.js'
 
@@ -11,24 +12,26 @@ class ResendError extends Error {
   constructor(readonly status: number, name: string) { super(`Resend ${status}: ${name}`) }
 }
 
-/** The text of each email is in Resend, in the template with that name. */
 type Template = 'password-reset' | 'welcome'
 
 class Resend {
-  sendReset(to: string, username: string, link: string): Promise<void> {
-    return this.send('password-reset', to, createHash('sha256').update(link).digest('hex'), { USERNAME: username, LINK: link })
+  sendReset(to: string, username: string, link: string): void {
+    this.send('password-reset', to, createHash('sha256').update(link).digest('hex'), { USERNAME: username, LINK: link })
   }
 
-  sendWelcome({ email, username }: Payer, planId: string): Promise<void> {
-    return this.send('welcome', email, planId, { USERNAME: username, PRICE: PRICE.toLocaleString('es-AR') })
+  sendWelcome({ email, username }: Payer, planId: string): void {
+    this.send('welcome', email, planId, { USERNAME: username, PRICE: PRICE.toLocaleString('es-AR') })
   }
 
-  private async send(template: Template, to: string, key: string, variables: Record<string, string>): Promise<void> {
-    const id = await this.callWithRetries(`${template}/${key}`, { from: 'Trapitos <hola@mail.trapitos.xyz>', to, reply_to: 'info@trapitos.xyz', template: { id: template, variables } })
-    console.log(template, 'email sent', id)
+  /** Do not wait for it before the answer, or the time shows who has an account. */
+  private send(template: Template, to: string, key: string, variables: Record<string, string>): void {
+    const sending = this.callWithRetries(`${template}/${key}`, { from: 'Trapitos <hola@mail.trapitos.xyz>', to, reply_to: 'info@trapitos.xyz', template: { id: template, variables } })
+    waitUntil(sending.then(
+      (id) => console.log(template, 'email sent', id),
+      (e) => console.error(template, 'email not sent', e instanceof Error ? e.message : 'unknown error'),
+    ))
   }
 
-  /** The same key on each try, or a player can get the email two times. */
   private async callWithRetries(key: string, email: object): Promise<string> {
     for (const wait of RETRY_WAITS_MS) {
       try { return await this.call(key, email) } catch (e) {

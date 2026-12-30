@@ -31,11 +31,11 @@ class AccountService {
     return user
   }
 
-  async startReset(email: string, page: string, ip: string): Promise<() => Promise<void>> {
+  async startReset(email: string, page: string, ip: string): Promise<void> {
     await this.limits.take({ 'forgot-ip': ip, 'forgot-email': email })
     const token = randomBytes(32).toString('base64url')
     const username = await this.users.saveReset(email, hashToken(token))
-    return async () => { if (username) await resend.sendReset(email, username, `${page}#reset=${token}`) }
+    if (username) resend.sendReset(email, username, `${page}#reset=${token}`)
   }
 
   async resetPassword(token: string, password: string, ip: string): Promise<User | undefined> {

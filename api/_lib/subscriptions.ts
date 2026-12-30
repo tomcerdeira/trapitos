@@ -23,7 +23,6 @@ class SubscriptionRepository {
     return saved.length > 0
   }
 
-  /** Gives the player only one time, also when two requests arrive together. */
   async saveFirstPayment(planId: string, paidUntil: Date): Promise<Payer | undefined> {
     const [payer] = await this.sql`update subscriptions set paid_until = ${paidUntil.toISOString()} from users where users.id = user_id and plan_id = ${planId} and paid_until is null returning email, username`
     return payer as Payer | undefined
