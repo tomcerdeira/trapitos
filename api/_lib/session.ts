@@ -2,7 +2,9 @@ import jwt from 'jsonwebtoken'
 import { type Session, type User, userRepository } from './users.js'
 
 const COOKIE = 'Authorization'
-const TTL_SECONDS = 60 * 60 * 24 * 7
+const DAY_SECONDS = 60 * 60 * 24
+const SESSION_SECONDS = 30 * DAY_SECONDS
+const REMEMBERED_SECONDS = 180 * DAY_SECONDS
 const ALGORITHM = 'HS256'
 
 export function requireSecret(): string {
@@ -17,8 +19,11 @@ const answer = (body: object, status: number, setCookie: string): Response => Re
 export const forPlayer = ({ id, email, username, look, paid }: User): Omit<User, 'version'> => ({ id, email, username, look, paid })
 
 /** Never put the token in the body, where a script can read it. */
-export const startSession = (user: User, status = 200): Response =>
-  answer({ user: forPlayer(user) }, status, cookie(jwt.sign({ id: user.id, version: user.version }, requireSecret(), { algorithm: ALGORITHM, expiresIn: TTL_SECONDS }), TTL_SECONDS))
+export function startSession(user: User, { status = 200, remember = false } = {}): Response {
+  const seconds = remember ? REMEMBERED_SECONDS : SESSION_SECONDS
+  const token = jwt.sign({ id: user.id, version: user.version }, requireSecret(), { algorithm: ALGORITHM, expiresIn: seconds })
+  return answer({ user: forPlayer(user) }, status, cookie(token, seconds))
+}
 
 export const endSession = (): Response => answer({ ok: true }, 200, cookie('', 0))
 export const sessionEnded = (): Response => answer({ error: 'session' }, 401, cookie('', 0))

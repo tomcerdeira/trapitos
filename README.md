@@ -77,7 +77,7 @@ The scripts read from `assets-raw/`, which is not in the repo because it is over
 
 ## Accounts
 
-`/online` uses seven routes in `api/auth`: `POST signup`, `POST login`, `POST logout`, `POST forgot`, `POST reset`, `GET me` and `POST look`. The test room uses `GET room`. The session is a signed token in an HttpOnly cookie that lasts 7 days. The server needs `DATABASE_URL` and `JWT_SECRET`. `bun run users` makes the tables if they are missing and lists the accounts.
+`/online` uses seven routes in `api/auth`: `POST signup`, `POST login`, `POST logout`, `POST forgot`, `POST reset`, `GET me` and `POST look`. The test room uses `GET room`. The session is a signed token in an HttpOnly cookie that lasts 30 days, or 180 when the player checks "Remember me" at log-in. The server needs `DATABASE_URL` and `JWT_SECRET`. `bun run users` makes the tables if they are missing and lists the accounts.
 
 A player who forgets the password asks for a link by email. It works one time, for 24 hours, and a new password closes the old sessions. [Resend](https://resend.com) sends the email from `mail.trapitos.xyz`, with the template `password-reset`, which you edit in their dashboard. The server needs `RESEND_API_KEY`, a key that can only send. If the email does not arrive, run `bun run reset <email or player name>` and send the link that it prints only to the email of the account, because the link opens that account.
 

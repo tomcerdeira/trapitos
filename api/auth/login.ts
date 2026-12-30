@@ -10,6 +10,6 @@ export async function POST(request: Request): Promise<Response> {
   if (!email || typeof password !== 'string' || !password || password.length > PASSWORD_MAX) return refuse(400, 'invalid')
   return answerOrFail('login failed', async () => {
     const user = await accountService.logIn(email, password, ipOf(request))
-    return user ? startSession(user) : refuse(401, 'credentials')
+    return user ? startSession(user, { remember: body.remember === 'on' }) : refuse(401, 'credentials')
   })
 }

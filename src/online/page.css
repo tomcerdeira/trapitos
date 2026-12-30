@@ -44,6 +44,8 @@ html[lang='en'] [lang='es'], html[lang='es'] [lang='en'] { display: none; }
 #waitlist form:is([data-step='signup'], [data-step='login'], [data-step='forgot'], [data-step='reset']) > p, #waitlist form[data-step='login'] .join { grid-column: 1 / -1; }
 #waitlist label:has(> :is([type='text'], [type='email'], [type='password'])) { display: grid; gap: 5px; font-size: 15px; font-weight: 650; }
 #waitlist label > input:not([type='checkbox']) { font-size: 17px; font-weight: 500; }
+#waitlist .remember { display: flex; grid-column: 1 / -1; align-items: center; gap: 10px; min-height: 44px; font-size: 16px; font-weight: 650; cursor: pointer; }
+#waitlist .remember input { position: static; width: 20px; height: 20px; margin: 0; accent-color: #ffc944; opacity: 1; }
 #waitlist .failed { color: #ffc944; font-weight: 650; }
 #waitlist :is(.swap, .failed) a { font-weight: 700; text-underline-offset: 4px; }
 #film .join { display: none; }
