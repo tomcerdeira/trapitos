@@ -22,7 +22,8 @@ export function roomHud(root: HTMLElement, input: Input, leave: () => void, whis
   el.classList.toggle('tactil', device.touch)
   root.append(el)
   document.addEventListener('keydown', e => {
-    if (e.key === 'Tab' || (e.target instanceof HTMLButtonElement && (e.key === 'Enter' || e.key === ' '))) e.stopPropagation()
+    // A clicked button keeps the focus, and Space would press it again in the middle of the game.
+    if (e.key === 'Tab' || (e.key === 'Enter' && e.target instanceof HTMLButtonElement && e.target.matches(':focus-visible'))) e.stopPropagation()
   })
   let reset = 0
   let moved = false
