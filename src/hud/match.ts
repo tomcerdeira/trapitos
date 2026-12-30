@@ -50,10 +50,11 @@ export function createMatchHud(host: HTMLElement, input: Input) {
   input.bind(hit, 'latigazo')
   const verdict = h('h2.fina')
   const teams = h('div.equipos')
-  const onward = h('p.reloj', { role: 'timer' })
-  const result = h('section.espera.resultado', { hidden: true, 'aria-label': 'Resultado' }, verdict, teams, onward)
+  const onward = h('p', { role: 'timer' })
+  const ending = h('div.fin', { hidden: true }, h('b.fina', {}, 'Fin de la partida'), onward)
+  const result = h('section.espera.resultado', { hidden: true, 'aria-label': 'Resultado' }, verdict, teams)
   const level = createLevel()
-  host.append(board, result, level.el, level.pop)
+  host.append(board, ending, result, level.el, level.pop)
   const speech = createSpeech(host, h('div'), () => false)
   let endsAt = 0
   let phase: MatchState['phase'] | null = null
@@ -86,6 +87,7 @@ export function createMatchHud(host: HTMLElement, input: Input) {
       show(board, phase !== 'over')
       show(hit, phase === 'play' && mine !== undefined)
       show(result, phase === 'over')
+      show(ending, phase === 'over')
       sides.forEach(({ points, bar, you }, i) => {
         text(points, String(next.score[i]))
         bar.style.transform = `scaleX(${Math.min(1, next.score[i] / GOAL)})`
@@ -134,6 +136,6 @@ export function createMatchHud(host: HTMLElement, input: Input) {
       text(clock, `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`)
       return false
     },
-    hide() { phase = null; show(board, false); show(hit, false); show(result, false); level.clear(); speech.clear() },
+    hide() { phase = null; show(board, false); show(hit, false); show(result, false); show(ending, false); level.clear(); speech.clear() },
   }
 }

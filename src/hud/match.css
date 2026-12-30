@@ -15,13 +15,16 @@
 .tanteador .esquinas u { display: block; height: 100%; transform: scaleX(0); transform-origin: left; transition: transform 0.2s linear; }
 .hud.tactil .trapazo { width: 104px; height: 104px; padding: 0; border-radius: 50%; font-size: 22px; font-stretch: 62%; font-weight: 900; }
 .tanteador .esquinas b { position: absolute; inset: 0; color: #fff; font-size: 11px; line-height: 14px; }
+.fin { position: absolute; top: var(--arr); left: 50%; transform: translateX(-50%); text-align: center; white-space: nowrap; text-shadow: var(--sombra); animation: aparece 0.3s backwards; }
+.fin b { font-size: 44px; line-height: 1; }
+.fin p { font-size: 17px; font-weight: 700; color: var(--oro); }
+.resultado { animation: aparece 0.3s 2.4s backwards; } /* the big word needs this place first */
 .resultado .equipos { display: grid; gap: 14px; margin-top: 14px; }
 .resultado .equipos > div { padding-left: 12px; border-left: 4px solid var(--equipo); }
 .resultado .pierde { opacity: 0.72; }
 .resultado header { display: flex; align-items: center; justify-content: space-between; color: var(--equipo); font-size: 19px; }
 .resultado header .fina { font-size: 32px; line-height: 1; }
 .resultado .equipos ul { margin: 6px 0 0; }
-.resultado .reloj { margin-top: 12px; }
 .resultado li small { display: block; overflow: hidden; font-size: 13px; font-weight: 500; text-overflow: ellipsis; }
 .resultado li small b { color: var(--oro); }
 .resultado li small span::before { content: ' · '; }
@@ -35,14 +38,18 @@
   .tanteador b { font-size: 26px; }
   .tanteador time { font-size: 18px; }
   .tanteador :is(span, small) { font-size: 11px; }
-  .resultado { animation: aparece 0.3s 2.4s backwards; } /* the big word needs this place first */
+  .hud .resultado:has(ul) { width: 256px; }
+  .resultado .muchos :is(img, i) { display: none; }
+  .hud .resultado:not(:has(.muchos)) { width: 210px; }
+  .resultado .equipos ul:not(.muchos) { grid-template-columns: 1fr; }
   .resultado .equipos { gap: 8px; margin-top: 6px; }
   .resultado li small { font-size: 11px; line-height: 1.15; }
   .resultado li small span { display: none; }
   .resultado header { font-size: 14px; }
   .resultado header .fina { font-size: 20px; }
   .resultado .equipos ul { margin: 3px 0 0; }
-  .resultado .reloj { margin-top: 6px; }
+  .fin b { font-size: 24px; }
+  .fin p { font-size: 14px; }
 }
 @media (max-width: 700px) and (orientation: portrait) {
   .tanteador { top: calc(var(--arr) + 76px); }

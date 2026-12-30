@@ -32,9 +32,14 @@ const HELD = 0.6
 /** The object needs this long to fly to the player. */
 const HELD_AFTER = 0.25
 const STEP_SECONDS = 0.09
+const PAPER_SECONDS = 0.04
+const CHEERS: readonly Gesture[] = ['festejo', 'baile']
+const COMPLAINTS: readonly Gesture[] = ['bronca', 'hombros']
 
 type Project = (x: number, y: number, z: number) => { x: number; y: number; visible: boolean; behind: boolean }
 interface Room { me(): number; actor(seat: number): Player | undefined; person(seat: number): Person; dress(seat: number): void; send(action: Action): void; pictured(kind: DropKind, image: string): void }
+
+const anyOf = <T>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)]
 
 const roadPaint = (opacity: number) => new THREE.MeshBasicMaterial({ transparent: true, opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })
 
@@ -109,6 +114,7 @@ export function createMatch(world: World, hud: MatchHud, room: Room) {
   let dropId: number | undefined
   let takenBy: number | null = null
   let sinceStep = 0
+  let sincePaper = 0
   const pictures = new Map<DropKind, string>()
   const powers = new Map<number, { kind: DropKind; root: THREE.Group; since: number }>()
   let swungAt = 0
@@ -256,12 +262,13 @@ export function createMatch(world: World, hud: MatchHud, room: Room) {
       if (next.pass.starts_in_ms > 0) hud.warn(next.pass.kind)
     }
     if (before && next.is_double && !before.is_double) sound.play('objetivo')
+    world.look.dim(next.phase === 'over')
     hold()
     for (const { seat, team } of next.players) if (before?.players.find(p => p.seat === seat)?.team !== team) room.dress(seat)
     if (before && mine !== undefined) next.corners.forEach(({ owner }, i) => { if (owner !== null && owner !== before.corners[i].owner) sound.play(owner === mine ? 'bien' : 'mal') })
     if (next.phase === before?.phase) return
-    if (next.phase === 'over') { if (before) sound.play(next.winner === mine ? 'conquista' : 'mal') }
-    else sound.play('silba', player.pos, next.phase === 'play' ? 2 : 1)
+    if (next.phase !== 'over' || before) sound.play('silba', player.pos, next.phase === 'countdown' ? 1 : 2)
+    if (next.phase === 'over' && before) sound.play(next.winner === mine ? 'conquista' : 'mal')
   }
 
   /** After the match the winners dance and the losers complain, while they stand still. */
@@ -269,7 +276,20 @@ export function createMatch(world: World, hud: MatchHud, room: Room) {
     if (state?.phase !== 'over' || state.winner === null) return
     for (const { seat, team } of state.players) {
       const actor = room.actor(seat)
-      if (actor?.root.visible && !actor.currentGesture && actor.speed < 0.1) actor.gesture(team === state.winner ? 'festejo' : 'bronca')
+      if (actor?.root.visible && !actor.currentGesture && actor.speed < 0.1) actor.gesture(anyOf(team === state.winner ? CHEERS : COMPLAINTS))
+    }
+  }
+
+  /** Papers in the color of the team fall on the winners. */
+  function throwPapers(dt: number) {
+    if (state?.phase !== 'over' || state.winner === null || (sincePaper += dt) < PAPER_SECONDS) return
+    sincePaper = 0
+    const { r, g, b } = new THREE.Color(TEAM_COLORS[state.winner]).offsetHSL(0, 1, -0.1) // the dark picture takes color away
+    for (const { seat, team } of state.players) {
+      const at = team === state.winner && overHead(seat)
+      if (!at) continue
+      const spread = () => (Math.random() - 0.5) * 1.8
+      dust.puff({ x: at.x + spread(), y: at.y + Math.random(), z: at.z + spread(), vx: spread() / 2, vz: spread() / 2, size: [0.09, 0.07], color: Math.random() < 0.7 ? [r * 3, g * 3, b * 3] : [2, 2, 2], seconds: 1.8, falls: 4.5 })
     }
   }
 
@@ -313,6 +333,7 @@ export function createMatch(world: World, hud: MatchHud, room: Room) {
 
   function lost() {
     state = null
+    world.look.dim(false)
     for (const { root } of corners) root.visible = false
     drops.clear()
     dropId = undefined
@@ -365,6 +386,7 @@ export function createMatch(world: World, hud: MatchHud, room: Room) {
       passers.update(f)
       dust.update(Math.min(f.dt, 0.1))
       react()
+      throwPapers(f.dt)
     },
     lost,
     move(to: Edge) {

@@ -10,7 +10,7 @@
 .sala .nivel .cuentas b { display: block; font-size: 28px; line-height: 1; }
 .sala .nivel .cuentas span { font-size: 13px; }
 @media (max-height: 460px), (max-width: 700px) {
-  .sumado { font-size: 24px; }
+  .sumado { left: 66%; font-size: 24px; }
   .sala .nivel h3 { font-size: 26px; }
   .sala .nivel .subio { font-size: 14px; }
   .sala .nivel .barra { height: 8px; margin: 6px 0; }

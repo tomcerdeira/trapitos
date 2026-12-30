@@ -70,6 +70,8 @@ class LookImpl implements Look, LookExtras {
   private flash = 0
   private flashT = 9
   private focus: number | null = null
+  private isDim = false
+  private dimness = 0
   private css = { w: 1, h: 1 }
   private last: Frame | null = null
   private jump = true
@@ -122,6 +124,7 @@ class LookImpl implements Look, LookExtras {
   record(active: boolean, playing: boolean) { this.post.replay.record(active, playing) }
   replay() { this.post.replay.play() }
   setFocus(meters: number | null) { this.focus = meters }
+  dim(on: boolean) { this.isDim = on }
   snap() { this.jump = true }
 
   resize(w: number, h: number) {
@@ -255,6 +258,9 @@ class LookImpl implements Look, LookExtras {
     this.grade.max *= 1 + 0.5 * high
     this.grade.power *= 1 + 0.12 * high
     this.grade.sat *= 1 + 0.12 * high
+    this.dimness = damp(this.dimness, Number(this.isDim), 3, f.dt)
+    this.grade.sat *= 1 - 0.5 * this.dimness
+    this.grade.slope.multiplyScalar(1 - 0.42 * this.dimness)
   }
   private fillAround(f: Frame, beam: THREE.Color, sky: THREE.Color) {
     const u = this.around.u

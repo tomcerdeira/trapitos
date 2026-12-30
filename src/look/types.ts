@@ -21,4 +21,6 @@ export interface Look {
   record(active: boolean, playing: boolean): void
   replay(): void
   setFocus(meters: number | null): void
+  /** The picture goes dark and almost grey. */
+  dim(on: boolean): void
 }
