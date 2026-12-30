@@ -245,6 +245,7 @@ class Rig implements CameraRig {
     const top: View = { pos: apex, look: apex.clone().add(new THREE.Vector3(to.x - here.pos.x, -far * 0.55, to.z - here.pos.z).normalize().multiplyScalar(12)), fov: 52, roll: 0 }
     const heading = Math.atan2(to.x - here.pos.x, to.z - here.pos.z)
     await this.fly(new Flight(here, top, 2.6, ascend(this.city, here, apex), heading, true))
+    if (this.finish) return // another flight took over
     mid()
     const goal = new THREE.Vector3(to.x, this.city.groundAt(to.x, to.z), to.z)
     await this.fly(descendTo(this.city, this.snapshot(), this.landing(goal, to.heading), 3.6, to.heading))
@@ -277,6 +278,7 @@ class Rig implements CameraRig {
     out.fov = clamp(out.fov * this.zoom * (this.tall ? 1.45 : 1), 14, 75)
   }
   hurry() { this.pace = HURRY }
+  get high() { return this.view.pos.y > 200 }
   get still() { return !this.flight && this.blend >= 1 }
   private pace = 1
   private fly(f: Ride | null): Promise<void> {

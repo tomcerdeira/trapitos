@@ -91,7 +91,7 @@ A player needs a paid account and a trapito to play online. `GET room` gives a t
 
 `/online` shows a card for each mini game. A card opens the lobby, which is the block itself with a list of the players. The room server puts together the people who wait. The match starts when all the places are full. After a minute the server fills the empty places with bots.
 
-There is one mini game, Copá la cuadra. The card asks for the size of the teams, from `/play/#copa-la-cuadra-1v1` to `/play/#copa-la-cuadra-4v4`. Two teams fight for three corners of the block. The room server decides the hits, the pushes and the score. `src/online/match.ts` draws them and `src/hud/match.ts` shows the score.
+There is one mini game, Copá la cuadra. The card asks for the size of the teams, from `/play/#copa-la-cuadra-1v1` to `/play/#copa-la-cuadra-4v4`. Two teams fight for three corners of the block. The room server decides the hits, the pushes and the score. `src/online/match.ts` draws them and `src/hud/match.ts` shows the score. Each room is in one of the eight neighbourhoods. The id of the room picks it, so all its players go to the same place. `src/online/places.ts` has the streets.
 
 ## Hosting
 

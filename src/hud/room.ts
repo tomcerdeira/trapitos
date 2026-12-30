@@ -14,10 +14,12 @@ export function roomHud(root: HTMLElement, input: Input, teamSize: number, leave
   const call = h('button.btn', { type: 'button', onclick: whistle, hidden: true }, 'Silbar', h('kbd.tecla', {}, KEY.silbar))
   const hint = h('p.indicacion', { hidden: true }, device.touch ? 'Arrastrá a la izquierda para moverte' : 'Movete con WASD o las flechas')
   const markers = createMarkers()
+  const where = h('b.fina', {}, 'Copá la cuadra')
+  const title = h('p.destino.fina', { hidden: true })
   const lobby = createLobby(teamSize)
   const el = h('div.hud.sala', {}, markers.el,
-    h('div.cabecera', {}, h('div.cartel', {}, h('b.fina', {}, 'La Boca'), status), again, exit, menu),
-    lobby.el, hint)
+    h('div.cabecera', {}, h('div.cartel', {}, where, status), again, exit, menu),
+    title, lobby.el, hint)
   const match = createMatchHud(el, input)
   el.append(h('div.manos', {}, call, match.hit))
   el.classList.toggle('tactil', device.touch)
@@ -37,6 +39,14 @@ export function roomHud(root: HTMLElement, input: Input, teamSize: number, leave
       show(menu, playing)
       show(call, playing)
       show(hint, playing && !moved)
+    },
+    /** While the camera flies to a place, only its name shows. */
+    fly(place: string | null) {
+      el.classList.toggle('volando', !!place)
+      show(title, !!place)
+      if (!place) return
+      text(where, place)
+      text(title, place)
     },
     offer(on: boolean) { show(again, on) },
     moved() { moved = true; show(hint, false) },

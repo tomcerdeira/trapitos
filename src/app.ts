@@ -212,9 +212,10 @@ function joinRoom() {
   player.stand(null)
   player.face(null)
   rig.foe = rig.stage = null
-  sound.place('boca')
   look.env.hours = 16
-  room = createRoom(world, cuadras.get('boca')!.edge, ui, toScreen, teamSize, openRoomPause)
+  f.dt = 1 / 30
+  while (!rig.still) rig.update(f, input.look) // the loading screen still hides the way up to the sky
+  room = createRoom(world, ui, toScreen, teamSize, openRoomPause)
   scene.add(room.root)
 }
 function go() { count('juega'); void enter(() => startShift()).then(collect) }
@@ -691,7 +692,7 @@ function step(real: number) {
     const k = Math.min(4000, f.altitude / Math.max(0.15, -v.y))
     f.focus.set(camera.position.x + v.x * k, 0, camera.position.z + v.z * k)
   } else f.focus.set(player.pos.x, 0, player.pos.z)
-  U.uReveal.value.set(player.pos.x, player.pos.y + 1.2, player.pos.z, (room || mode === 'juego') && player.mode !== 'manejar' && !rig.stage?.at && !rig.filming ? 1 : 0)
+  U.uReveal.value.set(player.pos.x, player.pos.y + 1.2, player.pos.z, (room?.ready || mode === 'juego') && player.mode !== 'manejar' && !rig.stage?.at && !rig.filming ? 1 : 0)
   if (room) {
     if (room.ready && !hud.open && input.pressed('pausa')) openRoomPause()
     for (const s of scenery) s.update(f)
@@ -743,7 +744,7 @@ addEventListener('pointerdown', unlock, { capture: true })
 addEventListener('keydown', unlock, { capture: true })
 const hurry = (e: Event) => {
   if ((e as KeyboardEvent).repeat) return
-  if (mode === 'vuelo') rig.hurry()
+  if (mode === 'vuelo' || (room && !room.ready)) rig.hurry()
   if (mode === 'preso' && !hud.open) jail.skip()
 }
 addEventListener('pointerdown', hurry)

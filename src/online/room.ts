@@ -1,5 +1,4 @@
 import { Group } from 'three'
-import type { Edge } from '../city/city'
 import { turn } from '../core/spread'
 import type { Frame, Vec2 } from '../core/types'
 import { clamp } from '../hud/dom'
@@ -13,18 +12,21 @@ import { type Persona, randomPersona, START, unpackLook } from '../persona'
 import { seeded } from '../rules'
 import { drawFace } from './face'
 import { createMatch } from './match'
+import { type Place, placeOf } from './places'
 import { connectRoom, type Looks, type Position } from './socket'
 
 const MOVE_MS = 50
 const FOLLOW_SPEED = 7.5
 const SHOW_PIN_AT = 12
 const JUMP = 5
+const ARRIVE_SECONDS = 5.5
+const START_SECONDS = 3
 const GUEST_TEXTURE_SIZE = 256
 type Project = (x: number, y: number, z: number) => { x: number; y: number; visible: boolean; behind: boolean }
 
 const readLook = (look: string): Persona => unpackLook(Uint8Array.from(atob(look.replaceAll('-', '+').replaceAll('_', '/')), c => c.charCodeAt(0))) ?? START
 
-export function createRoom(world: World, edge: Edge, ui: HTMLElement, project: Project, teamSize: number, pause: () => void) {
+export function createRoom(world: World, ui: HTMLElement, project: Project, teamSize: number, pause: () => void) {
   const { look, city, rig, input, player, sound } = world
   const page = window.frameElement ? parent : window
   const root = new Group()
@@ -37,9 +39,12 @@ export function createRoom(world: World, edge: Edge, ui: HTMLElement, project: P
   const faces = new Map<number, string | undefined>()
   let present: Position[] = []
   let dressing = Promise.resolve()
-  const yaw = Math.atan2(edge.dx, edge.dz)
-  const center = edge.length / 2
-  const point = (p: Position) => city.pointOn(edge, center + p.x, p.z)
+  let place: Place | null = null
+  let yaw = 0, center = 0
+  const point = (p: Position) => city.pointOn(place!.edge, center + p.x, p.z)
+  /** `sube` leaves the last street. In `baja` the player already stands in the new one. */
+  let flight: 'sube' | 'baja' | null = null
+  let flights = 0
   let seat = 0
   let halfLength = 0, halfWidth = 0
   let target: Vec2 | null = null
@@ -48,6 +53,7 @@ export function createRoom(world: World, edge: Edge, ui: HTMLElement, project: P
   let occupancy = ''
   let roomId = ''
   let waiting = true
+  let arriving = false
 
   const leave = () => {
     connection.leave()
@@ -56,7 +62,7 @@ export function createRoom(world: World, edge: Edge, ui: HTMLElement, project: P
   const whistle = () => { if (target) connection.send({ type: 'whistle' }) }
   const hud = roomHud(ui, input, teamSize, leave, pause, whistle, () => connection.send({ type: 'play', team_size: teamSize }))
   const actorOf = (id: number) => id === seat ? player : guests.get(id)?.actor
-  const match = createMatch(world, edge, hud.match, {
+  const match = createMatch(world, hud.match, {
     me: () => seat,
     actor: actorOf,
     person,
@@ -123,14 +129,19 @@ export function createRoom(world: World, edge: Edge, ui: HTMLElement, project: P
     hud.offer(false)
     if (id === roomId) return
     roomId = id
+    place = placeOf(city, id)
+    yaw = Math.atan2(place.edge.dx, place.edge.dz)
+    center = place.edge.length / 2
+    sound.place(place.barrio.id)
     target = null
     present = []
     looks.clear()
     worn.clear()
     names.clear()
     faces.clear()
-    match.lost()
+    match.move(place.edge)
     for (const { actor } of guests.values()) actor.root.visible = false
+    arriving = true
   }
 
   function positionGuest(id: number) {
@@ -147,8 +158,37 @@ export function createRoom(world: World, edge: Edge, ui: HTMLElement, project: P
     actor.stand(at, { x: at.x + Math.sin(heading), z: at.z + Math.cos(heading) }, FOLLOW_SPEED)
   }
 
-  function place(at: Vec2, me: Position) {
+  function put(me: Position) {
+    const at = point(me)
     player.teleport(at.x, at.z, yaw - me.heading)
+  }
+
+  async function fly(ride: () => Promise<void>) {
+    const mine = ++flights
+    hud.fly(place!.barrio.name)
+    await ride()
+    if (mine !== flights) return
+    flight = null
+    rig.follow(player)
+    hud.fly(null)
+  }
+
+  /** From the sky of the city, or from the street of the last match. */
+  function arrive(me: Position) {
+    arriving = false
+    sound.play('vuelo')
+    if (rig.high) {
+      flight = 'baja'
+      put(me)
+      return void fly(() => rig.dive(player, ARRIVE_SECONDS, place!.via))
+    }
+    flight = 'sube'
+    void fly(() => rig.travel(player, { ...point(me), heading: yaw - me.heading }, () => { flight = 'baja'; put(me) }))
+  }
+
+  function moveTo(me: Position) {
+    put(me)
+    if (flight) return void fly(() => rig.dive(player, START_SECONDS))
     rig.film(() => {}) // a cut: follow() alone keeps the old camera direction
     rig.follow(player)
   }
@@ -158,9 +198,8 @@ export function createRoom(world: World, edge: Edge, ui: HTMLElement, project: P
     const me = players.find(p => p.seat === seat)!
     const first = !target
     target = point(me)
-    if (first) {
-      place(target, me)
-    }
+    if (arriving) arrive(me)
+    else if (first && flight !== 'sube') moveTo(me)
     const online = players.filter(p => p.connected)
     const offline = players.length - online.length
     const label = offline ? `${online.length}/${capacity} · ${offline} sin conexión` : `${online.length}/${capacity} jugadores`
@@ -212,7 +251,7 @@ export function createRoom(world: World, edge: Edge, ui: HTMLElement, project: P
   function move(f: Frame, at: Vec2, now: number) {
     const pos = player.pos
     if (Math.hypot(pos.x - at.x, pos.z - at.z) > JUMP) {
-      place(at, present.find(p => p.seat === seat)!)
+      moveTo(present.find(p => p.seat === seat)!)
     }
     const carried = match.carries(seat)
     if (carried || player.speed < 0.1 || Math.hypot(pos.x - at.x, pos.z - at.z) > 1) {
@@ -222,6 +261,7 @@ export function createRoom(world: World, edge: Edge, ui: HTMLElement, project: P
     const { x, z } = pos
     player.update(f)
     if (carried) { moving = false; return }
+    const { edge } = place!
     const on = city.onEdge(edge, pos.x, pos.z)
     if (Math.abs(on.t - center) > halfLength || Math.abs(on.side) > halfWidth) {
       const bounded = city.pointOn(edge, clamp(on.t, center - halfLength, center + halfLength), clamp(on.side, -halfWidth, halfWidth))
@@ -243,10 +283,12 @@ export function createRoom(world: World, edge: Edge, ui: HTMLElement, project: P
   return {
     root,
     leave,
-    get ready() { return !!target },
+    get ready() { return !!target && !flight },
     update(f: Frame) {
       const now = performance.now()
-      if (target) move(f, target, now)
+      if (flight === 'sube' && !waiting) rig.hurry() // the match already counts down
+      if (target && flight !== 'sube') move(f, target, now)
+      else player.update(f)
       if (input.pressed('silbar')) whistle()
       if (input.pressed('latigazo')) match.hit()
       const plain = present.find(({ seat: id }) => !faces.has(id) && worn.has(id) && worn.get(id) === looks.get(id) && actorOf(id)?.root.visible)

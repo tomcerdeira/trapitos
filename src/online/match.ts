@@ -51,7 +51,7 @@ function paintCorner(length: number, width: number) {
   }
 }
 
-export function createMatch({ city, rig, player, sound }: World, edge: Edge, hud: MatchHud, room: Room) {
+export function createMatch({ city, rig, player, sound }: World, hud: MatchHud, room: Room) {
   const root = new THREE.Group()
   const dust = new Pelea()
   root.add(dust.root)
@@ -65,6 +65,7 @@ export function createMatch({ city, rig, player, sound }: World, edge: Edge, hud
     return ring
   })
   const spot = new THREE.Matrix4()
+  let edge: Edge
   let state: MatchState | null = null
   let corners: ReturnType<typeof paintCorner>[] = []
   let swungAt = 0
@@ -169,6 +170,13 @@ export function createMatch({ city, rig, player, sound }: World, edge: Edge, hud
     hud.strike(seat === room.me(), by === room.me(), fell)
   }
 
+  function lost() {
+    state = null
+    for (const { root } of corners) root.visible = false
+    hold()
+    hud.hide()
+  }
+
   return {
     root,
     receive(message: MatchState | Struck | { type: 'swing'; seat: number }) {
@@ -206,11 +214,12 @@ export function createMatch({ city, rig, player, sound }: World, edge: Edge, hud
       drawRings()
       react()
     },
-    lost() {
-      state = null
-      for (const { root } of corners) root.visible = false
-      hold()
-      hud.hide()
+    lost,
+    move(to: Edge) {
+      lost()
+      for (const corner of corners) root.remove(corner.root)
+      corners = []
+      edge = to
     },
   }
 }

@@ -4,6 +4,11 @@
 .sala .cartel p { font-weight: 650; }
 .sala .manos { position: absolute; bottom: var(--aba); right: var(--der); display: flex; align-items: flex-end; gap: 12px; }
 .sala .indicacion { position: absolute; bottom: var(--aba); left: var(--izq); font-weight: 650; text-shadow: var(--sombra); }
+.sala .destino { position: absolute; left: 0; right: 0; bottom: 18vh; text-align: center; font-size: clamp(56px, 11vw, 150px); line-height: 1; text-shadow: var(--sombra); animation: destino 0.7s 0.4s both cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes destino { from { opacity: 0; transform: translateY(24px); } }
+.sala :is(.espera, .manos, .indicacion, .menu, .marcas) { transition: opacity 0.35s, transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0.35s; }
+.sala.volando :is(.espera, .manos, .indicacion, .menu, .marcas) { opacity: 0; visibility: hidden; }
+.sala.volando .espera { transform: translateX(-28px); }
 .sala .menu { min-height: 40px; padding: 0 12px; font-size: 15px; }
 @media (max-height: 460px), (max-width: 700px) {
   .sala .cabecera { gap: 8px; flex-wrap: wrap; }

@@ -88,6 +88,8 @@ export interface CameraRig {
   dive(p: Player, seconds: number, via?: Vec2 & { y: number }): Promise<void>
   hurry(): void
   readonly still: boolean
+  /** Over the city, not in a street. */
+  readonly high: boolean
   travel(p: Player, to: Vec2 & { heading: number }, mid: () => void): Promise<void>
   watch(seat: Seat): Promise<void>
   /** The scene places the camera itself, with straight cuts unless `glide`, until the next `follow`. */

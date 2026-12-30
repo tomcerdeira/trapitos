@@ -2,6 +2,7 @@
 
 html[lang='en'] [lang='es'], html[lang='es'] [lang='en'] { display: none; }
 [hidden] { display: none !important; }
+@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } } /* play/index.html has it too */
 
 .lobby { position: relative; display: grid; grid-template-rows: auto 1fr auto; min-height: 100svh; padding: max(24px, env(safe-area-inset-top)) var(--edge) max(28px, env(safe-area-inset-bottom)); overflow: clip; }
 .lobby > :not(.view, .yours) { position: relative; z-index: 1; }
