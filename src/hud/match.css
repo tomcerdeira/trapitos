@@ -1,6 +1,12 @@
 .tanteador { position: absolute; top: var(--arr); left: 50%; transform: translateX(-50%); display: flex; align-items: stretch; gap: 18px; padding: 8px 18px 10px; border-radius: 4px; background: var(--velo); text-align: center; text-shadow: var(--sombra); }
 .tanteador > div { display: grid; align-content: start; justify-items: center; min-width: 74px; }
 .tanteador b { font-size: 38px; color: var(--equipo); }
+.tanteador p small { margin-left: 2px; color: rgba(255, 255, 255, 0.75); }
+.tanteador .meta { width: 100%; height: 8px; margin: 1px 0 4px; border-radius: 4px; background: rgba(255, 246, 224, 0.28); overflow: hidden; }
+.tanteador .meta u { display: block; height: 100%; background: var(--equipo); transform: scaleX(0); transform-origin: left; transition: transform 0.3s linear; }
+.tanteador .ventaja { min-width: 92px; margin-top: 5px; }
+.tanteador .ventaja[data-va='1'] { color: #9be37d; }
+.tanteador .ventaja[data-va='-1'] { color: #ff8f80; }
 .tanteador span { font-size: 13px; font-weight: 700; }
 .tanteador small { font-size: 12px; color: var(--oro); }
 .tanteador time { font-size: 24px; line-height: 1.4; }
@@ -17,6 +23,8 @@
 @media (max-height: 460px), (max-width: 700px) {
   .tanteador { gap: 10px; padding: 5px 10px 6px; }
   .tanteador > div { min-width: 56px; }
+  .tanteador .meta { height: 6px; margin-bottom: 2px; }
+  .tanteador .ventaja { min-width: 78px; margin-top: 2px; }
   .tanteador b { font-size: 26px; }
   .tanteador time { font-size: 18px; }
   .tanteador :is(span, small) { font-size: 11px; }

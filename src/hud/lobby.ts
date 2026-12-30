@@ -9,7 +9,7 @@ export function createLobby() {
   const clock = h('p.reloj', { role: 'timer' })
   const el = h('section.espera', { hidden: true, 'aria-label': 'Copá la cuadra' },
     h('h2.fina', {}, 'Copá la cuadra'),
-    h('p', {}, 'Dos contra dos. Quedate en las esquinas para sumar y sacá a los otros a trapazos.'),
+    h('p', {}, 'Dos contra dos. Quedate en las esquinas para sumar y sacá a los otros a trapazos. Gana el primero en llegar a 100.'),
     places, clock)
   let startsAt = 0
   let shown = ''

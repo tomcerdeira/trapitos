@@ -11,6 +11,9 @@ const NAMES = ['Camisas', 'Chalecos'] as const
 const WELCOME = ['Sos de las camisas celestes', 'Sos de los chalecos naranjas'] as const
 const WON = ['¡Ganan las camisas!', '¡Ganan los chalecos!'] as const
 
+/** The same number as POINTS_TO_WIN in the room server. */
+const GOAL = 100
+
 export interface Member { name: string; team: Team; me: boolean }
 
 export type MatchHud = ReturnType<typeof createMatchHud>
@@ -19,13 +22,15 @@ export function createMatchHud(host: HTMLElement, input: Input) {
   const sides = NAMES.map((name, i) => {
     const points = h('b.fina', {}, '0')
     const you = h('small', { hidden: true }, 'Tu equipo')
-    const el = h('div', {}, points, h('span', {}, name), you)
+    const bar = h('u')
+    const el = h('div', {}, h('p', {}, points, h('small', {}, `/${GOAL}`)), h('div.meta', { 'aria-hidden': 'true' }, bar), h('span', {}, name), you)
     el.style.setProperty('--equipo', TEAM_COLORS[i])
-    return { el, points, you }
+    return { el, points, bar, you }
   })
   const clock = h('time.fina')
   const corners = [0, 1, 2].map(() => h('i', {}, h('u')))
-  const board = h('div.tanteador', { hidden: true }, sides[0].el, h('div.medio', {}, clock, h('div.esquinas', { 'aria-hidden': 'true' }, ...corners)), sides[1].el)
+  const lead = h('span.ventaja')
+  const board = h('div.tanteador', { hidden: true }, sides[0].el, h('div.medio', {}, clock, h('div.esquinas', { 'aria-hidden': 'true' }, ...corners), lead), sides[1].el)
   const hit = h('button.btn.lleno.trapazo', { type: 'button', hidden: true }, 'Trapazo', h('kbd.tecla', {}, KEY.latigazo))
   input.bind(hit, 'latigazo')
   const verdict = h('h2.fina')
@@ -64,7 +69,15 @@ export function createMatchHud(host: HTMLElement, input: Input) {
       show(board, phase !== 'over')
       show(hit, phase === 'play' && mine !== undefined)
       show(result, phase === 'over')
-      sides.forEach(({ points, you }, i) => { text(points, String(next.score[i])); show(you, i === mine) })
+      sides.forEach(({ points, bar, you }, i) => {
+        text(points, String(next.score[i]))
+        bar.style.transform = `scaleX(${Math.min(1, next.score[i] / GOAL)})`
+        show(you, i === mine)
+      })
+      const ahead = mine === undefined ? 0 : next.score[mine] - next.score[mine ? 0 : 1]
+      show(lead, mine !== undefined)
+      text(lead, ahead > 0 ? 'Vas ganando' : ahead < 0 ? 'Vas perdiendo' : 'Van iguales')
+      lead.dataset.va = String(Math.sign(ahead))
       next.corners.forEach(({ owner, taker, progress }, i) => {
         const fill = corners[i].firstElementChild as HTMLElement
         paint(corners[i], owner)
