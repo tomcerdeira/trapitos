@@ -16,6 +16,7 @@
   "dependencies": {
     "@fontsource-variable/archivo": "5.3.1",
     "@neondatabase/serverless": "1.2.2",
+    "@vercel/functions": "4.0.9",
     "jsonwebtoken": "9.0.3",
     "three": "0.188.0"
   },

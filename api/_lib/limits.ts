@@ -6,7 +6,7 @@ export class TriesError extends Error {
   constructor(name: string) { super(`too many tries: ${name}`) }
 }
 
-const LIMITS = { 'login-pair': 10, 'login-ip': 60, 'login-email': 100, 'signup-ip': 30, 'reset-ip': 20, 'card-user': 6, 'card-ip': 30 }
+const LIMITS = { 'login-pair': 10, 'login-ip': 60, 'login-email': 100, 'signup-ip': 30, 'reset-ip': 20, 'forgot-ip': 20, 'forgot-email': 3, 'card-user': 6, 'card-ip': 30 }
 export type Tries = Partial<Record<keyof typeof LIMITS, string>>
 
 class LimitRepository {

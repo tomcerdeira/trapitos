@@ -39,6 +39,14 @@ class UserRepository {
     }
   }
 
+  async saveReset(email: string, tokenHash: string): Promise<string | undefined> {
+    const [saved] = await this.sql`with player as (select id, username from users where email = ${email}),
+      saved as (insert into resets (user_id, token_hash, expires_at) select id, ${tokenHash}, now() + interval '1 day' from player
+        on conflict (user_id) do update set token_hash = excluded.token_hash, expires_at = excluded.expires_at returning user_id)
+      select username from player join saved on user_id = id`
+    return saved?.username as string | undefined
+  }
+
   async replacePassword(tokenHash: string, { password_hash, password_salt }: Password): Promise<User | undefined> {
     const [user] = await this.sql`with used as (delete from resets where token_hash = ${tokenHash} and expires_at > now() returning user_id)
       update users set password_hash = ${password_hash}, password_salt = ${password_salt} from used where id = used.user_id

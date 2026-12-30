@@ -80,11 +80,17 @@
           <p class="swap"><a href="#forgot"><span lang="en">Did you forget your password?</span><span lang="es">¿Olvidaste tu contraseña?</span></a></p>
           <p class="swap"><span lang="en">Are you new here? <a href="#signup">Create an account</a></span><span lang="es">¿Sos nuevo? <a href="#signup">Creá una cuenta</a></span></p>
         </form>
-        <div data-step="forgot" hidden>
-          <h1 class="line" tabindex="-1"><span lang="en">Get back to <em>your block.</em></span><span lang="es">Recuperá <em>tu cuadra.</em></span></h1>
-          <p><span lang="en">Write to <a href="mailto:info@trapitos.xyz">info@trapitos.xyz</a> with your player name. We will send a link to the email of your account, and you choose a new password.</span><span lang="es">Escribinos a <a href="mailto:info@trapitos.xyz">info@trapitos.xyz</a> con tu nombre de jugador. Te mandamos un link al email de tu cuenta y elegís una contraseña nueva.</span></p>
+        <h1 class="line" data-step="forgot" hidden><span lang="en">Get back to <em>your block.</em></span><span lang="es">Recuperá <em>tu cuadra.</em></span></h1>
+        <form data-step="forgot" hidden>
+          <label><span lang="en">Email of your account</span><span lang="es">Email de tu cuenta</span><input name="email" type="email" autocomplete="email" maxlength="254" required /></label>
+          <button class="join"><span lang="en">Send me a link</span><span lang="es">Mandame un link</span></button>
+          <p class="said" role="status" hidden><span lang="en">If that email has an account, a link is on its way. It works for 24 hours. Look in your spam folder too.</span><span lang="es">Si ese email tiene una cuenta, te llega un link. Sirve por 24 horas. Mirá también en spam.</span></p>
+          <p class="failed" role="alert" data-error="invalid" hidden><span lang="en">Write a valid email.</span><span lang="es">Escribí un email válido.</span></p>
+          <p class="failed" role="alert" data-error="tries" hidden><span lang="en">Too many tries. Wait 15 minutes and try again.</span><span lang="es">Demasiados intentos. Esperá 15 minutos y probá de nuevo.</span></p>
+          <p class="failed" role="alert" data-error="server" hidden><span lang="en">The link was not sent. Try again.</span><span lang="es">El link no se mandó. Probá de nuevo.</span></p>
+          <p class="swap"><span lang="en">Do you need help? Write to <a href="mailto:info@trapitos.xyz">info@trapitos.xyz</a></span><span lang="es">¿Necesitás ayuda? Escribinos a <a href="mailto:info@trapitos.xyz">info@trapitos.xyz</a></span></p>
           <p class="swap"><a href="#login"><span lang="en">Back</span><span lang="es">Volver</span></a></p>
-        </div>
+        </form>
         <h1 class="line" data-step="reset" hidden><span lang="en">Choose a <em>new password.</em></span><span lang="es">Elegí una <em>contraseña nueva.</em></span></h1>
         <form data-step="reset" hidden>
           <input name="token" type="hidden" />

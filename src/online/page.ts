@@ -4,7 +4,7 @@ import phone264 from './loop-phone.mp4?url'
 import wideAv1 from './loop-wide-av1.mp4?url'
 import wide264 from './loop-wide.mp4?url'
 import type { Persona } from '../persona'
-import { currentUser, logOut, type Player, remember, rememberedPlayer, saveLook, startAccount, type User } from './account'
+import { currentUser, logOut, type Player, remember, rememberedPlayer, saveLook, startAccount, startForm, type User } from './account'
 import type { Creator } from './creator'
 import { findPicture, keepPicture, sameLook } from './picture'
 import { askPayment, type Payment, startPay, stopRenewal } from './pay'
@@ -74,12 +74,12 @@ function roll(): void {
   play()
 }
 
-const [signup, login, reset, wants] = root.querySelectorAll('form')
+const [signup, login, forgot, reset, wants] = root.querySelectorAll('form')
 
 const inside = (): boolean => lobby.classList.contains('in')
 
 type Step = 'signup' | 'login' | 'forgot' | 'reset' | 'pay' | 'create' | 'wants' | 'account'
-const FOCUS: Record<Step, string> = { signup: 'form[data-step=signup] input', login: 'form[data-step=login] input', forgot: '[data-step=forgot] h1', reset: 'form[data-step=reset] [type=password]', pay: '[data-step=pay] h1', create: '.maker h1', wants: 'form .said', account: '[data-step=account] h1' }
+const FOCUS: Record<Step, string> = { signup: 'form[data-step=signup] input', login: 'form[data-step=login] input', forgot: 'form[data-step=forgot] input', reset: 'form[data-step=reset] [type=password]', pay: '[data-step=pay] h1', create: '.maker h1', wants: 'form .said', account: '[data-step=account] h1' }
 function show(step: Step, focus = true): void {
   lobby.querySelectorAll<HTMLElement>('[data-step]').forEach((el) => { el.hidden = !el.dataset.step!.split(' ').includes(step) })
   notOut.hidden = true
@@ -229,6 +229,9 @@ startAccount(signup, '/api/auth/signup', async (user) => {
   enterLoggedIn(user, voted || !answer?.ok ? 'account' : 'wants')
 })
 startAccount(login, '/api/auth/login', (user) => enterLoggedIn(user, 'account'))
+const sent = forgot.querySelector<HTMLElement>('.said')!
+forgot.addEventListener('submit', () => { sent.hidden = true })
+startForm(forgot, '/api/auth/forgot', () => { sent.hidden = false })
 startAccount(reset, '/api/auth/reset', (user) => enterLoggedIn(user, 'account'))
 startWants(wants, () => email, () => { void home(player!.look) })
 root.querySelector('.close')!.addEventListener('click', () => { void home(player!.look) })
@@ -249,7 +252,7 @@ out.addEventListener('click', async () => {
 })
 
 const RESET = '#reset='
-const outside = [signup, login, reset, find<HTMLElement>('[data-step=forgot]')]
+const outside = [signup, login, forgot, reset]
 const asked = (): Step => location.hash === '#login' ? 'login' : location.hash === '#forgot' ? 'forgot' : 'signup'
 addEventListener('hashchange', () => {
   if (location.hash.startsWith(RESET)) location.reload()

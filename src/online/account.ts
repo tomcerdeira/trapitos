@@ -69,6 +69,13 @@ export async function logOut(): Promise<boolean> {
 }
 
 export function startAccount(form: HTMLFormElement, path: string, done: (user: User) => void | Promise<void>): void {
+  startForm(form, path, async ({ user }) => {
+    remember(user!)
+    await done(user!)
+  })
+}
+
+export function startForm(form: HTMLFormElement, path: string, done: (answer: { user?: User }) => void | Promise<void>): void {
   const button = form.querySelector<HTMLButtonElement>('.join')!
   const fail = (code: string | null): void => {
     const messages = [...form.querySelectorAll<HTMLElement>('.failed')]
@@ -81,10 +88,9 @@ export function startAccount(form: HTMLFormElement, path: string, done: (user: U
     fail(null)
     try {
       const answer = await post(path, Object.fromEntries(new FormData(form)))
-      const { user, error } = await answer.json() as { user?: User; error?: string }
-      if (!user) return fail(error ?? 'server')
-      remember(user)
-      await done(user)
+      const data = await answer.json() as { user?: User; error?: string }
+      if (!answer.ok) return fail(data.error ?? 'server')
+      await done(data)
     } catch (e) {
       console.error('No answer from the server', e)
       fail('server')
