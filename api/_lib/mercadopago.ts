@@ -1,5 +1,5 @@
 /** Same price as online.html and src/online/pay.ts. */
-const PRICE = 19_999
+export const PRICE = 19_999
 const MONTHS = 12
 const API = 'https://api.mercadopago.com'
 const TIMEOUT_MS = 10_000

@@ -1,5 +1,7 @@
+import { waitUntil } from '@vercel/functions'
 import { limitRepository } from './limits.js'
 import { type Charge, mercadoPago, type Plan, type Preapproval } from './mercadopago.js'
+import { resend } from './resend.js'
 import { oldestValidEnd, type Subscription, subscriptionRepository } from './subscriptions.js'
 import type { User } from './users.js'
 
@@ -93,8 +95,14 @@ class PaymentService {
     if (!saved) return { tries: [], payment: { state: 'none', renews: false, until: null } }
     const tries = await Promise.all((await mercadoPago.preapprovals(saved.plan_id)).map(async (t) => ({ ...t, charges: await mercadoPago.charges(t.id) })))
     const payment = read(tries)
-    if (payment.until && payment.until.getTime() !== saved.paid_until?.getTime()) await this.subscriptions.savePaidUntil(saved.plan_id, payment.until)
+    if (payment.until && payment.until.getTime() !== saved.paid_until?.getTime()) await this.save(saved, payment.until)
     return { saved, tries, payment }
+  }
+
+  private async save({ plan_id, paid_until }: Subscription, until: Date): Promise<void> {
+    if (paid_until) return this.subscriptions.savePaidUntil(plan_id, until)
+    const payer = await this.subscriptions.saveFirstPayment(plan_id, until)
+    if (payer) waitUntil(resend.sendWelcome(payer, plan_id, until).catch((e) => console.error('welcome email not sent', e instanceof Error ? e.message : 'unknown error')))
   }
 }
 
