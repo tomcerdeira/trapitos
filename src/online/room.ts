@@ -294,6 +294,7 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, game
     }
   }, label => {
     target = null
+    staged = false
     present = []
     match.lost()
     hud.lobby.hide()

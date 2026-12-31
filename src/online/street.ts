@@ -304,7 +304,7 @@ export function createStreet(world: World, host: HTMLElement, input: Input, room
   /** The best crash again, from the same messages, with a camera of its own. */
   function rewind(clip: Clip, final: StreetState) {
     const spot = spotOf(clip)
-    if (!spot) return update(final)
+    if (!spot || !room.actor(clip.crash.seat)) return update(final) // the player left
     replay = { clip, final, from: performance.now(), next: 0, clock: clip.entries[0].at }
     runs = []
     visitors.clear()
