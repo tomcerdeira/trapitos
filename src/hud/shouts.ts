@@ -6,6 +6,7 @@ import { KEY } from './prompts'
 /** The room server sends the place in this list, so add new ones at the end and change SHOUTS there too. */
 export const SHOUTS: Record<GameId, readonly string[]> = {
   'copa-la-cuadra': ['¡Vamos al medio!', '¡Cuidado atrás!', '¡Bien ahí!', '¡A llorar a la llorería!'],
+  'captura-el-trapo': ['¡Pasala!', '¡Cuidá el palo!', '¡Bien ahí!', '¡A llorar a la llorería!'],
   'el-ultimo-en-la-calle': ['¡Todos contra ese!', '¡Cuidado atrás!', '¡Bien ahí!', '¡A llorar a la llorería!'],
 }
 export const SHOUT_KEYS = ['precio1', 'precio2', 'precio3', 'precio4'] as const

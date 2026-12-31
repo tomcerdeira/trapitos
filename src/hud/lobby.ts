@@ -16,6 +16,7 @@ const DROPS: readonly [DropKind, string, string][] = [
 export const GAMES: Record<GameId, { name: string; how: string }> = {
   'copa-la-cuadra': { name: 'Copá la cuadra', how: 'Quedate en las esquinas para sumar y sacá a los otros a trapazos. Gana el primero en llegar a 100.' },
   'el-ultimo-en-la-calle': { name: 'El último en la calle', how: 'Esquivá los autos y empujá a los otros a trapazos para que los pisen. Gana el último en pie.' },
+  'captura-el-trapo': { name: 'Captura el trapo', how: 'Robá el trapo gigante de los rivales y llevalo a tu palo. Gana el primer equipo que junta 3.' },
 }
 const STREET_GUIDE: readonly [string, string][] = [
   ['Carril rojo', 'Vienen autos. Salí rápido'],
@@ -23,6 +24,11 @@ const STREET_GUIDE: readonly [string, string][] = [
   ['Trapazo apretado', 'Agarra a uno. Llevalo al carril rojo'],
   ['Tres vidas', 'Cada auto que te pisa saca una'],
   ['Si quedás afuera', 'Elegís qué viene y por qué carril'],
+]
+
+const TRAPO_GUIDE: readonly [string, string][] = [
+  ['Con el trapo encima', 'Corrés menos y no pegás. El trapazo lo tira a un compañero'],
+  ['Tu trapo en el piso', 'Tocalo y vuelve a tu palo'],
 ]
 
 const minutes = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
@@ -36,6 +42,9 @@ const PRIZES: Record<PrizeKind, readonly [string, string, string]> = {
   captures: ['Vino a copar', 'esquina', 'esquinas'],
   sent: ['Manda desde la vereda', 'atropellado', 'atropellados'],
   grabs: ['Abrazo de oso', 'abrazo', 'abrazos'],
+  trapos: ['Capitán del trapo', 'trapo', 'trapos'],
+  returns: ['Guardián del palo', 'rescate', 'rescates'],
+  passes: ['Pase de gol', 'pase', 'pases'],
   objects: ['Manoteó todo', 'objeto', 'objetos'],
 }
 
@@ -52,7 +61,7 @@ export function personLine({ name, face, me, level }: Person, prize?: Prize | nu
 }
 
 export function createLobby(game: GameId, teamSize: number) {
-  const { name, how } = GAMES[game], isStreet = game === 'el-ultimo-en-la-calle'
+  const { name, how } = GAMES[game], isStreet = game === 'el-ultimo-en-la-calle', isTrapo = game === 'captura-el-trapo'
   const places = h(teamSize > 2 ? 'ul.muchos' : 'ul')
   const size = h('small')
   size.textContent = isStreet ? '' : `${teamSize}v${teamSize}`
@@ -66,12 +75,14 @@ export function createLobby(game: GameId, teamSize: number) {
     return { image, title, el: h('li', {}, image, h('p', {}, title, h('span', {}, what))) }
   }
   const danger = line('', 'Si ves la franja roja, correte')
-  const drops = new Map(DROPS.map(([kind, name, what]) => [kind, line(name, what)]))
-  const guide = isStreet ? h('section.espera.sucesos', { hidden: true, 'aria-label': 'Cómo se juega' },
-    h('h3.fina', {}, 'Cómo se juega'), h('ul', {}, ...STREET_GUIDE.map(([what, does]) => h('li', {}, h('p', {}, h('b', {}, what), h('span', {}, does)))))) : h('section.espera.sucesos', { hidden: true, 'aria-label': 'Qué pasa en esta cuadra' },
-    h('h3.fina', {}, 'Qué pasa en esta cuadra'), h('ul', {}, danger.el),
+  const drops = new Map(DROPS.filter(([kind]) => !isTrapo || kind !== 'conos').map(([kind, name, what]) => [kind, line(name, what)]))
+  const howTo = (lines: typeof STREET_GUIDE) => [h('h3.fina', {}, 'Cómo se juega'), h('ul', {}, ...lines.map(([what, does]) => h('li', {}, h('p', {}, h('b', {}, what), h('span', {}, does)))))]
+  const happens = isTrapo ? 'Qué pasa en este lugar' : 'Qué pasa en esta cuadra'
+  const guide = isStreet ? h('section.espera.sucesos', { hidden: true, 'aria-label': 'Cómo se juega' }, ...howTo(STREET_GUIDE)) : h('section.espera.sucesos', { hidden: true, 'aria-label': happens },
+    ...(isTrapo ? howTo(TRAPO_GUIDE) : []),
+    h('h3.fina', {}, happens), h('ul', {}, danger.el),
     h('h3.fina', {}, 'Qué cae del cielo'), h('ul', {}, ...[...drops.values()].map(({ el }) => el)),
-    h('p.doble', {}, h('b.fina', {}, 'x2'), h('span', {}, 'Al final, el medio vale doble')))
+    h('p.doble', {}, h('b.fina', {}, 'x2'), h('span', {}, isTrapo ? 'Al final, cada trapo vale 2' : 'Al final, el medio vale doble')))
   let startsAt = 0
   let isFull = false
   let shown = ''
@@ -82,7 +93,7 @@ export function createLobby(game: GameId, teamSize: number) {
       text(danger.title, DANGERS[kind])
       danger.image.src = PICTURES[`./peligros/${kind}.webp`]
     },
-    picture(kind: DropKind, image: string) { drops.get(kind)!.image.src = image },
+    picture(kind: DropKind, image: string) { const drop = drops.get(kind); if (drop) drop.image.src = image },
     wait(ms: number) { startsAt = performance.now() + ms },
     show(people: readonly Person[], capacity: number) {
       show(el, true)

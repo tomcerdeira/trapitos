@@ -14,6 +14,7 @@ import { createDust, SMOKE, throwPapers } from './dust'
 import { createFight } from './fight'
 import type { Room } from './match'
 import { createNeighbors } from './neighbors'
+import type { Place } from './places'
 import type { Crash, Fooled, Grab, Position, StreetMessage, StreetState, Struck, Wave } from './socket'
 import { type Clip, createTape, isCrowded, paceOf, redOf, spotOf } from './tape'
 import { createVisitors } from './visitors'
@@ -469,11 +470,12 @@ export function createStreet(world: World, host: HTMLElement, input: Input, room
       celebrate(f.dt)
     },
     lost,
-    move(to: Edge) {
+    move(to: Place) {
+      if (to.kind !== 'cuadra') return
       lost()
       arena.clear()
-      edge = to
-      visitors.move(to)
+      edge = to.edge
+      visitors.move(to.edge)
     },
   }
 }

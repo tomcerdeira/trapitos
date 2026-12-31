@@ -1,9 +1,14 @@
 import type { City, Edge } from '../city/city'
 import { ARRIVALS } from '../people/arrivals'
 import { cuadraOf } from '../play/cuadra'
-import { type Barrio, type BarrioId, barrioById } from '../rules'
+import { type BarrioId, barrioById } from '../rules'
+import { ARENAS, floorOf, type Frame } from './arenas'
+import type { GameId, ParkedCar, Spot } from './socket'
 
-export interface Place { barrio: Barrio; edge: Edge; via?: (typeof ARRIVALS)[BarrioId] }
+interface Site { id: BarrioId; name: string; frame: Frame; via?: (typeof ARRIVALS)[BarrioId] }
+export interface Block extends Site { kind: 'cuadra'; edge: Edge }
+export interface Field extends Site { kind: 'cancha'; floor: City['floor']; poles: readonly [Spot, Spot]; cars: readonly ParkedCar[] }
+export type Place = Block | Field
 
 /** A match needs 120 m of street, about as wide as the one in La Boca. Where the block of the solo game is not like that, this is one close to it. */
 const STREETS: Partial<Record<BarrioId, [number, number]>> = {
@@ -11,10 +16,13 @@ const STREETS: Partial<Record<BarrioId, [number, number]>> = {
 }
 const VIA_REACH = 600
 
-export function placeOf(city: City, id: BarrioId): Place {
-  const barrio = barrioById(id)
-  const at = STREETS[barrio.id]
+export function placeOf(city: City, id: BarrioId, game: GameId, { poles, cars }: Partial<Pick<Field, 'poles' | 'cars'>>): Place {
+  if (game === 'captura-el-trapo') {
+    const arena = ARENAS[id]!
+    return { id, name: arena.spot, frame: arena, via: ARRIVALS[id], kind: 'cancha', floor: floorOf(arena), poles: poles!, cars: cars! }
+  }
+  const barrio = barrioById(id), at = STREETS[id]
   const edge = at ? city.nearestEdge(...at)! : cuadraOf(city, barrio).edge
-  const via = ARRIVALS[barrio.id], middle = city.pointOn(edge, edge.length / 2)
-  return { barrio, edge, via: Math.hypot(via.x - middle.x, via.z - middle.z) < VIA_REACH ? via : undefined }
+  const via = ARRIVALS[id], middle = city.pointOn(edge, edge.length / 2)
+  return { id, name: barrio.name, kind: 'cuadra', edge, frame: { ...middle, turn: Math.atan2(-edge.dz, edge.dx) }, via: Math.hypot(via.x - middle.x, via.z - middle.z) < VIA_REACH ? via : undefined }
 }
