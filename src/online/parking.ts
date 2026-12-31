@@ -19,7 +19,8 @@ import type { Room } from './match'
 import type { CarMessage, ParkingState } from './socket'
 
 const GOLD = '#ffc944'
-const CAR_TIER = 2
+/** No trucks. While they wait in the road, they cover the players. */
+const CAR_TIER = 0
 const REPORT_SECONDS = 1 / 10
 const CALL_MS = 500
 /** The driver cannot end the car before this. */

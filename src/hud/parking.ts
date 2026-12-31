@@ -16,7 +16,7 @@ const LEAVES_LINE = 0.25
 const NEAR_BEHIND = 0.45
 const HALF_METER = 50
 const PICK_KEYS = ['precio1', 'precio2', 'precio3', 'precio4'] as const
-/** In the order of CALL in src/online/botDriver.ts. */
+/** The room server uses the same order. */
 const CALLS = ['¡Dale, dale!', '¡Pará!', '¡Al cordón!', '¡A la calle!'] as const
 const EYES: Record<Eye, { calls: readonly number[]; what: string }> = {
   back: { calls: [0, 1], what: 'Mira atrás' },
