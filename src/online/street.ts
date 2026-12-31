@@ -15,7 +15,7 @@ import { createFight } from './fight'
 import type { Room } from './match'
 import { createNeighbors } from './neighbors'
 import type { Crash, Fooled, Grab, Position, StreetMessage, StreetState, Struck, Wave } from './socket'
-import { type Clip, createTape, isCrowded, paceOf, spotOf } from './tape'
+import { type Clip, createTape, isCrowded, paceOf, redOf, spotOf } from './tape'
 import { createVisitors } from './visitors'
 
 /** The same numbers as ARENA_LENGTH_BOUND, LANES, LANE_HALF_WIDTH, WAVE_START and CARS in the room server. */
@@ -310,7 +310,9 @@ export function createStreet(world: World, host: HTMLElement, input: Input, room
     visitors.clear()
     const { seat, by, direction } = clip.crash
     hud.replay(room.person(seat).name, by === null ? null : room.person(by).name)
-    const side = Math.sign(spot.z) || 1, eye = at(spot.x + direction * 8.5, side * -4.4), fallen = room.actor(seat)!.pos
+    const red = redOf(clip).map(lane => LANES[lane]), far = spot.z > 0 ? -3.1 : 3.1
+    const side = [far, -far].find(z => !red.some(lane => lane * z > 0)) ?? 0 // in a lane with no cars
+    const eye = at(spot.x + direction * 8.5, side), fallen = room.actor(seat)!.pos
     const height = isCrowded(clip) ? 3.2 : 1.7 // over the heads, under the trees
     const look = new THREE.Vector3()
     rig.film(view => {

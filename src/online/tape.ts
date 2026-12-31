@@ -54,3 +54,7 @@ export function spotOf({ entries, at, crash }: Clip): Position | undefined {
   return entries.flatMap(e => e.message.type === 'state' && e.at <= at ? e.message.players.filter(p => p.seat === crash.seat) : []).pop()
 }
 
+/** The lanes with cars when the clip crashed. */
+export function redOf({ entries, at }: Clip): number[] {
+  return entries.flatMap(({ at: time, message }) => message.type === 'street' && time <= at ? [message.waves.flatMap(w => w.lanes)] : []).pop() ?? []
+}

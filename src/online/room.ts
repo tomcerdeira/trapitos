@@ -369,7 +369,7 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, game
       hud.shouts.place(id => {
         if (id === NEIGHBOR) {
           const window = heckler && project(heckler.x, heckler.y, heckler.z)
-          return window && { ...window, x: Math.max(window.x, innerWidth * 0.3) } // not over the list of players
+          return window && { ...window, x: Math.max(window.x, innerWidth * 0.3), y: Math.max(window.y, innerHeight * 0.45) } // not over the players and the titles
         }
         const who = actorOf(id)
         return who?.root.visible && !flight ? project(who.pos.x, who.pos.y + OVER_HEAD, who.pos.z) : null
