@@ -274,9 +274,7 @@ export function createMatch(world: World, host: HTMLElement, input: Input, room:
     },
     hit() {
       if (state?.phase !== 'play' || !fighter(room.me()) || held()) return
-      if (!goals.holds(room.me())) return void fight.hit()
-      player.gesture('ahi')
-      room.send({ type: 'hit' })
+      fight.hit(goals.holds(room.me()))
     },
     pin(project: Project): Marker[] {
       if (!state || state.phase === 'over') return []

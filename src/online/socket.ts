@@ -32,7 +32,7 @@ interface TeamState {
   players: { seat: number; team: Team; down: boolean; wet_rag: boolean; mate: boolean; xp: number; prize: Prize | null }[]
 }
 export interface CornersState extends TeamState { corner_half_length: number; corners: { x: number; owner: Team | null; taker: Team | null; progress: number; closed_by: Team | null }[] }
-export interface BannersState extends TeamState { trapos: [Banner, Banner]; goal: number; is_extra: boolean }
+export interface BannersState extends TeamState { trapos: [Banner, Banner]; is_extra: boolean }
 export type MatchState = CornersState | BannersState
 export interface News { type: 'news'; kind: 'steal' | 'lose' | 'return' | 'throw' | 'catch' | 'score'; seat: number }
 export interface Struck { type: 'struck'; seat: number; by: number | null; fell: boolean }

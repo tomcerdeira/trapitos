@@ -1,6 +1,6 @@
 import type { City } from '../city/city'
 import type { Vec2 } from '../core/types'
-import { insideBuilding, overlaps, solids } from '../people/solid'
+import { insideBuilding, overlaps, type NearBoxes } from '../people/solid'
 import type { BarrioId } from '../rules'
 
 /** The x axis of an arena goes from one pole to the other. `turn` is its angle, as in the landmarks. */
@@ -39,12 +39,12 @@ const CELL = 0.5
 const BODY = 0.3
 
 /** One bit for each half meter, row by row. A 1 is a wall. */
-export function mapOf(city: City, arena: Arena): string {
+export function mapOf(city: City, arena: Arena, near: NearBoxes): string {
   const columns = arena.halfLength * 2 / CELL, rows = arena.halfWidth * 2 / CELL
   const bytes = new Uint8Array(Math.ceil(columns * rows / 8))
   for (let row = 0; row < rows; row++) for (let column = 0; column < columns; column++) {
     const { x, z } = pointIn(arena, (column + 0.5) * CELL - arena.halfLength, (row + 0.5) * CELL - arena.halfWidth)
-    const isWall = insideBuilding(city, x, z, BODY) || city.shore({ x, z }, BODY).hit || solids.near(x, z, 3).some(b => overlaps(b, x, z, BODY))
+    const isWall = insideBuilding(city, x, z, BODY) || city.shore({ x, z }, BODY).hit || near(x, z, 3).some(b => overlaps(b, x, z, BODY))
     const i = row * columns + column
     if (isWall) bytes[i >> 3] |= 1 << (i & 7)
   }

@@ -71,7 +71,7 @@ function wantsToGoOn() {
 }
 const goOn = wantsToGoOn()
 const quick = import.meta.env.DEV && new URLSearchParams(location.search).has('rapido')
-if (import.meta.env.DEV) Object.assign(window, { arenaMap: (id: BarrioId) => mapOf(city, ARENAS[id]!) })
+if (import.meta.env.DEV) Object.assign(window, { arenaMap: (id: BarrioId) => mapOf(city, ARENAS[id]!, (x, z, r) => [...streets.solids(x, z, r), ...hitos.trunks(x, z, r)]) })
 
 const scene = new THREE.Scene()
 const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.15, 30_000)

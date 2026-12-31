@@ -8,6 +8,8 @@
 .tanteador .ventaja[data-va='1'] { color: #9be37d; }
 .tanteador .ventaja[data-va='-1'] { color: #ff8f80; }
 .tanteador.trapos .ventaja { min-width: 176px; }
+.tanteador .medio { position: relative; }
+.tanteador .medio > b { position: absolute; top: 6px; right: 14px; color: var(--oro); font-size: 20px; }
 .tanteador span { font-size: 13px; font-weight: 700; }
 .tanteador small { font-size: 12px; color: var(--oro); }
 .tanteador time { font-size: 24px; line-height: 1.4; }

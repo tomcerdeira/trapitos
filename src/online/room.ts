@@ -300,10 +300,12 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, game
     hud.status(label)
   }, () => page.location.replace('/online'), game, teamSize)
 
+  /** From far away a landmark is one solid block, and it would push the players out until the camera gets there. */
+  const isFarBlock = () => !!flight && place?.kind === 'cancha'
+
   function move(f: Frame, at: Vec2, now: number) {
     const pos = player.pos
-    // From far away a landmark is one solid block, and it would push the player out until the camera gets there.
-    if (flight && Math.hypot(landing.x - at.x, landing.z - at.z) < JUMP) {
+    if (isFarBlock() && Math.hypot(landing.x - at.x, landing.z - at.z) < JUMP) {
       player.update(f)
       pos.x = at.x
       pos.z = at.z
@@ -362,13 +364,14 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, game
       const slow = { ...f, dt: f.dt * match.pace }
       for (const [id, actor] of staged ? [...guests, [seat, player] as const] : guests) {
         if (!actor.root.visible) continue
-        const at = match.carries(id) && present.find(p => p.seat === id)
-        if (at) {
-          const to = point(at)
+        const at = (isFarBlock() || match.carries(id)) && present.find(p => p.seat === id)
+        const to = at && point(at)
+        if (to && !isFarBlock()) {
           actor.pos.x = damp(actor.pos.x, to.x, 12, f.dt)
           actor.pos.z = damp(actor.pos.z, to.z, 12, f.dt)
         }
         actor.update(slow)
+        if (to && isFarBlock()) Object.assign(actor.pos, to)
       }
       hud.markers.set(rig.still ? match.pin(project) : [])
       hud.shouts.place(id => {

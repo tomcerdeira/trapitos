@@ -93,8 +93,8 @@ const boxOf = (place: Field, { x, z, heading, key }: ParkedCar) =>
 export function createBanners({ city, player, sound, look }: World, room: Room, dust: Dust): Goals {
   const root = new THREE.Group()
   const sides = TEAM_COLORS.map(color => {
-    const side = { flag: makeFlag(color), base: makeBase(color), ray: makeRay(color), from: new THREE.Vector3(), since: 0 }
-    root.add(side.flag.root, side.base, side.ray)
+    const side = { flag: makeFlag(color), base: makeBase(color), ray: makeRay(color), goal: makeRay(color), from: new THREE.Vector3(), since: 0 }
+    root.add(side.flag.root, side.base, side.ray, side.goal)
     return side
   })
   root.visible = false
@@ -102,13 +102,17 @@ export function createBanners({ city, player, sound, look }: World, room: Room, 
   let trapos: readonly Banner[] = []
   let boxes: ReturnType<typeof boxOf>[] = []
   const pictures: string[] = []
+  let isDrawing = false
 
   const ground = ({ x, z }: Vec2, up = 0) => new THREE.Vector3(x, city.groundAt(x, z) + up, z)
   const inPlace = ({ x, z }: Vec2) => ground(pointIn(place!.frame, x, z))
   const holds = (seat: number) => trapos.findIndex(({ seat: holder, state }) => state === 'held' && holder === seat)
 
   async function drawPictures() {
-    try { for (const color of TEAM_COLORS) pictures.push(await drawThing(look.renderer, new THREE.Group().add(new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1), new THREE.MeshStandardMaterial({ map: weave(color) }))))) } catch (e) { console.error('A rag has no picture', e) }
+    if (isDrawing) return
+    isDrawing = true
+    try { for (const [team, color] of TEAM_COLORS.entries()) pictures[team] ??= (await drawThing(look.renderer, new THREE.Group().add(new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1), new THREE.MeshStandardMaterial({ map: weave(color) }))))) } catch (e) { console.error('A rag has no picture', e) }
+    isDrawing = false
   }
 
   function carry(seat: number, flag: THREE.Group) {
@@ -176,10 +180,10 @@ export function createBanners({ city, player, sound, look }: World, room: Room, 
       if (!root.visible) return
       trapos.forEach((_, team) => draw(team, t))
       const mine = holds(room.me())
-      if (mine < 0) return
-      const { ray, base } = sides[1 - mine]
-      ray.visible = true
-      ray.position.copy(base.position)
+      sides.forEach(({ goal, base }, team) => {
+        goal.visible = mine === 1 - team
+        goal.position.copy(base.position)
+      })
     },
     pins(project, mine) {
       if (!root.visible || mine === undefined) return []
@@ -188,19 +192,19 @@ export function createBanners({ city, player, sound, look }: World, room: Room, 
         return { ...seen, y: seen.behind ? 0 : seen.y, id: `${label ?? 'trapo'} ${team} ${!!image}`, kind: 'objeto', image, label, dist: Math.hypot(at.x - player.pos.x, at.z - player.pos.z) }
       }
       const rival: Team = mine ? 0 : 1
-      if (holds(room.me()) >= 0) return [pin(mine, sides[mine].base.position.clone().setY(sides[mine].base.position.y + 3), 'Tu palo')]
       const over = (team: Team) => sides[team].flag.root.position.clone().setY(sides[team].flag.root.position.y + (trapos[team].state === 'home' ? POLE : POLE * CARRIED) + 0.2)
-      return [pin(rival, over(rival)), ...(trapos[mine].state === 'home' ? [] : [pin(mine, over(mine), 'Tu trapo')])]
+      const target = holds(room.me()) < 0 ? pin(rival, over(rival)) : pin(mine, sides[mine].base.position.clone().setY(sides[mine].base.position.y + 3), 'Tu palo')
+      return [target, ...(trapos[mine].state === 'home' ? [] : [pin(mine, over(mine), 'Tu trapo')])]
     },
     clear() {
       trapos = []
-      for (const { ray } of sides) ray.visible = false
+      for (const { ray, goal } of sides) ray.visible = goal.visible = false
       root.visible = false
     },
     move(to) {
       for (const box of boxes) temporary.delete(box)
       if (to.kind !== 'cancha') return
-      if (!pictures.length) void drawPictures()
+      void drawPictures()
       place = to
       boxes = to.cars.map(car => boxOf(to, car))
       for (const box of boxes) temporary.add(box)

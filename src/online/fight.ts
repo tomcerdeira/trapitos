@@ -35,11 +35,12 @@ export function createFight({ sound }: World, room: Room, rivals: (seat: number)
     root: blows.root,
     pushed,
     swing,
-    hit() {
+    hit(isThrow = false) {
       const now = performance.now()
       if (pushed(room.me()) || now - swungAt < SWING_MS) return false
       swungAt = now
-      swing(room.me())
+      if (isThrow) room.actor(room.me())?.gesture('ahi')
+      else swing(room.me())
       room.send({ type: 'hit' })
       return true
     },
