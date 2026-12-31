@@ -8,7 +8,6 @@ const FILL_MS = 1400
 const FILL_AFTER_MS = 2600
 const POP_MS = 1300
 
-/** The points that a player gets, over the street and then in a panel at the end of the match. */
 export function createLevel() {
   const pop = h('p.sumado.fina', { hidden: true })
   const title = h('h3.fina'), up = h('p.subio', { hidden: true }, '¡Subiste de nivel!')
@@ -26,7 +25,6 @@ export function createLevel() {
   return {
     el,
     pop,
-    /** `xp` is the total of this match. Points that come together show as one number. */
     earn(xp: number) {
       const more = xp - last
       last = xp
@@ -38,7 +36,6 @@ export function createLevel() {
       if (!calm.matches) pop.animate([{ transform: 'scale(1.25)' }, { transform: 'none' }], { duration: 180, easing: 'ease-out' })
     },
     tick() { if (performance.now() - poppedAt > POP_MS) show(pop, false) },
-    /** Null when the site did not save the match. */
     tell(progress: Progress | null) {
       show(el, true)
       show(body, !!progress)

@@ -1,5 +1,4 @@
 const FIRST = 300
-/** Each level costs this much more than the one before. */
 const GROWTH = 100
 
 export interface Level { level: number; into: number; need: number }

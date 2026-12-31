@@ -18,7 +18,7 @@
 .fin { position: absolute; top: var(--arr); left: 50%; transform: translateX(-50%); text-align: center; white-space: nowrap; text-shadow: var(--sombra); animation: aparece 0.3s backwards; }
 .fin b { font-size: 44px; line-height: 1; }
 .fin p { font-size: 17px; font-weight: 700; color: var(--oro); }
-.resultado { animation: aparece 0.3s 2.4s backwards; } /* the big word needs this place first */
+.resultado { animation: aparece 0.3s 2.4s backwards; }
 .resultado .equipos { display: grid; gap: 14px; margin-top: 14px; }
 .resultado .equipos > div { padding-left: 12px; border-left: 4px solid var(--equipo); }
 .resultado .pierde { opacity: 0.72; }

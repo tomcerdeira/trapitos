@@ -11,7 +11,6 @@ const STREETS: Partial<Record<BarrioId, [number, number]>> = {
 }
 const VIA_REACH = 600
 
-/** Everybody in a room goes to the same place, because the room server picks it. */
 export function placeOf(city: City, id: BarrioId): Place {
   const barrio = barrioById(id)
   const at = STREETS[barrio.id]

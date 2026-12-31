@@ -18,7 +18,6 @@ const WET_CLOTH = 2
 const CONES = 4
 const CONE_SCALE = 1.25
 
-/** Hangs from its middle, like a rag on a hook. */
 function wetRag() {
   const cloth = new Cloth()
   cloth.setLevel(WET_CLOTH)
@@ -56,7 +55,6 @@ export function dropModels(puesto: Puesto) {
   }
   return {
     make: (kind: DropKind) => make[kind](),
-    /** Two lines of cones, one at each end of a corner. */
     fence(length: number, width: number) {
       const root = new THREE.Group()
       for (const end of [-1, 1]) for (let i = 0; i < CONES; i++) {
@@ -71,13 +69,11 @@ export function dropModels(puesto: Puesto) {
 
 const { clamp, smoothstep } = THREE.MathUtils
 
-/** Grows from nothing, a bit too much, and settles. */
 export const pop = (seconds: number, length = 0.35) => {
   const k = clamp(seconds / length, 0, 1) - 1
   return 1 + 2.7 * k ** 3 + 1.7 * k ** 2
 }
 
-/** Cones fall one after another, and shrink when they go away. Returns false when nothing is left to see. */
 export function moveFence(fence: THREE.Group, isOn: boolean, seconds: number) {
   fence.children.forEach((cone, i) => {
     const k = seconds - i * 0.05, fall = clamp(k / 0.28, 0, 1), after = clamp((k - 0.28) / 0.22, 0, 1)
@@ -91,7 +87,6 @@ export function moveFence(fence: THREE.Group, isOn: boolean, seconds: number) {
 interface Falling { kind: DropKind; model: THREE.Group; seen: number; hasLanded: boolean }
 interface Leaving { model: THREE.Group; since: number; from: THREE.Vector3; to: (() => THREE.Vector3 | null) | null }
 
-/** The object in the street: a target on the road, the fall, the landing, and the way to the player who takes it. */
 export function createDrops(models: ReturnType<typeof dropModels>, dust: Dust) {
   const root = new THREE.Group()
   const flat = (shape: THREE.BufferGeometry, opacity: number) => {
@@ -134,7 +129,6 @@ export function createDrops(models: ReturnType<typeof dropModels>, dust: Dust) {
       falling = { kind, model, seen: performance.now(), hasLanded: false }
       show(true)
     },
-    /** With no `to`, it only gets small. */
     drop,
     clear() {
       for (const { model } of leaving) model.removeFromParent()
@@ -159,7 +153,6 @@ export function createDrops(models: ReturnType<typeof dropModels>, dust: Dust) {
       if (!falling) return
       const { model, seen } = falling, seconds = (now - seen) / 1000, fall = clamp(seconds / FALL_SECONDS, 0, 1)
       const ground = target.position.y - LIFT, since = seconds - FALL_SECONDS
-      // It squeezes when it lands and swings back.
       const squeeze = since < 0 ? -0.14 * fall : 0.42 * Math.exp(-since * 6) * Math.cos(since * 17)
       model.position.y = ground + fallAt(seconds, t)
       model.scale.set(1 + squeeze * 0.5, 1 - squeeze, 1 + squeeze * 0.5)
@@ -176,7 +169,6 @@ export function createDrops(models: ReturnType<typeof dropModels>, dust: Dust) {
   }
 }
 
-/** The height of a thing that falls, bounces once and then floats. */
 function fallAt(seconds: number, t: number) {
   if (seconds < FALL_SECONDS) return FLOATS_AT + FALL_FROM * (1 - (seconds / FALL_SECONDS) ** 2)
   const bounce = Math.max(0, 1 - (seconds - FALL_SECONDS) / 0.5)

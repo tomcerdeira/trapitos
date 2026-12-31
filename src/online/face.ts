@@ -15,7 +15,6 @@ const camera = new THREE.PerspectiveCamera(12.5, 1, 0.1, 10)
 const at = new THREE.Vector3()
 const srgb = Uint8ClampedArray.from({ length: 256 }, (_, i) => 255 * (i / 255 <= 0.0031308 ? 12.92 * i / 255 : 1.055 * (i / 255) ** (1 / 2.4) - 0.055))
 
-/** A small picture with the renderer of the game and lights of its own. */
 async function draw(renderer: THREE.WebGLRenderer, root: THREE.Object3D, aim: () => void): Promise<string> {
   await renderer.compileAsync(root, camera, scene)
   const target = new THREE.WebGLRenderTarget(SIZE, SIZE, { samples: 4 })
@@ -40,7 +39,7 @@ async function draw(renderer: THREE.WebGLRenderer, root: THREE.Object3D, aim: ()
   canvas.width = canvas.height = SIZE
   const g = canvas.getContext('2d')!, image = g.createImageData(SIZE, SIZE)
   for (let i = 0; i < pixels.length; i++) {
-    const row = Math.floor(i / 4 / SIZE), from = i + (SIZE - 1 - 2 * row) * SIZE * 4 // the renderer starts at the bottom
+    const row = Math.floor(i / 4 / SIZE), from = i + (SIZE - 1 - 2 * row) * SIZE * 4
     image.data[i] = i % 4 === 3 ? pixels[from] : srgb[pixels[from]]
   }
   g.putImageData(image, 0, 0)

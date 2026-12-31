@@ -232,7 +232,6 @@ function joinSkullToFace({ head, whole, skull }: HeadParts) {
 
 function closeCrown({ head, skull }: HeadParts) {
   const { position, uv } = head.attributes, spot = new THREE.Vector3()
-  // The eyes use the same part of the texture, up to u 0.25.
   const hole = skull.filter((i) => uv.getY(i) < 0.74 && uv.getX(i) > 0.255)
   const middle = hole.reduce((sum, i) => sum.add(spot.fromBufferAttribute(position, i)), new THREE.Vector3()).divideScalar(hole.length)
   for (const i of hole) position.setXYZ(i, middle.x, middle.y, middle.z)

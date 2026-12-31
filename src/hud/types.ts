@@ -40,7 +40,6 @@ export interface Marker {
   y: number
   kind: Blip['kind']
   label?: string
-  /** A small picture instead of a colored shape. */
   image?: string
   dist?: number
   visible?: boolean
@@ -79,7 +78,6 @@ export interface Hud {
   minimap(center: Vec2, yaw: number, blips: readonly Blip[], route?: readonly Vec2[]): void
   markers(list: readonly Marker[]): void
   visible(on: boolean): void
-  /** `online` is the menu of a mini game: it does not stop, and `title` leaves it. */
   pause(a: PauseActions | null, controls?: Controls): void
   lesson(id: LessonId | null): void
   loading(f: number, text: string): void

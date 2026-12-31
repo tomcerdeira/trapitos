@@ -1,4 +1,3 @@
-/** The sum of all the matches of an account, in all the mini games. */
 export interface Progress { xp: number; matches: number; wins: number; streak: number }
 
 const TRIES = 4
@@ -10,7 +9,6 @@ export async function askProgress(): Promise<Progress> {
   return await answer.json() as Progress
 }
 
-/** The room server keeps a result for ten minutes, and the site counts it one time. So it is safe to ask again. */
 export async function saveResult(id: string, left = TRIES): Promise<Progress> {
   try {
     // Not post() from waitlist.ts: the build puts that file inside the page, and the game cannot share it.

@@ -215,7 +215,7 @@ function joinRoom() {
   rig.foe = rig.stage = null
   look.env.hours = 16
   f.dt = 1 / 30
-  while (!rig.still) rig.update(f, input.look) // the loading screen still hides the way up to the sky
+  while (!rig.still) rig.update(f, input.look)
   room = createRoom(world, ui, toScreen, gameId, teamSize, openRoomPause)
   scene.add(room.root)
 }
@@ -790,7 +790,7 @@ if (online) {
   countVisit(save)
   void traffic.loadLate()
   if (goOn || quick) go()
-  else if (!save.gracias) { // unread news waits for the next visit
+  else if (!save.gracias) {
     hud.thanks()
     world.update({ gracias: true })
   } else if (save.total > 0 && save.novedad < NOVEDAD) {

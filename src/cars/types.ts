@@ -40,7 +40,6 @@ export interface GuideState {
 export interface DriveInput { throttle: number; steer: number; brake: boolean }
 export interface Box { x: number; z: number; heading: number; halfLen: number; halfWidth: number; low?: boolean; loose?: boolean; top?: number }
 
-/** A car that the game moves. The same `id` is the same car in the next frame. */
 export interface Passing extends Vec2 { id: string; key: VehicleKey; heading: number; speed: number }
 
 export interface Traffic extends System {
@@ -60,7 +59,6 @@ export interface Traffic extends System {
   fill(slots: readonly Slot[]): void
   setRush(k: number): void
   loadLate(names?: readonly LateModel[]): Promise<void>
-  /** Draws only these, and no other car. The online game moves them. */
   parade(cars: readonly Passing[], f: Frame): void
   /** An event must ask this before it calls a late car: without its model, the car throws. */
   has(what: CarKind | 'grua'): boolean

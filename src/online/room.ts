@@ -21,13 +21,11 @@ import { connectRoom, type GameId, type Looks, type Position } from './socket'
 const MOVE_MS = 50
 const FOLLOW_SPEED = 10
 const JUMP = 5
-/** A wet rag throws a player this far. */
 const THROW = 12
 const ARRIVE_SECONDS = 5.5
 const START_SECONDS = 3
 const GUEST_TEXTURE_SIZE = 256
 const OVER_HEAD = 2.2
-/** In place of a seat, for the bubble of a neighbor. */
 const NEIGHBOR = -1
 type Project = (x: number, y: number, z: number) => { x: number; y: number; visible: boolean; behind: boolean }
 
@@ -44,10 +42,8 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, game
   const names = new Map<number, string>()
   const levels = new Map<number, number>()
   const saved = new Set<string>()
-  /** Undefined while the picture is on its way. */
   const faces = new Map<number, string | undefined>()
   let present: readonly Position[] = []
-  /** The live positions, while `present` shows older ones. */
   let live: readonly Position[] = []
   let staged = false
   let heckler: Vector3 | null = null
@@ -55,7 +51,6 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, game
   let place: Place | null = null
   let yaw = 0, center = 0
   const point = (p: Position) => city.pointOn(place!.edge, center + p.x, p.z)
-  /** `sube` leaves the last street. In `baja` the player already stands in the new one. */
   let flight: 'sube' | 'baja' | null = null
   let flights = 0
   let seat = 0
@@ -89,14 +84,12 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, game
   hud.act(match.hud.hit)
   root.add(match.root)
 
-  /** Everybody draws the same bot, because the seed is the room and the seat. */
   const lookOf = (id: number, look: string) => look ? readLook(look) : randomPersona(seeded(parseInt(roomId, 16) + id))
 
   function person(id: number) {
     return { name: names.get(id) ?? '…', face: faces.get(id), me: id === seat, level: levels.get(id) }
   }
 
-  /** The room server sends the ID again after a reconnection. */
   async function keep(id: string) {
     if (saved.has(id)) return
     saved.add(id)
@@ -151,7 +144,6 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, game
     }
   }
 
-  /** A new match can give this player another seat, next to other people. */
   function enter(id: string, where: BarrioId) {
     waiting = true
     if (id === roomId) return
@@ -191,7 +183,7 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, game
     staged = !!players
     present = players ?? live
     for (const id of [...guests.keys(), seat]) {
-      if (isCut) actorOf(id)!.root.visible = false // it comes back in its new place
+      if (isCut) actorOf(id)!.root.visible = false
       positionGuest(id)
     }
     if (staged) return
@@ -218,7 +210,6 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, game
     hud.fly(null)
   }
 
-  /** From the sky of the city, or from the street of the last match. */
   function arrive(me: Position) {
     arriving = false
     sound.play('vuelo')
@@ -341,7 +332,7 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, game
     get ready() { return !!target && !flight },
     update(f: Frame) {
       const now = performance.now()
-      if (flight === 'sube' && !waiting) rig.hurry() // the match already counts down
+      if (flight === 'sube' && !waiting) rig.hurry()
       if (!staged) {
         if (target && flight !== 'sube') move(f, target, now)
         else player.update(f)
@@ -370,7 +361,7 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, game
       hud.shouts.place(id => {
         if (id === NEIGHBOR) {
           const window = heckler && project(heckler.x, heckler.y, heckler.z)
-          return window && { ...window, x: Math.max(window.x, innerWidth * 0.3), y: Math.max(window.y, innerHeight * 0.45) } // not over the players and the titles
+          return window && { ...window, x: Math.max(window.x, innerWidth * 0.3), y: Math.max(window.y, innerHeight * 0.45) }
         }
         const who = actorOf(id)
         return who?.root.visible && !flight ? project(who.pos.x, who.pos.y + OVER_HEAD, who.pos.z) : null

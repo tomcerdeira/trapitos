@@ -46,10 +46,8 @@ export function startWants(form: HTMLFormElement, email: () => unknown, next: ()
   })
 }
 
-/** 1771 is 1.7k: rounded down, so it never says more people than there are. */
 const short = (n: number, locale: string): string => n < 1000 ? String(n) : `${(Math.floor(n / 100) / 10).toLocaleString(locale)}k`
 
-/** The browser keeps the count, so many pages cost one request. */
 function lastCount(): number | null {
   try {
     const { n, at } = JSON.parse(localStorage.getItem(COUNTED) ?? '{}') as { n?: unknown; at?: unknown }

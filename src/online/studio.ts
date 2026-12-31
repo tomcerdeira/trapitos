@@ -36,7 +36,7 @@ export function warm(): void {
 
 export async function openStudio(canvas: HTMLCanvasElement) {
   const mine = files ?? load()
-  files = null // a studio changes its files, and a failed load must not stay
+  files = null
   const [person, moves, clean] = await mine
 
   const { meshes, bones } = detach(person.scene)

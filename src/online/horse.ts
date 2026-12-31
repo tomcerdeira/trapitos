@@ -9,7 +9,6 @@ const LEG = { knee: 0.55, fetlock: 0.17, top: 1.1 }
 const BACK_HOCK = -0.09
 const BODY: readonly [y: number, z: number] = [1.2, 0]
 
-/** The back feet land first, then the front ones. After that all four are in the air. */
 const LEGS = [
   { x: -0.15, z: -0.6, lands: 0 }, { x: 0.15, z: -0.6, lands: 0.1 },
   { x: -0.14, z: 0.55, lands: 0.38 }, { x: 0.14, z: 0.55, lands: 0.5 },
@@ -19,7 +18,6 @@ const NECK = 1, TAIL = 2, TAIL_TIP = 3, FIRST_LEG = 4
 const { smoothstep, lerp } = THREE.MathUtils
 const wrap = (x: number) => x - Math.floor(x)
 
-/** Which bones move a point of the standing horse. */
 function weigh(x: number, y: number, z: number): [bone: number, weight: number][] {
   const tail = smoothstep(-z, 0.86, 0.96)
   if (tail) {
@@ -47,7 +45,6 @@ function skin(standing: THREE.BufferGeometry) {
   return shape
 }
 
-/** The angles of one leg. A bigger `hip` is more to the front, and `fold` lifts the foot behind. */
 function step(phase: number, front: boolean) {
   const [ahead, behind] = front ? [0.72, 0.62] : [0.66, 0.72]
   if (phase < STANCE) {
@@ -58,7 +55,6 @@ function step(phase: number, front: boolean) {
   return { hip: lerp(-behind, ahead, smoothstep(k, 0.05, 0.92)), fold: (front ? 1.7 : 1.25) * Math.sin(Math.PI * k ** 0.8), foot: 0.9 * Math.sin(Math.PI * Math.min(1, k * 1.25)) }
 }
 
-/** A horse that gallops. `standing` is the model with its four legs straight. */
 export function makeHorse(standing: THREE.Group) {
   const { geometry, material } = standing.children[0] as THREE.Mesh
   const bone = (parent: THREE.Bone | null, y: number, z: number, x = 0) => {
@@ -85,7 +81,6 @@ export function makeHorse(standing: THREE.Group) {
 
   return {
     root,
-    /** Returns the feet that hit the ground since the last call, as places on the road. */
     gallop(at: Vec2 & { y: number; heading: number }, seconds: number): Vec2[] {
       const phase = wrap(seconds * STRIDES_PER_SECOND)
       const pitch = -0.1 * Math.cos(TAU * (phase - 0.1))
@@ -95,7 +90,6 @@ export function makeHorse(standing: THREE.Group) {
         hip.rotation.x = -a
         knee.rotation.x = fold
         foot.rotation.x = b
-        // Where the hoof is, to keep the lowest one on the road.
         const hock = knee.position.z
         let [y, z] = [-0.17 * Math.cos(b), -0.17 * Math.sin(b)]
         for (const [joint, turn] of [[foot.position, fold], [knee.position, -a], [hip.position, pitch]] as const) {

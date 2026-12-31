@@ -30,7 +30,6 @@ export function roomHud(root: HTMLElement, game: GameId, teamSize: number, leave
   let moved = false
   return {
     el,
-    /** The button of the mini game goes next to the others. */
     act(button: HTMLElement) { el.append(h('div.manos', {}, shouts.button, call, button), shouts.menu) },
     markers,
     shouts,
@@ -43,7 +42,6 @@ export function roomHud(root: HTMLElement, game: GameId, teamSize: number, leave
       shouts.offer(playing)
       show(hint, playing && !moved)
     },
-    /** While the camera flies to a place, only its name shows. */
     fly(place: string | null) {
       el.classList.toggle('volando', !!place)
       show(title, !!place)

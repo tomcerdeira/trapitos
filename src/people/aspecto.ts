@@ -25,7 +25,6 @@ interface Meshes {
   head: THREE.SkinnedMesh
   body: THREE.SkinnedMesh
   hair: THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial>
-  /** The head before `Head` changed it. */
   whole: THREE.BufferGeometry
 }
 
@@ -48,13 +47,11 @@ export class Aspecto {
     this.meshes.hair.geometry = hairstyle(HAIRS[p.hair], isWoman(p)) ?? BALD
   }
 
-  /** Before `rig.fk`. */
   widen(rig: Rig) {
     const wide = 1 + 0.1 * this.persona.muscle / REACH - (isWoman(this.persona) ? 0.3 : 0)
     for (const side of SIDES) rig.bones[rig.arm[side].a].position.multiplyScalar(wide)
   }
 
-  /** After the pose. */
   openArms(rig: Rig) {
     const open = (0.17 * Math.max(0, this.persona.weight) + 0.1 * Math.max(0, this.persona.muscle)) / REACH
     for (const side of SIDES) rig.turn(rig.arm[side].a, FRONT, outward(side) * open)

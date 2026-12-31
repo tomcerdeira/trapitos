@@ -12,7 +12,6 @@ const LINES: Record<Topic, readonly string[]> = {
 const CHANCE = 0.6
 const REST_MS = 5000
 
-/** What the neighbors shout from the windows. Null when they have nothing to say. */
 export function createNeighbors() {
   let spokeAt = -REST_MS
   let last = ''

@@ -62,7 +62,6 @@ export function createMatchHud(host: HTMLElement, input: Input) {
 
   const paint = (el: HTMLElement, team: Team | null) => { el.style.background = team === null ? '' : TEAM_COLORS[team] }
 
-  /** The winners go first. It stays until the player leaves or plays again. */
   function tell({ winner, score }: MatchState, mine: Team | undefined, members: readonly Member[]) {
     text(verdict, winner === null ? 'Empate' : mine === undefined ? WON[winner] : winner === mine ? 'Ganó tu equipo' : 'Perdió tu equipo')
     const order: readonly Team[] = winner === 1 ? [1, 0] : [0, 1]
@@ -78,7 +77,6 @@ export function createMatchHud(host: HTMLElement, input: Input) {
   return {
     hit,
     earn: level.earn,
-    /** The site answers after the end of the match, or too late, in the next lobby. */
     progress(now: Progress | null) { if (phase === 'over') level.tell(now) },
     show(next: MatchState, mine: Team | undefined, members: readonly Member[]) {
       const before = phase
@@ -123,7 +121,6 @@ export function createMatchHud(host: HTMLElement, input: Input) {
       if (me) speech.shout(passed ? '¡Te llevó puesto!' : '¡Te sacaron!', 'mal', undefined, 'ya')
       else if (mine) speech.shout('¡Afuera!', 'bien', undefined, 'ya')
     },
-    /** Returns true when the server did not take this player to the next lobby, because they did not play. */
     tick() {
       level.tick()
       if (!phase) return false

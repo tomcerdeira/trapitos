@@ -23,11 +23,9 @@ const BALL_RADIUS = 1.2
 const BOUNCE = 0.85
 const BOUNCE_SECONDS = 0.72
 const PUFF_SECONDS = 0.035
-/** How much the ground shakes near them. */
 const HEAVY: Partial<Record<PassKind, number>> = { caballos: 2.6, colectivo: 2.4, pelota: 2, hinchada: 2 }
 const SHAKES_WITHIN = 14
 
-/** Meters ahead of the middle of the group, and to its side. */
 type Spot = readonly [ahead: number, side: number]
 interface Pose extends Vec2 { heading: number; speed: number }
 
@@ -46,7 +44,6 @@ const HORNS: Record<PassKind, SfxName> = {
   colectivo: 'bocinaBondi', limusina: 'bocinaLimo', taxi: 'bocina', deportivo: 'bocina', bicis: 'silba', hinchada: 'corneta', caballos: 'silba', pelota: 'silba',
 }
 
-/** What crosses the street during a match. The server decides when, and who it pushes. */
 export function createPassers({ city, crowd, traffic, puesto, sound, rig, player }: World, dust: Dust) {
   const root = new THREE.Group()
   const paint = new THREE.MeshBasicMaterial({ color: '#ff4a3a', transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 })
@@ -67,7 +64,6 @@ export function createPassers({ city, crowd, traffic, puesto, sound, rig, player
   crowd.setDensity(0)
   crowd.root.visible = traffic.root.visible = true
 
-  /** The limousine arrives after the other models. */
   const keyOf = (key: VehicleKey) => key === 'limo' && !traffic.has('limo') ? 'taxi' : key
 
   const across = ({ z, sway }: Pass, x: number) => z + sway * Math.sin(x / SWAY_LENGTH)
@@ -80,7 +76,6 @@ export function createPassers({ city, crowd, traffic, puesto, sound, rig, player
     return { ...at, heading: Math.atan2(next.x - at.x, next.z - at.z), speed }
   }
 
-  /** The red band on the road shows where not to stand. */
   function drawPath(pass: Pass) {
     const points: number[] = [], faces: number[] = []
     for (let x = -DANGER; x <= DANGER; x += PATH_STEP) {
@@ -95,7 +90,6 @@ export function createPassers({ city, crowd, traffic, puesto, sound, rig, player
     path.geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(points, 3)).setIndex(faces)
   }
 
-  /** The band goes away behind the thing. */
   function erasePath({ direction, speed, half_length }: Pass, seconds: number) {
     const all = path.geometry.index!.count
     const gone = THREE.MathUtils.clamp(Math.floor((speed * seconds - START - half_length + DANGER) / PATH_STEP) * 6, 0, all)
@@ -132,7 +126,6 @@ export function createPassers({ city, crowd, traffic, puesto, sound, rig, player
     fans.forEach((fan, i) => { Object.assign(fan, { x: poses[i].x, z: poses[i].z, heading: poses[i].heading }) })
   }
 
-  /** It bounces like a real ball: fast near the road, slow at the top, and flat for a moment when it lands. */
   function drawBall({ x, z, heading, speed }: Pose, seconds: number) {
     const beat = seconds / BOUNCE_SECONDS, k = beat - Math.floor(beat), high = 4 * BOUNCE * k * (1 - k)
     const flat = 0.2 * Math.max(0, 1 - high / 0.22), y = city.groundAt(x, z)
@@ -147,7 +140,6 @@ export function createPassers({ city, crowd, traffic, puesto, sound, rig, player
     sound.play('golpe', { x, z }, 0.7)
   }
 
-  /** Little white papers, as in the stadium. */
   function throwPapers(poses: readonly Pose[]) {
     const { x, z, speed, heading } = poses[Math.floor(Math.random() * poses.length)]
     dust.puff({ x, y: city.groundAt(x, z) + 2, z, vx: Math.sin(heading) * speed * 0.8 + (Math.random() - 0.5) * 3, vy: 2 + Math.random() * 2, vz: Math.cos(heading) * speed * 0.8 + (Math.random() - 0.5) * 3, size: [0.13, 0.1], color: Math.random() < 0.7 ? [1, 1, 1] : [0.85, 0.12, 0.14], seconds: 1.8, falls: 4.5 })
@@ -164,7 +156,6 @@ export function createPassers({ city, crowd, traffic, puesto, sound, rig, player
     clear,
     move(to: Edge) { clear(); edge = to },
     get at() { return middle },
-    /** For the noise of the engine. */
     get engines(): Emitter[] {
       const key = now && VEHICLES[now.pass.kind]?.key
       return middle && key && key !== 'bici' ? [{ id: 1, x: middle.x, z: middle.z, speed: middle.speed, kind: key === 'colectivo' ? 'bondi' : 'auto' }] : []

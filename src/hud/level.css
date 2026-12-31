@@ -1,5 +1,5 @@
 .sumado { position: absolute; top: 44%; left: 59%; color: var(--oro); font-size: 34px; text-shadow: var(--sombra); pointer-events: none; }
-.sala .nivel { animation: aparece 0.3s 2.4s backwards; } /* the big word needs this place first */
+.sala .nivel { animation: aparece 0.3s 2.4s backwards; }
 .sala .nivel h3 { font-size: 40px; }
 .sala .nivel .subio { color: var(--oro); font-size: 18px; font-weight: 750; }
 .sala .nivel .barra { height: 12px; margin: 10px 0 8px; border-radius: 6px; background: rgba(255, 246, 224, 0.28); overflow: hidden; }

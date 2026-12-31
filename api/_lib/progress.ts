@@ -18,7 +18,6 @@ class ProgressRepository {
     return progress as Progress
   }
 
-  /** The ID comes from the room server, so a result counts one time. */
   async save(id: string, userId: string, { game, outcome, xp, stats }: Result): Promise<void> {
     await this.sql`insert into results (id, user_id, game, outcome, xp, stats) values (${id}, ${userId}, ${game}, ${outcome}, ${xp}, ${JSON.stringify(stats)}::jsonb) on conflict (id) do nothing`
   }
@@ -41,7 +40,6 @@ async function askRoom(id: string): Promise<Result | null> {
 class ProgressService {
   private readonly progress = progressRepository
 
-  /** Null if there is no such result for this player. */
   async add({ id: userId }: Pick<User, 'id'>, resultId: string): Promise<Progress | null> {
     const result = await askRoom(resultId)
     if (result?.account !== userId.replaceAll('-', '')) return null

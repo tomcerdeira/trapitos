@@ -27,7 +27,6 @@ const STREET_GUIDE: readonly [string, string][] = [
 
 const minutes = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 
-/** The title, one of the things that it counts, and more than one. */
 const PRIZES: Record<PrizeKind, readonly [string, string, string]> = {
   hits: ['Trapo de oro', 'trapazo', 'trapazos'],
   throws: ['Limpió la cuadra', 'rival afuera', 'rivales afuera'],
@@ -42,7 +41,6 @@ const PRIZES: Record<PrizeKind, readonly [string, string, string]> = {
 
 export interface Person { name: string; face?: string; me: boolean; level?: number }
 
-/** A line of a list of players. */
 export function personLine({ name, face, me, level }: Person, prize?: Prize | null) {
   const label = h('span')
   label.textContent = name // a name is never translated
@@ -53,7 +51,6 @@ export function personLine({ name, face, me, level }: Person, prize?: Prize | nu
   return h(me ? 'li.yo' : 'li', {}, face ? h('img', { src: face, alt: '' }) : h('i'), label, level === undefined ? null : h('em', {}, `Nv. ${level}`))
 }
 
-/** The queue of a mini game: one line for each place, and the time until it starts. */
 export function createLobby(game: GameId, teamSize: number) {
   const { name, how } = GAMES[game], isStreet = game === 'el-ultimo-en-la-calle'
   const places = h(teamSize > 2 ? 'ul.muchos' : 'ul')

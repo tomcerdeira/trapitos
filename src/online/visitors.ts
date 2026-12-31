@@ -10,13 +10,11 @@ import type { VisitorKind } from './socket'
 const START = 30
 const SPEED: Record<VisitorKind, number> = { paseador: 5, marcha: 4 }
 
-/** Meters ahead of the middle of the group, and to its side. */
 type Spot = readonly [ahead: number, side: number]
 const WALKER: Spot = [-1.7, 0]
 const DOGS: readonly Spot[] = [[2.3, 0.1], [1.9, -0.65], [1.8, 0.75], [1.3, -0.2], [1.1, 0.4], [0.8, -0.85], [0.6, 0.95], [0.3, 0.05], [0, -0.55], [-0.2, 0.6]]
 const STRIDE = 0.62
 const MARCH: readonly Spot[] = [[3.4, -2.1], [3.4, 2.1], [2.2, -0.9], [2, 1], [0.8, -2.2], [0.7, 0], [0.8, 2.1], [-0.8, -1.1], [-0.9, 1.2], [-2.2, -2], [-2.4, 0.1], [-2.2, 2], [-3.6, -0.9], [-3.7, 1.1]]
-/** The people of MARCH who have a drum. */
 const DRUMMERS = [2, 3] as const
 const LOOKS = (['m08', 'f12', 'm01', 'm16', 'f01', 'm14'] as const).map((model, i) => ({ model, shirt: ['#2f6db3', '#d8d2c4', '#b3121d', '#3b7d4f', '#e0a52c', '#49454f'][i], pants: '#1c2433' }))
 const BANNER = { width: 4.2, height: 0.95, ahead: 3.8, y: 1.05 }
@@ -50,7 +48,6 @@ function makeDrum() {
   return drum
 }
 
-/** The dogs and the protest. They only walk along the street: the server decides who they push. */
 export function createVisitors({ city, crowd, sound }: World, dust: Dust) {
   const root = new THREE.Group(), banner = makeBanner(), drums = DRUMMERS.map(makeDrum)
   root.add(banner, ...drums)

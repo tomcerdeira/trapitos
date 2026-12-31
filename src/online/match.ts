@@ -24,7 +24,6 @@ const OVER_HEAD = 2.35
 const GOLD = '#ffc944'
 const ROOM_LIMIT = 12
 const HELD = 0.6
-/** The object needs this long to fly to the player. */
 const HELD_AFTER = 0.25
 const STEP_SECONDS = 0.09
 const PAPER_SECONDS = 0.04
@@ -33,16 +32,13 @@ const COMPLAINTS: readonly Gesture[] = ['bronca', 'hombros']
 
 type Project = (x: number, y: number, z: number) => { x: number; y: number; visible: boolean; behind: boolean }
 export interface Room { me(): number; actor(seat: number): Player | undefined; person(seat: number): Person; dress(seat: number): void; send(action: Action): void; pictured(kind: DropKind, image: string): void
-  /** Shows these positions in place of the live ones, until null. */
   stage(players: readonly Position[] | null): void
-  /** Somebody at a window says this. */
   heckle(name: string, line: string, at: THREE.Vector3): void }
 
 const anyOf = <T>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)]
 
 const roadPaint = (opacity: number) => new THREE.MeshBasicMaterial({ transparent: true, opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })
 
-/** Painted flat in the middle corner when it gives two points. */
 function paintDouble() {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = 256
@@ -61,7 +57,6 @@ function paintDouble() {
   return sign
 }
 
-/** A painted piece of road. The inner part grows while a team takes the corner. */
 function paintCorner(length: number, width: number) {
   const frame = new THREE.Shape([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => new THREE.Vector2(x * width / 2, y * length / 2)))
   frame.holes.push(new THREE.Path([[-1, -1], [-1, 1], [1, 1], [1, -1]].map(([x, y]) => new THREE.Vector2(x * (width / 2 - LINE), y * (length / 2 - LINE)))))
@@ -128,7 +123,7 @@ export function createMatch(world: World, host: HTMLElement, input: Input, room:
     if (player.mode === mode) return
     const { visible } = player.root
     player.mode = mode
-    player.root.visible = visible // the look may still be loading
+    player.root.visible = visible
   }
 
   function paint(next: MatchState) {
@@ -208,7 +203,6 @@ export function createMatch(world: World, host: HTMLElement, input: Input, room:
     }
   }
 
-  /** Dust behind the players who run with a mate. */
   function kickDust(dt: number) {
     if ((sinceStep += dt) < STEP_SECONDS) return
     sinceStep = 0
@@ -249,7 +243,7 @@ export function createMatch(world: World, host: HTMLElement, input: Input, room:
     const mine = next.players.find(p => p.seat === room.me())?.team
     state = next
     paint(next)
-    double!.rotation.y = mine === 0 ? Math.PI : 0 // it reads well from the base of this team
+    double!.rotation.y = mine === 0 ? Math.PI : 0
     hud.show(next, mine, next.players.map(({ seat, team, prize }) => ({ ...room.person(seat), team, prize })))
     hud.earn(next.players.find(p => p.seat === room.me())?.xp ?? 0)
     putDrop(next.drop)
@@ -268,7 +262,6 @@ export function createMatch(world: World, host: HTMLElement, input: Input, room:
     if (next.phase === 'over' && before) sound.play(next.winner === mine ? 'conquista' : 'mal')
   }
 
-  /** After the match the winners dance and the losers complain, while they stand still. */
   function react() {
     if (state?.phase !== 'over' || state.winner === null) return
     for (const { seat, team } of state.players) {
@@ -277,7 +270,6 @@ export function createMatch(world: World, host: HTMLElement, input: Input, room:
     }
   }
 
-  /** Papers in the color of the team fall on the winners. */
   function celebrate(dt: number) {
     if (state?.phase !== 'over' || state.winner === null || (sincePaper += dt) < PAPER_SECONDS) return
     sincePaper = 0
@@ -326,7 +318,6 @@ export function createMatch(world: World, host: HTMLElement, input: Input, room:
       if (message.seat !== room.me()) fight.swing(message.seat)
     },
     get engines() { return passers.engines },
-    /** The server moves this player now. */
     carries: (seat: number) => fight.pushed(seat) || (seat === room.me() ? held() : !!fighter(seat)?.down),
     clothes(seat: number): Puesta {
       const team = teamOf(seat)

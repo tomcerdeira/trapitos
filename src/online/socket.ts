@@ -9,13 +9,11 @@ const SNAPSHOT_PLAYER_BYTES = 10
 
 export interface Position { seat: number; x: number; z: number; heading: number; connected: boolean }
 interface Joined { type: 'joined'; room_id: string; place: BarrioId; danger: PassKind; seat: number; token: string; capacity: number; half_length: number; half_width: number; fill_in_ms: number }
-/** The look of a bot is empty. The last number is the experience before this match. */
 export type Looks = [seat: number, look: string, name: string, xp: number][]
 export type Team = 0 | 1
 export type DropKind = 'trapo' | 'mate' | 'conos'
 export type PassKind = 'pelota' | 'caballos' | 'taxi' | 'bicis' | 'hinchada' | 'limusina' | 'deportivo' | 'colectivo'
 export interface Pass { kind: PassKind; direction: 1 | -1; z: number; sway: number; speed: number; half_length: number; half_width: number; starts_in_ms: number }
-/** What a player did more than usual in the match. */
 export type PrizeKind = 'hits' | 'throws' | 'falls' | 'struck' | 'run_over' | 'captures' | 'objects' | 'sent' | 'grabs'
 export interface Prize { kind: PrizeKind; count: number }
 export interface MatchState {
@@ -26,22 +24,17 @@ export interface MatchState {
   score: [number, number]
   corner_half_length: number
   corners: { x: number; owner: Team | null; taker: Team | null; progress: number; closed_by: Team | null }[]
-  /** The middle corner gives two points. */
   is_double: boolean
   drop: { id: number; kind: DropKind; x: number; z: number } | null
   pass: Pass | null
   players: { seat: number; team: Team; down: boolean; wet_rag: boolean; mate: boolean; xp: number; prize: Prize | null }[]
 }
-/** `by` is null when the thing that crosses the street does it. */
 export interface Struck { type: 'struck'; seat: number; by: number | null; fell: boolean }
 export interface Took { type: 'took'; seat: number; kind: DropKind }
 /** The two mini games. The room server uses the same names. */
 export type GameId = 'copa-la-cuadra' | 'el-ultimo-en-la-calle'
-/** What a player who is out can send. `amague` is only the horn. */
 export type Order = 'auto' | 'moto' | 'colectivo' | 'amague'
-/** A dog walker or a protest. They push the players out of their lanes. */
 export type VisitorKind = 'paseador' | 'marcha'
-/** Cars in one or two lanes. They come one behind the other, and the first is `START` away when the wave starts. */
 export interface Wave { id: number; kind: Order | 'sodero'; lanes: number[]; count: number; direction: 1 | -1; speed: number; age_ms: number }
 export interface StreetState {
   type: 'street'
@@ -49,15 +42,11 @@ export interface StreetState {
   ends_in_ms: number
   waves: Wave[]
   visitor: { kind: VisitorKind; lanes: number[]; direction: 1 | -1; age_ms: number } | null
-  /** The lane where the soda truck went. */
   wet: number | null
-  /** `rank` is null while the player has lives. After the match everybody has one, and 1 wins. */
   players: { seat: number; lives: number; down: boolean; safe: boolean; rank: number | null; lane: number | null; holds: number | null; xp: number; prize: Prize | null }[]
 }
-/** A car took a life. `by` pushed the player in front of it, and `sender` picked its lane from the sidewalk. */
 export interface Crash { type: 'crash'; seat: number; by: number | null; sender: number | null; direction: 1 | -1 }
 export interface Grab { type: 'grab'; seat: number; by: number }
-/** A fake car: `fooled` players left its lane. */
 export interface Fooled { type: 'fooled'; by: number | null; fooled: number }
 export type StreetMessage = StreetState | Struck | Crash | Grab | Fooled | { type: 'swing'; seat: number }
 type Message = MatchState | StreetMessage | Took | Joined | { type: 'looks'; looks: Looks } | { type: 'state'; players: Position[] } | { type: 'whistle'; seat: number } | { type: 'shout'; seat: number; id: number } | { type: 'result'; id: string } | { type: 'pong' }

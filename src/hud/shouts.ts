@@ -55,7 +55,6 @@ export function createShouts(lines: readonly string[], send: (id: number) => voi
       bubbles.append(el)
       live.set(seat, { el, until: performance.now() + SHOWN_MS })
     },
-    /** A bubble of somebody out of view stays at the edge of the screen. */
     place(at: (seat: number) => Spot | null) {
       for (const [seat, { el, until }] of live) {
         if (performance.now() > until) { drop(seat); continue }

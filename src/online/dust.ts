@@ -6,7 +6,6 @@ const LIMIT = 260
 interface Puff {
   x: number; y: number; z: number
   vx?: number; vy?: number; vz?: number
-  /** Meters at the start and at the end. */
   size: readonly [number, number]
   color: readonly [number, number, number]
   alpha?: number
@@ -20,7 +19,6 @@ export const SPARK = [1.5, 1.05, 0.35] as const
 
 export type Dust = ReturnType<typeof createDust>
 
-/** Dust, smoke, sparks and bits of paper. Glowing ones go in a second list. */
 export function createDust() {
   const layers = [false, true].map(glow => ({ sprites: new Sprites(LIMIT, glow), live: [] as (Puff & { age: number })[] }))
   const puff = (one: Puff, glow = false) => {
@@ -30,7 +28,6 @@ export function createDust() {
   return {
     points: layers.map(({ sprites }) => sprites.points as THREE.Object3D),
     puff,
-    /** A flat ring that opens on the ground. */
     ring(at: { x: number; y: number; z: number }, amount: number, speed: number) {
       for (let i = 0; i < amount; i++) {
         const a = (i + Math.random()) / amount * Math.PI * 2, v = speed * (0.7 + Math.random() * 0.6)
@@ -62,9 +59,8 @@ export function createDust() {
   }
 }
 
-/** Little papers fall on a winner, in one color and white. */
 export function throwPapers(dust: Dust, { x, y, z }: { x: number; y: number; z: number }, paint: string) {
-  const { r, g, b } = new THREE.Color(paint).offsetHSL(0, 1, -0.1) // the dark picture takes color away
+  const { r, g, b } = new THREE.Color(paint).offsetHSL(0, 1, -0.1)
   const spread = () => (Math.random() - 0.5) * 1.8
   dust.puff({ x: x + spread(), y: y + 2.35 + Math.random(), z: z + spread(), vx: spread() / 2, vz: spread() / 2, size: [0.09, 0.07], color: Math.random() < 0.7 ? [r * 3, g * 3, b * 3] : [2, 2, 2], seconds: 1.8, falls: 4.5 })
 }

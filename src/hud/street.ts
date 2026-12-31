@@ -66,7 +66,6 @@ export function createStreetHud(host: HTMLElement, input: Input, pick: (lane: nu
 
   function drawOrder() { what.replaceChildren(h('kbd.tecla', {}, KEY.latigazo), h('span', {}, ORDERS[order][1])) }
   drawOrder()
-  /** The lane stays, so the server only gets the new vehicle. */
   function nextOrder() {
     order = (order + 1) % ORDERS.length
     drawOrder()
@@ -85,9 +84,7 @@ export function createStreetHud(host: HTMLElement, input: Input, pick: (lane: nu
     hit,
     nextOrder,
     get order() { return ORDERS[order][0] },
-    /** It can come during the replay, before the result shows. */
     progress(now: Progress | null) { if (phase === 'over') level.tell(now); else if (phase) waiting = now },
-    /** `name` flew, and `by` pushed them. Null ends it. */
     replay(name: string | null, by: string | null = null) {
       host.classList.toggle('repite', name !== null)
       show(again, name !== null)
@@ -144,13 +141,11 @@ export function createStreetHud(host: HTMLElement, input: Input, pick: (lane: nu
       ranking.replaceChildren(...order.map(rankLine))
       if (before) speech.shout(winners.length > 1 && won ? '¡Empate!' : won ? '¡Ganaste!' : '¡Perdiste!', won ? 'bien' : 'mal', undefined, 'ya')
     },
-    /** `by` pushed the player in front of the car, and `sender` picked its lane. */
     crash(me: boolean, by: Who | null, sender: Who | null) {
       if (me) speech.shout('¡Te pisaron!', 'mal', by ? `Te empujó ${by.name}` : sender ? `Te lo mandó ${sender.name}` : undefined, 'ya')
       else if (by?.me) speech.shout('¡Al asfalto!', 'bien', 'Fue tu empujón', 'ya')
       else if (sender?.me) speech.shout('¡Le diste!', 'bien', 'Lo pisó tu auto', 'ya')
     },
-    /** Returns true when the server did not take this player to the next lobby, because they did not play. */
     tick() {
       level.tick()
       if (!phase) return false
