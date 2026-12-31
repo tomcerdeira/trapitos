@@ -2,7 +2,6 @@ import { Group } from 'three'
 import { turn } from '../core/spread'
 import type { Frame, Vec2 } from '../core/types'
 import { clamp } from '../hud/dom'
-import { TEAM_COLORS } from '../hud/match'
 import { roomHud } from '../hud/room'
 import { SHOUT_KEYS, SHOUTS } from '../hud/shouts'
 import { levelOf } from '../levels'
@@ -257,9 +256,9 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, game
         break
       }
       case 'shout': {
-        const who = actorOf(message.seat), team = match.teamOf(message.seat)
+        const who = actorOf(message.seat)
         if (!who?.root.visible) break
-        hud.shouts.add(message.seat, SHOUTS[game][message.id], person(message.seat).name, team === undefined ? undefined : TEAM_COLORS[team])
+        hud.shouts.add(message.seat, SHOUTS[game][message.id], person(message.seat).name, match.colorOf(message.seat))
         sound.play('ahi', who.pos)
         break
       }

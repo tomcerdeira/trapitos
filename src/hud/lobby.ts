@@ -34,6 +34,7 @@ const PRIZES: Record<PrizeKind, readonly [string, string, string]> = {
   struck: ['Imán de trapazos', 'recibido', 'recibidos'],
   run_over: ['No miró al cruzar', 'golpe', 'golpes'],
   captures: ['Vino a copar', 'esquina', 'esquinas'],
+  sent: ['Manda desde la vereda', 'atropellado', 'atropellados'],
   objects: ['Manoteó todo', 'objeto', 'objetos'],
 }
 

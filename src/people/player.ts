@@ -81,6 +81,7 @@ class Trapito implements Player {
   private vel: Vec2 = { x: 0, z: 0 }
   private speedBonus = 1
   private going = 0
+  private jump: { high: number; seconds: number; t: number } | null = null
   private blow: { x: number; z: number; t: number } | null = null
   private target: Vec2 | null = null
   private aim: { at: Vec2; t: number } | null = null
@@ -226,6 +227,7 @@ class Trapito implements Player {
     this.vel = { x: (dx / l) * KNOCK, z: (dz / l) * KNOCK }
     this.acting.hurt(down)
   }
+  launch(high: number, seconds: number) { this.jump = { high, seconds, t: 0 } }
   private settle() { const q = clearSpot(this.city, this.pos, RADIUS); this.pos.x = q.x; this.pos.z = q.z }
 
   update(f: Frame) {
@@ -236,6 +238,7 @@ class Trapito implements Player {
     this.animate(dt, f.t, turning)
     this.root.position.set(0, 0, 0)
     this.body.position.copy(this.pos)
+    this.body.position.y += this.soar(dt)
     this.body.rotation.set(this.lean.pitch * 0.011, this.heading + this.acting.spin, 0, 'YXZ')
     this.body.updateMatrix()
     const action = this.acting.current
@@ -438,6 +441,13 @@ class Trapito implements Player {
       if (name === 'billetes' && this.acting.timedProp) o.position.addScaledVector(across, -0.045).addScaledVector(palm, 0.012)
       o.quaternion.setFromRotationMatrix(this.grip.makeBasis(down, across, palm.crossVectors(down, across)))
     }
+  }
+
+  private soar(dt: number) {
+    if (!this.jump) return 0
+    const { high, seconds } = this.jump, k = (this.jump.t += dt) / seconds
+    if (k >= 1) this.jump = null
+    return 4 * high * k * Math.max(0, 1 - k)
   }
 
   private toWorld(v: THREE.Vector3) { return v.applyMatrix4(this.body.matrix) }

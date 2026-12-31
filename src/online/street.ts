@@ -2,19 +2,18 @@ import * as THREE from 'three'
 import type { Passing } from '../cars/types'
 import type { VehicleKey } from '../cars/vehicles'
 import type { Edge } from '../city/city'
-import { U } from '../core/uniforms'
 import type { Input } from '../core/inputTypes'
 import type { Frame } from '../core/types'
 import { createStreetHud } from '../hud/street'
 import type { Marker } from '../hud/types'
-import { Pelea } from '../people/pelea'
 import type { Gesture } from '../people/types'
 import type { World } from '../play/world'
 import type { Puesta } from '../ropa'
 import type { Emitter } from '../sound/sound'
 import { createDust, SMOKE, throwPapers } from './dust'
+import { createFight } from './fight'
 import type { Room } from './match'
-import type { Crash, StreetState, Struck, Team, Wave } from './socket'
+import type { Crash, StreetState, Struck, Wave } from './socket'
 
 /** The same numbers as ARENA_LENGTH_BOUND, LANES, LANE_HALF_WIDTH, WAVE_START and CARS in the room server. */
 const HALF_LENGTH = 13
@@ -24,24 +23,42 @@ const START = 38
 const CARS = { auto: { half_length: 2.2, gap: 9 }, colectivo: { half_length: 5, gap: 14 } } as const
 
 const MODELS: readonly VehicleKey[] = ['taxi', 'sedan', 'hatch', 'sport', 'pickup']
-const SWINGS: readonly Gesture[] = ['latigazo', 'reves', 'giro']
 const CHEERS: readonly Gesture[] = ['festejo', 'baile']
 const COMPLAINTS: readonly Gesture[] = ['bronca', 'hombros']
-const SWING_MS = 620
-const LUNGE_FROM = 3
-const PUSHED_MS = 450
-const THUD_SECONDS = 0.38
 const LIFT = 0.03
 const PAPER_SECONDS = 0.04
 const PUFF_SECONDS = 0.05
 const SHAKES_WITHIN = 10
 const MINE = '#ffc944'
-const RIVAL = '#f6eedd'
+/** One for each seat. None looks like the red of the lanes or the gold of the local player. */
+const COLORS = ['#6db9f2', '#ff9a4d', '#8fe07a', '#ff9fd0', '#b79bff', '#4fe0d0', '#f6eedd', '#c98a5a'] as const
+/** One for each seat, so nobody looks the same. */
+const CLOTHES: readonly Puesta[] = [{ torso: 'camisa' }, { torso: 'chaleco' }, { torso: 'camiseta' }, { torso: 'luces' }, {}, { torso: 'saco' }, { torso: 'camisa', cabeza: 'gorra' }, { cabeza: 'navidad' }]
+const ARROWS_EVERY = 2.6
+const ARROWS_SPEED = 9
 
 interface Run { wave: Wave; startsAt: number }
 
 const anyOf = <T>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)]
 const paint = (color: string, opacity: number) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })
+
+/** Arrows run along a red lane, to the side where the cars go. */
+function paintRed() {
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 128
+  const g = canvas.getContext('2d')!
+  g.fillStyle = '#ff4a3a'
+  g.fillRect(0, 0, 128, 128)
+  g.strokeStyle = '#ffd2c8'
+  g.lineWidth = 15
+  g.stroke(new Path2D('M30 84 L64 50 L98 84'))
+  const material = paint('#ffffff', 0)
+  material.map = new THREE.CanvasTexture(canvas)
+  material.map.colorSpace = THREE.SRGBColorSpace
+  material.map.wrapT = THREE.RepeatWrapping
+  material.map.anisotropy = 8
+  return material
+}
 
 function paintNumber(n: number) {
   const canvas = document.createElement('canvas')
@@ -63,9 +80,9 @@ export function createStreet(world: World, host: HTMLElement, input: Input, room
   const hud = createStreetHud(host, input, lane => pick(lane))
   const root = new THREE.Group(), arena = new THREE.Group()
   const dust = createDust()
-  const blows = new Pelea()
-  root.add(arena, blows.root, ...dust.points)
-  const red = LANES.map(() => paint('#ff4a3a', 0))
+  const fight = createFight(world, room, seat => (state?.players ?? []).filter(p => p.seat !== seat && p.lives && !p.down).map(p => p.seat))
+  root.add(arena, fight.root, ...dust.points)
+  const red = LANES.map(paintRed)
   const circle = new THREE.RingGeometry(0.36, 0.46, 28).rotateX(-Math.PI / 2)
   const rings = new THREE.InstancedMesh(circle, paint('#ffffff', 0.9), 8)
   rings.frustumCulled = false
@@ -76,16 +93,13 @@ export function createStreet(world: World, host: HTMLElement, input: Input, room
   let state: StreetState | null = null
   let runs: Run[] = []
   let cars: Passing[] = []
-  let swungAt = 0, sincePaper = 0, sincePuff = 0
-  const swings = new Map<number, number>()
-  const pushedUntil = new Map<number, number>()
+  let sincePaper = 0, sincePuff = 0
   crowd.setDensity(0)
   crowd.root.visible = traffic.root.visible = true
 
   const at = (x: number, z: number) => city.pointOn(edge, edge.length / 2 + x, z)
   const walker = (seat: number) => state?.players.find(p => p.seat === seat)
   const isOut = (seat: number) => state?.phase === 'play' && walker(seat)?.lives === 0
-  const pushed = (seat: number) => performance.now() < (pushedUntil.get(seat) ?? 0)
   const held = () => {
     const me = walker(room.me())
     return !!me && state!.phase !== 'over' && (state!.phase === 'countdown' || me.down || !me.lives)
@@ -100,8 +114,7 @@ export function createStreet(world: World, host: HTMLElement, input: Input, room
   }
 
   function flat(length: number, width: number, material: THREE.Material, x: number, z: number) {
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, length).rotateX(-Math.PI / 2), material)
-    lay(mesh, x, z)
+    lay(new THREE.Mesh(new THREE.PlaneGeometry(width, length).rotateX(-Math.PI / 2), material), x, z)
   }
   function lay(mesh: THREE.Object3D, x: number, z: number, turn = 0) {
     const p = at(x, z)
@@ -110,11 +123,26 @@ export function createStreet(world: World, host: HTMLElement, input: Input, room
     arena.add(mesh)
   }
 
+  /** Follows the ground along a lane. */
+  function ribbon(z: number) {
+    const points: number[] = [], uvs: number[] = [], faces: number[] = []
+    for (let x = -HALF_LENGTH; x <= HALF_LENGTH; x++) {
+      const i = points.length / 3
+      for (const side of [-1, 1]) {
+        const p = at(x, z + side * LANE_HALF_WIDTH)
+        points.push(p.x, city.groundAt(p.x, p.z) + LIFT, p.z)
+        uvs.push((side + 1) / 2, x / ARROWS_EVERY)
+      }
+      if (x < HALF_LENGTH) faces.push(i, i + 1, i + 2, i + 1, i + 3, i + 2)
+    }
+    return new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(points, 3)).setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)).setIndex(faces)
+  }
+
   function paintArena() {
     arena.clear()
     const white = paint('#ffffff', 0.75), width = LANE_HALF_WIDTH * 2
     LANES.forEach((z, i) => {
-      for (let x = -HALF_LENGTH; x < HALF_LENGTH; x += 2) flat(2, width, red[i], x + 1, z)
+      arena.add(new THREE.Mesh(ribbon(z), red[i]))
       for (const side of [-1, 1]) lay(paintNumber(i + 1), side * (HALF_LENGTH - 1.2), z, side > 0 ? 0 : Math.PI)
     })
     for (const side of [-1, 1]) {
@@ -130,55 +158,50 @@ export function createStreet(world: World, host: HTMLElement, input: Input, room
     const fresh = next.waves.filter(w => !runs.some(r => r.wave.id === w.id))
     runs = [...runs.filter(r => next.waves.some(w => w.id === r.wave.id)), ...fresh.map(wave => ({ wave, startsAt: now - wave.age_ms }))]
     for (const { kind, direction, lanes } of fresh) sound.play(kind === 'colectivo' ? 'bocinaBondi' : 'bocina', at(-direction * START / 2, LANES[lanes[0]]))
-    hud.show(next, room.me(), next.players.map(p => ({ ...p, person: room.person(p.seat) })))
+    const alive = (players: StreetState['players']) => players.filter(p => p.lives).length
+    if (before?.phase === 'play' && next.phase === 'play' && alive(next.players) === 2 && alive(before.players) > 2) sound.play('objetivo')
+    hud.show(next, room.me(), next.players.map(p => ({ ...p, person: room.person(p.seat), color: p.seat === room.me() ? MINE : COLORS[p.seat] })))
     world.look.dim(next.phase === 'over')
     hold()
+    const me = walker(room.me())
+    if (isOut(room.me()) && !me!.down && !rig.filming) watch()
     if (next.phase === before?.phase) return
     if (next.phase !== 'over' || before) sound.play('silba', player.pos, next.phase === 'countdown' ? 1 : 2)
-    if (next.phase === 'over' && before) sound.play(walker(room.me())?.rank === 1 ? 'conquista' : 'mal')
+    if (next.phase !== 'over') return
+    if (before) sound.play(me?.rank === 1 ? 'conquista' : 'mal')
+    const winner = me?.rank === 1 ? me : next.players.find(p => p.rank === 1), actor = winner && room.actor(winner.seat)
+    if (before) rig.follow(actor?.root.visible ? actor : player)
   }
 
-  function swing(seat: number) {
-    const actor = room.actor(seat)
-    if (!actor?.root.visible || !state) return
-    const n = swings.get(seat) ?? 0
-    swings.set(seat, n + 1)
-    actor.gesture(SWINGS[n % SWINGS.length])
-    sound.play('latigo', actor.pos)
-    const [rival] = state.players.flatMap(p => {
-      const pos = p.seat !== seat && p.lives && !p.down ? room.actor(p.seat)?.pos : undefined
-      return pos && pos.distanceTo(actor.pos) < LUNGE_FROM ? [pos] : []
-    }).sort((a, b) => a.distanceTo(actor.pos) - b.distanceTo(actor.pos))
-    if (rival) actor.lunge({ x: rival.x, z: rival.z })
-  }
-
-  function blow(seat: number, from: { x: number; z: number }, fell: boolean) {
-    const actor = room.actor(seat)
-    if (!actor) return
-    pushedUntil.set(seat, performance.now() + PUSHED_MS)
-    actor.hurt(from, fell)
-    const { x, y, z } = actor.pos
-    const far = Math.hypot(x - from.x, z - from.z) || 1
-    const push = { x: (x - from.x) / far, z: (z - from.z) / far }
-    blows.burst({ x, y: y + 1.25, z }, push)
-    sound.play('golpe', actor.pos)
-    if (fell) sound.play('desplome', actor.pos, undefined, THUD_SECONDS)
-    return push
+  /** A player who is out sees the whole arena from above. */
+  function watch() {
+    const from = at(-HALF_LENGTH - 7, 0), to = at(-1, 0)
+    rig.film(view => {
+      view.pos.set(from.x, city.groundAt(from.x, from.z) + 7.5, from.z)
+      view.look.set(to.x, city.groundAt(to.x, to.z), to.z)
+    }, true)
   }
 
   function strike({ seat, by }: Struck) {
-    const from = by !== null && room.actor(by)?.pos, push = from && blow(seat, from, false)
+    const from = by !== null && room.actor(by)?.pos, push = from && fight.blow(seat, from, false)
     if (!push) return
     if (seat === room.me()) { rig.shake(0.3); rig.punch(push, 1) } else if (by === room.me()) rig.punch(push, 0.6)
   }
 
-  function crash({ seat, by, direction }: Crash) {
-    const pos = room.actor(seat)?.pos
-    if (!pos) return
-    const push = blow(seat, { x: pos.x - edge.dx * direction, z: pos.z - edge.dz * direction }, true)!
-    if (seat === room.me()) { rig.shake(0.6); rig.punch(push, 1.4) }
-    hud.crash(seat === room.me(), by === null ? null : { me: by === room.me(), name: room.person(by).name })
+  function crash({ seat, by, sender, direction }: Crash) {
+    const actor = room.actor(seat)
+    if (!actor) return
+    const { x, y, z } = actor.pos, me = room.me()
+    const push = fight.blow(seat, { x: x - edge.dx * direction, z: z - edge.dz * direction }, true)!
+    actor.launch(1.5, 0.7)
+    dust.ring({ x, y, z }, 14, 3)
+    dust.sparks({ x, y: y + 0.9, z }, 14)
+    sound.play('choque', actor.pos, seat === me ? 1 : 0.6)
+    if (seat === me) { rig.shake(0.6); rig.punch(push, 1.4) } else if (by === me) rig.shake(0.25)
+    hud.crash(seat === me, who(by), who(sender))
   }
+
+  const who = (seat: number | null) => seat === null ? null : { me: seat === room.me(), name: room.person(seat).name }
 
   function driveCars(f: Frame) {
     const now = performance.now()
@@ -192,11 +215,14 @@ export function createStreet(world: World, host: HTMLElement, input: Input, room
       }))
     })
     traffic.parade(cars, f)
-    const pulse = 0.42 + 0.14 * Math.sin(f.t * 12)
+    const pulse = 0.55 + 0.14 * Math.sin(f.t * 12)
     red.forEach((material, lane) => {
-      const isRed = runs.some(({ wave, startsAt }) => wave.lanes.includes(lane)
+      const run = runs.find(({ wave, startsAt }) => wave.lanes.includes(lane)
         && wave.speed * (now - startsAt) / 1000 < START + HALF_LENGTH + (wave.count - 1) * CARS[wave.kind].gap + CARS[wave.kind].half_length)
-      material.opacity = isRed ? pulse : 0
+      material.opacity = run ? pulse : 0
+      if (!run) return
+      material.map!.repeat.y = run.wave.direction
+      material.map!.offset.y = -(f.t * ARROWS_SPEED / ARROWS_EVERY) % 1
     })
     const near = Math.min(...cars.map(c => Math.hypot(c.x - player.pos.x, c.z - player.pos.z)))
     if (near < SHAKES_WITHIN) rig.shake(1.6 * (1 - near / SHAKES_WITHIN) * f.dt)
@@ -214,7 +240,7 @@ export function createStreet(world: World, host: HTMLElement, input: Input, room
     })
     shown.forEach(({ seat, pos }, i) => {
       rings.setMatrixAt(i, spot.makeScale(seat === room.me() ? 1.25 : 1, 1, seat === room.me() ? 1.25 : 1).setPosition(pos.x, city.groundAt(pos.x, pos.z) + LIFT * 1.5, pos.z))
-      rings.setColorAt(i, color.set(seat === room.me() ? MINE : RIVAL))
+      rings.setColorAt(i, color.set(seat === room.me() ? MINE : COLORS[seat]))
     })
     rings.count = shown.length
     rings.instanceMatrix.needsUpdate = true
@@ -241,9 +267,9 @@ export function createStreet(world: World, host: HTMLElement, input: Input, room
   }
 
   function lost() {
+    if (isOut(room.me()) && rig.filming) rig.follow(player)
     state = null
     runs = []
-    pushedUntil.clear()
     world.look.dim(false)
     hold()
     hud.hide()
@@ -253,27 +279,23 @@ export function createStreet(world: World, host: HTMLElement, input: Input, room
     root,
     hud,
     pick,
-    teamOf: (): Team | undefined => undefined,
+    colorOf: (seat: number): string | undefined => seat === room.me() ? MINE : COLORS[seat],
     receive(message: StreetState | Struck | Crash | { type: 'swing'; seat: number }) {
       if (message.type === 'street') return update(message)
       if (message.type === 'struck') return strike(message)
       if (message.type === 'crash') return crash(message)
-      if (message.seat !== room.me()) swing(message.seat)
+      if (message.seat !== room.me()) fight.swing(message.seat)
     },
     get engines(): Emitter[] { return cars.map(({ id, x, z, speed, key }) => ({ id: Number(id), x, z, speed, kind: key === 'colectivo' ? 'bondi' : 'auto' })) },
     /** The server moves this player now. */
-    carries: (seat: number) => pushed(seat) || isOut(seat) || (seat === room.me() ? held() : !!walker(seat)?.down),
-    clothes: (): Puesta => ({}),
+    carries: (seat: number) => fight.pushed(seat) || isOut(seat) || (seat === room.me() ? held() : !!walker(seat)?.down),
+    clothes: (seat: number) => CLOTHES[seat],
     hit() {
-      const now = performance.now(), me = room.me()
-      if (state?.phase !== 'play' || !walker(me) || held() || pushed(me) || now - swungAt < SWING_MS) return
-      swungAt = now
-      swing(me)
-      room.send({ type: 'hit' })
+      if (state?.phase === 'play' && walker(room.me()) && !held()) fight.hit()
     },
     pin: (): Marker[] => [],
     update(f: Frame) {
-      blows.update(f.dt, f.t, null, 0, U.uWind.value)
+      fight.update(f.dt, f.t)
       driveCars(f)
       crowd.update(f)
       drawRings(f.t)

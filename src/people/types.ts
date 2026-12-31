@@ -39,6 +39,8 @@ export interface Player extends System {
   /** The place of the head in the world. */
   headAt(out: THREE.Vector3): void
   hurt(from: Vec2, down?: boolean): void
+  /** Throws the body in the air, and it comes down in the same place. */
+  launch(high: number, seconds: number): void
   seat(at: Vec2 & { y: number; heading: number } | null): void
   stand(at: Vec2 | null, face?: Vec2, speed?: number): void
   guard(on: boolean): void
