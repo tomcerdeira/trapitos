@@ -7,10 +7,10 @@ import { createLevel } from './level'
 import { type Person, personLine } from './lobby'
 import { KEY } from './prompts'
 import { createSpeech } from './speech'
+import { showTimeLeft } from './timeLeft'
 
 /** The same number as LIVES in the room server. */
 const LIVES = 3
-const STUCK_MS = 2000
 const NEWS_MS = 2600
 const ORDERS: readonly [Order, string][] = [['auto', 'Auto'], ['moto', 'Moto'], ['colectivo', 'Bondi'], ['amague', 'Amague']]
 const WARNINGS: Record<VisitorKind | 'sodero', [string, string]> = {
@@ -148,15 +148,7 @@ export function createStreetHud(host: HTMLElement, input: Input, pick: (lane: nu
     },
     tick() {
       level.tick()
-      if (!phase) return false
-      const left = Math.max(0, Math.ceil((endsAt - performance.now()) / 1000))
-      if (phase === 'over') {
-        const isStuck = performance.now() > endsAt + STUCK_MS
-        text(onward, left > 0 ? `Vamos a otra cuadra en ${left}` : isStuck ? '¿Seguís ahí?' : 'Buscando otra cuadra')
-        return isStuck
-      }
-      text(clock, `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`)
-      return false
+      return phase !== null && showTimeLeft(endsAt, phase === 'over', clock, onward)
     },
     hide() {
       phase = null

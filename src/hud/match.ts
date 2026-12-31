@@ -7,6 +7,7 @@ import type { Progress } from '../online/progress'
 import { type Person, personLine } from './lobby'
 import { KEY } from './prompts'
 import { createSpeech } from './speech'
+import { showTimeLeft } from './timeLeft'
 
 export const TEAM_COLORS = ['#6db9f2', '#ff8a3d'] as const
 const NAMES = ['Camisas', 'Chalecos'] as const
@@ -15,7 +16,6 @@ const WON = ['¡Ganan las camisas!', '¡Ganan los chalecos!'] as const
 
 /** The same number as POINTS_TO_WIN in the room server. */
 const GOAL = 100
-const STUCK_MS = 2000
 
 const TOOK: Record<DropKind, readonly [string, string]> = {
   trapo: ['¡Trapo mojado!', 'Tu próximo trapazo empuja el doble'],
@@ -27,9 +27,7 @@ const COMING: Record<PassKind, string> = {
   taxi: '¡Viene un tacho loco!', bicis: '¡Vienen las bicis!', limusina: '¡Pasa la limusina!', deportivo: '¡Guarda, un deportivo!',
 }
 
-export interface Member extends Person { team: Team; prize: Prize | null }
-
-export type MatchHud = ReturnType<typeof createMatchHud>
+interface Member extends Person { team: Team; prize: Prize | null }
 
 export function createMatchHud(host: HTMLElement, input: Input) {
   const sides = NAMES.map((name, i) => {
@@ -123,15 +121,7 @@ export function createMatchHud(host: HTMLElement, input: Input) {
     },
     tick() {
       level.tick()
-      if (!phase) return false
-      const left = Math.max(0, Math.ceil((endsAt - performance.now()) / 1000))
-      if (phase === 'over') {
-        const isStuck = performance.now() > endsAt + STUCK_MS
-        text(onward, left > 0 ? `Vamos a otra cuadra en ${left}` : isStuck ? '¿Seguís ahí?' : 'Buscando otra cuadra')
-        return isStuck
-      }
-      text(clock, `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`)
-      return false
+      return phase !== null && showTimeLeft(endsAt, phase === 'over', clock, onward)
     },
     hide() { phase = null; show(board, false); show(hit, false); show(result, false); show(ending, false); level.clear(); speech.clear() },
   }

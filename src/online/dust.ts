@@ -15,7 +15,7 @@ interface Puff {
 
 export const DUST = [0.78, 0.72, 0.62] as const
 export const SMOKE = [0.72, 0.72, 0.74] as const
-export const SPARK = [1.5, 1.05, 0.35] as const
+const SPARK = [1.5, 1.05, 0.35] as const
 
 export type Dust = ReturnType<typeof createDust>
 
