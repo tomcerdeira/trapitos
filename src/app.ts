@@ -56,8 +56,9 @@ import { createSound } from './sound/sound'
 const canvas = document.querySelector<HTMLCanvasElement>('#c')!
 let save = loadSave()
 let fresh: readonly HazanaId[] = [] // feats the day end has not told yet
-const game = /^#copa-la-cuadra(?:-([1-4])v\1)?$/.exec(location.hash)
-const teamSize = Number(game?.[1] ?? 2)
+const game = /^#(?:(copa-la-cuadra)(?:-([1-4])v\2)?|(el-ultimo-en-la-calle)(?:-([468]))?)$/.exec(location.hash)
+const teamSize = game?.[4] ? Number(game[4]) / 2 : Number(game?.[2] ?? 2)
+const gameId = game?.[3] ? 'el-ultimo-en-la-calle' : 'copa-la-cuadra'
 const online = ROOM_URL && game
 if (!online) countReload()
 const retoRaw = Number(new URLSearchParams(location.search).get('reto'))
@@ -215,7 +216,7 @@ function joinRoom() {
   look.env.hours = 16
   f.dt = 1 / 30
   while (!rig.still) rig.update(f, input.look) // the loading screen still hides the way up to the sky
-  room = createRoom(world, ui, toScreen, teamSize, openRoomPause)
+  room = createRoom(world, ui, toScreen, gameId, teamSize, openRoomPause)
   scene.add(room.root)
 }
 function go() { count('juega'); void enter(() => startShift()).then(collect) }
@@ -596,7 +597,7 @@ function pauseWith(rest: Pick<PauseActions, 'resume' | 'title' | 'credits' | 'tu
   })
 }
 function openRoomPause() {
-  pauseWith({ online: true, credits() {}, resume() { sound.play('uiCerrar'); hud.pause(null) }, title: () => room!.leave() })
+  pauseWith({ online: gameId, credits() {}, resume() { sound.play('uiCerrar'); hud.pause(null) }, title: () => room!.leave() })
 }
 function openPause() {
   const back = mode

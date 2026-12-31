@@ -200,7 +200,7 @@ export function createPassers({ city, crowd, traffic, puesto, sound, rig, player
           else if (vehicle && vehicle.key !== 'bici') smoke(middle, now!.pass)
         }
       }
-      traffic.parade(vehicle ? keyOf(vehicle.key) : null, seen && vehicle ? poses(vehicle.spots) : [], f)
+      traffic.parade(seen && vehicle ? poses(vehicle.spots).map((pose, i) => ({ ...pose, id: `${vehicle.key} ${i}`, key: keyOf(vehicle.key) })) : [], f)
       crowd.update(f)
     },
   }

@@ -25,7 +25,7 @@ import { nearBox, overlap } from './obb'
 import { Parking } from './parking'
 import { bravo, styleOf } from './personality'
 import { routeTo, upstream } from './route'
-import type { Box, Car, DriveInput, GuideState, Reaction, Traffic, TrapoCommand } from './types'
+import type { Box, Car, DriveInput, GuideState, Passing, Reaction, Traffic, TrapoCommand } from './types'
 import type { VehicleKey } from './vehicles'
 
 const NEAR = { alta: 38, media: 26, baja: 17, minima: 13 }
@@ -68,7 +68,7 @@ class CityTraffic implements Traffic, TrafficSounds {
   private boxOwner = new WeakMap<Box, Auto>()
   private demand: { x: number; z: number; n: number } | null = null
   private jobs: Generator<void, void>[] = []
-  private troupe: Auto[] = []
+  private troupe = new Map<string, Auto>()
 
   constructor(private city: City) {
     this.roads = new Roads(city)
@@ -418,20 +418,20 @@ class CityTraffic implements Traffic, TrafficSounds {
     this.view.multiplyMatrices(f.camera.projectionMatrix, this.view.copy(f.camera.matrixWorld).invert())
     this.frustum.setFromProjectionMatrix(this.view)
   }
-  parade(key: VehicleKey | null, poses: readonly (Vec2 & { heading: number; speed: number })[], f: Frame) {
+  parade(cars: readonly Passing[], f: Frame) {
     this.work()
     this.aim(f)
     this.focus = { x: f.focus.x, z: f.focus.z }
-    if (this.troupe[0]?.key !== key) this.troupe = []
-    if (key && this.catalog.has(key)) while (this.troupe.length < poses.length) {
-      const [first] = poses
-      const a = this.movers.make(planCar(this.rng, 0), key, first)
-      a.place(first.x, first.z, first.heading)
-      this.troupe.push(a)
-    }
-    const cars = this.troupe.slice(0, poses.length)
-    cars.forEach((a, i) => Object.assign(a, poses[i]))
-    this.draw(f, Math.min(f.dt, 0.1), cars)
+    const ready = cars.filter(({ key }) => this.catalog.has(key))
+    this.troupe = new Map(ready.map(({ id, key, x, z, heading }) => {
+      const old = this.troupe.get(id)
+      if (old?.key === key) return [id, old]
+      const a = this.movers.make(planCar(this.rng, 0), key, { x, z })
+      a.place(x, z, heading)
+      return [id, a]
+    }))
+    for (const { id, x, z, heading, speed } of ready) Object.assign(this.troupe.get(id)!, { x, z, heading, speed })
+    this.draw(f, Math.min(f.dt, 0.1), [...this.troupe.values()])
   }
   update(f: Frame) {
     const dt = Math.min(f.dt, 0.1)

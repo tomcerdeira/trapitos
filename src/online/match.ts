@@ -1,16 +1,17 @@
 import * as THREE from 'three'
 import type { Edge } from '../city/city'
 import { U } from '../core/uniforms'
+import type { Input } from '../core/inputTypes'
 import type { Frame, Vec2 } from '../core/types'
 import type { Person } from '../hud/lobby'
-import { type MatchHud, TEAM_COLORS } from '../hud/match'
+import { createMatchHud, TEAM_COLORS } from '../hud/match'
 import type { Marker } from '../hud/types'
 import { Pelea } from '../people/pelea'
 import type { Gesture, Player } from '../people/types'
 import type { World } from '../play/world'
 import type { Puesta } from '../ropa'
 import { createDrops, dropModels, moveFence, pop } from './drops'
-import { createDust, DUST } from './dust'
+import { createDust, DUST, throwPapers } from './dust'
 import { drawThing } from './face'
 import { createPassers } from './passers'
 import type { Action, DropKind, MatchState, Struck, Team, Took } from './socket'
@@ -37,7 +38,7 @@ const CHEERS: readonly Gesture[] = ['festejo', 'baile']
 const COMPLAINTS: readonly Gesture[] = ['bronca', 'hombros']
 
 type Project = (x: number, y: number, z: number) => { x: number; y: number; visible: boolean; behind: boolean }
-interface Room { me(): number; actor(seat: number): Player | undefined; person(seat: number): Person; dress(seat: number): void; send(action: Action): void; pictured(kind: DropKind, image: string): void }
+export interface Room { me(): number; actor(seat: number): Player | undefined; person(seat: number): Person; dress(seat: number): void; send(action: Action): void; pictured(kind: DropKind, image: string): void }
 
 const anyOf = <T>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)]
 
@@ -86,7 +87,8 @@ function paintCorner(length: number, width: number) {
   }
 }
 
-export function createMatch(world: World, hud: MatchHud, room: Room) {
+export function createMatch(world: World, host: HTMLElement, input: Input, room: Room) {
+  const hud = createMatchHud(host, input)
   const { city, rig, player, sound } = world
   const root = new THREE.Group()
   const dust = createDust()
@@ -281,15 +283,12 @@ export function createMatch(world: World, hud: MatchHud, room: Room) {
   }
 
   /** Papers in the color of the team fall on the winners. */
-  function throwPapers(dt: number) {
+  function celebrate(dt: number) {
     if (state?.phase !== 'over' || state.winner === null || (sincePaper += dt) < PAPER_SECONDS) return
     sincePaper = 0
-    const { r, g, b } = new THREE.Color(TEAM_COLORS[state.winner]).offsetHSL(0, 1, -0.1) // the dark picture takes color away
     for (const { seat, team } of state.players) {
-      const at = team === state.winner && overHead(seat)
-      if (!at) continue
-      const spread = () => (Math.random() - 0.5) * 1.8
-      dust.puff({ x: at.x + spread(), y: at.y + Math.random(), z: at.z + spread(), vx: spread() / 2, vz: spread() / 2, size: [0.09, 0.07], color: Math.random() < 0.7 ? [r * 3, g * 3, b * 3] : [2, 2, 2], seconds: 1.8, falls: 4.5 })
+      const actor = room.actor(seat)
+      if (team === state.winner && actor?.root.visible) throwPapers(dust, actor.pos, TEAM_COLORS[team])
     }
   }
 
@@ -348,6 +347,8 @@ export function createMatch(world: World, hud: MatchHud, room: Room) {
 
   return {
     root,
+    hud,
+    pick: () => false,
     teamOf,
     receive(message: MatchState | Struck | Took | { type: 'swing'; seat: number }) {
       if (message.type === 'match') return update(message)
@@ -386,7 +387,7 @@ export function createMatch(world: World, hud: MatchHud, room: Room) {
       passers.update(f)
       dust.update(Math.min(f.dt, 0.1))
       react()
-      throwPapers(f.dt)
+      celebrate(f.dt)
     },
     lost,
     move(to: Edge) {

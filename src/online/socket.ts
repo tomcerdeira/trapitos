@@ -35,8 +35,22 @@ export interface MatchState {
 /** `by` is null when the thing that crosses the street does it. */
 export interface Struck { type: 'struck'; seat: number; by: number | null; fell: boolean }
 export interface Took { type: 'took'; seat: number; kind: DropKind }
-type Message = MatchState | Struck | Took | { type: 'swing'; seat: number } | Joined | { type: 'looks'; looks: Looks } | { type: 'state'; players: Position[] } | { type: 'whistle'; seat: number } | { type: 'shout'; seat: number; id: number } | { type: 'result'; id: string } | { type: 'pong' }
-export type Action = { type: 'move'; x: number; z: number } | { type: 'play'; team_size: number } | { type: 'shout'; id: number } | { type: 'whistle' | 'ping' | 'leave' | 'hit' }
+/** The two mini games. The room server uses the same names. */
+export type GameId = 'copa-la-cuadra' | 'el-ultimo-en-la-calle'
+/** Cars in one or two lanes. They come one behind the other, and the first is `START` away when the wave starts. */
+export interface Wave { id: number; kind: 'auto' | 'colectivo'; lanes: number[]; count: number; direction: 1 | -1; speed: number; age_ms: number }
+export interface StreetState {
+  type: 'street'
+  phase: 'countdown' | 'play' | 'over'
+  ends_in_ms: number
+  waves: Wave[]
+  /** `rank` is null while the player has lives. After the match everybody has one, and 1 wins. */
+  players: { seat: number; lives: number; down: boolean; safe: boolean; rank: number | null; lane: number | null; xp: number }[]
+}
+/** A car took a life. `by` is the player who pushed them in front of it. */
+export interface Crash { type: 'crash'; seat: number; by: number | null; direction: 1 | -1 }
+type Message = MatchState | StreetState | Crash | Struck | Took | { type: 'swing'; seat: number } | Joined | { type: 'looks'; looks: Looks } | { type: 'state'; players: Position[] } | { type: 'whistle'; seat: number } | { type: 'shout'; seat: number; id: number } | { type: 'result'; id: string } | { type: 'pong' }
+export type Action = { type: 'move'; x: number; z: number } | { type: 'play'; game: GameId; team_size: number } | { type: 'lane'; lane: number } | { type: 'shout'; id: number } | { type: 'whistle' | 'ping' | 'leave' | 'hit' }
 
 function decodeSnapshot(data: ArrayBuffer, identity: Joined | null): Message | null {
   const count = (data.byteLength - 1) / SNAPSHOT_PLAYER_BYTES
@@ -68,7 +82,7 @@ async function askTicket(): Promise<string | null> {
   return (await answer.json() as { ticket: string }).ticket
 }
 
-export function connectRoom(receive: (message: Message) => void, status: (label: string) => void, logIn: () => void, teamSize: number) {
+export function connectRoom(receive: (message: Message) => void, status: (label: string) => void, logIn: () => void, game: GameId, teamSize: number) {
   let socket: WebSocket | null = null
   let identity: Joined | null = null
   let deadline = performance.now() + JOIN_TIMEOUT_MS
@@ -107,7 +121,7 @@ export function connectRoom(receive: (message: Message) => void, status: (label:
     let last = performance.now()
     ws.onopen = () => {
       const hello = identity ? { type: 'resume', room_id: identity.room_id, token: identity.token }
-        : { type: 'play', ticket, team_size: teamSize }
+        : { type: 'play', ticket, game, team_size: teamSize }
       ws.send(JSON.stringify(hello))
     }
     ws.onmessage = e => {

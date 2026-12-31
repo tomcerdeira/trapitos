@@ -1,0 +1,35 @@
+.quedan { position: absolute; top: var(--arr); left: 50%; transform: translateX(-50%); display: flex; align-items: baseline; gap: 16px; padding: 6px 18px 8px; border-radius: 4px; background: var(--velo); text-shadow: var(--sombra); }
+.quedan b { font-size: 34px; color: var(--oro); }
+.quedan time { font-size: 24px; }
+.vivos { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.sala > .vivos { position: absolute; top: calc(var(--arr) + 92px); left: var(--izq); width: 230px; text-shadow: var(--sombra); }
+.sala .vivos li { display: flex; align-items: center; gap: 8px; padding: 3px 10px 3px 5px; border-radius: 3px; background: var(--velo); font-size: 15px; transition: opacity 0.3s; }
+.vivos li.yo { box-shadow: inset 3px 0 0 var(--oro); }
+.vivos li.fuera { opacity: 0.45; }
+.vivos li > :first-child { flex: none; width: 26px; height: 26px; border-radius: 50%; background: #8fa9c4; }
+.vivos li b:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vivos li > :last-child { flex: none; margin-left: auto; }
+.vivos .fina { font-size: 22px; color: var(--oro); }
+.vidas { display: flex; gap: 4px; }
+.sala .vidas i { width: 9px; height: 9px; border-radius: 50%; background: rgba(255, 246, 224, 0.25); }
+.sala .vidas i.viva { background: var(--oro); }
+.resultado .vivos { margin: 12px 0 0; }
+.carriles { position: absolute; left: 50%; bottom: var(--aba); transform: translateX(-50%); display: grid; justify-items: center; gap: 10px; text-shadow: var(--sombra); }
+.carriles p { font-size: 19px; font-weight: 700; white-space: nowrap; }
+.carriles > div { display: flex; gap: 10px; }
+.sala .carriles .btn { white-space: nowrap; }
+.sala:has(> .carriles:not([hidden])) .indicacion { display: none; }
+@media (max-height: 460px), (max-width: 700px) {
+  .quedan { gap: 10px; padding: 4px 12px 5px; }
+  .quedan b { font-size: 22px; }
+  .quedan time { font-size: 17px; }
+  .sala > .vivos { top: calc(var(--arr) + 58px); width: 150px; gap: 2px; }
+  .sala .vivos li { gap: 5px; padding: 1px 6px 1px 3px; font-size: 11px; }
+  .vivos li > :first-child { width: 18px; height: 18px; }
+  .sala .vidas i { width: 6px; height: 6px; }
+  .vidas { gap: 2px; }
+  .vivos .fina { font-size: 15px; }
+  .resultado .vivos { gap: 2px; margin: 4px 0 0; }
+  .carriles p { font-size: 14px; }
+  .sala .carriles .btn .tecla { display: none; }
+}
