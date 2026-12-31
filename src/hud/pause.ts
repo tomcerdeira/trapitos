@@ -1,3 +1,4 @@
+import type { GameId } from '../online/socket'
 import type { Grupo } from '../rules'
 import { device, h, text } from './dom'
 import { showCredits } from './results'
@@ -8,13 +9,20 @@ const KEYS: [string[], string][] = [
   [['W', 'A', 'S', 'D'], 'Caminar'], [['Shift'], 'Correr'], [['Q'], 'Silbar'], [['E'], 'Usar'], [['F'], 'Trapazo'],
   [['M'], 'Mapa'], [['Tab'], 'Celu'], [['P'], 'Foto'],
 ]
-const ONLINE_KEYS = [KEYS.slice(0, 2), [...KEYS.filter(([, what]) => what === 'Silbar' || what === 'Trapazo'), [['1', '2', '3', '4'], 'Gritar'] as [string[], string]]]
 const GUIDE_KEYS: [string[], string][] = [[['S'], 'Dale, dale'], [['W'], 'Para adelante'], [['A', 'D'], 'Quebrá'], [['Espacio'], '¡Ahí!']]
+const SHOUT_KEYS: [string[], string] = [['1', '2', '3', '4'], 'Gritar']
+const ONLINE_KEYS: Record<GameId, [string[], string][][]> = {
+  'copa-la-cuadra': [KEYS.slice(0, 2), [KEYS[2], KEYS[4], SHOUT_KEYS]],
+  'el-ultimo-en-la-calle': [KEYS.slice(0, 2), [KEYS[2], KEYS[4], [['F'], 'Apretado: agarrar a uno'], SHOUT_KEYS, [['1', '2', '3'], 'Elegir el carril, si quedaste afuera'], [['F'], 'Elegir qué mandás, si quedaste afuera']]],
+}
 const TOUCHES: [string, string][] = [
   ['Pulgar izquierdo', 'Caminar. A fondo, correr'], ['Arrastrar a la derecha', 'Mirar'], ['Pellizcar', 'Acercar'], ['Tocar el mapita', 'Mapa'],
 ]
-const ONLINE_TOUCHES = [TOUCHES.slice(0, 1), TOUCHES.slice(1, 2)]
 const GUIDE_TOUCHES: [string, string][] = [['Pulgar abajo', 'Dale, dale'], ['A los costados', 'Quebrá'], ['Soltar', 'Frenar']]
+const ONLINE_TOUCHES: Record<GameId, [string, string][][]> = {
+  'copa-la-cuadra': [TOUCHES.slice(0, 1), TOUCHES.slice(1, 2)],
+  'el-ultimo-en-la-calle': [TOUCHES.slice(0, 1), TOUCHES.slice(1, 2)],
+}
 
 const VOLUMES: readonly (readonly [Grupo, string])[] = [['musica', 'Música'], ['voces', 'Voces'], ['efectos', 'Efectos'], ['calle', 'Calle']]
 
@@ -44,7 +52,7 @@ export function createPause(sheets: Sheets): Pause {
       h('h2.fina', {}, 'Pausa'),
       !!a.online && h('p', {}, 'La partida sigue mientras mirás esto.'),
       h('div.volumen', {}, ...sliders.map((s) => s.row)),
-      h('div.controles', {}, ...(a.online ? (keys ? ONLINE_KEYS.map((k) => k.map(keyLine)) : ONLINE_TOUCHES.map((k) => k.map(touchLine))).map((lines) => h('dl', {}, ...lines)) : [
+      h('div.controles', {}, ...(a.online ? (keys ? ONLINE_KEYS[a.online].map((k) => k.map(keyLine)) : ONLINE_TOUCHES[a.online].map((k) => k.map(touchLine))).map((lines) => h('dl', {}, ...lines)) : [
         h('dl', {}, ...(keys ? KEYS.map(keyLine) : TOUCHES.map(touchLine))),
         h('dl', {}, h('p.titulito', {}, 'Con un auto entrando'), ...(keys ? GUIDE_KEYS.map(keyLine) : GUIDE_TOUCHES.map(touchLine)))])),
       h('div.cola', {}, h('button.btn.lleno', { type: 'button', onclick: resume }, 'Seguir'), sound,

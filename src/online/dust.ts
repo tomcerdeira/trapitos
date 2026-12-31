@@ -1,4 +1,4 @@
-import type * as THREE from 'three'
+import * as THREE from 'three'
 import { Sprites } from '../cars/sprites'
 
 const LIMIT = 260
@@ -60,4 +60,11 @@ export function createDust() {
       }
     },
   }
+}
+
+/** Little papers fall on a winner, in one color and white. */
+export function throwPapers(dust: Dust, { x, y, z }: { x: number; y: number; z: number }, paint: string) {
+  const { r, g, b } = new THREE.Color(paint).offsetHSL(0, 1, -0.1) // the dark picture takes color away
+  const spread = () => (Math.random() - 0.5) * 1.8
+  dust.puff({ x: x + spread(), y: y + 2.35 + Math.random(), z: z + spread(), vx: spread() / 2, vz: spread() / 2, size: [0.09, 0.07], color: Math.random() < 0.7 ? [r * 3, g * 3, b * 3] : [2, 2, 2], seconds: 1.8, falls: 4.5 })
 }

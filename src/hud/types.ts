@@ -1,3 +1,4 @@
+import type { GameId } from '../online/socket'
 import type { Autor } from '../autores'
 import type { Barrio, BarrioId, CarPlan, DailyResult, Grupo, Leccion, Price, Save, SelfUp, SpotUp, Stats, Volumen } from '../rules'
 import type { Lugar, Orden } from '../imperio'
@@ -48,7 +49,7 @@ export interface Marker {
 }
 export type SelfiePose = 'selfieBeso' | 'selfieFuerza' | 'selfieSaludo' | 'selfieTrapo' | 'selfiePulgar' | 'selfieDedos'
 export type Controls = 'teclado' | 'tactil'
-export interface PauseActions { resume(): void; mute(): boolean; title(): void; credits(): void; volume: Volumen; tune(g: Grupo, v: number, done: boolean): void; muted?: boolean; tutorial?: { active: boolean; toggle(): void }; online?: boolean }
+export interface PauseActions { resume(): void; mute(): boolean; title(): void; credits(): void; volume: Volumen; tune(g: Grupo, v: number, done: boolean): void; muted?: boolean; tutorial?: { active: boolean; toggle(): void }; online?: GameId }
 export type LessonId = 'mover' | 'silbar' | 'guiar' | 'frenar' | 'precio' | Leccion
 export interface PriceAsk { plan: CarPlan; amounts: Record<Exclude<Price, 'partido'>, number> & { partido?: number }; seconds: number }
 export interface Medida { at: number; from: number; to: number }

@@ -1,26 +1,21 @@
 import * as THREE from 'three'
 import type { Edge } from '../city/city'
-import { U } from '../core/uniforms'
-import type { Frame, Vec2 } from '../core/types'
+import type { Input } from '../core/inputTypes'
+import type { Frame } from '../core/types'
 import type { Person } from '../hud/lobby'
-import { type MatchHud, TEAM_COLORS } from '../hud/match'
+import { createMatchHud, TEAM_COLORS } from '../hud/match'
 import type { Marker } from '../hud/types'
-import { Pelea } from '../people/pelea'
 import type { Gesture, Player } from '../people/types'
 import type { World } from '../play/world'
 import type { Puesta } from '../ropa'
 import { createDrops, dropModels, moveFence, pop } from './drops'
-import { createDust, DUST } from './dust'
+import { createDust, DUST, throwPapers } from './dust'
 import { drawThing } from './face'
+import { createFight } from './fight'
 import { createPassers } from './passers'
-import type { Action, DropKind, MatchState, Struck, Team, Took } from './socket'
+import type { Action, DropKind, MatchState, Position, Struck, Team, Took } from './socket'
 
 const CLOTHES: readonly [Puesta, Puesta] = [{ torso: 'camisa' }, { torso: 'chaleco' }]
-const SWINGS: readonly Gesture[] = ['latigazo', 'reves', 'giro']
-const SWING_MS = 620
-const LUNGE_FROM = 3
-const PUSHED_MS = 450
-const THUD_SECONDS = 0.38
 const LINE = 0.18
 const NEUTRAL = '#f6eedd'
 const LIFT = 0.03
@@ -37,7 +32,11 @@ const CHEERS: readonly Gesture[] = ['festejo', 'baile']
 const COMPLAINTS: readonly Gesture[] = ['bronca', 'hombros']
 
 type Project = (x: number, y: number, z: number) => { x: number; y: number; visible: boolean; behind: boolean }
-interface Room { me(): number; actor(seat: number): Player | undefined; person(seat: number): Person; dress(seat: number): void; send(action: Action): void; pictured(kind: DropKind, image: string): void }
+export interface Room { me(): number; actor(seat: number): Player | undefined; person(seat: number): Person; dress(seat: number): void; send(action: Action): void; pictured(kind: DropKind, image: string): void
+  /** Shows these positions in place of the live ones, until null. */
+  stage(players: readonly Position[] | null): void
+  /** Somebody at a window says this. */
+  heckle(name: string, line: string, at: THREE.Vector3): void }
 
 const anyOf = <T>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)]
 
@@ -86,15 +85,15 @@ function paintCorner(length: number, width: number) {
   }
 }
 
-export function createMatch(world: World, hud: MatchHud, room: Room) {
+export function createMatch(world: World, host: HTMLElement, input: Input, room: Room) {
+  const hud = createMatchHud(host, input)
   const { city, rig, player, sound } = world
   const root = new THREE.Group()
   const dust = createDust()
   const passers = createPassers(world, dust)
   const models = dropModels(world.puesto)
   const drops = createDrops(models, dust)
-  const blows = new Pelea()
-  root.add(blows.root, passers.root, drops.root, ...dust.points)
+  root.add(passers.root, drops.root, ...dust.points)
   const circle = new THREE.RingGeometry(0.36, 0.46, 28).rotateX(-Math.PI / 2)
   const rings = TEAM_COLORS.map(color => {
     const ring = new THREE.InstancedMesh(circle, roadPaint(0.9), ROOM_LIMIT)
@@ -117,13 +116,11 @@ export function createMatch(world: World, hud: MatchHud, room: Room) {
   let sincePaper = 0
   const pictures = new Map<DropKind, string>()
   const powers = new Map<number, { kind: DropKind; root: THREE.Group; since: number }>()
-  let swungAt = 0
-  const swings = new Map<number, number>()
-  const pushedUntil = new Map<number, number>()
 
   const fighter = (seat: number) => state?.players.find(p => p.seat === seat)
   const teamOf = (seat: number): Team | undefined => fighter(seat)?.team
-  const pushed = (seat: number) => performance.now() < (pushedUntil.get(seat) ?? 0)
+  const fight = createFight(world, room, seat => (state?.players ?? []).filter(p => p.team !== teamOf(seat) && !p.down).map(p => p.seat))
+  root.add(fight.root)
   const held = () => !!state && state.phase !== 'over' && !!fighter(room.me()) && (state.phase === 'countdown' || !!fighter(room.me())!.down)
 
   function hold() {
@@ -281,52 +278,18 @@ export function createMatch(world: World, hud: MatchHud, room: Room) {
   }
 
   /** Papers in the color of the team fall on the winners. */
-  function throwPapers(dt: number) {
+  function celebrate(dt: number) {
     if (state?.phase !== 'over' || state.winner === null || (sincePaper += dt) < PAPER_SECONDS) return
     sincePaper = 0
-    const { r, g, b } = new THREE.Color(TEAM_COLORS[state.winner]).offsetHSL(0, 1, -0.1) // the dark picture takes color away
     for (const { seat, team } of state.players) {
-      const at = team === state.winner && overHead(seat)
-      if (!at) continue
-      const spread = () => (Math.random() - 0.5) * 1.8
-      dust.puff({ x: at.x + spread(), y: at.y + Math.random(), z: at.z + spread(), vx: spread() / 2, vz: spread() / 2, size: [0.09, 0.07], color: Math.random() < 0.7 ? [r * 3, g * 3, b * 3] : [2, 2, 2], seconds: 1.8, falls: 4.5 })
+      const actor = room.actor(seat)
+      if (team === state.winner && actor?.root.visible) throwPapers(dust, actor.pos, TEAM_COLORS[team])
     }
   }
 
-  function rivalNear(seat: number): Vec2 | null {
-    const from = room.actor(seat)
-    const team = teamOf(seat)
-    if (!from || !state) return null
-    const near = state.players.filter(p => p.team !== team && !p.down).flatMap(p => {
-      const pos = room.actor(p.seat)?.pos
-      const far = pos ? pos.distanceTo(from.pos) : Infinity
-      return pos && far < LUNGE_FROM ? [{ pos, far }] : []
-    }).sort((a, b) => a.far - b.far)
-    return near[0]?.pos ?? null
-  }
-
-  function swing(seat: number) {
-    const actor = room.actor(seat)
-    if (!actor?.root.visible) return
-    const n = swings.get(seat) ?? 0
-    swings.set(seat, n + 1)
-    actor.gesture(SWINGS[n % SWINGS.length])
-    sound.play('latigo', actor.pos)
-    const rival = rivalNear(seat)
-    if (rival) actor.lunge({ x: rival.x, z: rival.z })
-  }
-
   function strike({ seat, by, fell }: Struck) {
-    const actor = room.actor(seat), from = by === null ? passers.at : room.actor(by)?.pos
-    if (!actor || !from) return
-    pushedUntil.set(seat, performance.now() + PUSHED_MS)
-    actor.hurt(from, fell)
-    const { x, y, z } = actor.pos
-    const far = Math.hypot(x - from.x, z - from.z) || 1
-    const push = { x: (x - from.x) / far, z: (z - from.z) / far }
-    blows.burst({ x, y: y + 1.25, z }, push)
-    sound.play('golpe', actor.pos)
-    if (fell) sound.play('desplome', actor.pos, undefined, THUD_SECONDS)
+    const from = by === null ? passers.at : room.actor(by)?.pos, push = from && fight.blow(seat, from, fell)
+    if (!push) return
     if (seat === room.me()) { rig.shake(0.3); rig.punch(push, 1) } else if (by === room.me()) rig.punch(push, 0.6)
     hud.strike(seat === room.me(), by === room.me(), fell, by === null)
   }
@@ -348,27 +311,29 @@ export function createMatch(world: World, hud: MatchHud, room: Room) {
 
   return {
     root,
-    teamOf,
+    hud,
+    pick: () => false,
+    record() {},
+    pace: 1,
+    colorOf(seat: number): string | undefined {
+      const team = teamOf(seat)
+      return team === undefined ? undefined : TEAM_COLORS[team]
+    },
     receive(message: MatchState | Struck | Took | { type: 'swing'; seat: number }) {
       if (message.type === 'match') return update(message)
       if (message.type === 'struck') return strike(message)
       if (message.type === 'took') return took(message)
-      if (message.seat !== room.me()) swing(message.seat)
+      if (message.seat !== room.me()) fight.swing(message.seat)
     },
     get engines() { return passers.engines },
     /** The server moves this player now. */
-    carries: (seat: number) => pushed(seat) || (seat === room.me() ? held() : !!fighter(seat)?.down),
+    carries: (seat: number) => fight.pushed(seat) || (seat === room.me() ? held() : !!fighter(seat)?.down),
     clothes(seat: number): Puesta {
       const team = teamOf(seat)
       return team === undefined ? {} : CLOTHES[team]
     },
     hit() {
-      const now = performance.now()
-      const me = room.me()
-      if (state?.phase !== 'play' || !fighter(me) || held() || pushed(me) || now - swungAt < SWING_MS) return
-      swungAt = now
-      swing(me)
-      room.send({ type: 'hit' })
+      if (state?.phase === 'play' && fighter(room.me()) && !held()) fight.hit()
     },
     pin(project: Project): Marker[] {
       const { kind, at: thing } = drops
@@ -379,14 +344,14 @@ export function createMatch(world: World, hud: MatchHud, room: Room) {
       return [{ ...at, y: at.behind ? 0 : at.y, id: image ? kind : '', kind: 'objeto', image }]
     },
     update(f: Frame) {
-      blows.update(f.dt, f.t, null, 0, U.uWind.value)
+      fight.update(f.dt, f.t)
       drawRings()
       drawThings(f.t)
       kickDust(f.dt)
       passers.update(f)
       dust.update(Math.min(f.dt, 0.1))
       react()
-      throwPapers(f.dt)
+      celebrate(f.dt)
     },
     lost,
     move(to: Edge) {

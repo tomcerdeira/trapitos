@@ -52,6 +52,7 @@ class Trapito implements Player {
   heading = 0
   tired = false
   boost = 1
+  traction = 1
   home: Vec2 | null = null
   private _mode: PlayerMode = 'libre'
   private body = new THREE.Group()
@@ -81,6 +82,7 @@ class Trapito implements Player {
   private vel: Vec2 = { x: 0, z: 0 }
   private speedBonus = 1
   private going = 0
+  private jump: { high: number; seconds: number; t: number } | null = null
   private blow: { x: number; z: number; t: number } | null = null
   private target: Vec2 | null = null
   private aim: { at: Vec2; t: number } | null = null
@@ -226,6 +228,7 @@ class Trapito implements Player {
     this.vel = { x: (dx / l) * KNOCK, z: (dz / l) * KNOCK }
     this.acting.hurt(down)
   }
+  launch(high: number, seconds: number) { this.jump = { high, seconds, t: 0 } }
   private settle() { const q = clearSpot(this.city, this.pos, RADIUS); this.pos.x = q.x; this.pos.z = q.z }
 
   update(f: Frame) {
@@ -236,6 +239,7 @@ class Trapito implements Player {
     this.animate(dt, f.t, turning)
     this.root.position.set(0, 0, 0)
     this.body.position.copy(this.pos)
+    this.body.position.y += this.soar(dt)
     this.body.rotation.set(this.lean.pitch * 0.011, this.heading + this.acting.spin, 0, 'YXZ')
     this.body.updateMatrix()
     const action = this.acting.current
@@ -295,7 +299,7 @@ class Trapito implements Player {
     const [dx, dz] = [want.x - this.vel.x, want.z - this.vel.z]
     const gap = Math.hypot(dx, dz)
     const slowing = Math.hypot(want.x, want.z) < before - 0.1 || want.x * this.vel.x + want.z * this.vel.z < 0
-    const k = Math.min(1, ((this.blow ? KNOCK / STUN : slowing ? BRAKE : ACCEL) * dt) / (gap || 1))
+    const k = Math.min(1, ((this.blow ? KNOCK / STUN : slowing ? BRAKE : ACCEL) * this.traction * dt) / (gap || 1))
     this.vel = { x: this.vel.x + dx * k, z: this.vel.z + dz * k }
     const [ox, oz] = [this.pos.x, this.pos.z]
     if (this.spot) {
@@ -438,6 +442,13 @@ class Trapito implements Player {
       if (name === 'billetes' && this.acting.timedProp) o.position.addScaledVector(across, -0.045).addScaledVector(palm, 0.012)
       o.quaternion.setFromRotationMatrix(this.grip.makeBasis(down, across, palm.crossVectors(down, across)))
     }
+  }
+
+  private soar(dt: number) {
+    if (!this.jump) return 0
+    const { high, seconds } = this.jump, k = (this.jump.t += dt) / seconds
+    if (k >= 1) this.jump = null
+    return 4 * high * k * Math.max(0, 1 - k)
   }
 
   private toWorld(v: THREE.Vector3) { return v.applyMatrix4(this.body.matrix) }

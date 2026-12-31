@@ -29,6 +29,8 @@ export interface Player extends System {
   tired: boolean
   /** Multiplies the speed. */
   boost: number
+  /** Less than 1 slides, as on a wet floor. */
+  traction: number
   home: Vec2 | null
   readonly currentGesture: Gesture | null
   mode: PlayerMode
@@ -39,6 +41,8 @@ export interface Player extends System {
   /** The place of the head in the world. */
   headAt(out: THREE.Vector3): void
   hurt(from: Vec2, down?: boolean): void
+  /** Throws the body in the air, and it comes down in the same place. */
+  launch(high: number, seconds: number): void
   seat(at: Vec2 & { y: number; heading: number } | null): void
   stand(at: Vec2 | null, face?: Vec2, speed?: number): void
   guard(on: boolean): void
@@ -51,7 +55,8 @@ export interface Player extends System {
 }
 
 export type NpcRole = 'peaton' | 'chorro' | 'rival' | 'policia' | 'conductor' | 'jefe' | 'novia' | 'mio' | 'traidor'
-export interface Npc { readonly id: number; role: NpcRole; x: number; z: number; heading: number; readonly root: THREE.Object3D; talk?: TalkClip; mood: 'camina' | 'corre' | 'quieto' | 'trabaja' | 'golpe' | 'festeja' | 'habla' | 'guardia' | 'cubre' | 'trapazo' | 'cae' | 'dobla' | 'filma' | 'aplaude' | 'toma' | NoviaClip | SocialClip }
+export interface Dog extends Vec2 { heading: number; at: number }
+export interface Npc { readonly id: number; role: NpcRole; x: number; z: number; heading: number; readonly root: THREE.Object3D; talk?: TalkClip; dogs?: readonly Dog[]; mood: 'camina' | 'corre' | 'quieto' | 'trabaja' | 'golpe' | 'festeja' | 'habla' | 'guardia' | 'cubre' | 'trapazo' | 'cae' | 'dobla' | 'filma' | 'aplaude' | 'toma' | NoviaClip | SocialClip }
 export type FanGoal = Vec2 & { away: boolean; shirts: readonly (readonly [Dye, number])[] }
 export type PhotoPartner = 'novia' | 'perro' | 'ayudante'
 export type GuestPose = Vec2 & { heading: number; side: number }
