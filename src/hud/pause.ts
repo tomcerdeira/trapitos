@@ -13,7 +13,7 @@ const GUIDE_KEYS: [string[], string][] = [[['S'], 'Dale, dale'], [['W'], 'Para a
 const SHOUT_KEYS: [string[], string] = [['1', '2', '3', '4'], 'Gritar']
 const ONLINE_KEYS: Record<GameId, [string[], string][][]> = {
   'copa-la-cuadra': [KEYS.slice(0, 2), [KEYS[2], KEYS[4], SHOUT_KEYS]],
-  'a-ver-quien-clava': [GUIDE_KEYS, [KEYS[2], SHOUT_KEYS]],
+  'a-ver-quien-clava': [[[['S'], 'Atrás'], [['W'], 'Para adelante'], [['A'], 'Al cordón'], [['D'], 'A la calle'], [['Espacio'], '¡Listo!'], [['F'], 'Limpiar el vidrio']], [[['1', '2', '3', '4'], 'Decirle qué hacer'], KEYS[0], KEYS[2]]],
 }
 const TOUCHES: [string, string][] = [
   ['Pulgar izquierdo', 'Caminar. A fondo, correr'], ['Arrastrar a la derecha', 'Mirar'], ['Pellizcar', 'Acercar'], ['Tocar el mapita', 'Mapa'],
@@ -21,7 +21,7 @@ const TOUCHES: [string, string][] = [
 const GUIDE_TOUCHES: [string, string][] = [['Pulgar abajo', 'Dale, dale'], ['A los costados', 'Quebrá'], ['Soltar', 'Frenar']]
 const ONLINE_TOUCHES: Record<GameId, [string, string][][]> = {
   'copa-la-cuadra': [TOUCHES.slice(0, 1), TOUCHES.slice(1, 2)],
-  'a-ver-quien-clava': [GUIDE_TOUCHES],
+  'a-ver-quien-clava': [[['Pulgar abajo', 'Atrás'], ['A la izquierda', 'Al cordón'], ['A la derecha', 'A la calle']], TOUCHES.slice(0, 2)],
 }
 
 const VOLUMES: readonly (readonly [Grupo, string])[] = [['musica', 'Música'], ['voces', 'Voces'], ['efectos', 'Efectos'], ['calle', 'Calle']]

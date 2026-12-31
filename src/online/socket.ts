@@ -37,23 +37,38 @@ export interface Struck { type: 'struck'; seat: number; by: number | null; fell:
 export interface Took { type: 'took'; seat: number; kind: DropKind }
 /** The two mini games. The room server uses the same names. */
 export type GameId = 'copa-la-cuadra' | 'a-ver-quien-clava'
+/** What a trapito can see: the space behind the car, how far it leaves its line, or all. */
+export type Eye = 'back' | 'side' | 'both'
 export interface ParkingState {
   type: 'parking'
-  phase: 'countdown' | 'park' | 'reveal' | 'over'
+  phase: 'roles' | 'drive' | 'vote' | 'reveal' | 'over'
   ends_in_ms: number
   /** From 0. */
   round: number
   cars: { seed: number; x: number }[]
   /** The last car gives twice the points. */
   is_double: boolean
-  /** The last one of this car chooses who gets dizzy. */
-  picker: number | null
+  driver: number
+  /** The seat whose screen moves the car: the driver, or another person if a bot drives. */
+  mover: number | null
+  /** Only the liar gets it before the reveal. */
+  liar: number | null
+  accused: number | null
+  /** Where the car was the last time. */
+  car: CarReport | null
+  /** `cm` is null after a crash, or if the car is not in its place. */
+  outcome: { cm: number | null; good: boolean } | null
   winners: number[]
-  /** `cm` is null after a crash, or without a car. */
-  players: { seat: number; points: number; gained: number; cm: number | null; done: boolean; dizzy: boolean; best: number | null; xp: number }[]
+  /** The driver has no `eye`. */
+  players: { seat: number; points: number; gained: number; eye: Eye | null; xp: number }[]
 }
-type Message = MatchState | ParkingState | Struck | Took | { type: 'swing'; seat: number } | Joined | { type: 'looks'; looks: Looks } | { type: 'state'; players: Position[] } | { type: 'whistle'; seat: number } | { type: 'shout'; seat: number; id: number } | { type: 'result'; id: string } | { type: 'pong' }
-export type Action = { type: 'move'; x: number; z: number } | { type: 'play'; game: GameId; team_size: number } | { type: 'park'; round: number; cm: number | null } | { type: 'dizzy'; seat: number } | { type: 'shout'; id: number } | { type: 'whistle' | 'ping' | 'leave' | 'hit' }
+/** `progress` is 1 when the car is in its place, `rear` is in meters, and `drift` goes from -1, to the road, to 1. */
+export interface CarSeen { progress: number; rear: number; drift: number }
+/** `pose` has x, z, heading, speed and wheel angle. */
+interface CarReport extends CarSeen { pose: number[] }
+export interface CarMessage extends CarReport { type: 'car'; round: number }
+type Message = MatchState | ParkingState | CarMessage | { type: 'call'; seat: number; id: number } | Struck | Took | { type: 'swing'; seat: number } | Joined | { type: 'looks'; looks: Looks } | { type: 'state'; players: Position[] } | { type: 'whistle'; seat: number } | { type: 'shout'; seat: number; id: number } | { type: 'result'; id: string } | { type: 'pong' }
+export type Action = { type: 'move'; x: number; z: number } | { type: 'play'; game: GameId; team_size: number } | { type: 'park'; round: number; cm: number | null } | { type: 'accuse'; seat: number } | { type: 'call'; id: number } | CarMessage | { type: 'shout'; id: number } | { type: 'whistle' | 'ping' | 'leave' | 'hit' }
 
 function decodeSnapshot(data: ArrayBuffer, identity: Joined | null): Message | null {
   const count = (data.byteLength - 1) / SNAPSHOT_PLAYER_BYTES

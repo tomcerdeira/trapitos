@@ -4,7 +4,7 @@ import type { Frame, Vec2 } from '../core/types'
 import { clamp } from '../hud/dom'
 import { TEAM_COLORS } from '../hud/match'
 import { roomHud } from '../hud/room'
-import { SHOUT_KEYS } from '../hud/shouts'
+import { SHOUT_KEYS, SHOUTS } from '../hud/shouts'
 import { levelOf } from '../levels'
 import { createPlayer } from '../people/player'
 import { damp } from '../people/solid'
@@ -170,7 +170,7 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, game
 
   function positionGuest(id: number) {
     const actor = guests.get(id), p = present.find(p => p.seat === id)
-    if (!actor || !p?.connected || match.isAway || worn.get(id) !== looks.get(id)) return
+    if (!actor || !p?.connected || match.hides(id) || worn.get(id) !== looks.get(id)) return
     const at = point(p)
     const heading = yaw - p.heading
     if (!actor.root.visible || Math.hypot(actor.pos.x - at.x, actor.pos.z - at.z) > reach(id)) {
@@ -223,7 +223,7 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, game
     const first = !target
     target = point(me)
     if (arriving) arrive(me)
-    else if (first && flight !== 'sube' && !match.isAway) moveTo(me)
+    else if (first && flight !== 'sube' && !match.hides(seat)) moveTo(me)
     const online = players.filter(p => p.connected)
     const offline = players.length - online.length
     const label = offline ? `${online.length}/${capacity} · ${offline} sin conexión` : `${online.length}/${capacity} jugadores`
@@ -261,13 +261,13 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, game
       case 'shout': {
         const who = actorOf(message.seat), team = match.teamOf(message.seat)
         if (!who?.root.visible) break
-        hud.shouts.add(message.seat, message.id, person(message.seat).name, team === undefined ? undefined : TEAM_COLORS[team])
+        hud.shouts.add(message.seat, SHOUTS[game][message.id], person(message.seat).name, team === undefined ? undefined : TEAM_COLORS[team])
         sound.play('ahi', who.pos)
         break
       }
       case 'result': void keep(message.id); break
       case 'match': case 'parking': waiting = false; match.receive(message as never); showLobby(); break
-      case 'swing': case 'struck': case 'took': match.receive(message as never)
+      case 'swing': case 'struck': case 'took': case 'car': case 'call': match.receive(message as never)
     }
   }, label => {
     target = null
@@ -279,7 +279,7 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, game
   }, () => page.location.replace('/online'), game, teamSize)
 
   function move(f: Frame, at: Vec2, now: number) {
-    if (match.isAway) return player.update(f)
+    if (match.hides(seat)) return player.update(f)
     const pos = player.pos
     if (Math.hypot(pos.x - at.x, pos.z - at.z) > reach(seat)) {
       moveTo(present.find(p => p.seat === seat)!)
@@ -331,7 +331,7 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, game
       hud.offer(match.hud.tick())
       hud.lobby.tick()
       for (const [id, actor] of guests) {
-        if (match.isAway) actor.root.visible = false
+        if (match.hides(id)) actor.root.visible = false
         if (!actor.root.visible) continue
         const at = match.carries(id) && present.find(p => p.seat === id)
         if (at) {

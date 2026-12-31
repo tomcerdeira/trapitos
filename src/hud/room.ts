@@ -4,7 +4,7 @@ import type { GameId } from '../online/socket'
 import { createLobby, GAMES } from './lobby'
 import { createMarkers } from './markers'
 import { KEY } from './prompts'
-import { createShouts } from './shouts'
+import { createShouts, SHOUTS } from './shouts'
 
 export function roomHud(root: HTMLElement, game: GameId, teamSize: number, leave: () => void, pause: () => void, whistle: () => void, shout: (id: number) => void, play: () => void) {
   const status = h('p', { role: 'status' }, 'Buscando partida')
@@ -14,7 +14,7 @@ export function roomHud(root: HTMLElement, game: GameId, teamSize: number, leave
   const call = h('button.btn', { type: 'button', onclick: whistle, hidden: true }, 'Silbar', h('kbd.tecla', {}, KEY.silbar))
   const hint = h('p.indicacion', { hidden: true }, device.touch ? 'Arrastrá a la izquierda para moverte' : 'Movete con WASD o las flechas')
   const markers = createMarkers()
-  const shouts = createShouts(shout)
+  const shouts = createShouts(SHOUTS[game], shout)
   const where = h('b.fina', {}, GAMES[game].name)
   const title = h('p.destino.fina', { hidden: true })
   const lobby = createLobby(game, teamSize)

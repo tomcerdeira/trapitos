@@ -13,11 +13,31 @@
 .clavadas span b { display: block; overflow: hidden; font-size: 16px; text-overflow: ellipsis; white-space: nowrap; }
 .clavadas small { display: block; font-size: 13px; }
 .clavadas .fina { color: var(--oro); font-size: 26px; }
-.sala .guia { position: absolute; }
-.sala .ayuda { position: absolute; left: 0; right: 0; bottom: calc(var(--aba) + 194px); text-align: center; font-weight: 650; text-shadow: var(--sombra); }
-.sala .trapazo.lejos { opacity: 0.55; }
 .marear { position: absolute; left: 0; right: 0; bottom: calc(var(--aba) + 60px); display: grid; justify-items: center; gap: 10px; font-size: 20px; font-weight: 700; text-shadow: var(--sombra); }
 .marear div { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.clavadas li.grita { background: #fff6e0; color: #1a1626; text-shadow: none; }
+.clavadas li.grita small { font-size: 17px; font-weight: 800; }
+.clavadas li.grita .fina { color: inherit; }
+.clavadas li.miente { box-shadow: inset 4px 0 0 #ff8f80; }
+.vidrio { position: absolute; inset: 0; background: linear-gradient(rgba(206, 218, 226, 0.5), rgba(150, 166, 178, 0.62)); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); transition: opacity 0.35s; }
+.vidrio.limpio { opacity: 0; }
+.vidrio:not([hidden]) ~ .clavadas { top: 50%; left: 50%; width: 340px; transform: translate(-50%, -50%); transition: opacity 0.2s; }
+.vidrio.limpio ~ .clavadas { opacity: 0; }
+.vidrio:not([hidden]) ~ .clavadas .yo { display: none; }
+.vidrio:not([hidden]) ~ .clavadas li.grita small { font-size: 24px; }
+.papel { position: absolute; left: 0; right: 0; top: calc(var(--arr) + 92px); display: grid; justify-items: center; text-align: center; text-shadow: var(--sombra); }
+.papel b { font-size: 21px; }
+.papel span { font-size: 15px; font-weight: 650; }
+.papel.miente b { color: #ff8f80; }
+.ordenes { position: absolute; left: 50%; bottom: var(--aba); transform: translateX(-50%); display: grid; justify-items: center; gap: 12px; }
+.ordenes > div { display: flex; gap: 10px; }
+.ordenes .btn { min-width: 132px; justify-content: center; font-size: 18px; white-space: nowrap; }
+.ordenes .ve p { min-width: 190px; padding: 6px 14px 8px; border-radius: 4px; background: var(--velo); text-align: center; text-shadow: var(--sombra); }
+.ordenes .ve b { display: block; font-size: 34px; line-height: 1; }
+.ordenes .ve span { font-size: 14px; font-weight: 700; }
+.ordenes .ojo b, .ordenes .ojo span { color: var(--oro); }
+.limpiar { position: absolute; left: 50%; bottom: var(--aba); transform: translateX(-50%); }
+.sala:is(:has(> .ordenes:not([hidden])), :has(> .vidrio:not([hidden]))) .manos .btn:not(.trapazo) { display: none; }
 @media (max-height: 460px), (max-width: 700px) {
   .autos { padding: 4px 12px 6px; }
   .autos b { font-size: 19px; }
@@ -30,12 +50,22 @@
   .clavadas span b { font-size: 12px; }
   .clavadas small { font-size: 11px; }
   .clavadas .fina { font-size: 18px; }
-  .sala .guia { zoom: 0.72; }
-  .sala .ayuda { bottom: calc(var(--aba) + 142px); font-size: 13px; }
+  .clavadas li.grita small { font-size: 13px; }
+  .vidrio:not([hidden]) ~ .clavadas { top: 56%; width: 230px; }
+  .vidrio:not([hidden]) ~ .clavadas li.grita small { font-size: 16px; }
+  .papel { top: calc(var(--arr) + 60px); }
+  .papel b { font-size: 16px; }
+  .papel span { font-size: 12px; }
+  .ordenes { left: auto; right: var(--der); transform: none; justify-items: end; gap: 8px; }
+  .ordenes > div:last-child { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .sala .ordenes .btn { min-width: 112px; min-height: 54px; font-size: 15px; }
+  .ordenes .ve { gap: 8px; }
+  .ordenes .ve p { min-width: 112px; padding: 3px 8px 5px; }
+  .ordenes .ve b { font-size: 22px; }
+  .ordenes .ve span { font-size: 11px; }
   .marear { bottom: calc(var(--aba) + 54px); font-size: 15px; }
 }
 .sala:has(> .autos:not([hidden])) .indicacion { display: none; }
-.sala:has(> .guia:not([hidden])) .manos .btn:not(.trapazo) { display: none; }
 @media (max-width: 700px) and (orientation: portrait) {
   .autos { top: calc(var(--arr) + 76px); }
   .sala > .clavadas { top: calc(var(--arr) + 140px); }

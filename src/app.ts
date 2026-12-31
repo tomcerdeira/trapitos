@@ -56,7 +56,7 @@ import { createSound } from './sound/sound'
 const canvas = document.querySelector<HTMLCanvasElement>('#c')!
 let save = loadSave()
 let fresh: readonly HazanaId[] = [] // feats the day end has not told yet
-const game = /^#(?:(copa-la-cuadra)(?:-([1-4])v\2)?|(a-ver-quien-clava)(?:-([246]))?)$/.exec(location.hash)
+const game = /^#(?:(copa-la-cuadra)(?:-([1-4])v\2)?|(a-ver-quien-clava)(?:-([46]))?)$/.exec(location.hash)
 const teamSize = game?.[4] ? Number(game[4]) / 2 : Number(game?.[2] ?? 2)
 const gameId = game?.[3] ? 'a-ver-quien-clava' : 'copa-la-cuadra'
 const online = ROOM_URL && game

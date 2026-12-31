@@ -151,6 +151,17 @@ class CityTraffic implements Traffic, TrafficSounds {
     if (a.dims.len > 6) this.clearRoom(slot, a.dims.len)
     return a
   }
+  stage(plan: CarPlan, slot: Slot): Car {
+    const rng = plan.seed === undefined ? this.rng : seeded(plan.seed)
+    const a = this.movers.make(plan, keyAt(plan, rng, slot), slot, rng)
+    a.slot = slot
+    this.movers.add(a)
+    this.ready(a, this.plan(a, slot)!)
+    return a
+  }
+  pose(car: Car, at: Vec2 & { heading: number; speed: number; steer: number }) { Object.assign(car, at) }
+  resume(car: Car, progress: number, drift: number) { (car as Auto).parking?.resume(car, progress, drift) }
+  steerOf(car: Car) { return (car as Auto).steer }
   prepare(edge: Edge, cars: readonly { plan: CarPlan; slot: Slot }[]) {
     this.kerb.reset(edge)
     const clear = (slot: Slot) => { const a = this.kerb.get(slot.id); if (a) this.kerb.remove(a); else this.kerb.free(slot) }

@@ -349,7 +349,7 @@ export function createMatch(world: World, host: HTMLElement, input: Input, room:
   return {
     root,
     hud,
-    isAway: false,
+    hides: () => false,
     pick: () => false,
     teamOf,
     receive(message: MatchState | Struck | Took | { type: 'swing'; seat: number }) {

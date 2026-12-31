@@ -153,6 +153,14 @@ export class Parking {
     return Math.min(edgeToBox(c[0], c[1], b), edgeToBox(c[2], c[3], b))
   }
 
+  /** Goes on from where another screen left the car. */
+  resume(at: Vec2 & { heading: number }, progress: number, drift: number) {
+    const phi = wrap(at.heading - this.f.heading) * this.f.kerb, { u, w } = this.toLocal(at)
+    this.pose = { u: u - Math.cos(phi) * this.d.axle, w: w - Math.sin(phi) * this.d.axle, phi }
+    this.trip = Math.min(progress, 0.95) * this.line.length
+    this.fix = (-drift * this.f.kerb) / 2 - this.sway(this.trip)
+  }
+
   start(): Box { return this.boxAt(this.line.poses[0]) }
   box(): Box { return this.boxAt(this.pose) }
   get speed() { return this.v }

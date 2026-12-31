@@ -62,6 +62,13 @@ export interface Traffic extends System {
   /** An event must ask this before it calls a late car: without its model, the car throws. */
   has(what: CarKind | 'grua'): boolean
   spawnSeeker(plan: CarPlan, slot: Slot): Car
+  /** A new car, already stopped beside its slot. */
+  stage(plan: CarPlan, slot: Slot): Car
+  /** Another screen moves this car. */
+  pose(car: Car, at: Vec2 & { heading: number; speed: number; steer: number }): void
+  /** This screen moves the car from now on, from where it is. */
+  resume(car: Car, progress: number, drift: number): void
+  steerOf(car: Car): number
   call(car: Car, slot: Slot): void
   startGuide(car: Car): void
   guide(car: Car, cmd: TrapoCommand, dt: number): GuideState

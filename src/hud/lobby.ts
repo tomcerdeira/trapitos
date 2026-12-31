@@ -15,11 +15,13 @@ const DROPS: readonly [DropKind, string, string][] = [
 
 export const GAMES: Record<GameId, { name: string; how: string }> = {
   'copa-la-cuadra': { name: 'Copá la cuadra', how: 'Quedate en las esquinas para sumar y sacá a los otros a trapazos. Gana el primero en llegar a 100.' },
-  'a-ver-quien-clava': { name: 'A ver quién clava', how: 'Todos estacionan el mismo auto. El que lo deja más cerca del cordón suma más. Son 5 autos.' },
+  'a-ver-quien-clava': { name: 'A ver quién clava', how: 'Uno maneja con el vidrio empañado. Los otros le dicen qué hacer, y uno le miente. Todos manejan una vez.' },
 }
 const PARKING_GUIDE: readonly [string, string][] = [
-  ['Dale, dale', 'Con S el auto va para atrás. En el celu, pulgar abajo'], ['Quebrá', 'Con A y D lo acercás al cordón. En el celu, a los costados'],
-  ['¡Ahí!', 'Con Espacio o el botón lo frenás y queda'], ['Mareo', 'El último de cada auto elige a quién marear en el próximo'],
+  ['Si manejás', 'No ves casi nada. Escuchá, estacioná sin tocar nada y decí quién mintió'],
+  ['Si ayudás', 'Ves una parte del auto. Gritale lo que ves'],
+  ['Si sos el mentiroso', 'Hacé que estacione mal y que no te descubra'],
+  ['Puntos', 'Auto bien, +1 para todos menos el mentiroso. Descubierto, +1 más. Cada cosa que sale mal, +2 para el mentiroso'],
 ]
 
 const minutes = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
@@ -65,8 +67,8 @@ export function createLobby(game: GameId, teamSize: number) {
   }
   const danger = line('', 'Si ves la franja roja, correte')
   const drops = new Map(DROPS.map(([kind, name, what]) => [kind, line(name, what)]))
-  const guide = isParking ? h('section.espera.sucesos', { hidden: true, 'aria-label': 'Cómo se estaciona' },
-    h('h3.fina', {}, 'Cómo se estaciona'), h('ul', {}, ...PARKING_GUIDE.map(([what, does]) => h('li', {}, h('p', {}, h('b', {}, what), h('span', {}, does))))),
+  const guide = isParking ? h('section.espera.sucesos', { hidden: true, 'aria-label': 'Cómo se juega' },
+    h('h3.fina', {}, 'Cómo se juega'), h('ul', {}, ...PARKING_GUIDE.map(([what, does]) => h('li', {}, h('p', {}, h('b', {}, what), h('span', {}, does))))),
     h('p.doble', {}, h('b.fina', {}, 'x2'), h('span', {}, 'El último auto vale doble'))) : h('section.espera.sucesos', { hidden: true, 'aria-label': 'Qué pasa en esta cuadra' },
     h('h3.fina', {}, 'Qué pasa en esta cuadra'), h('ul', {}, danger.el),
     h('h3.fina', {}, 'Qué cae del cielo'), h('ul', {}, ...[...drops.values()].map(({ el }) => el)),
