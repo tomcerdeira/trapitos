@@ -27,6 +27,9 @@ const LEAST_SECONDS = 2.2
 const PAPER_SECONDS = 0.06
 /** A slow car gives time to shout and to think. */
 const SLOW = 0.55
+/** The camera of the row stands on the other side of the road, where a truck would cover it. In meters. */
+const VIEW_SIDE = 1.4
+const VIEW_ROOM = 6
 const EYE_HEIGHT = 1.45
 const CHEERS: readonly Gesture[] = ['festejo', 'baile']
 const COMPLAINTS: readonly Gesture[] = ['bronca', 'hombros']
@@ -126,7 +129,7 @@ export function createParking(world: World, host: HTMLElement, input: Input, roo
   /** From the other side of the road, with the players and the car behind them. */
   function filmRow({ cars, round }: ParkingState) {
     const middle = edge.length / 2 + cars[round].x
-    const from = city.pointOn(edge, middle + 1.4, -edge.road / 2 + 0.9), to = city.pointOn(edge, middle, 1)
+    const from = city.pointOn(edge, middle + VIEW_SIDE, -edge.road / 2 + 0.9), to = city.pointOn(edge, middle, 1)
     rig.film((view: View) => {
       view.pos.set(from.x, city.groundAt(from.x, from.z) + 2.3, from.z)
       view.look.set(to.x, city.groundAt(to.x, to.z) + 1, to.z)
@@ -204,7 +207,8 @@ export function createParking(world: World, host: HTMLElement, input: Input, roo
     endsAt = performance.now() + next.ends_in_ms
     if (!before) {
       cars = next.cars.map(({ seed, x }) => ({ plan: { ...planCar(seeded(seed), CAR_TIER), seed }, slot: slotNear(city, edge, x) }))
-      traffic.prepare(edge, cars)
+      const views = next.cars.map(({ x }) => edge.length / 2 + x + VIEW_SIDE)
+      traffic.prepare(edge, cars, slotsOf(city, edge).filter(s => s.side === -1 && views.some(at => Math.abs(s.t - at) < VIEW_ROOM)))
     }
     look.dim(next.phase === 'over')
     hud.show(next, room.me(), next.players.map(p => ({ ...p, person: room.person(p.seat) })))

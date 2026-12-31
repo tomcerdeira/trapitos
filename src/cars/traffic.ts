@@ -162,10 +162,10 @@ class CityTraffic implements Traffic, TrafficSounds {
   pose(car: Car, at: Vec2 & { heading: number; speed: number; steer: number }) { Object.assign(car, at) }
   resume(car: Car, progress: number, drift: number) { (car as Auto).parking?.resume(car, progress, drift) }
   steerOf(car: Car) { return (car as Auto).steer }
-  prepare(edge: Edge, cars: readonly { plan: CarPlan; slot: Slot }[]) {
+  prepare(edge: Edge, cars: readonly { plan: CarPlan; slot: Slot }[], empty: readonly Slot[] = []) {
     this.kerb.reset(edge)
     const clear = (slot: Slot) => { const a = this.kerb.get(slot.id); if (a) this.kerb.remove(a); else this.kerb.free(slot) }
-    for (const { slot } of cars) clear(slot)
+    for (const slot of [...cars.map(c => c.slot), ...empty]) clear(slot)
     for (const { plan, slot } of cars) {
       const key = keyAt(plan, seeded(plan.seed!), slot)
       const a = new Auto(plan, key, this.catalog.get(key)!.dims)

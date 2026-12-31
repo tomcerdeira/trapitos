@@ -53,7 +53,8 @@ export interface Traffic extends System {
   setPedestrians(list: readonly Vec2[]): void
   setDemand(x: number, z: number, n: number): void
   keepFree(slots: readonly Slot[]): void
-  prepare(edge: Edge, cars: readonly { plan: CarPlan; slot: Slot }[]): void
+  /** Nobody parks in the `empty` ones. */
+  prepare(edge: Edge, cars: readonly { plan: CarPlan; slot: Slot }[], empty?: readonly Slot[]): void
   fill(slots: readonly Slot[]): void
   setRush(k: number): void
   loadLate(names?: readonly LateModel[]): Promise<void>
