@@ -15,7 +15,7 @@ import type { Person } from './person'
 import { CrowdProps } from './props'
 import { Cartera, attachment } from './cartera'
 import { type NearBoxes, clearSpot, slide, solids } from './solid'
-import type { Crowd, FanGoal, GuestPose, Npc, NpcRole, PhotoPartner } from './types'
+import type { Crowd, Dog, FanGoal, GuestPose, Npc, NpcRole, PhotoPartner } from './types'
 import { rivalCap, tattoo } from './style'
 import { StreetProps } from './streetProps'
 import { type Look, anyone, dye, shade, twins } from './wardrobe'
@@ -310,6 +310,7 @@ class Multitud implements Crowd {
     for (const a of this.actors) {
       if (a.role === 'novia' && this.partner === 'novia') continue
       if (!this.show(a, f)) continue
+      for (const dog of a.dogs ?? []) this.showDog(a, dog)
       if (RAGS[a.role]) armed = a
       if (a.role === 'rival') {
         this.cap.visible = true
@@ -382,8 +383,9 @@ class Multitud implements Crowd {
     return true
   }
 
-  private showDog(w: Walker, d: NonNullable<Walker['dog']>) {
+  private showDog(w: Person, d: Dog) {
     if (!this.dogs) return
+    w.matrix(this.origin, this.m)
     this.props.leash(this.m, w.playing, d, w.y, this.origin)
     this.dogPlay.track = this.dogs.baked.tracks.get('trota')!
     this.dogPlay.at = d.at

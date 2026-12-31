@@ -52,6 +52,7 @@ class Trapito implements Player {
   heading = 0
   tired = false
   boost = 1
+  traction = 1
   home: Vec2 | null = null
   private _mode: PlayerMode = 'libre'
   private body = new THREE.Group()
@@ -298,7 +299,7 @@ class Trapito implements Player {
     const [dx, dz] = [want.x - this.vel.x, want.z - this.vel.z]
     const gap = Math.hypot(dx, dz)
     const slowing = Math.hypot(want.x, want.z) < before - 0.1 || want.x * this.vel.x + want.z * this.vel.z < 0
-    const k = Math.min(1, ((this.blow ? KNOCK / STUN : slowing ? BRAKE : ACCEL) * dt) / (gap || 1))
+    const k = Math.min(1, ((this.blow ? KNOCK / STUN : slowing ? BRAKE : ACCEL) * this.traction * dt) / (gap || 1))
     this.vel = { x: this.vel.x + dx * k, z: this.vel.z + dz * k }
     const [ox, oz] = [this.pos.x, this.pos.z]
     if (this.spot) {

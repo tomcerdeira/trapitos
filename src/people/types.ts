@@ -29,6 +29,8 @@ export interface Player extends System {
   tired: boolean
   /** Multiplies the speed. */
   boost: number
+  /** Less than 1 slides, as on a wet floor. */
+  traction: number
   home: Vec2 | null
   readonly currentGesture: Gesture | null
   mode: PlayerMode
@@ -53,7 +55,8 @@ export interface Player extends System {
 }
 
 export type NpcRole = 'peaton' | 'chorro' | 'rival' | 'policia' | 'conductor' | 'jefe' | 'novia' | 'mio' | 'traidor'
-export interface Npc { readonly id: number; role: NpcRole; x: number; z: number; heading: number; readonly root: THREE.Object3D; talk?: TalkClip; mood: 'camina' | 'corre' | 'quieto' | 'trabaja' | 'golpe' | 'festeja' | 'habla' | 'guardia' | 'cubre' | 'trapazo' | 'cae' | 'dobla' | 'filma' | 'aplaude' | 'toma' | NoviaClip | SocialClip }
+export interface Dog extends Vec2 { heading: number; at: number }
+export interface Npc { readonly id: number; role: NpcRole; x: number; z: number; heading: number; readonly root: THREE.Object3D; talk?: TalkClip; dogs?: readonly Dog[]; mood: 'camina' | 'corre' | 'quieto' | 'trabaja' | 'golpe' | 'festeja' | 'habla' | 'guardia' | 'cubre' | 'trapazo' | 'cae' | 'dobla' | 'filma' | 'aplaude' | 'toma' | NoviaClip | SocialClip }
 export type FanGoal = Vec2 & { away: boolean; shirts: readonly (readonly [Dye, number])[] }
 export type PhotoPartner = 'novia' | 'perro' | 'ayudante'
 export type GuestPose = Vec2 & { heading: number; side: number }

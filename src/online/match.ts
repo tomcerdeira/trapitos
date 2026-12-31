@@ -13,7 +13,7 @@ import { createDust, DUST, throwPapers } from './dust'
 import { drawThing } from './face'
 import { createFight } from './fight'
 import { createPassers } from './passers'
-import type { Action, DropKind, MatchState, Struck, Team, Took } from './socket'
+import type { Action, DropKind, MatchState, Position, Struck, Team, Took } from './socket'
 
 const CLOTHES: readonly [Puesta, Puesta] = [{ torso: 'camisa' }, { torso: 'chaleco' }]
 const LINE = 0.18
@@ -32,7 +32,11 @@ const CHEERS: readonly Gesture[] = ['festejo', 'baile']
 const COMPLAINTS: readonly Gesture[] = ['bronca', 'hombros']
 
 type Project = (x: number, y: number, z: number) => { x: number; y: number; visible: boolean; behind: boolean }
-export interface Room { me(): number; actor(seat: number): Player | undefined; person(seat: number): Person; dress(seat: number): void; send(action: Action): void; pictured(kind: DropKind, image: string): void }
+export interface Room { me(): number; actor(seat: number): Player | undefined; person(seat: number): Person; dress(seat: number): void; send(action: Action): void; pictured(kind: DropKind, image: string): void
+  /** Shows these positions in place of the live ones, until null. */
+  stage(players: readonly Position[] | null): void
+  /** Somebody at a window says this. */
+  heckle(name: string, line: string, at: THREE.Vector3): void }
 
 const anyOf = <T>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)]
 
@@ -309,6 +313,8 @@ export function createMatch(world: World, host: HTMLElement, input: Input, room:
     root,
     hud,
     pick: () => false,
+    record() {},
+    pace: 1,
     colorOf(seat: number): string | undefined {
       const team = teamOf(seat)
       return team === undefined ? undefined : TEAM_COLORS[team]

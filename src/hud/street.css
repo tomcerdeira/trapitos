@@ -21,7 +21,12 @@
 .carriles { position: absolute; left: 50%; bottom: var(--aba); transform: translateX(-50%); display: grid; justify-items: center; gap: 10px; text-shadow: var(--sombra); }
 .carriles p { font-size: 19px; font-weight: 700; white-space: nowrap; }
 .carriles > div { display: flex; gap: 10px; }
+.carriles > div { align-items: center; }
 .sala .carriles .btn { white-space: nowrap; }
+.repeticion { position: absolute; left: var(--izq); bottom: var(--aba); padding: 12px 20px 14px; border-left: 4px solid var(--oro); border-radius: 3px; background: var(--velo); text-shadow: var(--sombra); animation: aparece 0.3s backwards; }
+.repeticion h2 { font-size: 40px; line-height: 1; color: var(--oro); }
+.repeticion p { display: flex; gap: 6px; margin-top: 4px; font-size: 20px; }
+.sala.repite > :not(.repeticion) { visibility: hidden; }
 @media (max-width: 1100px) and (min-height: 461px) { .carriles { bottom: calc(var(--aba) + 60px); } }
 .sala:has(> .carriles:not([hidden])) .indicacion { display: none; }
 @media (max-height: 460px), (max-width: 700px) {
@@ -38,5 +43,8 @@
   .aviso { top: calc(var(--arr) + 42px); font-size: 13px; }
   .resultado .vivos li:not(.yo) small { display: none; }
   .carriles p { font-size: 14px; }
+  .repeticion { padding: 7px 12px 8px; }
+  .repeticion h2 { font-size: 24px; }
+  .repeticion p { font-size: 14px; margin-top: 2px; }
   .sala .carriles .btn .tecla { display: none; }
 }

@@ -1,4 +1,4 @@
-import { Group } from 'three'
+import { Group, type Vector3 } from 'three'
 import { turn } from '../core/spread'
 import type { Frame, Vec2 } from '../core/types'
 import { clamp } from '../hud/dom'
@@ -27,6 +27,8 @@ const ARRIVE_SECONDS = 5.5
 const START_SECONDS = 3
 const GUEST_TEXTURE_SIZE = 256
 const OVER_HEAD = 2.2
+/** In place of a seat, for the bubble of a neighbor. */
+const NEIGHBOR = -1
 type Project = (x: number, y: number, z: number) => { x: number; y: number; visible: boolean; behind: boolean }
 
 const readLook = (look: string): Persona => unpackLook(Uint8Array.from(atob(look.replaceAll('-', '+').replaceAll('_', '/')), c => c.charCodeAt(0))) ?? START
@@ -44,7 +46,11 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, game
   const saved = new Set<string>()
   /** Undefined while the picture is on its way. */
   const faces = new Map<number, string | undefined>()
-  let present: Position[] = []
+  let present: readonly Position[] = []
+  /** The live positions, while `present` shows older ones. */
+  let live: readonly Position[] = []
+  let staged = false
+  let heckler: Vector3 | null = null
   let dressing = Promise.resolve()
   let place: Place | null = null
   let yaw = 0, center = 0
@@ -77,6 +83,8 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, game
     dress(id) { const look = looks.get(id); if (look !== undefined) dressing = dressing.then(() => dress(id, look)) },
     send: action => connection.send(action),
     pictured: (kind, image) => hud.lobby.picture(kind, image),
+    stage,
+    heckle(name, line, at) { heckler = at; hud.shouts.add(NEIGHBOR, line, name) },
   })
   hud.act(match.hud.hit)
   root.add(match.root)
@@ -154,6 +162,7 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, game
     sound.place(place.barrio.id)
     target = null
     present = []
+    staged = false
     looks.clear()
     worn.clear()
     names.clear()
@@ -166,7 +175,7 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, game
   }
 
   function positionGuest(id: number) {
-    const actor = guests.get(id), p = present.find(p => p.seat === id)
+    const actor = actorOf(id), p = present.find(p => p.seat === id)
     if (!actor || !p?.connected || worn.get(id) !== looks.get(id)) return
     const at = point(p)
     const heading = yaw - p.heading
@@ -175,6 +184,21 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, game
       actor.root.visible = true
     }
     actor.stand(at, { x: at.x + Math.sin(heading), z: at.z + Math.cos(heading) }, FOLLOW_SPEED)
+  }
+
+  function stage(players: readonly Position[] | null) {
+    const isCut = staged !== !!players
+    staged = !!players
+    present = players ?? live
+    for (const id of [...guests.keys(), seat]) {
+      if (isCut) actorOf(id)!.root.visible = false // it comes back in its new place
+      positionGuest(id)
+    }
+    if (staged) return
+    const me = present.find(p => p.seat === seat)!
+    player.stand(null)
+    target = point(me)
+    put(me)
   }
 
   const reach = (id: number) => match.carries(id) ? THROW : JUMP
@@ -214,7 +238,9 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, game
     rig.follow(player)
   }
 
-  function state(players: Position[]) {
+  function state(players: readonly Position[]) {
+    live = players
+    if (staged) return
     present = players
     const me = players.find(p => p.seat === seat)!
     const first = !target
@@ -247,7 +273,7 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, game
         hud.lobby.warn(message.danger)
         break
       case 'looks': dressAll(message.looks); showLobby(); break
-      case 'state': state(message.players); break
+      case 'state': match.record(message.players); state(message.players); break
       case 'whistle': {
         const who = actorOf(message.seat)
         if (!who?.root.visible) break
@@ -264,7 +290,7 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, game
       }
       case 'result': void keep(message.id); break
       case 'match': case 'street': waiting = false; match.receive(message as never); showLobby(); break
-      case 'swing': case 'struck': case 'took': case 'crash': match.receive(message as never)
+      case 'swing': case 'struck': case 'took': case 'crash': case 'grab': case 'fooled': match.receive(message as never)
     }
   }, label => {
     target = null
@@ -315,8 +341,10 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, game
     update(f: Frame) {
       const now = performance.now()
       if (flight === 'sube' && !waiting) rig.hurry() // the match already counts down
-      if (target && flight !== 'sube') move(f, target, now)
-      else player.update(f)
+      if (!staged) {
+        if (target && flight !== 'sube') move(f, target, now)
+        else player.update(f)
+      }
       if (input.pressed('silbar')) whistle()
       if (input.pressed('latigazo')) match.hit()
       if (target && input.pressed('usar')) hud.shouts.toggle()
@@ -326,7 +354,8 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, game
       match.update(f)
       hud.offer(match.hud.tick())
       hud.lobby.tick()
-      for (const [id, actor] of guests) {
+      const slow = { ...f, dt: f.dt * match.pace }
+      for (const [id, actor] of staged ? [...guests, [seat, player] as const] : guests) {
         if (!actor.root.visible) continue
         const at = match.carries(id) && present.find(p => p.seat === id)
         if (at) {
@@ -334,10 +363,14 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, game
           actor.pos.x = damp(actor.pos.x, to.x, 12, f.dt)
           actor.pos.z = damp(actor.pos.z, to.z, 12, f.dt)
         }
-        actor.update(f)
+        actor.update(slow)
       }
       hud.markers.set(rig.still ? match.pin(project) : [])
       hud.shouts.place(id => {
+        if (id === NEIGHBOR) {
+          const window = heckler && project(heckler.x, heckler.y, heckler.z)
+          return window && { ...window, x: Math.max(window.x, innerWidth * 0.3) } // not over the list of players
+        }
         const who = actorOf(id)
         return who?.root.visible && !flight ? project(who.pos.x, who.pos.y + OVER_HEAD, who.pos.z) : null
       })

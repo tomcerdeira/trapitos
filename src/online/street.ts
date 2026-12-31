@@ -3,7 +3,7 @@ import type { Passing } from '../cars/types'
 import type { VehicleKey } from '../cars/vehicles'
 import type { Edge } from '../city/city'
 import type { Input } from '../core/inputTypes'
-import type { Frame } from '../core/types'
+import type { Frame, Vec2 } from '../core/types'
 import { createStreetHud } from '../hud/street'
 import type { Marker } from '../hud/types'
 import type { Gesture } from '../people/types'
@@ -13,16 +13,25 @@ import type { Emitter } from '../sound/sound'
 import { createDust, SMOKE, throwPapers } from './dust'
 import { createFight } from './fight'
 import type { Room } from './match'
-import type { Crash, StreetState, Struck, Wave } from './socket'
+import { createNeighbors } from './neighbors'
+import type { Crash, Fooled, Grab, Position, StreetMessage, StreetState, Struck, Wave } from './socket'
+import { type Clip, createTape, isCrowded, paceOf, spotOf } from './tape'
+import { createVisitors } from './visitors'
 
 /** The same numbers as ARENA_LENGTH_BOUND, LANES, LANE_HALF_WIDTH, WAVE_START and CARS in the room server. */
 const HALF_LENGTH = 13
 const LANES = [-2.6, 0, 2.6] as const
 const LANE_HALF_WIDTH = 1.3
 const START = 38
-const CARS = { auto: { half_length: 2.2, gap: 9 }, colectivo: { half_length: 5, gap: 14 } } as const
+const CARS = { auto: { half_length: 2.2, gap: 9 }, colectivo: { half_length: 5, gap: 14 }, moto: { half_length: 1.1, gap: 5 }, sodero: { half_length: 2.8, gap: 14 }, amague: { half_length: 2.2, gap: 9 } } as const
+const GRAB_SPEED = 0.55
 
 const MODELS: readonly VehicleKey[] = ['taxi', 'sedan', 'hatch', 'sport', 'pickup']
+const SPECIAL: Partial<Record<Wave['kind'], VehicleKey>> = { colectivo: 'colectivo', moto: 'moto', sodero: 'truck' }
+/** A key that is down this long is a grab. The server lands a hit after 300 ms. */
+const HOLD_MS = 190
+const WET_GRIP = 0.2
+const WATER = [0.75, 0.88, 1] as const
 const CHEERS: readonly Gesture[] = ['festejo', 'baile']
 const COMPLAINTS: readonly Gesture[] = ['bronca', 'hombros']
 const LIFT = 0.03
@@ -78,11 +87,16 @@ function paintNumber(n: number) {
 export function createStreet(world: World, host: HTMLElement, input: Input, room: Room) {
   const { city, crowd, traffic, rig, player, sound } = world
   const hud = createStreetHud(host, input, lane => pick(lane))
+  const tape = createTape(), neighbors = createNeighbors()
+  let replay: { clip: Clip; clock: number; next: number; from: number; final: StreetState } | null = null
+  const clock = () => replay?.clock ?? performance.now()
   const root = new THREE.Group(), arena = new THREE.Group()
   const dust = createDust()
-  const fight = createFight(world, room, seat => (state?.players ?? []).filter(p => p.seat !== seat && p.lives && !p.down).map(p => p.seat))
-  root.add(arena, fight.root, ...dust.points)
+  const fight = createFight(world, room, seat => (state?.players ?? []).filter(p => p.seat !== seat && p.lives && !p.down).map(p => p.seat), clock)
+  const visitors = createVisitors(world, dust)
+  root.add(arena, visitors.root, fight.root, ...dust.points)
   const red = LANES.map(paintRed)
+  const water = LANES.map(() => paint('#8fc9f2', 0))
   const circle = new THREE.RingGeometry(0.36, 0.46, 28).rotateX(-Math.PI / 2)
   const rings = new THREE.InstancedMesh(circle, paint('#ffffff', 0.9), 8)
   rings.frustumCulled = false
@@ -93,7 +107,7 @@ export function createStreet(world: World, host: HTMLElement, input: Input, room
   let state: StreetState | null = null
   let runs: Run[] = []
   let cars: Passing[] = []
-  let sincePaper = 0, sincePuff = 0
+  let sincePaper = 0, sincePuff = 0, pressedAt = 0
   crowd.setDensity(0)
   crowd.root.visible = traffic.root.visible = true
 
@@ -102,8 +116,9 @@ export function createStreet(world: World, host: HTMLElement, input: Input, room
   const isOut = (seat: number) => state?.phase === 'play' && walker(seat)?.lives === 0
   const held = () => {
     const me = walker(room.me())
-    return !!me && state!.phase !== 'over' && (state!.phase === 'countdown' || me.down || !me.lives)
+    return !!me && state!.phase !== 'over' && (state!.phase === 'countdown' || me.down || !me.lives || !!holderOf(room.me()))
   }
+  const holderOf = (seat: number) => state?.players.find(p => p.holds === seat)
 
   function hold() {
     const mode = held() ? 'quieto' : 'libre'
@@ -142,7 +157,8 @@ export function createStreet(world: World, host: HTMLElement, input: Input, room
     arena.clear()
     const white = paint('#ffffff', 0.75), width = LANE_HALF_WIDTH * 2
     LANES.forEach((z, i) => {
-      arena.add(new THREE.Mesh(ribbon(z), red[i]))
+      const band = ribbon(z)
+      arena.add(new THREE.Mesh(band, water[i]), new THREE.Mesh(band, red[i]))
       for (const side of [-1, 1]) lay(paintNumber(i + 1), side * (HALF_LENGTH - 1.2), z, side > 0 ? 0 : Math.PI)
     })
     for (const side of [-1, 1]) {
@@ -152,14 +168,24 @@ export function createStreet(world: World, host: HTMLElement, input: Input, room
   }
 
   function update(next: StreetState) {
-    const before = state, now = performance.now()
+    const before = state, now = clock()
     state = next
     if (!arena.children.length) paintArena()
     const fresh = next.waves.filter(w => !runs.some(r => r.wave.id === w.id))
     runs = [...runs.filter(r => next.waves.some(w => w.id === r.wave.id)), ...fresh.map(wave => ({ wave, startsAt: now - wave.age_ms }))]
+    const { visitor } = next
+    if (!visitor) visitors.clear()
+    else if (visitor.kind !== visitors.kind) {
+      const side = visitor.lanes.reduce((sum, lane) => sum + LANES[lane], 0) / visitor.lanes.length
+      visitors.start(visitor.kind, side, visitor.direction, now - visitor.age_ms)
+      warn(visitor.kind)
+    }
+    if (fresh.some(w => w.kind === 'sodero')) warn('sodero')
     for (const { kind, direction, lanes } of fresh) sound.play(kind === 'colectivo' ? 'bocinaBondi' : 'bocina', at(-direction * START / 2, LANES[lanes[0]]))
     const alive = (players: StreetState['players']) => players.filter(p => p.lives).length
     if (before?.phase === 'play' && next.phase === 'play' && alive(next.players) === 2 && alive(before.players) > 2) sound.play('objetivo')
+    player.boost = walker(room.me())?.holds != null ? GRAB_SPEED : 1
+    if (replay) return hold()
     hud.show(next, room.me(), next.players.map(p => ({ ...p, person: room.person(p.seat), color: p.seat === room.me() ? MINE : COLORS[p.seat] })))
     world.look.dim(next.phase === 'over')
     hold()
@@ -173,6 +199,22 @@ export function createStreet(world: World, host: HTMLElement, input: Input, room
     if (before) rig.follow(actor?.root.visible ? actor : player)
   }
 
+  function warn(kind: 'paseador' | 'marcha' | 'sodero') {
+    if (replay) return
+    hud.warn(kind)
+    heckle(kind)
+  }
+
+  /** From a window in front of the camera. */
+  function heckle(topic: Parameters<typeof neighbors>[0]) {
+    const said = !replay && neighbors(topic)
+    if (!said) return
+    const ahead = Math.sign(edge.dx * Math.sin(rig.yaw) + edge.dz * Math.cos(rig.yaw)) || 1
+    const { x, z } = city.pointOn(edge, city.onEdge(edge, player.pos.x, player.pos.z).t + ahead * 9, (Math.random() < 0.5 ? -1 : 1) * edge.width / 2)
+    room.heckle(said.name, said.line, new THREE.Vector3(x, city.groundAt(x, z) + 4.2, z))
+    sound.play(topic === 'crash' || topic === 'amague' ? 'risas' : 'reclamo', { x, z })
+  }
+
   /** A player who is out sees the whole arena from above. */
   function watch() {
     const from = at(-HALF_LENGTH - 7, 0), to = at(-1, 0)
@@ -183,8 +225,9 @@ export function createStreet(world: World, host: HTMLElement, input: Input, room
   }
 
   function strike({ seat, by }: Struck) {
-    const from = by !== null && room.actor(by)?.pos, push = from && fight.blow(seat, from, false)
+    const from = by === null ? visitors.at : room.actor(by)?.pos, push = from && fight.blow(seat, from, false)
     if (!push) return
+    if (by === null && seat === room.me() && !replay && visitors.kind) hud.swept(visitors.kind)
     if (seat === room.me()) { rig.shake(0.3); rig.punch(push, 1) } else if (by === room.me()) rig.punch(push, 0.6)
   }
 
@@ -198,19 +241,130 @@ export function createStreet(world: World, host: HTMLElement, input: Input, room
     dust.sparks({ x, y: y + 0.9, z }, 14)
     sound.play('choque', actor.pos, seat === me ? 1 : 0.6)
     if (seat === me) { rig.shake(0.6); rig.punch(push, 1.4) } else if (by === me) rig.shake(0.25)
+    if (replay) return
     hud.crash(seat === me, who(by), who(sender))
+    heckle('crash')
+  }
+
+  function grab({ seat, by }: Grab) {
+    const actor = room.actor(seat)
+    if (!actor) return
+    sound.play('esfuerzo', actor.pos)
+    if (replay) return
+    if (seat === room.me()) rig.shake(0.3)
+    hud.grab(seat === room.me(), who(by)!)
+    heckle('grab')
+  }
+
+  function tricked({ by, fooled }: Fooled) {
+    if (replay) return
+    hud.fooled(by === room.me(), fooled)
+    if (fooled) heckle('amague')
+  }
+
+  /** One hugs, and the other puts the hands up. */
+  function drawGrabs() {
+    let holder: Vec2 | null = null
+    for (const { seat, holds } of state?.players ?? []) {
+      const [one, other] = holds === null ? [] : [room.actor(seat), room.actor(holds)]
+      if (!one || !other) continue
+      one.gesture('abrazo')
+      other.gesture('manosArriba')
+      if (holds === room.me()) holder = one.pos
+    }
+    player.face(holder)
+  }
+
+  /** The water makes the local player slide, and splashes under everybody. */
+  function wade(dt: number) {
+    const wet = state?.wet ?? null, isWet = ({ x, z }: Vec2) => wet !== null && Math.abs(city.onEdge(edge, x, z).side - LANES[wet]) < LANE_HALF_WIDTH
+    water.forEach((material, lane) => { material.opacity = THREE.MathUtils.damp(material.opacity, lane === wet ? 0.5 : 0, 4, dt) })
+    player.traction = state?.phase === 'play' && isWet(player.pos) ? WET_GRIP : 1
+    if (wet === null) return
+    for (const { seat } of state!.players) {
+      const actor = room.actor(seat)
+      if (!actor?.root.visible || actor.speed < 1.5 || !isWet(actor.pos) || Math.random() > dt * 14) continue
+      const { x, y, z } = actor.pos
+      dust.puff({ x, y: y + 0.05, z, vx: Math.random() * 2 - 1, vy: 1.4, vz: Math.random() * 2 - 1, size: [0.09, 0.2], color: WATER, alpha: 0.8, seconds: 0.4, falls: 6 })
+      sound.play('pasoCharco', actor.pos, 0.6)
+    }
+  }
+
+  function apply(message: StreetMessage) {
+    switch (message.type) {
+      case 'street': return update(message)
+      case 'struck': return strike(message)
+      case 'crash': return crash(message)
+      case 'grab': return grab(message)
+      case 'fooled': return tricked(message)
+      case 'swing': if (replay || message.seat !== room.me()) fight.swing(message.seat)
+    }
+  }
+
+  /** The best crash again, from the same messages, with a camera of its own. */
+  function rewind(clip: Clip, final: StreetState) {
+    const spot = spotOf(clip)
+    if (!spot) return update(final)
+    replay = { clip, final, from: performance.now(), next: 0, clock: clip.entries[0].at }
+    runs = []
+    visitors.clear()
+    const { seat, by, direction } = clip.crash
+    hud.replay(room.person(seat).name, by === null ? null : room.person(by).name)
+    const side = Math.sign(spot.z) || 1, eye = at(spot.x + direction * 8.5, side * -4.4), fallen = room.actor(seat)!.pos
+    const height = isCrowded(clip) ? 3.2 : 1.7 // over the heads, under the trees
+    const look = new THREE.Vector3()
+    rig.film(view => {
+      const { x, z } = at(spot.x, spot.z)
+      look.set(x, city.groundAt(x, z), z).lerp(fallen, 0.5)
+      view.pos.set(eye.x, city.groundAt(eye.x, eye.z) + height, eye.z)
+      view.look.copy(look).setY(look.y + 1)
+      view.fov = 44
+    })
+    play()
+  }
+
+  function play() {
+    const { clip: { entries } } = replay!
+    while (replay!.next < entries.length && entries[replay!.next].at <= replay!.clock) {
+      const { message, at } = entries[replay!.next++], { clock } = replay!
+      replay!.clock = at // the cars start when the message came
+      if (message.type === 'state') room.stage(message.players)
+      else apply(message)
+      replay!.clock = clock
+    }
+  }
+
+  /** Returns the seconds of this frame in the street, which are fewer in slow motion. */
+  function advance(dt: number) {
+    if (!replay) return dt
+    const { clip, from, final } = replay, slow = dt * paceOf(clip, replay.clock)
+    replay.clock += slow * 1000
+    if (replay.clock < clip.until) { play(); return slow }
+    endReplay()
+    update({ ...final, ends_in_ms: Math.max(0, final.ends_in_ms - (performance.now() - from)) })
+    return dt
+  }
+
+  function endReplay() {
+    if (!replay) return
+    replay = null
+    runs = []
+    visitors.clear()
+    hud.replay(null)
+    room.stage(null)
   }
 
   const who = (seat: number | null) => seat === null ? null : { me: seat === room.me(), name: room.person(seat).name }
 
   function driveCars(f: Frame) {
-    const now = performance.now()
+    const now = clock()
     cars = runs.flatMap(({ wave, startsAt }) => {
       const { id, kind, lanes, count, direction, speed } = wave
       const gone = speed * (now - startsAt) / 1000
+      if (kind === 'amague' || gone < 0) return []
       return lanes.flatMap(lane => Array.from({ length: count }, (_, i) => {
         const p = at(direction * (gone - START - i * CARS[kind].gap), LANES[lane])
-        const model = kind === 'colectivo' ? kind : MODELS[(id * 7 + lane * 3 + i) % MODELS.length]
+        const model = SPECIAL[kind] ?? MODELS[(id * 7 + lane * 3 + i) % MODELS.length]
         return { ...p, id: String(id * 9 + lane * 3 + i + 1), key: model, speed, heading: Math.atan2(edge.dx * direction, edge.dz * direction) }
       }))
     })
@@ -228,7 +382,8 @@ export function createStreet(world: World, host: HTMLElement, input: Input, room
     if (near < SHAKES_WITHIN) rig.shake(1.6 * (1 - near / SHAKES_WITHIN) * f.dt)
     if (!cars.length || (sincePuff += f.dt) < PUFF_SECONDS) return
     sincePuff = 0
-    const { x, z } = anyOf(cars)
+    const { x, z, key } = anyOf(cars)
+    if (key === 'truck') for (let i = 0; i < 6; i++) dust.puff({ x, y: city.groundAt(x, z) + 1.2, z, vx: Math.random() * 5 - 2.5, vy: 1 + Math.random() * 2, vz: Math.random() * 5 - 2.5, size: [0.12, 0.3], color: WATER, alpha: 0.8, seconds: 0.7, falls: 6 })
     dust.puff({ x, y: city.groundAt(x, z) + 0.15, z, vy: 0.5, size: [0.3, 1.3], color: SMOKE, alpha: 0.3, seconds: 0.8 })
   }
 
@@ -262,14 +417,20 @@ export function createStreet(world: World, host: HTMLElement, input: Input, room
   /** Returns true when the key was for a lane. */
   function pick(lane: number) {
     if (!isOut(room.me()) || !(lane in LANES)) return false
-    room.send({ type: 'lane', lane })
+    room.send({ type: 'lane', lane, kind: hud.order })
     return true
   }
 
   function lost() {
-    if (isOut(room.me()) && rig.filming) rig.follow(player)
-    state = null
+    if (rig.filming) rig.follow(player)
+    if (replay) hud.replay(null)
+    replay = state = null
     runs = []
+    tape.clear()
+    visitors.clear()
+    player.boost = player.traction = 1
+    player.stand(null)
+    player.face(null)
     world.look.dim(false)
     hold()
     hud.hide()
@@ -280,24 +441,41 @@ export function createStreet(world: World, host: HTMLElement, input: Input, room
     hud,
     pick,
     colorOf: (seat: number): string | undefined => seat === room.me() ? MINE : COLORS[seat],
-    receive(message: StreetState | Struck | Crash | { type: 'swing'; seat: number }) {
-      if (message.type === 'street') return update(message)
-      if (message.type === 'struck') return strike(message)
-      if (message.type === 'crash') return crash(message)
-      if (message.seat !== room.me()) fight.swing(message.seat)
+    receive(message: StreetMessage) {
+      const now = performance.now()
+      if (replay) {
+        if (message.type === 'street') Object.assign(replay, { final: message, from: now })
+        return
+      }
+      const clip = message.type === 'street' && message.phase === 'over' && state?.phase === 'play' && tape.best(room.me())
+      if (clip) return rewind(clip, message)
+      tape.add(message, now)
+      apply(message)
     },
-    get engines(): Emitter[] { return cars.map(({ id, x, z, speed, key }) => ({ id: Number(id), x, z, speed, kind: key === 'colectivo' ? 'bondi' : 'auto' })) },
+    record(players: Position[]) { if (!replay && state?.phase === 'play') tape.add({ type: 'state', players }, performance.now()) },
+    get pace() { return replay ? paceOf(replay.clip, replay.clock) : 1 },
+    get engines(): Emitter[] { return cars.map(({ id, x, z, speed, key }) => ({ id: Number(id), x, z, speed, kind: key === 'colectivo' ? 'bondi' : key === 'moto' ? 'moto' : 'auto' })) },
     /** The server moves this player now. */
-    carries: (seat: number) => fight.pushed(seat) || isOut(seat) || (seat === room.me() ? held() : !!walker(seat)?.down),
+    carries: (seat: number) => fight.pushed(seat) || isOut(seat) || !!holderOf(seat) || (seat === room.me() ? held() : !!walker(seat)?.down),
     clothes: (seat: number) => CLOTHES[seat],
     hit() {
-      if (state?.phase === 'play' && walker(room.me()) && !held()) fight.hit()
+      if (isOut(room.me()) && !replay) return hud.nextOrder()
+      if (state?.phase === 'play' && !replay && walker(room.me()) && !held() && fight.hit()) pressedAt = performance.now()
     },
     pin: (): Marker[] => [],
-    update(f: Frame) {
+    update(real: Frame) {
+      const f = { ...real, dt: advance(real.dt) }
+      if (pressedAt && !input.held('latigazo')) pressedAt = 0
+      if (pressedAt && performance.now() - pressedAt > HOLD_MS) {
+        pressedAt = 0
+        room.send({ type: 'grab' })
+      }
       fight.update(f.dt, f.t)
       driveCars(f)
+      visitors.update(f, clock())
       crowd.update(f)
+      drawGrabs()
+      wade(f.dt)
       drawRings(f.t)
       dust.update(Math.min(f.dt, 0.1))
       celebrate(f.dt)
@@ -307,6 +485,7 @@ export function createStreet(world: World, host: HTMLElement, input: Input, room
       lost()
       arena.clear()
       edge = to
+      visitors.move(to)
     },
   }
 }

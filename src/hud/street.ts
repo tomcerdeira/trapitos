@@ -1,6 +1,6 @@
 import './street.css'
 import type { Input } from '../core/inputTypes'
-import type { StreetState } from '../online/socket'
+import type { Order, StreetState, VisitorKind } from '../online/socket'
 import type { Progress } from '../online/progress'
 import { h, show, text } from './dom'
 import { createLevel } from './level'
@@ -12,6 +12,12 @@ import { createSpeech } from './speech'
 const LIVES = 3
 const STUCK_MS = 2000
 const NEWS_MS = 2600
+const ORDERS: readonly [Order, string][] = [['auto', 'Auto'], ['moto', 'Moto'], ['colectivo', 'Bondi'], ['amague', 'Amague']]
+const WARNINGS: Record<VisitorKind | 'sodero', [string, string]> = {
+  paseador: ['¡Perros sueltos!', 'Te arrastran a otro carril'],
+  marcha: ['¡Corte de calle!', 'Dos carriles cerrados'],
+  sodero: ['¡El sodero!', 'Deja el carril mojado'],
+}
 const LANE_KEYS = ['precio1', 'precio2', 'precio3'] as const
 
 type Walker = StreetState['players'][number] & { person: Person; color: string }
@@ -41,18 +47,31 @@ export function createStreetHud(host: HTMLElement, input: Input, pick: (lane: nu
   const hit = h('button.btn.lleno.trapazo', { type: 'button', hidden: true }, 'Trapazo', h('kbd.tecla', {}, KEY.latigazo))
   input.bind(hit, 'latigazo')
   const lanes = LANE_KEYS.map((key, i) => h('button.btn', { type: 'button', onclick: () => pick(i) }, h('kbd.tecla', {}, KEY[key]), `Carril ${i + 1}`))
-  const picker = h('div.carriles', { hidden: true }, h('p', {}, '¿Por dónde mandás los autos?'), h('div', {}, ...lanes))
+  let order = 0, chosen: number | null = null
+  const what = h('button.btn', { type: 'button', onclick: () => nextOrder() })
+  const again = h('div.repeticion', { hidden: true })
+  const picker = h('div.carriles', { hidden: true }, h('div', {}, h('p', {}, '¿Qué mandás y por dónde?'), what), h('div', {}, ...lanes))
   const verdict = h('h2.fina'), ranking = h('ol.vivos')
   const result = h('section.espera.resultado', { hidden: true, 'aria-label': 'Resultado' }, verdict, ranking)
   const onward = h('p', { role: 'timer' })
   const ending = h('div.fin', { hidden: true }, h('b.fina', {}, 'Fin de la partida'), onward)
   const level = createLevel()
-  host.append(board, news, list, picker, ending, result, level.el, level.pop)
+  host.append(again, board, news, list, picker, ending, result, level.el, level.pop)
   const speech = createSpeech(host, h('div'), () => false)
   let endsAt = 0
   let phase: StreetState['phase'] | null = null
   let drawn = ''
   let last: readonly Walker[] = []
+  let waiting: Progress | null | undefined
+
+  function drawOrder() { what.replaceChildren(h('kbd.tecla', {}, KEY.latigazo), h('span', {}, ORDERS[order][1])) }
+  drawOrder()
+  /** The lane stays, so the server only gets the new vehicle. */
+  function nextOrder() {
+    order = (order + 1) % ORDERS.length
+    drawOrder()
+    if (chosen !== null) pick(chosen)
+  }
 
   function tellOut(name: string) {
     const who = h('b')
@@ -64,7 +83,30 @@ export function createStreetHud(host: HTMLElement, input: Input, pick: (lane: nu
 
   return {
     hit,
-    progress(now: Progress | null) { if (phase === 'over') level.tell(now) },
+    nextOrder,
+    get order() { return ORDERS[order][0] },
+    /** It can come during the replay, before the result shows. */
+    progress(now: Progress | null) { if (phase === 'over') level.tell(now); else if (phase) waiting = now },
+    /** `name` flew, and `by` pushed them. Null ends it. */
+    replay(name: string | null, by: string | null = null) {
+      host.classList.toggle('repite', name !== null)
+      show(again, name !== null)
+      if (name === null) return
+      const [flew, pushed] = [h('b'), h('b')]
+      flew.textContent = name // a name is never translated
+      pushed.textContent = by
+      again.replaceChildren(h('h2.fina', {}, 'La jugada de la partida'), h('p', {}, flew, h('span', {}, 'voló por el aire')), ...(by === null ? [] : [h('p', {}, h('span', {}, 'Gracias a'), pushed)]))
+    },
+    warn(kind: VisitorKind | 'sodero') { speech.shout(WARNINGS[kind][0], 'neutro', WARNINGS[kind][1], 'ya') },
+    swept(kind: VisitorKind) { speech.shout(kind === 'marcha' ? '¡Te corrió la marcha!' : '¡Te llevaron los perros!', 'mal', undefined, 'ya') },
+    grab(me: boolean, by: Who) {
+      if (me) speech.shout('¡Te agarraron!', 'mal', `Te tiene ${by.name}`, 'ya')
+      else if (by.me) speech.shout('¡Lo agarraste!', 'bien', 'Llevalo al carril rojo', 'ya')
+    },
+    fooled(mine: boolean, count: number) {
+      if (mine && count) speech.shout('¡Cayeron!', 'bien', 'Corrieron por tu amague', 'ya')
+      else speech.shout('¡Era mentira!', 'neutro', undefined, 'ya')
+    },
     show(next: StreetState, mySeat: number, walkers: readonly Walker[]) {
       const before = phase, isOver = next.phase === 'over', me = walkers.find(w => w.seat === mySeat)
       phase = next.phase
@@ -77,6 +119,7 @@ export function createStreetHud(host: HTMLElement, input: Input, pick: (lane: nu
       show(picker, isOut)
       show(result, isOver)
       show(ending, isOver)
+      chosen = me?.lane ?? null
       lanes.forEach((button, i) => button.classList.toggle('lleno', me?.lane === i))
       text(count, `Quedan ${walkers.filter(w => w.lives).length}`)
       const order = [...walkers].sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0) || b.lives - a.lives || a.seat - b.seat)
@@ -94,6 +137,8 @@ export function createStreetHud(host: HTMLElement, input: Input, pick: (lane: nu
       if (phase === 'countdown') speech.shout('¡El último en la calle!', 'neutro', 'Si tu carril se pone rojo, salí', 'ya')
       if (phase === 'play' && before) speech.shout('¡Dale!', 'bien', undefined, 'ya')
       if (!isOver) return
+      if (waiting !== undefined) level.tell(waiting)
+      waiting = undefined
       const winners = walkers.filter(w => w.rank === 1), won = me?.rank === 1
       text(verdict, winners.length > 1 ? 'Empate' : won ? 'Sos el último en pie' : `Saliste ${me?.rank}º`)
       ranking.replaceChildren(...order.map(rankLine))
@@ -121,6 +166,8 @@ export function createStreetHud(host: HTMLElement, input: Input, pick: (lane: nu
     hide() {
       phase = null
       last = []
+      waiting = undefined
+      chosen = null
       drawn = ''
       for (const el of [board, list, hit, picker, result, ending]) show(el, false)
       level.clear()

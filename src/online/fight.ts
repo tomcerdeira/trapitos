@@ -12,13 +12,13 @@ const PUSHED_MS = 450
 const THUD_SECONDS = 0.38
 
 /** The rag hits of the mini games. The room server decides which ones land. `rivals` lists the seats that this seat can hit. */
-export function createFight({ sound }: World, room: Room, rivals: (seat: number) => readonly number[]) {
+export function createFight({ sound }: World, room: Room, rivals: (seat: number) => readonly number[], clock = () => performance.now()) {
   const blows = new Pelea()
   const swings = new Map<number, number>()
   const pushedUntil = new Map<number, number>()
   let swungAt = 0
 
-  const pushed = (seat: number) => performance.now() < (pushedUntil.get(seat) ?? 0)
+  const pushed = (seat: number) => clock() < (pushedUntil.get(seat) ?? 0)
 
   function swing(seat: number) {
     const actor = room.actor(seat)
@@ -36,19 +36,20 @@ export function createFight({ sound }: World, room: Room, rivals: (seat: number)
     root: blows.root,
     pushed,
     swing,
-    /** The local player swings before the server answers. */
+    /** The local player swings before the server answers. Returns false when it is too soon. */
     hit() {
       const now = performance.now()
-      if (pushed(room.me()) || now - swungAt < SWING_MS) return
+      if (pushed(room.me()) || now - swungAt < SWING_MS) return false
       swungAt = now
       swing(room.me())
       room.send({ type: 'hit' })
+      return true
     },
     /** Returns the direction of the push. */
     blow(seat: number, from: Vec2, fell: boolean): Vec2 | null {
       const actor = room.actor(seat)
       if (!actor) return null
-      pushedUntil.set(seat, performance.now() + PUSHED_MS)
+      pushedUntil.set(seat, clock() + PUSHED_MS)
       actor.hurt(from, fell)
       const { x, y, z } = actor.pos
       const far = Math.hypot(x - from.x, z - from.z) || 1

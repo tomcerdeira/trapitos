@@ -8,7 +8,7 @@ import type { TalkClip } from './bake'
 import type { FolkName } from './clips'
 import { Person } from './person'
 import { type NearBoxes, clearLine, slide } from './solid'
-import type { Npc, NpcRole } from './types'
+import type { Dog, Npc, NpcRole } from './types'
 import { type Look, casting } from './wardrobe'
 
 const TALK: Partial<Record<NpcRole, TalkClip>> = { policia: 'firme', mio: 'explica', chorro: 'duda', jefe: 'discute', traidor: 'discute' }
@@ -24,6 +24,7 @@ export class Actor extends Person implements Npc {
   readonly id = ids++
   readonly root = new THREE.Group()
   talk?: TalkClip
+  dogs?: readonly Dog[]
   checked = false
   cast: FolkName
   private _mood: Npc['mood'] = 'quieto'
@@ -128,7 +129,7 @@ export class Actor extends Person implements Npc {
     const going = this.speed > 0.35 && !BUSY.includes(this._mood)
     const taunt = this.role === 'rival' && (this.mood === 'festeja' || this.mood === 'habla')
     const still = this.mood === 'camina' || this.mood === 'corre' ? 'quieto' : this.mood === 'habla' ? this.talking() : this.mood
-    this.set(going ? (this.speed > 2.7 ? 'corre' : 'camina') : taunt ? 'burla' : still)
+    this.set(going ? this.dogs ? 'perro' : (this.speed > 2.7 ? 'corre' : 'camina') : taunt ? 'burla' : still)
     this.root.position.set(this.x, this.y, this.z)
     this.root.rotation.y = this.heading
   }

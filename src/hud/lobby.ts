@@ -20,8 +20,9 @@ export const GAMES: Record<GameId, { name: string; how: string }> = {
 const STREET_GUIDE: readonly [string, string][] = [
   ['Carril rojo', 'Vienen autos. Salí rápido'],
   ['Trapazo', 'Empuja a los otros a otro carril'],
+  ['Trapazo apretado', 'Agarra a uno. Llevalo al carril rojo'],
   ['Tres vidas', 'Cada auto que te pisa saca una'],
-  ['Si quedás afuera', 'Elegís por qué carril vienen los autos'],
+  ['Si quedás afuera', 'Elegís qué viene y por qué carril'],
 ]
 
 const minutes = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
@@ -35,6 +36,7 @@ const PRIZES: Record<PrizeKind, readonly [string, string, string]> = {
   run_over: ['No miró al cruzar', 'golpe', 'golpes'],
   captures: ['Vino a copar', 'esquina', 'esquinas'],
   sent: ['Manda desde la vereda', 'atropellado', 'atropellados'],
+  grabs: ['Abrazo de oso', 'abrazo', 'abrazos'],
   objects: ['Manoteó todo', 'objeto', 'objetos'],
 }
 

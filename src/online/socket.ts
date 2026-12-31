@@ -16,7 +16,7 @@ export type DropKind = 'trapo' | 'mate' | 'conos'
 export type PassKind = 'pelota' | 'caballos' | 'taxi' | 'bicis' | 'hinchada' | 'limusina' | 'deportivo' | 'colectivo'
 export interface Pass { kind: PassKind; direction: 1 | -1; z: number; sway: number; speed: number; half_length: number; half_width: number; starts_in_ms: number }
 /** What a player did more than usual in the match. */
-export type PrizeKind = 'hits' | 'throws' | 'falls' | 'struck' | 'run_over' | 'captures' | 'objects' | 'sent'
+export type PrizeKind = 'hits' | 'throws' | 'falls' | 'struck' | 'run_over' | 'captures' | 'objects' | 'sent' | 'grabs'
 export interface Prize { kind: PrizeKind; count: number }
 export interface MatchState {
   type: 'match'
@@ -37,20 +37,31 @@ export interface Struck { type: 'struck'; seat: number; by: number | null; fell:
 export interface Took { type: 'took'; seat: number; kind: DropKind }
 /** The two mini games. The room server uses the same names. */
 export type GameId = 'copa-la-cuadra' | 'el-ultimo-en-la-calle'
+/** What a player who is out can send. `amague` is only the horn. */
+export type Order = 'auto' | 'moto' | 'colectivo' | 'amague'
+/** A dog walker or a protest. They push the players out of their lanes. */
+export type VisitorKind = 'paseador' | 'marcha'
 /** Cars in one or two lanes. They come one behind the other, and the first is `START` away when the wave starts. */
-export interface Wave { id: number; kind: 'auto' | 'colectivo'; lanes: number[]; count: number; direction: 1 | -1; speed: number; age_ms: number }
+export interface Wave { id: number; kind: Order | 'sodero'; lanes: number[]; count: number; direction: 1 | -1; speed: number; age_ms: number }
 export interface StreetState {
   type: 'street'
   phase: 'countdown' | 'play' | 'over'
   ends_in_ms: number
   waves: Wave[]
+  visitor: { kind: VisitorKind; lanes: number[]; direction: 1 | -1; age_ms: number } | null
+  /** The lane where the soda truck went. */
+  wet: number | null
   /** `rank` is null while the player has lives. After the match everybody has one, and 1 wins. */
-  players: { seat: number; lives: number; down: boolean; safe: boolean; rank: number | null; lane: number | null; xp: number; prize: Prize | null }[]
+  players: { seat: number; lives: number; down: boolean; safe: boolean; rank: number | null; lane: number | null; holds: number | null; xp: number; prize: Prize | null }[]
 }
 /** A car took a life. `by` pushed the player in front of it, and `sender` picked its lane from the sidewalk. */
 export interface Crash { type: 'crash'; seat: number; by: number | null; sender: number | null; direction: 1 | -1 }
-type Message = MatchState | StreetState | Crash | Struck | Took | { type: 'swing'; seat: number } | Joined | { type: 'looks'; looks: Looks } | { type: 'state'; players: Position[] } | { type: 'whistle'; seat: number } | { type: 'shout'; seat: number; id: number } | { type: 'result'; id: string } | { type: 'pong' }
-export type Action = { type: 'move'; x: number; z: number } | { type: 'play'; game: GameId; team_size: number } | { type: 'lane'; lane: number } | { type: 'shout'; id: number } | { type: 'whistle' | 'ping' | 'leave' | 'hit' }
+export interface Grab { type: 'grab'; seat: number; by: number }
+/** A fake car: `fooled` players left its lane. */
+export interface Fooled { type: 'fooled'; by: number | null; fooled: number }
+export type StreetMessage = StreetState | Struck | Crash | Grab | Fooled | { type: 'swing'; seat: number }
+type Message = MatchState | StreetMessage | Took | Joined | { type: 'looks'; looks: Looks } | { type: 'state'; players: Position[] } | { type: 'whistle'; seat: number } | { type: 'shout'; seat: number; id: number } | { type: 'result'; id: string } | { type: 'pong' }
+export type Action = { type: 'move'; x: number; z: number } | { type: 'play'; game: GameId; team_size: number } | { type: 'lane'; lane: number; kind: Order } | { type: 'shout'; id: number } | { type: 'whistle' | 'ping' | 'leave' | 'hit' | 'grab' }
 
 function decodeSnapshot(data: ArrayBuffer, identity: Joined | null): Message | null {
   const count = (data.byteLength - 1) / SNAPSHOT_PLAYER_BYTES

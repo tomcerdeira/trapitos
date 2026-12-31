@@ -13,7 +13,7 @@ const GUIDE_KEYS: [string[], string][] = [[['S'], 'Dale, dale'], [['W'], 'Para a
 const SHOUT_KEYS: [string[], string] = [['1', '2', '3', '4'], 'Gritar']
 const ONLINE_KEYS: Record<GameId, [string[], string][][]> = {
   'copa-la-cuadra': [KEYS.slice(0, 2), [KEYS[2], KEYS[4], SHOUT_KEYS]],
-  'el-ultimo-en-la-calle': [KEYS.slice(0, 2), [KEYS[2], KEYS[4], SHOUT_KEYS, [['1', '2', '3'], 'Elegir el carril, si quedaste afuera']]],
+  'el-ultimo-en-la-calle': [KEYS.slice(0, 2), [KEYS[2], KEYS[4], [['F'], 'Apretado: agarrar a uno'], SHOUT_KEYS, [['1', '2', '3'], 'Elegir el carril, si quedaste afuera'], [['F'], 'Elegir qué mandás, si quedaste afuera']]],
 }
 const TOUCHES: [string, string][] = [
   ['Pulgar izquierdo', 'Caminar. A fondo, correr'], ['Arrastrar a la derecha', 'Mirar'], ['Pellizcar', 'Acercar'], ['Tocar el mapita', 'Mapa'],
