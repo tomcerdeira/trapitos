@@ -85,6 +85,7 @@ class Voz {
     this.dist = l.dist
     this.doppler = 1
     this.rapidez = Math.abs(e.speed)
+    this.marcha = 0
     this.rpm = c.ralenti
     this.iba = this.rapidez > 3
     for (const k of this.lazos) k.afinar(this.rpm, ctx.currentTime)
