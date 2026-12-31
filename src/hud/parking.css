@@ -57,9 +57,8 @@
   .papel b { font-size: 16px; }
   .papel span { font-size: 12px; }
   .ordenes { left: auto; right: var(--der); transform: none; justify-items: end; gap: 8px; }
-  .ordenes > div:last-child { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .sala .ordenes .btn { min-width: 112px; min-height: 54px; font-size: 15px; }
-  .ordenes .ve { gap: 8px; }
+  .ordenes > div { gap: 8px; }
+  .sala .ordenes .btn { min-width: 100px; min-height: 54px; padding-inline: 8px; font-size: 14px; }
   .ordenes .ve p { min-width: 112px; padding: 3px 8px 5px; }
   .ordenes .ve b { font-size: 22px; }
   .ordenes .ve span { font-size: 11px; }
@@ -69,4 +68,5 @@
 @media (max-width: 700px) and (orientation: portrait) {
   .autos { top: calc(var(--arr) + 76px); }
   .sala > .clavadas { top: calc(var(--arr) + 140px); }
+  .ordenes > div:last-child { display: grid; grid-template-columns: 1fr 1fr; }
 }

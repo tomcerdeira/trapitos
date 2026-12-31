@@ -150,7 +150,7 @@ export function createParkingHud(host: HTMLElement, input: Input, act: { accuse(
     title.replaceChildren(name(h('b'), of(liar)!), ' ', h('span', {}, isCaught ? 'mentía. ¡Lo descubrieron!' : 'mentía. Nadie se dio cuenta'))
     rivals.replaceChildren()
     show(picker, true)
-    speech.shout(isLiar() ? isCaught ? '¡Te descubrieron!' : '¡Los engañaste!' : isCaught ? '¡Lo descubrieron!' : '¡Los engañó!', gained ? 'bien' : 'mal', gained ? `+${points(gained)}` : 'Sin puntos', 'ya')
+    speech.shout(isLiar() ? isCaught ? '¡Te descubrieron!' : '¡Los engañaste!' : isCaught ? '¡Lo descubrieron!' : '¡Los engañó!', isCaught === isLiar() ? 'mal' : 'bien', gained ? `+${points(gained)}` : 'Sin puntos', 'ya')
   }
 
   return {
