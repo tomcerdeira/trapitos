@@ -44,7 +44,8 @@ export class Flag {
   private readonly cloth: THREE.Mesh<THREE.PlaneGeometry>
   private readonly at = new Float64Array(COLUMNS * ROWS * 3)
   private readonly old = new Float64Array(COLUMNS * ROWS * 3)
-  private readonly links: [number, number, number][] = []
+  /** Two points, the length between them, and how much of the pull moves each one. The pole holds the first column. */
+  private readonly links: { i: number; j: number; length: number; ka: number; kb: number }[] = []
   private readonly last = new THREE.Vector3(Infinity)
   private left = 0
 
@@ -59,7 +60,9 @@ export class Flag {
     this.root.add(this.pole, this.cloth)
     const w = WIDTH / (COLUMNS - 1), h = HEIGHT / (ROWS - 1)
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLUMNS; c++) for (const [dc, dr] of [[1, 0], [0, 1], [1, 1], [-1, 1], [2, 0]]) {
-      if (c + dc >= 0 && c + dc < COLUMNS && r + dr < ROWS) this.links.push([r * COLUMNS + c, (r + dr) * COLUMNS + c + dc, Math.hypot(dc * w, dr * h)])
+      if (c + dc < 0 || c + dc >= COLUMNS || r + dr >= ROWS) continue
+      const share = c && c + dc ? 0.5 : 1
+      this.links.push({ i: (r * COLUMNS + c) * 3, j: ((r + dr) * COLUMNS + c + dc) * 3, length: Math.hypot(dc * w, dr * h), ka: c ? share : 0, kb: c + dc ? share : 0 })
     }
   }
 
@@ -84,21 +87,18 @@ export class Flag {
       if (!c) continue
       const gust = 1 + 0.45 * Math.sin(t * 5.1 + r * 0.5) + 0.3 * Math.sin(t * 9.7 - c * 0.7)
       const side = 1.1 * Math.sin(t * 7.3 - c * 0.85 + r * 0.25)
-      const push = [(wind.x * gust - wind.z * side) * DRAG, -GRAVITY + 0.6 * Math.sin(t * 6 + c), (wind.z * gust + wind.x * side) * DRAG]
-      for (let k = 0; k < 3; k++) {
-        const now = at[i + k]
-        at[i + k] = now + (now - old[i + k]) * keep + push[k] * STEP * STEP
-        old[i + k] = now
-      }
+      const x = at[i], y = at[i + 1], z = at[i + 2]
+      at[i] = x + (x - old[i]) * keep + (wind.x * gust - wind.z * side) * DRAG * STEP * STEP
+      at[i + 1] = y + (y - old[i + 1]) * keep + (-GRAVITY + 0.6 * Math.sin(t * 6 + c)) * STEP * STEP
+      at[i + 2] = z + (z - old[i + 2]) * keep + (wind.z * gust + wind.x * side) * DRAG * STEP * STEP
+      old[i] = x; old[i + 1] = y; old[i + 2] = z
     }
     const pin = new THREE.Vector3()
     for (let turn = 0; turn < TURNS; turn++) {
       for (let r = 0; r < ROWS; r++) this.pin(r, pin).toArray(at, r * COLUMNS * 3)
-      for (const [a, b, length] of links) {
-        const i = a * 3, j = b * 3
+      for (const { i, j, length, ka, kb } of links) {
         const x = at[j] - at[i], y = at[j + 1] - at[i + 1], z = at[j + 2] - at[i + 2]
-        const now = Math.hypot(x, y, z) || 1e-6, pull = (now - length * this.size) / now
-        const [ka, kb] = [a % COLUMNS ? b % COLUMNS ? 0.5 : 1 : 0, b % COLUMNS ? a % COLUMNS ? 0.5 : 1 : 0]
+        const now = Math.sqrt(x * x + y * y + z * z) || 1e-6, pull = (now - length * this.size) / now
         at[i] += x * pull * ka; at[i + 1] += y * pull * ka; at[i + 2] += z * pull * ka
         at[j] -= x * pull * kb; at[j + 1] -= y * pull * kb; at[j + 2] -= z * pull * kb
       }

@@ -180,14 +180,14 @@ export class City {
     const [px, pz] = [x - b.cx, z - b.cz]
     const p = b.pts
     const n = p.length / 2
-    let [best, nx, nz, inside] = [Infinity, 0, 1, false]
+    let [near, best, nx, nz, inside] = [Infinity, Infinity, 0, 1, false]
     for (let i = 0, j = n - 1; i < n; j = i++) {
       const [ax, az, bx, bz] = [p[j * 2], p[j * 2 + 1], p[i * 2], p[i * 2 + 1]]
       const [ex, ez] = [bx - ax, bz - az]
       const u = Math.min(1, Math.max(0, ((px - ax) * ex + (pz - az) * ez) / (ex * ex + ez * ez || 1)))
       const [dx, dz] = [px - ax - ex * u, pz - az - ez * u]
-      const d = Math.hypot(dx, dz)
-      if (d < best) { best = d; const l = d || 1; nx = dx / l; nz = dz / l; if (d < 1e-4) { const m = Math.hypot(ex, ez) || 1; nx = ez / m; nz = -ex / m } }
+      const square = dx * dx + dz * dz
+      if (square < near) { near = square; best = Math.sqrt(square); const l = best || 1; nx = dx / l; nz = dz / l; if (best < 1e-4) { const m = Math.hypot(ex, ez) || 1; nx = ez / m; nz = -ex / m } }
       if (az > pz !== bz > pz && px < ((bx - ax) * (pz - az)) / (bz - az) + ax) inside = !inside
     }
     return inside ? { dist: -best, nx: -nx, nz: -nz } : { dist: best, nx, nz }
