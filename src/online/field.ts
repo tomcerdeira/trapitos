@@ -12,7 +12,7 @@ import { pop } from './drops'
 import type { Dust } from './dust'
 import { clothOf } from './flag'
 import type { Grid } from './grid'
-import { chevron, LIFT, roadPaint } from './paint'
+import { chevron, GOLD, LIFT, roadPaint } from './paint'
 import type { Field } from './places'
 import type { Obstacle, Team } from './socket'
 
@@ -32,7 +32,6 @@ const PENNANT = 0.5
 const LINE = { behind: 3.5, half: 2.9, high: 3.1, rags: 4 }
 const FANS = 12
 const PARTY_SECONDS = 4.5
-const GOLD = '#ffc944'
 const PAD = { radius: 0.95, high: 0.3, arrows: 5 }
 const BOUNCE_SECONDS = 0.5
 const CRATES = [[3, 3], [3, 3], [3, 2], [2, 1]] as const
@@ -69,7 +68,7 @@ export function createField({ city, crowd, puesto, sound }: World, dust: Dust) {
   const hungAt = new WeakMap<THREE.Mesh, number>()
   let fans: { npc: Npc; team: Team; rests: Npc['mood'] }[] = []
   let partyUntil = [0, 0]
-  let rooms: THREE.InstancedMesh[] = []
+  let batches: THREE.InstancedMesh[] = []
 
   const ground = ({ x, z }: Vec2, up = 0) => new THREE.Vector3(x, city.groundAt(x, z) + up, z)
   const world = (x: number, z: number, up = 0) => ground(pointIn(place!.frame, x, z), up)
@@ -85,7 +84,7 @@ export function createField({ city, crowd, puesto, sound }: World, dust: Dust) {
     mesh.frustumCulled = false
     mesh.castShadow = material === steel || material === plain
     mesh.receiveShadow = true
-    rooms.push(mesh)
+    batches.push(mesh)
     root.add(mesh)
   }
 
@@ -233,8 +232,8 @@ export function createField({ city, crowd, puesto, sound }: World, dust: Dust) {
     boxes = []
     for (const { npc } of fans) crowd.remove(npc)
     fans = []
-    for (const mesh of rooms) mesh.dispose()
-    rooms = []
+    for (const mesh of batches) mesh.dispose()
+    batches = []
     pads = []
     root.clear()
     place = null

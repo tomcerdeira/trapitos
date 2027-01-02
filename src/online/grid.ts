@@ -13,7 +13,6 @@ export class Grid {
   private readonly rows: number
   private readonly walls: Uint8Array
   private readonly far = new Map<string, Float32Array>()
-
   private readonly pads: readonly Pad[]
 
   constructor({ halfLength, halfWidth, walls, pads }: Pick<Field, 'halfLength' | 'halfWidth' | 'walls' | 'pads'>) {

@@ -307,7 +307,7 @@ export function createBanners(world: World, room: Room, dust: Dust): Goals {
       field.party(winner, FANS_PARTY_SECONDS)
       return podium(city, place, grid, winner, winners, seatsOf(false))
     },
-    mate: () => !!target,
+    hasMate: () => !!target,
     carry() {
       const mine = holds(room.me())
       if (mine < 0 || !grid || !place) return null

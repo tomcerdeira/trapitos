@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 
 export const LIFT = 0.03
+export const GOLD = '#ffc944'
 export const roadPaint = (opacity: number, color = '#ffffff') => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })
 
 export const chevron = (size: number) => {

@@ -4,7 +4,7 @@ import { mateModel } from '../people/props'
 import { cono } from '../puesto/muebles'
 import type { Puesto } from '../puesto/puesto'
 import type { Dust } from './dust'
-import { roadPaint } from './paint'
+import { GOLD, roadPaint } from './paint'
 import type { DropKind } from './socket'
 
 const FALL_FROM = 9
@@ -13,7 +13,6 @@ const FLOATS_AT = 0.9
 const TAKE_SECONDS = 0.32
 const VANISH_SECONDS = 0.25
 const LIFT = 0.05
-const GOLD = '#ffc944'
 const RAY_HEIGHT = 5
 const WET_CLOTH = 2
 const CONES = 4

@@ -47,7 +47,7 @@ export interface Goals {
   news?(news: News, team: Team): void
   jumped?(seat: number): void
   party?(winner: Team): { players: Position[]; shot: Seat['view'] } | null
-  mate?(): boolean
+  hasMate?(): boolean
   carry?(): { left: number; whole: number; hits: number } | null
   radar?(mine: Team | undefined): Radar | null
   update(t: number, dt: number): void
@@ -70,8 +70,7 @@ export function createMatch(world: World, host: HTMLElement, input: Input, room:
   root.add(goals.root, passers.root, drops.root, ...dust.points)
   const circle = new THREE.RingGeometry(0.36, 0.46, 28).rotateX(-Math.PI / 2)
   const rings = TEAM_COLORS.map(color => {
-    const ring = new THREE.InstancedMesh(circle, roadPaint(0.9), ROOM_LIMIT)
-    ring.material.color.set(color)
+    const ring = new THREE.InstancedMesh(circle, roadPaint(0.9, color), ROOM_LIMIT)
     ring.frustumCulled = false
     ring.count = 0
     root.add(ring)
@@ -368,7 +367,7 @@ export function createMatch(world: World, host: HTMLElement, input: Input, room:
       land()
       goals.update(f.t, f.dt)
       const mine = teamOf(room.me())
-      hud.carry(goals.carry?.() ?? null, mine, !!goals.mate?.())
+      hud.carry(goals.carry?.() ?? null, mine, !!goals.hasMate?.())
       hud.radar(goals.radar?.(mine) ?? null, f.t)
       kickDust(f.dt)
       passers.update(f)

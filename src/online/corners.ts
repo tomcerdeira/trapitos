@@ -3,13 +3,12 @@ import type { City, Edge } from '../city/city'
 import { TEAM_COLORS } from '../hud/teams'
 import type { Sound } from '../sound/sound'
 import { type dropModels, moveFence, pop } from './drops'
-import { LIFT, roadPaint } from './paint'
+import { GOLD, LIFT, roadPaint } from './paint'
 import type { Goals } from './match'
 import type { CornersState, Team } from './socket'
 
 const LINE = 0.18
 const NEUTRAL = '#f6eedd'
-const GOLD = '#ffc944'
 
 function paintDouble() {
   const canvas = document.createElement('canvas')
