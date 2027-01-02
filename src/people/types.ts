@@ -1,5 +1,6 @@
 import type * as THREE from 'three'
 import type { Frame, System, Vec2 } from '../core/types'
+import type { Persona } from '../persona'
 import type { Puesta } from '../ropa'
 import type { Mano } from './mano'
 import type { VentaId } from '../ventas'
@@ -16,6 +17,7 @@ export type Gesture = 'silbar' | 'dale' | 'adelante' | 'izquierda' | 'derecha' |
   | 'selfieBeso' | 'selfieFuerza' | 'selfieSaludo' | 'recibir' | 'contar' | 'racha' | 'baile' | 'nervios'
   | 'manosArriba' | 'esposado' | 'cartel'
   | 'vender' | 'celular' | 'estira' | 'sudor' | 'rasca' | 'acomoda' | 'mira' | 'apoya' | 'truco' | 'sentado'
+  | 'vamos' | 'revoleo' | 'hinchada' | 'rodillas' | 'cabeza' | 'rendido' | 'calienta' | 'bandera' | 'arranca' | 'ataja' | 'lanza' | 'pique' | 'aterriza'
 export type PlayerMode = 'libre' | 'guiar' | 'quieto' | 'manejar'
 
 export interface Player extends System {
@@ -26,6 +28,9 @@ export interface Player extends System {
   readonly stride: number
   readonly sitting: boolean
   tired: boolean
+  boost: number
+  traction: number
+  carrying: boolean
   home: Vec2 | null
   readonly currentGesture: Gesture | null
   mode: PlayerMode
@@ -33,18 +38,25 @@ export interface Player extends System {
   hold(id: VentaId): void
   arm(): Mano
   face(p: Vec2 | null): void
+  headAt(out: THREE.Vector3): void
+  handAt(out: THREE.Vector3): void
   hurt(from: Vec2, down?: boolean): void
+  launch(high: number, seconds: number, isSeen?: boolean): void
+  readonly air: number
   seat(at: Vec2 & { y: number; heading: number } | null): void
   stand(at: Vec2 | null, face?: Vec2, speed?: number): void
   guard(on: boolean): void
   lunge(at: Vec2): void
   teleport(x: number, z: number, heading: number): void
   setGear(trapo: number, zapatillas: number, puesta?: Puesta, slowly?: boolean): Promise<void>
+  /** In the basic clothes plus `puesta`. `setGear` does not work after it. */
+  wear(look: Persona, puesta?: Puesta): Promise<void>
   setObstacles(near: (x: number, z: number, r: number) => Box[]): void
 }
 
 export type NpcRole = 'peaton' | 'chorro' | 'rival' | 'policia' | 'conductor' | 'jefe' | 'novia' | 'mio' | 'traidor'
-export interface Npc { readonly id: number; role: NpcRole; x: number; z: number; heading: number; readonly root: THREE.Object3D; talk?: TalkClip; mood: 'camina' | 'corre' | 'quieto' | 'trabaja' | 'golpe' | 'festeja' | 'habla' | 'guardia' | 'cubre' | 'trapazo' | 'cae' | 'dobla' | 'filma' | 'aplaude' | 'toma' | NoviaClip | SocialClip }
+export interface Dog extends Vec2 { heading: number; at: number }
+export interface Npc { readonly id: number; role: NpcRole; x: number; z: number; heading: number; readonly root: THREE.Object3D; talk?: TalkClip; dogs?: readonly Dog[]; mood: 'camina' | 'corre' | 'quieto' | 'trabaja' | 'golpe' | 'festeja' | 'habla' | 'guardia' | 'cubre' | 'trapazo' | 'cae' | 'dobla' | 'filma' | 'aplaude' | 'toma' | NoviaClip | SocialClip }
 export type FanGoal = Vec2 & { away: boolean; shirts: readonly (readonly [Dye, number])[] }
 export type PhotoPartner = 'novia' | 'perro' | 'ayudante'
 export type GuestPose = Vec2 & { heading: number; side: number }
@@ -83,6 +95,7 @@ export interface CameraRig {
   dive(p: Player, seconds: number, via?: Vec2 & { y: number }): Promise<void>
   hurry(): void
   readonly still: boolean
+  readonly high: boolean
   travel(p: Player, to: Vec2 & { heading: number }, mid: () => void): Promise<void>
   watch(seat: Seat): Promise<void>
   /** The scene places the camera itself, with straight cuts unless `glide`, until the next `follow`. */
@@ -91,6 +104,7 @@ export interface CameraRig {
   leave(p: Player): Promise<void>
   readonly yaw: number
   foe: Vec2 | null
+  wide: number
   stage: Stage | null
   selfie(p: Player): () => void
   shake(k: number): void

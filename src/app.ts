@@ -11,7 +11,7 @@ import { createStreetLife } from './city/streetLife'
 import { createTerrain } from './city/terrain'
 import { createInput } from './core/input'
 import type { Frame } from './core/types'
-import type { SelfiePose } from './hud/types'
+import type { PauseActions, SelfiePose } from './hud/types'
 import { U } from './core/uniforms'
 import { challengeUrl, download, drawCard, drawShot, shareNative, shiftText, toPng, tweetUrl } from './hud/card'
 import { createFront } from './hud/front'
@@ -22,6 +22,9 @@ import { gapBridges } from './city/route'
 import { Stadium } from './futbol/stadium'
 import { VENUES } from './futbol/venues'
 import { createLook } from './look/look'
+import { ARENAS, mapOf } from './online/arenas'
+import { createRoom } from './online/room'
+import { type GameId, ROOM_URL } from './online/socket'
 import { ARRIVALS } from './people/arrivals'
 import { createCamera } from './people/camera'
 import { farAway } from './people/correa'
@@ -54,7 +57,11 @@ import { createSound } from './sound/sound'
 const canvas = document.querySelector<HTMLCanvasElement>('#c')!
 let save = loadSave()
 let fresh: readonly HazanaId[] = [] // feats the day end has not told yet
-countReload()
+const game = /^#(?:(copa-la-cuadra)(?:-([1-4])v\2)?|(el-ultimo-en-la-calle)(?:-([468]))?|(captura-el-trapo)(?:-([2-4])v\6)?)$/.exec(location.hash)
+const teamSize = game?.[4] ? Number(game[4]) / 2 : Number(game?.[2] ?? game?.[6] ?? 2)
+const gameId = (game?.[3] ?? game?.[5] ?? 'copa-la-cuadra') as GameId
+const online = ROOM_URL && game
+if (!online) countReload()
 const retoRaw = Number(new URLSearchParams(location.search).get('reto'))
 const reto = Number.isInteger(retoRaw) && retoRaw > 0 && retoRaw < 200 ? retoRaw : null
 
@@ -64,6 +71,7 @@ function wantsToGoOn() {
 }
 const goOn = wantsToGoOn()
 const quick = import.meta.env.DEV && new URLSearchParams(location.search).has('rapido')
+if (import.meta.env.DEV) Object.assign(window, { arenaMap: (id: BarrioId) => mapOf(city, ARENAS[id]!, (x, z, r) => [...streets.solids(x, z, r), ...hitos.trunks(x, z, r)]) })
 
 const scene = new THREE.Scene()
 const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.15, 30_000)
@@ -104,7 +112,9 @@ const crowd = createCrowd(city, streets.shelters)
 traffic.dressWith((name) => crowd.baked(name))
 const puesto = createPuesto(city, crowd, player)
 const stadium = new Stadium(city, crowd)
-const systems = [terrain, hitos, streets, buildings, traffic, crowd, player, puesto, stadium, createElenco(crowd, sound)]
+const scenery = [terrain, hitos, streets, buildings]
+const elenco = createElenco(crowd, sound)
+const systems = [...scenery, traffic, crowd, player, puesto, stadium, elenco]
 for (const s of systems) scene.add(s.root)
 let carcel: Carcel | null = null
 for (const s of [player, crowd, rig]) s.setObstacles((x, z, r) => [...traffic.boxesNear(x, z, r), ...streets.solids(x, z, r), ...hitos.trunks(x, z, r), ...puesto.boxes(x, z, r), ...temporaryNear(x, z, r), ...(carcel?.boxes(x, z, r) ?? [])])
@@ -162,7 +172,8 @@ const streetLife = createStreetLife(world, buildings, streets)
 scene.add(streetLife.root)
 const detalles = createDetalles(world, puesto)
 
-type Mode = 'titulo' | 'vuelo' | 'juego' | 'mapa' | 'panel' | 'cancha' | 'preso'
+let room: ReturnType<typeof createRoom> | null = null
+type Mode = 'titulo' | 'sala' | 'vuelo' | 'juego' | 'mapa' | 'panel' | 'cancha' | 'preso'
 let mode: Mode = 'titulo'
 const base = (): BarrioId => aMedias(save)?.barrio ?? save.owned.at(-1) ?? 'boca'
 let here = base()
@@ -193,6 +204,25 @@ function showTitle() {
   rig.sky(center, 900)
   hud.title(true, save, reto, { play: begin, daily: openDaily, credits: () => hud.credits(), updates: () => hud.updates(), mute: toggleMute })
 }
+function joinRoom() {
+  mode = 'sala'
+  front.hide()
+  const inPark = gameId === 'captura-el-trapo'
+  for (const s of [puesto, elenco, streetLife]) s.root.visible = false
+  stadium.root.visible = inPark
+  player.setObstacles((x, z, r) => inPark ? [...streets.solids(x, z, r), ...hitos.trunks(x, z, r), ...temporaryNear(x, z, r)] : streets.solids(x, z, r))
+  player.setPeople(() => [])
+  player.mode = 'libre'
+  player.tired = false
+  player.stand(null)
+  player.face(null)
+  rig.foe = rig.stage = null
+  look.env.hours = 16
+  f.dt = 1 / 30
+  while (!rig.still) rig.update(f, input.look)
+  room = createRoom(world, ui, toScreen, gameId, teamSize, openRoomPause)
+  scene.add(room.root)
+}
 function go() { count('juega'); void enter(() => startShift()).then(collect) }
 function begin() { if (isNew(save)) welcome(go); else go() }
 function collect() {
@@ -214,7 +244,7 @@ function welcome(then: () => void) {
 function skipTutorial(tutorial: ReturnType<typeof skipped> = null) { count('salta-tutorial'); world.update({ tutorial }) }
 /** Another tab saved after this one: this one stops, so it can not write over it. */
 function otherTab() {
-  if (elsewhere || lost) return
+  if (elsewhere || lost || room) return
   elsewhere = true
   sound.setMuted(true)
   void hud.choice('Abierto en otra pestaña', 'El juego sigue en la otra pestaña. Si jugás acá, arranca de lo último que se guardó.', ['Jugar acá']).then(() => location.reload())
@@ -555,9 +585,7 @@ function loseImage() {
   })
 }
 
-function openPause() {
-  const back = mode
-  mode = 'panel'
+function pauseWith(rest: Pick<PauseActions, 'resume' | 'title' | 'credits' | 'tutorial' | 'online'>) {
   sound.play('uiAbrir')
   hud.pause({
     get volume() { return save.volumen },
@@ -568,7 +596,18 @@ function openPause() {
       if (g === 'voces') sound.play('dale')
       if (g === 'efectos') sound.play('moneda')
     },
-    muted: save.muted, credits: () => hud.credits(), mute() { toggleMute(); return save.muted },
+    muted: save.muted, mute() { toggleMute(); return save.muted },
+    ...rest,
+  })
+}
+function openRoomPause() {
+  pauseWith({ online: gameId, credits() {}, resume() { sound.play('uiCerrar'); hud.pause(null) }, title: () => room!.leave() })
+}
+function openPause() {
+  const back = mode
+  mode = 'panel'
+  pauseWith({
+    credits: () => hud.credits(),
     resume() { sound.play('uiCerrar'); hud.pause(null); mode = back },
     tutorial: daily || back === 'preso' ? undefined : {
       active: practicing(save),
@@ -620,7 +659,7 @@ function step(real: number) {
   const played = mode === 'juego' || mode === 'preso'
   if (shown !== played) hud.visible((shown = played))
   input.viewing = mode === 'cancha' || (framing !== undefined && !hud.open)
-  input.enabled = (mode === 'juego' || (mode === 'preso' && jail.playing)) && !hud.open
+  input.enabled = (room?.ready || mode === 'juego' || (mode === 'preso' && jail.playing)) && !hud.open
   if (framing) player.gesture(framing)
   f.dt = dt
   f.t += dt
@@ -658,7 +697,18 @@ function step(real: number) {
     const k = Math.min(4000, f.altitude / Math.max(0.15, -v.y))
     f.focus.set(camera.position.x + v.x * k, 0, camera.position.z + v.z * k)
   } else f.focus.set(player.pos.x, 0, player.pos.z)
-  U.uReveal.value.set(player.pos.x, player.pos.y + 1.2, player.pos.z, mode === 'juego' && player.mode !== 'manejar' && !rig.stage?.at && !rig.filming ? 1 : 0)
+  U.uReveal.value.set(player.pos.x, player.pos.y + 1.2, player.pos.z, (room?.ready || mode === 'juego') && player.mode !== 'manejar' && !rig.stage?.at && !rig.filming ? 1 : 0)
+  if (room) {
+    if (room.ready && !hud.open && input.pressed('pausa')) openRoomPause()
+    for (const s of scenery) s.update(f)
+    room.update(f)
+    if (stadium.root.visible) stadium.update(f)
+    look.setGlows([...streets.glows(), ...buildings.glows(), ...hitos.glows()])
+    sound.update(dt, { x: camera.position.x, z: camera.position.z, yaw: rig.yaw }, room.engines, { hours: look.env.hours, rain: 0, altitude: f.altitude, crowd: 0, tension: room.tension, match: 0 })
+    sound.music('calle')
+    input.end()
+    return
+  }
   traffic.setPedestrians([...crowd.positions(), player.pos])
   crowd.guestPose = rig.guestPose
   crowd.street(traffic.cars, rig.foe, !!framing, look.env.weather === 'lluvia', partner, save.total)
@@ -700,7 +750,7 @@ addEventListener('pointerdown', unlock, { capture: true })
 addEventListener('keydown', unlock, { capture: true })
 const hurry = (e: Event) => {
   if ((e as KeyboardEvent).repeat) return
-  if (mode === 'vuelo') rig.hurry()
+  if (mode === 'vuelo' || (room && !room.ready)) rig.hurry()
   if (mode === 'preso' && !hud.open) jail.skip()
 }
 addEventListener('pointerdown', hurry)
@@ -714,7 +764,7 @@ function resize() {
 }
 addEventListener('resize', resize)
 // Chrome uses the first Esc to release the mouse: that is also a pause.
-document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) interrupt() })
+document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) return; if (room?.ready && !hud.open) openRoomPause(); else interrupt() })
 const keepDay = () => { if (!takenOver()) shift?.keep() }
 document.addEventListener('visibilitychange', () => { if (document.hidden) keepDay() })
 addEventListener('pagehide', keepDay)
@@ -736,20 +786,25 @@ async function warm() {
   await look.prepare((k) => hud.loading(0.95 + k * 0.05, 'Prendiendo los faroles'))
 }
 await warm()
-countVisit(save)
 hud.loading(1, '')
 line.heard = () => {} // or a late file brings the loading screen back
-void traffic.loadLate()
-if (goOn || quick) go()
-else if (!save.gracias) { // unread news waits for the next visit
-  hud.thanks()
-  world.update({ gracias: true })
-} else if (save.total > 0 && save.novedad < NOVEDAD) {
-  hud.news({ play() { hud.close(); begin() }, close: () => hud.close() })
-  world.update({ novedad: NOVEDAD })
+if (online) {
+  joinRoom()
+  void traffic.loadLate(['limo'])
+} else {
+  countVisit(save)
+  void traffic.loadLate()
+  if (goOn || quick) go()
+  else if (!save.gracias) {
+    hud.thanks()
+    world.update({ gracias: true })
+  } else if (save.total > 0 && save.novedad < NOVEDAD) {
+    hud.news({ play() { hud.close(); begin() }, close: () => hud.close() })
+    world.update({ novedad: NOVEDAD })
+  }
 }
 
-addEventListener('storage', () => { if (takenOver()) otherTab() })
+addEventListener('storage', () => { if (!room && takenOver()) otherTab() })
 
 const MENU_GAP = 1000 / 30 - 4 // ms, a bit less than a frame at 30 so that 60 and 120 Hz screens hit it
 let last = performance.now()

@@ -1,23 +1,16 @@
-import type { ArmPose, Curl, Pose } from './pose'
+import { ease, hold, mix, mix3, TAU, type V3 } from './easing'
+import { FIELD_GESTURES } from './fieldGestures'
+import { type ArmPose, type Curl, FIST, OPEN, type Pose } from './pose'
 import type { Gesture } from './types'
 
 // Arms: [out, up, forward] from the shoulder, 1 = arm stretched. The trapo goes in the right hand.
 
-type V3 = [number, number, number]
-const TAU = Math.PI * 2
-const clamp = (x: number) => Math.min(1, Math.max(0, x))
-const ease = (x: number) => { const k = clamp(x); return k * k * (3 - 2 * k) }
-const mix = (a: number, b: number, k: number) => a + (b - a) * k
-const mix3 = (a: V3, b: V3, k: number): V3 => [mix(a[0], b[0], k), mix(a[1], b[1], k), mix(a[2], b[2], k)]
-const hold = (t: number, a: number, b: number, c: number, d: number) => ease((t - a) / (b - a)) * (1 - ease((t - c) / (d - c)))
 function keys(t: number, list: [number, V3][]): V3 {
   if (t <= list[0][0]) return list[0][1]
   for (let i = 1; i < list.length; i++) if (t < list[i][0]) return mix3(list[i - 1][1], list[i][1], ease((t - list[i - 1][0]) / (list[i][0] - list[i - 1][0])))
   return list[list.length - 1][1]
 }
 
-const OPEN: Curl = [0.05, 0.02, 0.02, 0.04, 0.08]
-const FIST: Curl = [0.7, 0.8, 0.85, 0.9, 0.9]
 const PINCH: Curl = [1.4, 0.6, 0.62, 0.68, 0.76]
 
 export type Prop = 'mate' | 'botin' | 'ramo' | 'billetes' | 'celular'
@@ -26,11 +19,11 @@ export interface GestureDef {
   hold?: boolean
   pose: (t: number) => Pose
   snap?: (t: number) => number
-  clip?: 'festejo'
   whip?: (t: number) => number
   prop?: Prop
   showProp?: (t: number) => boolean
   spin?: (t: number) => number
+  lift?: (t: number) => number
 }
 
 function sweep(t: number, s: 1 | -1): Pose {
@@ -144,6 +137,18 @@ export const HURT: GestureDef = {
   },
 }
 
+const UP_AT = 1.15
+function fall(t: number): Pose {
+  if (t < UP_AT) return FOLK_POSES.cae(t / 1.8)
+  const up = ease((t - UP_AT) / 0.7), down = 1 - up, push = Math.sin(up * Math.PI)
+  return {
+    spine: [-22 * down + 46 * push, 12 * push, 0], head: [22 * down - 24 * push, 0, 0], hip: [0, -0.74 * down - 0.06 * push, -0.42 * down + 0.14 * push],
+    footL: [0.14 * down, 0, 0.2 * down + 0.12 * push], footR: [-0.14 * down, 0, 0.12 * down - 0.3 * push],
+    R: { at: mix3([0.42, -0.72, -0.42], [0.24, -0.84, 0.12], up), elbow: 40, fingers: [0.3, -0.6, 0.2], palm: [0, -1, 0], curl: FIST },
+    L: { at: mix3([0.42, -0.72, -0.42], [0.16, -0.66 - 0.16 * down, 0.4], up), elbow: 44, fingers: [0.1, -0.4, 1], palm: [0, -1, 0], curl: OPEN },
+  }
+}
+
 export const GESTURES: Record<Gesture, GestureDef> = {
   silbar: {
     dur: 1.75,
@@ -212,14 +217,7 @@ export const GESTURES: Record<Gesture, GestureDef> = {
       }
     },
   },
-  festejo: {
-    dur: 2.9, clip: 'festejo',
-    pose: (t) => {
-      const w = t * TAU * 2.1
-      const hop = Math.abs(Math.sin(t * TAU * 1.05))
-      return { spine: [-6, Math.sin(w) * 6, Math.sin(w * 0.5) * 6], head: [-12, 0, 0], hip: [0, -0.03, 0], R: { at: [0.18 + 0.2 * Math.cos(w), 0.94, 0.1 + 0.2 * Math.sin(w)], elbow: 80, fingers: [0.35 * Math.cos(w), 1, 0.35 * Math.sin(w)], palm: [-0.4, 0, 1], curl: FIST }, L: { at: mix3([0.45, 0.35, 0.3], [0.3, 0.98, 0.12], hop), elbow: 72, fingers: [0, 1, 0], palm: [-1, 0, 0.2], curl: FIST } }
-    },
-  },
+  ...FIELD_GESTURES,
   bronca: { dur: 2.3, pose: bronca },
   latigazo: { dur: 0.95, pose: latigazo, snap: (t) => (t > 0.2 && t < 0.5 ? 3 : 1.6), whip: (t) => hold(t, 0.05, 0.22, 0.5, 0.8) },
   reves: { dur: 0.95, pose: reves, snap: (t) => (t > 0.18 && t < 0.5 ? 3 : 1.7), whip: (t) => hold(t, 0.05, 0.2, 0.52, 0.8) },
@@ -247,7 +245,7 @@ export const GESTURES: Record<Gesture, GestureDef> = {
       }
     },
   },
-  tumba: { dur: 1.9, snap: (t) => (t < 0.4 ? 1.8 : 1), pose: (t) => FOLK_POSES.cae(Math.min(t, 1.7) / 1.8) },
+  tumba: { dur: 1.9, snap: (t) => (t < 0.4 ? 1.8 : 1.3), pose: fall },
   agacha: { dur: 2.6, hold: true, pose: (t) => FOLK_POSES.trabaja((t / 2.6) % 1) },
   mear: {
     dur: 1, hold: true,

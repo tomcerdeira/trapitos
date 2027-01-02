@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#14121f" />
+    <title>Trapitos ONLINE: creá tu cuenta</title>
+    <meta name="description" content="Tenías la cuadra para vos solo. Ya no. Creá tu cuenta de Trapitos ONLINE y elegí qué hacemos primero." />
+    <link rel="canonical" href="https://www.trapitos.xyz/online" />
+    <link rel="icon" type="image/png" href="/icon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Trapitos" />
+    <meta property="og:title" content="Trapitos ONLINE" />
+    <meta property="og:description" content="Tenías la cuadra para vos solo. Ya no. Creá tu cuenta y elegí qué hacemos primero." />
+    <meta property="og:url" content="https://www.trapitos.xyz/online" />
+    <meta property="og:image" content="https://www.trapitos.xyz/og.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script>
+      // Same choice as the game (src/hud/idioma.ts), made before the first paint.
+      try { if (localStorage.getItem('trapitos-idioma') === 'en') document.documentElement.lang = 'en' } catch (e) {}
+    </script>
+    <link rel="stylesheet" href="/src/online/page.css" />
+  </head>
+  <body>
+    <main class="lobby">
+      <div class="view" aria-hidden="true">
+        <picture>
+          <source media="(prefers-reduced-motion: reduce)" srcset="/src/online/crew.webp" width="1600" height="900" />
+          <source media="(max-width: 760px) and (orientation: portrait)" srcset="/src/online/loop-phone.webp" width="800" height="800" />
+          <img src="/src/online/loop-wide.webp" width="1600" height="900" fetchpriority="high" alt="" />
+        </picture>
+        <video id="loop" muted loop playsinline preload="none" tabindex="-1"></video>
+      </div>
+
+      <div class="yours" data-step="create account" hidden>
+        <div class="street">
+          <img src="/src/online/street.webp" width="1920" height="1080" loading="lazy" alt="" />
+          <img class="soft" src="/src/online/street-soft.webp" width="960" height="540" loading="lazy" alt="" />
+          <img class="body" data-step="account" width="640" height="820" alt="" hidden />
+          <p class="tag" data-step="account" hidden><span></span></p>
+        </div>
+        <p class="hint" data-step="create" hidden><span lang="en">Drag to turn</span><span lang="es">Arrastrá y girá</span></p>
+      </div>
+
+      <div class="top">
+        <span lang="en"><a class="mark" href="/en/"><img src="/src/landing/logo.webp" width="1100" height="357" alt="Trapitos" /> <i>ONLINE</i></a></span><span lang="es"><a class="mark" href="/"><img src="/src/landing/logo.webp" width="1100" height="357" alt="Trapitos" /> <i>ONLINE</i></a></span>
+        <div class="links">
+          <button id="trailer" type="button"><span lang="en">Watch the trailer</span><span lang="es">Ver el tráiler</span></button>
+          <button id="language" type="button"><span lang="en">Español</span><span lang="es">English</span></button>
+          <button id="logout" type="button" data-step="pay create account" hidden><span lang="en">Log out</span><span lang="es">Cerrar sesión</span></button>
+        </div>
+      </div>
+
+      <section id="waitlist">
+        <h1 class="line" data-step="signup"><span lang="en">You had the block to yourself. <em>Not anymore.</em></span><span lang="es">Tenías la cuadra para vos solo. <em>Ya no.</em></span></h1>
+        <form data-step="signup">
+          <label><span lang="en">Player name</span><span lang="es">Nombre de jugador</span><input name="username" type="text" autocomplete="nickname" autocapitalize="none" spellcheck="false" minlength="3" maxlength="16" pattern="[A-Za-z0-9_.]+" required /></label>
+          <label>Email<input name="email" type="email" autocomplete="email" maxlength="254" pattern=".+@.+\..+" required /></label>
+          <label><span lang="en">Password, 8 characters or more</span><span lang="es">Contraseña, 8 caracteres o más</span><input name="password" type="password" autocomplete="new-password" minlength="8" maxlength="200" required /></label>
+          <button class="join"><span lang="en">Create account</span><span lang="es">Crear cuenta</span></button>
+          <p class="failed" role="alert" data-error="username-taken" hidden><span lang="en">Another player has that name. Choose a different one.</span><span lang="es">Ese nombre ya lo usa otro. Elegí uno distinto.</span></p>
+          <p class="failed" role="alert" data-error="email-taken" hidden><span lang="en">That email already has an account. <a href="#login">Log in</a></span><span lang="es">Ese email ya tiene una cuenta. <a href="#login">Ingresá</a></span></p>
+          <p class="failed" role="alert" data-error="invalid" hidden><span lang="en">Use 3 to 16 letters, numbers, dots or underscores for the name, and a valid email.</span><span lang="es">Para el nombre usá de 3 a 16 letras, números, puntos o guiones bajos, y un email válido.</span></p>
+          <p class="failed" role="alert" data-error="tries" hidden><span lang="en">Too many tries. Wait 15 minutes and try again.</span><span lang="es">Demasiados intentos. Esperá 15 minutos y probá de nuevo.</span></p>
+          <p class="failed" role="alert" data-error="server" hidden><span lang="en">Your account was not created. Try again.</span><span lang="es">Tu cuenta no se creó. Probá de nuevo.</span></p>
+          <p class="swap"><span lang="en">Do you have an account? <a href="#login">Log in</a></span><span lang="es">¿Ya tenés cuenta? <a href="#login">Ingresá</a></span></p>
+          <p class="count"><span lang="en"><b></b> people already joined</span><span lang="es">Ya se sumaron <b></b></span></p>
+          <p class="note"><span lang="en">When you create an account you accept the <a href="/legal#terminos" target="_blank">terms</a> and the <a href="/legal#privacidad" target="_blank">privacy policy</a>. We also save your country and type of device.</span><span lang="es">Al crear la cuenta aceptás los <a href="/legal#terminos" target="_blank">términos</a> y la <a href="/legal#privacidad" target="_blank">política de privacidad</a>. También guardamos tu país y tipo de dispositivo.</span></p>
+        </form>
+        <h1 class="line" data-step="login" hidden><span lang="en">Back to <em>your block.</em></span><span lang="es">Volvé a <em>tu cuadra.</em></span></h1>
+        <form data-step="login" hidden>
+          <label>Email<input name="email" type="email" autocomplete="email" maxlength="254" required /></label>
+          <label><span lang="en">Password</span><span lang="es">Contraseña</span><input name="password" type="password" autocomplete="current-password" maxlength="200" required /></label>
+          <label class="remember"><input name="remember" type="checkbox" /><span lang="en">Remember me</span><span lang="es">Recordarme</span></label>
+          <button class="join"><span lang="en">Log in</span><span lang="es">Ingresar</span></button>
+          <p class="failed" role="alert" data-error="credentials" hidden><span lang="en">The email or the password is wrong.</span><span lang="es">El email o la contraseña están mal.</span></p>
+          <p class="failed" role="alert" data-error="tries" hidden><span lang="en">Too many tries. Wait 15 minutes and try again.</span><span lang="es">Demasiados intentos. Esperá 15 minutos y probá de nuevo.</span></p>
+          <p class="failed" role="alert" data-error="server" hidden><span lang="en">You are not logged in. Try again.</span><span lang="es">No pudiste ingresar. Probá de nuevo.</span></p>
+          <p class="swap"><a href="#forgot"><span lang="en">Did you forget your password?</span><span lang="es">¿Olvidaste tu contraseña?</span></a></p>
+          <p class="swap"><span lang="en">Are you new here? <a href="#signup">Create an account</a></span><span lang="es">¿Sos nuevo? <a href="#signup">Creá una cuenta</a></span></p>
+        </form>
+        <h1 class="line" data-step="forgot" hidden><span lang="en">Get back to <em>your block.</em></span><span lang="es">Recuperá <em>tu cuadra.</em></span></h1>
+        <form data-step="forgot" hidden>
+          <label><span lang="en">Email of your account</span><span lang="es">Email de tu cuenta</span><input name="email" type="email" autocomplete="email" maxlength="254" required /></label>
+          <button class="join"><span lang="en">Send me a link</span><span lang="es">Mandame un link</span></button>
+          <p class="said" role="status" hidden><span lang="en">If that email has an account, a link is on its way. It works for 24 hours. Look in your spam folder too.</span><span lang="es">Si ese email tiene una cuenta, te llega un link. Sirve por 24 horas. Mirá también en spam.</span></p>
+          <p class="failed" role="alert" data-error="invalid" hidden><span lang="en">Write a valid email.</span><span lang="es">Escribí un email válido.</span></p>
+          <p class="failed" role="alert" data-error="tries" hidden><span lang="en">Too many tries. Wait 15 minutes and try again.</span><span lang="es">Demasiados intentos. Esperá 15 minutos y probá de nuevo.</span></p>
+          <p class="failed" role="alert" data-error="server" hidden><span lang="en">The link was not sent. Try again.</span><span lang="es">El link no se mandó. Probá de nuevo.</span></p>
+          <p class="swap"><span lang="en">Do you need help? Write to <a href="mailto:info@trapitos.xyz">info@trapitos.xyz</a></span><span lang="es">¿Necesitás ayuda? Escribinos a <a href="mailto:info@trapitos.xyz">info@trapitos.xyz</a></span></p>
+          <p class="swap"><a href="#login"><span lang="en">Back</span><span lang="es">Volver</span></a></p>
+        </form>
+        <h1 class="line" data-step="reset" hidden><span lang="en">Choose a <em>new password.</em></span><span lang="es">Elegí una <em>contraseña nueva.</em></span></h1>
+        <form data-step="reset" hidden>
+          <input name="token" type="hidden" />
+          <label><span lang="en">New password, 8 characters or more</span><span lang="es">Contraseña nueva, 8 caracteres o más</span><input name="password" type="password" autocomplete="new-password" minlength="8" maxlength="200" required /></label>
+          <button class="join"><span lang="en">Save</span><span lang="es">Guardar</span></button>
+          <p class="failed" role="alert" data-error="link" hidden><span lang="en">This link is old or already used. <a href="#forgot">Ask for another one</a></span><span lang="es">Este link venció o ya se usó. <a href="#forgot">Pedí otro</a></span></p>
+          <p class="failed" role="alert" data-error="tries" hidden><span lang="en">Too many tries. Wait 15 minutes and try again.</span><span lang="es">Demasiados intentos. Esperá 15 minutos y probá de nuevo.</span></p>
+          <p class="failed" role="alert" data-error="server" hidden><span lang="en">Your password was not saved. Try again.</span><span lang="es">Tu contraseña no se guardó. Probá de nuevo.</span></p>
+        </form>
+        <div data-step="pay" hidden>
+          <h1 class="line" tabindex="-1"><span lang="en">Play online <em>all year.</em></span><span lang="es">Jugá online <em>todo el año.</em></span></h1>
+          <p class="said" role="status" data-pay="waiting" hidden><span lang="en">We are waiting for your payment. When it arrives, you enter by yourself.</span><span lang="es">Estamos esperando tu pago. Cuando llegue, entrás solo.</span></p>
+          <p class="failed" role="alert" data-pay="failed" hidden><span lang="en">Something happened with your payment. We will try again. You can also pay with another card now.</span><span lang="es">Algo pasó con tu pago. Vamos a probar de nuevo. También podés pagar ahora con otra tarjeta.</span></p>
+          <p class="failed" role="alert" data-pay="refused" hidden><span lang="en">Something happened with your payment, and it did not go through. Try again, or use another card.</span><span lang="es">Algo pasó con tu pago y no se hizo. Probá de nuevo o usá otra tarjeta.</span></p>
+          <p class="failed" role="alert" data-pay="offline" hidden><span lang="en">We could not check your payment. We will try again.</span><span lang="es">No pudimos revisar tu pago. Vamos a probar de nuevo.</span></p>
+          <p class="failed" role="alert" data-pay="blocked" hidden><span lang="en">We cannot charge a card here with your email. Use the Mercado Pago button.</span><span lang="es">No podemos cobrarte acá con tarjeta con tu email. Usá el botón de Mercado Pago.</span></p>
+          <p class="failed" role="alert" data-pay="error" hidden><span lang="en">The payment page did not open. Try again.</span><span lang="es">No se abrió la página de pago. Probá de nuevo.</span></p>
+          <p class="failed" role="alert" data-pay="tries" hidden><span lang="en">Too many tries with a card. Wait 15 minutes, or use the Mercado Pago button.</span><span lang="es">Demasiados intentos con tarjeta. Esperá 15 minutos o usá el botón de Mercado Pago.</span></p>
+          <div class="ways" data-pay="none failed refused blocked error tries" hidden>
+            <p class="price"><span lang="en"><b><span class="off">$19,999<i>35% OFF</i></span> <small>Argentine pesos</small></b></span><span lang="es"><b><span class="off">$19.999<i>35% OFF</i></span> <small>pesos argentinos</small></b></span></p>
+            <p class="note"><span lang="en">For 12 months. It renews each year at $19,999. You can cancel at any time.</span><span lang="es">Por 12 meses. Se renueva cada año a $19.999. Podés cancelar cuando quieras.</span></p>
+            <button class="join" type="button"><span lang="en">Pay with Mercado Pago</span><span lang="es">Pagar con Mercado Pago</span></button>
+            <button class="plain" type="button"><span lang="en">Pay here with a card</span><span lang="es">Pagar acá con tarjeta</span></button>
+            <div id="card" hidden></div>
+            <button class="plain back" type="button" hidden><span lang="en">Back</span><span lang="es">Volver</span></button>
+          </div>
+        </div>
+        <!-- wants -->
+        <button class="close" type="button" data-step="wants" hidden><span lang="en">Skip</span><span lang="es">Saltar</span></button>
+        <div class="maker" data-step="create" hidden>
+          <h1 class="line" tabindex="-1"><span lang="en">Make <em>your trapito.</em></span><span lang="es">Armá <em>tu trapito.</em></span></h1>
+          <div class="parts"></div>
+          <div class="knobs"></div>
+          <p class="failed" role="alert" data-error="look" hidden><span lang="en">Your trapito was not saved. Try again.</span><span lang="es">Tu trapito no se guardó. Probá de nuevo.</span></p>
+          <div class="failed" role="alert" data-error="studio" hidden>
+            <p><span lang="en">Your trapito did not load.</span><span lang="es">Tu trapito no cargó.</span></p>
+            <button class="plain retry" type="button"><span lang="en">Try again</span><span lang="es">Probar de nuevo</span></button>
+            <button class="plain later" type="button"><span lang="en">Do it later</span><span lang="es">Hacerlo después</span></button>
+          </div>
+          <div class="acts">
+            <button class="play save" type="button" disabled><span lang="en">Done</span><span lang="es">Listo</span></button>
+            <button class="plain random" type="button"><span lang="en">Random</span><span lang="es">Al azar</span></button>
+            <button class="plain undo" type="button" disabled><span lang="en">Undo</span><span lang="es">Deshacer</span></button>
+            <button class="plain later cancel" type="button" hidden><span lang="en">Cancel</span><span lang="es">Cancelar</span></button>
+          </div>
+        </div>
+        <div data-step="account" hidden>
+          <h1 class="line" tabindex="-1"><span class="none"><span lang="en">Your block <em>waits for you.</em></span><span lang="es">Tu cuadra <em>te espera.</em></span></span><span class="made"><span lang="en">This is <em>your trapito.</em></span><span lang="es">Este es <em>tu trapito.</em></span></span></h1>
+          <p class="made open"><span lang="en">Choose a game. We look for the other players.</span><span lang="es">Elegí un juego. Nosotros buscamos a los otros jugadores.</span></p>
+          <div class="level made" hidden>
+            <p><b><span lang="en">Level</span><span lang="es">Nivel</span> <i data-count="level"></i></b> <span lang="en"><i data-count="left"></i> XP to go</span><span lang="es">Faltan <i data-count="left"></i> XP</span></p>
+            <div class="bar" aria-hidden="true"><u></u></div>
+            <p><span><span lang="en">Matches</span><span lang="es">Partidas</span> <i data-count="matches"></i></span> <span><span lang="en">Wins</span><span lang="es">Victorias</span> <i data-count="wins"></i></span> <span><span lang="en">Streak</span><span lang="es">Racha</span> <i data-count="streak"></i></span></p>
+          </div>
+          <ul class="games made open">
+            <li><details>
+              <summary>
+                <img src="/src/online/copa-la-cuadra.webp" width="960" height="540" alt="" />
+                <b><span lang="en">Take the Block</span><span lang="es">Copá la cuadra</span></b>
+              </summary>
+              <div class="sizes">
+                <a href="/play/#copa-la-cuadra-1v1">1v1</a>
+                <a href="/play/#copa-la-cuadra-2v2">2v2</a>
+                <a href="/play/#copa-la-cuadra-3v3">3v3</a>
+                <a href="/play/#copa-la-cuadra-4v4">4v4</a>
+              </div>
+            </details></li>
+            <li><details>
+              <summary>
+                <img src="/src/online/el-ultimo-en-la-calle.webp" width="960" height="540" alt="" />
+                <b><span lang="en">Last One Standing</span><span lang="es">El último en la calle</span></b>
+              </summary>
+              <div class="sizes">
+                <a href="/play/#el-ultimo-en-la-calle-4"><span lang="en">4 players</span><span lang="es">4 jugadores</span></a>
+                <a href="/play/#el-ultimo-en-la-calle-6"><span lang="en">6 players</span><span lang="es">6 jugadores</span></a>
+                <a href="/play/#el-ultimo-en-la-calle-8"><span lang="en">8 players</span><span lang="es">8 jugadores</span></a>
+              </div>
+            </details></li>
+            <li><details>
+              <summary>
+                <img src="/src/online/captura-el-trapo.webp" width="960" height="540" alt="" />
+                <b><span lang="en">Capture the Rag</span><span lang="es">Captura el trapo</span></b>
+              </summary>
+              <div class="sizes">
+                <a href="/play/#captura-el-trapo-2v2">2v2</a>
+                <a href="/play/#captura-el-trapo-3v3">3v3</a>
+                <a href="/play/#captura-el-trapo-4v4">4v4</a>
+              </div>
+            </details></li>
+          </ul>
+          <a class="play solo" href="/play/"><span lang="en">Play solo</span><span lang="es">Jugar solo</span></a>
+          <button class="plain change" type="button"><span class="made"><span lang="en">Change your trapito</span><span lang="es">Cambiar tu trapito</span></span><span class="none"><span lang="en">Make your trapito</span><span lang="es">Armar tu trapito</span></span></button>
+          <div class="plan" hidden>
+            <p data-plan="renews"><span lang="en">Paid. It renews on <b></b>.</span><span lang="es">Pagado. Se renueva el <b></b>.</span> <button class="plain stop" type="button"><span lang="en">Cancel renewal</span><span lang="es">Cancelar renovación</span></button></p>
+            <p data-plan="ends"><span lang="en">Paid until <b></b>. It does not renew.</span><span lang="es">Pagado hasta el <b></b>. No se renueva.</span></p>
+            <p class="failed" role="alert" data-plan="error"><span lang="en">The renewal is still on. Try again.</span><span lang="es">La renovación sigue activa. Probá de nuevo.</span></p>
+          </div>
+        </div>
+        <p class="note help" data-step="login pay account"><a href="/legal#contacto" target="_blank"><span lang="en">Contact</span><span lang="es">Contacto</span></a> · <a href="/legal#terminos" target="_blank"><span lang="en">Terms</span><span lang="es">Términos</span></a> · <a href="/legal#privacidad" target="_blank"><span lang="en">Privacy</span><span lang="es">Privacidad</span></a></p>
+        <p class="failed" role="alert" data-error="logout" hidden><span lang="en">You are still logged in. Try again.</span><span lang="es">No se cerró la sesión. Probá de nuevo.</span></p>
+      </section>
+
+      <div class="coming">
+        <p><span lang="en">What is coming. You choose what we build first.</span><span lang="es">Lo que se viene. Vos elegís qué hacemos primero.</span></p>
+        <ol>
+          <li><button type="button" data-at="3" data-want="escondite"><span lang="en">Find the trapito</span><span lang="es">Encontrá al trapito</span></button></li>
+          <li><button type="button" data-at="7.5" data-want="peleas"><span lang="en">Rag fights</span><span lang="es">Pelea de trapos</span></button></li>
+          <li><button type="button" data-at="11.25" data-want="bandas"><span lang="en">Your own gang</span><span lang="es">Tu propia banda</span></button></li>
+          <li><button type="button" data-at="14.625" data-want="barrios"><span lang="en">Steal barrios</span><span lang="es">Robar barrios</span></button></li>
+          <li><button type="button" data-at="18.375" data-want="policias"><span lang="en">Cops and trapitos</span><span lang="es">Policías y trapitos</span></button></li>
+          <li><button type="button" data-at="21.375" data-want="voz"><span lang="en">Voice chat</span><span lang="es">Chat de voz</span></button></li>
+        </ol>
+      </div>
+    </main>
+    <!-- film -->
+    <script type="module" src="/src/online/page.ts"></script>
+  </body>
+</html>

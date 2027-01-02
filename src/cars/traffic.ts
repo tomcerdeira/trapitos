@@ -1,6 +1,6 @@
 import type { BotinId } from '../ventas'
 import * as THREE from 'three'
-import { LATE, loadLate } from '../assets'
+import { LATE, type LateModel, loadLate } from '../assets'
 import type { City, Edge } from '../city/city'
 import { type Slot, slotsOf } from '../city/slots'
 import type { Frame, Glow, Vec2 } from '../core/types'
@@ -25,7 +25,7 @@ import { nearBox, overlap } from './obb'
 import { Parking } from './parking'
 import { bravo, styleOf } from './personality'
 import { routeTo, upstream } from './route'
-import type { Box, Car, DriveInput, GuideState, Reaction, Traffic, TrapoCommand } from './types'
+import type { Box, Car, DriveInput, GuideState, Passing, Reaction, Traffic, TrapoCommand } from './types'
 import type { VehicleKey } from './vehicles'
 
 const NEAR = { alta: 38, media: 26, baja: 17, minima: 13 }
@@ -68,6 +68,7 @@ class CityTraffic implements Traffic, TrafficSounds {
   private boxOwner = new WeakMap<Box, Auto>()
   private demand: { x: number; z: number; n: number } | null = null
   private jobs: Generator<void, void>[] = []
+  private troupe = new Map<string, Auto>()
 
   constructor(private city: City) {
     this.roads = new Roads(city)
@@ -126,10 +127,10 @@ class CityTraffic implements Traffic, TrafficSounds {
   fill(slots: readonly Slot[]) { for (const s of slots) if (this.caller.hidden(s, 5) && this.isFree(s)) this.kerb.take(s) }
   setRush(k: number) { this.movers.rush = k }
 
-  async loadLate() {
-    for (const name of LATE) { await loadLate(name); this.jobs.push(this.addLate(name)) }
+  async loadLate(names: readonly LateModel[] = LATE) {
+    for (const name of names) { await loadLate(name); this.jobs.push(this.addLate(name)) }
   }
-  private *addLate(name: (typeof LATE)[number]): Generator<void, void> {
+  private *addLate(name: LateModel): Generator<void, void> {
     const v = yield* buildLate(name)
     this.fleet.stock(v)
     this.catalog.set(name, v)
@@ -413,11 +414,29 @@ class CityTraffic implements Traffic, TrafficSounds {
     a.route = r?.turns ?? []
   }
 
+  private aim(f: Frame) {
+    this.view.multiplyMatrices(f.camera.projectionMatrix, this.view.copy(f.camera.matrixWorld).invert())
+    this.frustum.setFromProjectionMatrix(this.view)
+  }
+  parade(cars: readonly Passing[], f: Frame) {
+    this.work()
+    this.aim(f)
+    this.focus = { x: f.focus.x, z: f.focus.z }
+    const ready = cars.filter(({ key }) => this.catalog.has(key))
+    this.troupe = new Map(ready.map(({ id, key, x, z, heading }) => {
+      const old = this.troupe.get(id)
+      if (old?.key === key) return [id, old]
+      const a = this.movers.make(planCar(this.rng, 0), key, { x, z })
+      a.place(x, z, heading)
+      return [id, a]
+    }))
+    for (const { id, x, z, heading, speed } of ready) Object.assign(this.troupe.get(id)!, { x, z, heading, speed })
+    this.draw(f, Math.min(f.dt, 0.1), [...this.troupe.values()])
+  }
   update(f: Frame) {
     const dt = Math.min(f.dt, 0.1)
     this.work()
-    this.view.multiplyMatrices(f.camera.projectionMatrix, this.view.copy(f.camera.matrixWorld).invert())
-    this.frustum.setFromProjectionMatrix(this.view)
+    this.aim(f)
     const fresh = Math.hypot(f.focus.x - this.focus.x, f.focus.z - this.focus.z) > 150 || !Number.isFinite(this.focus.x)
     this.focus = { x: f.focus.x, z: f.focus.z }
     this.kerb.stream(f.focus.x, f.focus.z, fresh)
@@ -542,7 +561,7 @@ class CityTraffic implements Traffic, TrafficSounds {
     a.blinker = Math.abs(bearing) > 0.5 ? Math.sign(bearing) : a.state === 'busca' ? -1 : 0
   }
 
-  private draw(f: Frame, dt: number) {
+  private draw(f: Frame, dt: number, cars: readonly Auto[] = this.cars) {
     const night = U.uNight.value
     const cam = f.camera.position
     const lod = NEAR[f.quality]
@@ -550,7 +569,7 @@ class CityTraffic implements Traffic, TrafficSounds {
     this.fx.begin()
     // Near to far: so each pass cuts the list where it stops seeing (look/trim).
     const away = (a: Auto) => Math.hypot(a.x - cam.x, a.z - cam.z, cam.y)
-    for (const { a, dist } of this.cars.map((a) => ({ a, dist: away(a) })).sort((p, q) => p.dist - q.dist)) {
+    for (const { a, dist } of cars.map((a) => ({ a, dist: away(a) })).sort((p, q) => p.dist - q.dist)) {
       if (a.moving || a.alarm > 0 || a.sinking || Math.abs(a.pitch) + Math.abs(a.roll) > 0.0005) a.settle(dt)
       if (a.reaction) {
         const elapsed = f.t - a.reactedAt

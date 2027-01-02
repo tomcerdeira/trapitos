@@ -55,9 +55,10 @@ export function createFront(root: HTMLElement): Front {
     titled = false
     if (!shown) return
     shown = false
+    el.inert = true
     el.classList.add('fuera')
   }
-  const appear = () => { shown = true; el.classList.remove('fuera') }
+  const appear = () => { shown = true; el.inert = false; el.classList.remove('fuera') }
   const stop = (why: string, button: string, again: () => void) => {
     appear()
     failed = true

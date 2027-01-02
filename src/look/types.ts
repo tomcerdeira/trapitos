@@ -21,4 +21,5 @@ export interface Look {
   record(active: boolean, playing: boolean): void
   replay(): void
   setFocus(meters: number | null): void
+  dim(on: boolean): void
 }

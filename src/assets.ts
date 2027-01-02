@@ -10,7 +10,8 @@ const MODELS = [
 ] as const
 /** The limo goes first: day 1 needs it. */
 export const LATE = ['limo', 'tow', 'campeones', 'ufo'] as const
-export type ModelName = (typeof MODELS)[number] | (typeof LATE)[number] | 'barolo'
+export type LateModel = (typeof LATE)[number]
+export type ModelName = (typeof MODELS)[number] | LateModel | 'barolo'
 
 const SURFACES = ['asphalt', 'cobble', 'tiles', 'plaster', 'worn', 'chapa', 'brick', 'concrete', 'panel', 'grass'] as const
 export type Surface = (typeof SURFACES)[number]

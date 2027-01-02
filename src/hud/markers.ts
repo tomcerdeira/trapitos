@@ -8,8 +8,8 @@ const SHAPE = {
   rombo: 'M13 0l12 13-12 18L1 13Z',
   triangulo: 'M1 3h24L13 31Z',
 } as const
-const RANK: Record<Kind, number> = { chorro: 9, policia: 8, grua: 7, jefe: 6, novia: 5.5, cliente: 5, mision: 4, lugar: 3, kiosco: 2, busca: 1 }
-const EDGE: ReadonlySet<Kind> = new Set(['chorro', 'policia', 'grua', 'cliente', 'jefe', 'novia'])
+const RANK: Record<Kind, number> = { chorro: 9, policia: 8, grua: 7, jefe: 6, novia: 5.5, cliente: 5, objeto: 5, mision: 4, lugar: 3, kiosco: 2, busca: 1 }
+const EDGE: ReadonlySet<Kind> = new Set(['chorro', 'policia', 'grua', 'cliente', 'jefe', 'novia', 'objeto'])
 const BOX = { w: 54, h: 76 }
 const SHIFTS: [number, number][] = [[0, 0], [BOX.w, 0], [-BOX.w, 0], [0, -BOX.h]]
 const PHONE_SHIFTS: [number, number][] = [...SHIFTS, [0, BOX.h], [BOX.w * 2, 0], [-BOX.w * 2, 0], [BOX.w, BOX.h], [-BOX.w, BOX.h]]
@@ -57,10 +57,11 @@ export function createMarkers() {
   }
   const covered = (p: Spot, arrow = 0) => solid.some((r) => p.x + PIN.half + arrow > r.left && p.x - PIN.half - arrow < r.right && p.y + arrow > r.top && p.y - PIN.h - arrow < r.bottom)
 
-  const make = (kind: Kind): Item => {
+  const make = ({ kind, image }: Marker): Item => {
     const look = KINDS[kind]
     const [label, dist, pin, arrow] = [h('b'), h('span'), h('i'), h('u')]
-    pin.innerHTML = `<svg viewBox="0 0 26 32" aria-hidden="true"><path d="${SHAPE[look.shape]}" fill="${look.color}" stroke="#0e1019" stroke-width="2" stroke-linejoin="round"/><circle cx="13" cy="12" r="4" fill="#0e1019"/></svg>`
+    if (image) { pin.className = 'foto'; pin.append(h('img', { src: image, alt: '' })) }
+    else pin.innerHTML = `<svg viewBox="0 0 26 32" aria-hidden="true"><path d="${SHAPE[look.shape]}" fill="${look.color}" stroke="#0e1019" stroke-width="2" stroke-linejoin="round"/><circle cx="13" cy="12" r="4" fill="#0e1019"/></svg>`
     arrow.style.setProperty('--color', look.color)
     pin.append(arrow)
     const node = h('div.marca3d', {}, label, pin, dist)
@@ -93,7 +94,7 @@ export function createMarkers() {
         if (off && !EDGE.has(m.kind)) continue
         const key = `${m.kind}:${m.id}`
         keep.add(key)
-        const it = live.get(key) ?? make(m.kind)
+        const it = live.get(key) ?? make(m)
         live.set(key, it)
         const edge = off ? toEdge(m, frame(sides)) : null
         const at = settle(it, edge ?? spot, placed, edge ? PIN.arrow : 0)
@@ -103,7 +104,7 @@ export function createMarkers() {
         text(it.label, off ? '' : m.label ?? '')
         text(it.dist, m.dist === undefined ? '' : `${Math.round(m.dist)} m`)
         it.el.classList.toggle('borde', off)
-        if (edge) it.arrow.style.transform = `rotate(${edge.angle.toFixed(2)}rad) translateX(25px)`
+        if (edge) it.arrow.style.transform = `rotate(${edge.angle.toFixed(2)}rad) translateX(var(--lejos, 25px))`
         it.el.style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px) translate(-50%, -100%)`
       }
       for (const [key, it] of live) if (!keep.has(key)) { it.el.remove(); live.delete(key) }

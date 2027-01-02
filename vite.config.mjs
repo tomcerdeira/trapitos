@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { loadEnv } from 'vite'
 
 const SPANISH = [
   ['<html lang="en">', '<html lang="es">'],
@@ -20,10 +21,15 @@ function only(lang, html) {
   }, page)
 }
 
-const online = {
-  name: 'online',
-  transformIndexHtml: { order: 'pre', handler: (html) => html.replace('<!-- online -->', () => readFileSync(new URL('./src/online/online.html', import.meta.url), 'utf8')) },
-}
+/** online.html holds the mark of wants.html, so it goes first. */
+const PARTS = [['<!-- online -->', './src/online/online.html'], ['<!-- wants -->', './src/online/wants.html'], ['<!-- film -->', './src/landing/film.html']]
+const parts = (rooms) => ({
+  name: 'parts',
+  transformIndexHtml: { order: 'pre', handler: (html) => PARTS.reduce(
+    (page, [mark, file]) => page.replace(mark, () => readFileSync(new URL(file, import.meta.url), 'utf8')),
+    rooms ? html.replace('<body>', '<body class="rooms">') : html,
+  ) },
+})
 
 const languages = {
   name: 'languages',
@@ -83,12 +89,15 @@ const cdn = {
   },
 }
 
+const PAGES = { play: 'play/index.html', online: 'online.html', legal: 'legal.html' }
+
 /** One build per page (see package.json), so the pages share no script. */
 export default ({ command, mode }) => {
-  const play = mode === 'play'
-  const input = command === 'serve' ? ['index.html', 'play/index.html'] : play ? 'play/index.html' : 'index.html'
+  const page = PAGES[mode]
+  const rooms = command === 'serve' || !!loadEnv(mode, process.cwd(), 'VITE_ROOM_URL').VITE_ROOM_URL
+  const input = command === 'serve' ? ['index.html', ...Object.values(PAGES)] : page ?? 'index.html'
   return {
-    build: { emptyOutDir: !play, rolldownOptions: { input } },
-    plugins: [online, inline, cdn, ...(play ? [] : [languages])],
+    build: { emptyOutDir: !page, rolldownOptions: { input } },
+    plugins: [parts(rooms), inline, cdn, ...(page ? [] : [languages])],
   }
 }

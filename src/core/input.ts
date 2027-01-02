@@ -17,7 +17,7 @@ const KEYS_POINT = 1.3
 const LOOK_POINT = 0.5
 const EDGE = 0.95
 
-const typing = (e: Event) => e.target instanceof HTMLElement && (e.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))
+const typing = (e: Event) => e.target instanceof HTMLElement && (e.target.isContentEditable || e.target.matches('input:not([readonly]), textarea, select'))
 const curve = (v: number) => { const a = Math.abs(v); return a < 0.16 ? 0 : Math.sign(v) * ((a - 0.16) / 0.84) ** 1.6 }
 
 interface Finger { id: number; x: number; y: number }

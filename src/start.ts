@@ -1,4 +1,5 @@
 import { hasBanner } from './online/online'
+import './online/online.css'
 import { isPhone, playInFrame } from './sideways'
 
 /**

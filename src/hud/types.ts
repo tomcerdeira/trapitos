@@ -1,3 +1,4 @@
+import type { GameId } from '../online/socket'
 import type { Autor } from '../autores'
 import type { Barrio, BarrioId, CarPlan, DailyResult, Grupo, Leccion, Price, Save, SelfUp, SpotUp, Stats, Volumen } from '../rules'
 import type { Lugar, Orden } from '../imperio'
@@ -11,7 +12,7 @@ import type { Input } from '../core/inputTypes'
 import type { PhotoPartner } from '../people/types'
 import type { GuideState } from '../cars/types'
 
-export interface Blip { x: number; z: number; kind: 'lugar' | 'busca' | 'cliente' | 'chorro' | 'policia' | 'grua' | 'mision' | 'jefe' | 'kiosco' | 'novia' }
+export interface Blip { x: number; z: number; kind: 'lugar' | 'busca' | 'cliente' | 'chorro' | 'policia' | 'grua' | 'mision' | 'jefe' | 'kiosco' | 'novia' | 'objeto' }
 export interface HudState {
   money: number
   hours: number
@@ -39,6 +40,7 @@ export interface Marker {
   y: number
   kind: Blip['kind']
   label?: string
+  image?: string
   dist?: number
   visible?: boolean
   /** Behind the camera (projected z > 1): x and y come out mirrored and the HUD corrects them. */
@@ -46,7 +48,7 @@ export interface Marker {
 }
 export type SelfiePose = 'selfieBeso' | 'selfieFuerza' | 'selfieSaludo' | 'selfieTrapo' | 'selfiePulgar' | 'selfieDedos'
 export type Controls = 'teclado' | 'tactil'
-export interface PauseActions { resume(): void; mute(): boolean; title(): void; credits(): void; volume: Volumen; tune(g: Grupo, v: number, done: boolean): void; muted?: boolean; tutorial?: { active: boolean; toggle(): void } }
+export interface PauseActions { resume(): void; mute(): boolean; title(): void; credits(): void; volume: Volumen; tune(g: Grupo, v: number, done: boolean): void; muted?: boolean; tutorial?: { active: boolean; toggle(): void }; online?: GameId }
 export type LessonId = 'mover' | 'silbar' | 'guiar' | 'frenar' | 'precio' | Leccion
 export interface PriceAsk { plan: CarPlan; amounts: Record<Exclude<Price, 'partido'>, number> & { partido?: number }; seconds: number }
 export interface Medida { at: number; from: number; to: number }
@@ -87,7 +89,7 @@ export interface Hud {
   offer(q: OfferAsk): Promise<number | null>
   tarea(t: Tarea | null): void
   say(who: string, text: string, seconds?: number, turn?: Turn): boolean
-  shout(text: string, tone: 'bien' | 'mal' | 'plata' | 'neutro' | 'meta', sub?: string, turn?: 'ya'): void
+  shout(text: string, tone: 'bien' | 'mal' | 'plata' | 'neutro' | 'meta' | 'alerta', sub?: string, turn?: 'ya'): void
   choice(title: string, text: string, options: string[], by?: readonly Autor[]): Promise<number>
   phone(save: Save, barrio: Barrio, a: { buy(group: Compra, id: SelfUp | SpotUp | RopaId | CosaId): void; wear(id: RopaId): void; order(o: Orden): void; fight(l: Lugar): void; call(c: Llamado): void; map(): void; photo(): void; close(): void }, open?: Compra): void
   kiosco(s: { money: number; energy: number; barrio: Barrio }, a: { buy(id: ProductoId): void; close(): void }): void

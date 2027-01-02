@@ -1,0 +1,22 @@
+.sumado { position: absolute; top: 44%; left: 59%; color: var(--oro); font-size: 34px; text-shadow: var(--sombra); pointer-events: none; }
+.sala .nivel { animation: aparece 0.3s 2.4s backwards; }
+.sala .nivel h3 { font-size: 40px; }
+.sala .nivel .subio { color: var(--oro); font-size: 18px; font-weight: 750; }
+.sala .nivel .barra { height: 12px; margin: 10px 0 8px; border-radius: 6px; background: rgba(255, 246, 224, 0.28); overflow: hidden; }
+.sala .nivel .barra u { display: block; height: 100%; background: var(--oro); transform-origin: left; }
+.sala .nivel .gana { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 14px; }
+.sala .nivel .gana b { color: var(--oro); font-size: 26px; white-space: nowrap; }
+.sala .nivel .cuentas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+.sala .nivel .cuentas b { display: block; font-size: 28px; line-height: 1; }
+.sala .nivel .cuentas span { font-size: 13px; }
+@media (max-height: 460px), (max-width: 700px) {
+  .sumado { left: 66%; font-size: 24px; }
+  .sala .nivel h3 { font-size: 26px; }
+  .sala .nivel .subio { font-size: 14px; }
+  .sala .nivel .barra { height: 8px; margin: 6px 0; }
+  .sala .nivel .gana { font-size: 12px; }
+  .sala .nivel .gana b { font-size: 20px; }
+  .sala .nivel .cuentas { margin-top: 8px; }
+  .sala .nivel .cuentas b { font-size: 20px; }
+  .sala .nivel .cuentas span { font-size: 11px; }
+}

@@ -103,9 +103,9 @@ export class Outfit {
   private stains: THREE.BufferAttribute
   private lastWeather = -1
 
-  constructor(private mesh: THREE.SkinnedMesh) {
+  constructor(private mesh: THREE.SkinnedMesh, textureSize?: number) {
     const m = matte(mesh)
-    const a = pixels(m.map!.image as ImageBitmap)
+    const a = pixels(m.map!.image as ImageBitmap, textureSize)
     const b = pixels(m.normalMap!.image as ImageBitmap, a.c.width)
     this.base = a.data
     this.bump = b.data
@@ -325,6 +325,7 @@ export class Outfit {
       const i = (y * W + x) * 4
       const leather = z === 'zapato' && p.pies === 'zapatos'
       const tape = p.torso === 'chaleco' && z === 'torso' && ((v > 0.166 && v < 0.374 && Math.abs(Math.abs(u - 0.499) - 0.066) < 0.011) || (v > 0.11 && v < 0.131) || (v > 0.16 && v < 0.182) || (v > 0.599 && v < 0.62) || (v > 0.648 && v < 0.669))
+      finish[i] = z === 'mano' || z === 'cuello' || (z === 'pierna' && v > k.hem) || (z === 'manga' && v > k.sleeve) ? 255 : 0 // bare skin, read by rasgos.ts
       finish[i + 1] = tape ? 80 : leather ? 95 : z === 'mano' ? 165 : 217
       finish[i + 2] = tape ? 60 : 0
       if (p.torso === 'luces' && (z === 'torso' || z === 'manga') && v < 0.79) {
@@ -386,6 +387,8 @@ if (!flat) continue
 
 const SKULL = [0, 0.15, 0.1]
 
+const JOY: ReadonlySet<Gesture> = new Set<Gesture>(['festejo', 'vamos', 'revoleo', 'hinchada', 'rodillas', 'bandera', 'arranca', 'ataja'])
+
 export class Head {
   private g: CanvasRenderingContext2D
   private map: THREE.CanvasTexture
@@ -396,9 +399,9 @@ export class Head {
   private cheek: THREE.BufferAttribute
   private grin = 0
 
-  constructor(private mesh: THREE.SkinnedMesh) {
+  constructor(private mesh: THREE.SkinnedMesh, textureSize?: number) {
     const m = matte(mesh)
-    const { c, g } = pixels(m.map!.image as ImageBitmap)
+    const { c, g } = pixels(m.map!.image as ImageBitmap, textureSize)
     this.g = g
     this.map = copy(m.map!, c)
     const w = c.width
@@ -462,13 +465,13 @@ export class Head {
     const face = this.mesh.morphTargetInfluences!
     const cycle = (t + 0.21 * Math.sin(t * 0.83)) % 3.83
     face[0] = Math.max(0, 1 - Math.abs(cycle - 2.6) * 10)
-    const talking = action === 'charla' || action === 'cobrar' || action === 'bronca' || action === 'ahi' || action === 'dale' || action === 'baile'
+    const talking = action === 'charla' || action === 'cobrar' || action === 'bronca' || action === 'ahi' || action === 'dale' || action === 'baile' || action === 'hinchada'
     face[1] = talking ? 0.53 + Math.sin(22 * t) * 0.32 + Math.sin(34 * t) * 0.15 : 0
-    const happy = action === 'saludoMano' || action === 'chocaCinco' || action === 'abrazo' || action?.startsWith('selfie') || action === 'festejo' || action === 'racha' || action === 'contar' || action === 'baile'
+    const happy = action === 'saludoMano' || action === 'chocaCinco' || action === 'abrazo' || action?.startsWith('selfie') || action === 'racha' || action === 'contar' || action === 'baile' || (!!action && JOY.has(action))
     this.grin = THREE.MathUtils.damp(this.grin, happy ? 1 : 0, 11, dt)
     face[2] = this.grin
     face[0] = Math.max(face[0], action === 'abrazo' ? this.grin * 0.94 : this.grin * 0.17)
-    const lift = action === 'bronca' || action === 'aprieta' ? -0.86 : talking ? 0.46 + 0.37 * Math.sin(t * 9) : this.grin * 0.52
+    const lift = action === 'bronca' || action === 'aprieta' || action === 'cabeza' || action === 'rendido' ? -0.86 : talking ? 0.46 + 0.37 * Math.sin(t * 9) : this.grin * 0.52
     face[3] = THREE.MathUtils.damp(face[3], lift, 14, dt)
     face[4] = THREE.MathUtils.damp(face[4], THREE.MathUtils.clamp(gaze.x * 2.8 - 0.38, -1, 1), 23, dt)
     face[5] = THREE.MathUtils.damp(face[5], THREE.MathUtils.clamp(gaze.y * 3, -1, 1), 23, dt)

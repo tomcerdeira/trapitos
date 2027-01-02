@@ -6,20 +6,25 @@
   "scripts": {
     "dev": "vite --port 5188 --strictPort",
     "typecheck": "tsc --noEmit",
-    "build": "tsc --noEmit && vite build && vite build --mode play",
+    "build": "tsc --noEmit && vite build && vite build --mode play && vite build --mode online && vite build --mode legal",
     "cdn": "bun scripts/cdn-pictures.mjs",
     "stats": "vercel env run -- bun scripts/stats.mjs",
-    "waitlist": "vercel env run -- bun scripts/waitlist.mjs"
+    "waitlist": "vercel env run -- bun scripts/waitlist.mjs",
+    "users": "vercel env run -- bun scripts/users.mjs",
+    "reset": "vercel env run -- bun scripts/reset.mjs"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "5.3.1",
     "@neondatabase/serverless": "1.2.2",
+    "@vercel/functions": "4.0.9",
+    "jsonwebtoken": "9.0.3",
     "three": "0.188.0"
   },
   "devDependencies": {
     "@gltf-transform/core": "4.5.1",
     "@gltf-transform/extensions": "4.5.1",
     "@gltf-transform/functions": "4.5.1",
+    "@types/jsonwebtoken": "9.0.10",
     "@types/three": "0.188.0",
     "meshoptimizer": "1.3.0",
     "sharp": "0.35.6",

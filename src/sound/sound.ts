@@ -54,7 +54,7 @@ const DEFS = {
   pasoCharco: { gan: 0.3, vaiven: 0.14, eco: 0.08, pausa: 0.09, fuerza: true }, chillaSuela: { gan: 0.14, vaiven: 0.12, eco: 0.1, pausa: 0.4 },
   cono: { gan: 0.42, cerca: 6, eco: 0.12, vaiven: 0.08 }, parlante: { gan: 0.42, cerca: 6, eco: 0.1 }, fuego: { gan: 0.42, cerca: 6, eco: 0.08, vaiven: 0.06 }, vueltaChori: { gan: 0.36, cerca: 5, eco: 0.06, vaiven: 0.1 }, silla: { gan: 0.36, cerca: 6, eco: 0.08, vaiven: 0.08 },
   obturador: { gan: 0.6, cerca: 6, eco: 0.08, vaiven: 0.06, pausa: 0.06 }, objetivo: { gan: 0.5, bus: 'ui', eco: 0.12, agacha: [1, 5] }, conquista: { gan: 0.6, bus: 'ui', eco: 0.3, agacha: [2.4, 9] },
-  corneta: { gan: 0.4, cerca: 9, eco: 0.35, vaiven: 0.06 }, bocinaLimo: { gan: 0.42, cerca: 9, eco: 0.35, vaiven: 0.02 }, handy: { gan: 0.42, cerca: 8, eco: 0.08, vaiven: 0.03 },
+  bombo: { gan: 0.9, cerca: 10, eco: 0.3, vaiven: 0.06 }, corneta: { gan: 0.4, cerca: 9, eco: 0.35, vaiven: 0.06 }, bocinaLimo: { gan: 0.42, cerca: 9, eco: 0.35, vaiven: 0.02 }, handy: { gan: 0.42, cerca: 8, eco: 0.08, vaiven: 0.03 },
   aplauso: { gan: 0.42, cerca: 9, eco: 0.2, vaiven: 0.05 }, copas: { gan: 0.3, cerca: 6, eco: 0.14, vaiven: 0.1 }, martillo: { gan: 0.4, cerca: 9, eco: 0.35, vaiven: 0.06 }, maullido: { gan: 0.34, cerca: 6, eco: 0.14, vaiven: 0.12, pausa: 1 }, mueble: { gan: 0.42, cerca: 7, eco: 0.16, vaiven: 0.12 },
   fafafa: { gan: 0.6, cerca: 6, eco: 0.06, vaiven: 0.04, agacha: [1.2, 5] }, mareo: { gan: 0.5, bus: 'ui', eco: 0.4, agacha: [2.5, 8] },
   noArranca: { gan: 0.4, cerca: 8, eco: 0.2, vaiven: 0.06 }, aviso: { gan: 0.34, bus: 'ui', eco: 0.2 }, aire: { gan: 0.44, cerca: 8, eco: 0.2, vaiven: 0.06 },

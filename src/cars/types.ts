@@ -1,10 +1,11 @@
 import type { Matrix4 } from 'three'
+import type { LateModel } from '../assets'
 import type { Roads } from './lanes'
 import type { Piel } from './piel'
-import type { VehicleModel } from './vehicles'
+import type { VehicleKey, VehicleModel } from './vehicles'
 import type { BotinId } from '../ventas'
 import type { CarKind, CarPlan } from '../rules'
-import type { Glow, System, Vec2 } from '../core/types'
+import type { Frame, Glow, System, Vec2 } from '../core/types'
 import type { Edge } from '../city/city'
 import type { Slot } from '../city/slots'
 
@@ -39,6 +40,8 @@ export interface GuideState {
 export interface DriveInput { throttle: number; steer: number; brake: boolean }
 export interface Box { x: number; z: number; heading: number; halfLen: number; halfWidth: number; low?: boolean; loose?: boolean; top?: number }
 
+export interface Passing extends Vec2 { id: string; key: VehicleKey; heading: number; speed: number }
+
 export interface Traffic extends System {
   readonly roads: Roads
   readonly cars: readonly Car[]
@@ -55,7 +58,8 @@ export interface Traffic extends System {
   prepare(edge: Edge, cars: readonly { plan: CarPlan; slot: Slot }[]): void
   fill(slots: readonly Slot[]): void
   setRush(k: number): void
-  loadLate(): Promise<void>
+  loadLate(names?: readonly LateModel[]): Promise<void>
+  parade(cars: readonly Passing[], f: Frame): void
   /** An event must ask this before it calls a late car: without its model, the car throws. */
   has(what: CarKind | 'grua'): boolean
   spawnSeeker(plan: CarPlan, slot: Slot): Car

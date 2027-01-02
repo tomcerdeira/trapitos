@@ -55,20 +55,7 @@
   </head>
   <body>
     <!-- online -->
-    <dialog id="film" aria-label="Trapitos ONLINE">
-      <span lang="en"><video playsinline preload="none" width="1440" height="810" poster="/src/landing/online.webp">
-        <source src="/src/landing/online-en-av1.mp4" type='video/mp4; codecs="av01.0.09M.10, mp4a.40.2"' />
-        <source src="/src/landing/online-en.mp4" type='video/mp4; codecs="avc1.640020, mp4a.40.2"' />
-      </video></span><span lang="es"><video playsinline preload="none" width="1440" height="810" poster="/src/landing/online.webp">
-        <source src="/src/landing/online-es-av1.mp4" type='video/mp4; codecs="av01.0.09M.10, mp4a.40.2"' />
-        <source src="/src/landing/online-es.mp4" type='video/mp4; codecs="avc1.640020, mp4a.40.2"' />
-      </video></span>
-      <form method="dialog">
-        <button class="sound" type="button"><b><span lang="en">Turn on the sound</span><span lang="es">Activar el sonido</span></b><b hidden><span lang="en">Mute</span><span lang="es">Silenciar</span></b></button>
-        <button class="join" value="join"><span lang="en">Join the waitlist</span><span lang="es">Sumate a la lista</span></button>
-        <button class="skip"><span lang="en">Close</span><span lang="es">Cerrar</span></button>
-      </form>
-    </dialog>
+    <!-- film -->
     <script>
       // Before the first paint, so the page does not flash behind the film.
       try {
@@ -101,7 +88,10 @@
       </nav>
       <div class="lead">
         <p class="line"><span lang="en">You have a rag.<br />The street is yours.</span><span lang="es">Tenés un trapo.<br />La calle es tuya.</span></p>
-        <a class="play" href="/play/"><span lang="en">Play</span><span lang="es">Jugar</span></a>
+        <div class="modes">
+          <a class="play" href="/play/"><span lang="en">Play</span><span lang="es">Jugar</span></a>
+          <a class="play multiplayer" href="/online"><span lang="en">Play ONLINE</span><span lang="es">Jugar ONLINE</span></a>
+        </div>
       </div>
       <p class="now" aria-hidden="true"><b id="clock">16:36</b> <span class="plate" id="place">La Boca</span></p>
     </header>
@@ -213,10 +203,14 @@
       </picture>
       <div class="lead">
         <h2><span lang="en">There is a spot. Go.</span><span lang="es">Hay lugar. Dale.</span></h2>
-        <a class="play" href="/play/"><span lang="en">Play</span><span lang="es">Jugar</span></a>
+        <div class="modes">
+          <a class="play" href="/play/"><span lang="en">Play</span><span lang="es">Jugar</span></a>
+          <a class="play multiplayer" href="/online"><span lang="en">Play ONLINE</span><span lang="es">Jugar ONLINE</span></a>
+        </div>
       </div>
       <div class="end">
         <p><span lang="en">Free, in your browser, on a computer or a phone. No ads and no accounts.</span><span lang="es">Gratis, en el navegador, en la compu o en el celu. Sin publicidad y sin cuentas.</span></p>
+        <p><a href="/legal#contacto"><span lang="en">Contact</span><span lang="es">Contacto</span></a> <a href="/legal#terminos"><span lang="en">Terms</span><span lang="es">Términos</span></a> <a href="/legal#privacidad"><span lang="en">Privacy</span><span lang="es">Privacidad</span></a></p>
         <p><a href="https://github.com/tomcerdeira/trapitos"><span lang="en">Open source</span><span lang="es">Código abierto</span></a> <a href="https://github.com/tomcerdeira/trapitos/blob/main/src/credits.ts"><span lang="en">3D model credits</span><span lang="es">Créditos de los modelos 3D</span></a></p>
         <p><span lang="en">Made by</span><span lang="es">Hecho por</span> <a href="https://x.com/t0m_c">Tomás Cerdeira</a></p>
       </div>
