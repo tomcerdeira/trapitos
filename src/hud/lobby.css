@@ -40,3 +40,4 @@
   .sucesos .doble { margin: 0; }
   .sucesos .doble b { width: 28px; font-size: 18px; }
 }
+@media (max-height: 460px) { .sucesos.largo .cielo { display: none; } }

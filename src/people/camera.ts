@@ -49,6 +49,8 @@ class Rig implements CameraRig {
     this.aim.set(shot.look)
     this.fov = shot.fov
   }
+  wide = 1
+  private far = 1
   private _foe: Vec2 | null = null
   get foe() { return this._foe }
   set foe(f: Vec2 | null) { if (this._foe && !f) this.zoom = 1; this._foe = f }
@@ -402,8 +404,9 @@ class Rig implements CameraRig {
   private behind(dt: number, speed: number, out: View) {
     const dir = forward(this.yaw, this.pitch, new THREE.Vector3())
     const right = new THREE.Vector3(-Math.cos(this.yaw), 0, Math.sin(this.yaw))
-    const want = (this.tall ? 4.6 : 4.1) * this.zoom + this.kick * 0.6
-    const base = this.pivot.x.clone().setY(this.pivot.x.y + PIVOT - this.drop)
+    this.far = dt ? damp(this.far, this.wide, 2.5, dt) : this.wide
+    const want = (this.tall ? 4.6 : 4.1) * this.zoom * this.far + this.kick * 0.6
+    const base = this.pivot.x.clone().setY(this.pivot.x.y + PIVOT - this.drop + (this.far - 1) * 1.2)
     this.city.collide(base, AIR + 0.03)
     const origin = base.clone().addScaledVector(right, this.shoulder(dt, base, right))
     const back = origin.clone().addScaledVector(dir, -want)
@@ -517,7 +520,8 @@ class Rig implements CameraRig {
       this.fresh = true
     }
     const lead = Math.min(0.55, p.speed * 0.085)
-    const goal = new THREE.Vector3(p.pos.x + Math.sin(p.heading) * lead, p.pos.y, p.pos.z + Math.cos(p.heading) * lead)
+    const at = p.pos.clone().setY(p.pos.y + p.air)
+    const goal = new THREE.Vector3(p.pos.x + Math.sin(p.heading) * lead, at.y, p.pos.z + Math.cos(p.heading) * lead)
     const distance = this.foe ? Math.hypot(this.foe.x - p.pos.x, this.foe.z - p.pos.z) : Infinity
     const close = this.foe && !this.stage && !this.isFree && this.idle > 0.6
     this.duel = damp(this.duel, close ? 1 - THREE.MathUtils.smoothstep(distance, 2.2, 4) : 0, 7, dt)
@@ -527,8 +531,8 @@ class Rig implements CameraRig {
     }
     if (this.stage?.at) goal.set(this.stage.at.x, p.pos.y, this.stage.at.z)
     this.pivot.step(goal, 13, dt)
-    const off = this.pivot.x.clone().sub(p.pos)
-    if (off.length() > 1.1) this.pivot.x.copy(p.pos).add(off.setLength(1.1))
+    const off = this.pivot.x.clone().sub(at)
+    if (off.length() > 1.1) this.pivot.x.copy(at).add(off.setLength(1.1))
     this.kick = damp(this.kick, clamp((p.speed - 4.6) / 1.9, 0, 1), 4, dt)
     if (this.stage && this.idle > 0.6) {
       this.yaw = angleTo(0, this.yaw + angleTo(this.yaw, this.stage.yaw) * (1 - Math.exp(-dt * 4)))

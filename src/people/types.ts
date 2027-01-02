@@ -17,6 +17,7 @@ export type Gesture = 'silbar' | 'dale' | 'adelante' | 'izquierda' | 'derecha' |
   | 'selfieBeso' | 'selfieFuerza' | 'selfieSaludo' | 'recibir' | 'contar' | 'racha' | 'baile' | 'nervios'
   | 'manosArriba' | 'esposado' | 'cartel'
   | 'vender' | 'celular' | 'estira' | 'sudor' | 'rasca' | 'acomoda' | 'mira' | 'apoya' | 'truco' | 'sentado'
+  | 'vamos' | 'revoleo' | 'hinchada' | 'rodillas' | 'cabeza' | 'rendido' | 'calienta' | 'bandera' | 'arranca' | 'ataja' | 'lanza' | 'pique' | 'aterriza'
 export type PlayerMode = 'libre' | 'guiar' | 'quieto' | 'manejar'
 
 export interface Player extends System {
@@ -29,6 +30,8 @@ export interface Player extends System {
   tired: boolean
   boost: number
   traction: number
+  /** The right hand holds a pole, and the small rag goes away. */
+  carrying: boolean
   home: Vec2 | null
   readonly currentGesture: Gesture | null
   mode: PlayerMode
@@ -37,8 +40,12 @@ export interface Player extends System {
   arm(): Mano
   face(p: Vec2 | null): void
   headAt(out: THREE.Vector3): void
+  handAt(out: THREE.Vector3): void
   hurt(from: Vec2, down?: boolean): void
-  launch(high: number, seconds: number): void
+  /** With `isSeen` the camera goes up with the jump and nothing on the ground stops the player. */
+  launch(high: number, seconds: number, isSeen?: boolean): void
+  /** How high the camera has to follow a jump. */
+  readonly air: number
   seat(at: Vec2 & { y: number; heading: number } | null): void
   stand(at: Vec2 | null, face?: Vec2, speed?: number): void
   guard(on: boolean): void
@@ -100,6 +107,8 @@ export interface CameraRig {
   leave(p: Player): Promise<void>
   readonly yaw: number
   foe: Vec2 | null
+  /** How much farther than usual the camera goes. 1 is the usual distance. */
+  wide: number
   stage: Stage | null
   selfie(p: Player): () => void
   shake(k: number): void

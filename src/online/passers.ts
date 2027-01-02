@@ -1,8 +1,8 @@
 import * as THREE from 'three'
+import type { Passing } from '../cars/types'
 import type { VehicleKey } from '../cars/vehicles'
 import { caballo } from '../city/hitos/animales'
 import { pintura } from '../city/hitos/kit'
-import type { Edge } from '../city/city'
 import type { Frame, Vec2 } from '../core/types'
 import { makeBotin } from '../people/botin'
 import type { Npc } from '../people/types'
@@ -10,6 +10,9 @@ import type { World } from '../play/world'
 import type { Emitter, SfxName } from '../sound/sound'
 import { DUST, type Dust, SMOKE } from './dust'
 import { makeHorse } from './horse'
+import { pointIn } from './arenas'
+import { isProp } from './field'
+import type { Place } from './places'
 import type { Pass, PassKind } from './socket'
 
 /** The same numbers as PASS_START, PASS_LENGTH_BOUND and PASS_SWAY_LENGTH in the room server. */
@@ -57,9 +60,10 @@ export function createPassers({ city, crowd, traffic, puesto, sound, rig, player
   root.add(ball)
   let horses: ReturnType<typeof makeHorse>[] = []
   let fans: Npc[] = []
-  let edge: Edge
+  let place: Place
   let now: { pass: Pass; startsAt: number } | null = null
   let middle: Pose | null = null
+  let parked: readonly Passing[] = []
   let bounces = 0, sincePuff = 0
   crowd.setDensity(0)
   crowd.root.visible = traffic.root.visible = true
@@ -67,7 +71,7 @@ export function createPassers({ city, crowd, traffic, puesto, sound, rig, player
   const keyOf = (key: VehicleKey) => key === 'limo' && !traffic.has('limo') ? 'taxi' : key
 
   const across = ({ z, sway }: Pass, x: number) => z + sway * Math.sin(x / SWAY_LENGTH)
-  const world = (x: number, z: number) => city.pointOn(edge, edge.length / 2 + x, z)
+  const world = (x: number, z: number) => pointIn(place.frame, x, z)
 
   function poseOf(pass: Pass, seconds: number, [ahead, side]: Spot): Pose {
     const { direction, speed } = pass
@@ -154,7 +158,11 @@ export function createPassers({ city, crowd, traffic, puesto, sound, rig, player
   return {
     root,
     clear,
-    move(to: Edge) { clear(); edge = to },
+    move(to: Place) {
+      clear()
+      place = to
+      parked = to.kind === 'cancha' ? to.cars.flatMap(({ x, z, heading, key }, i) => isProp(key) ? [] : [{ ...world(x, z), id: `parado ${i}`, key, heading: Math.PI / 2 + to.frame.turn - heading, speed: 0 }]) : []
+    },
     get at() { return middle },
     get engines(): Emitter[] {
       const key = now && VEHICLES[now.pass.kind]?.key
@@ -191,7 +199,7 @@ export function createPassers({ city, crowd, traffic, puesto, sound, rig, player
           else if (vehicle && vehicle.key !== 'bici') smoke(middle, now!.pass)
         }
       }
-      traffic.parade(seen && vehicle ? poses(vehicle.spots).map((pose, i) => ({ ...pose, id: `${vehicle.key} ${i}`, key: keyOf(vehicle.key) })) : [], f)
+      traffic.parade([...parked, ...(seen && vehicle ? poses(vehicle.spots).map((pose, i) => ({ ...pose, id: `${vehicle.key} ${i}`, key: keyOf(vehicle.key) })) : [])], f)
       crowd.update(f)
     },
   }

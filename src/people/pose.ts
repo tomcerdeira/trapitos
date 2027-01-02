@@ -27,7 +27,8 @@ export interface Pose {
 const ARM = 18
 export const CH = { spine: 0, head: 3, hip: 6, hipTurn: 9, footL: 10, footR: 13, L: 16, R: 16 + ARM, size: 16 + ARM * 2 } as const
 export type Curl = [number, number, number, number, number]
-const FIST: Curl = [0.7, 0.8, 0.85, 0.9, 0.9]
+export const FIST: Curl = [0.7, 0.8, 0.85, 0.9, 0.9]
+export const OPEN: Curl = [0.05, 0.02, 0.02, 0.04, 0.08]
 const EASY: Curl = [0.2, 0.18, 0.24, 0.3, 0.34]
 
 export function writePose(p: Pose, out: Float32Array) {

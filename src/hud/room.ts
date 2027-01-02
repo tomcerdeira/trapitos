@@ -30,7 +30,7 @@ export function roomHud(root: HTMLElement, game: GameId, teamSize: number, leave
   let moved = false
   return {
     el,
-    act(button: HTMLElement) { el.append(h('div.manos', {}, shouts.button, call, button), shouts.menu) },
+    act(buttons: readonly HTMLElement[]) { el.append(h('div.manos', {}, shouts.button, call, ...buttons), shouts.menu) },
     markers,
     shouts,
     lobby,

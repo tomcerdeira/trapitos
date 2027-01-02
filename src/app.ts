@@ -22,8 +22,9 @@ import { gapBridges } from './city/route'
 import { Stadium } from './futbol/stadium'
 import { VENUES } from './futbol/venues'
 import { createLook } from './look/look'
+import { ARENAS, mapOf } from './online/arenas'
 import { createRoom } from './online/room'
-import { ROOM_URL } from './online/socket'
+import { type GameId, ROOM_URL } from './online/socket'
 import { ARRIVALS } from './people/arrivals'
 import { createCamera } from './people/camera'
 import { farAway } from './people/correa'
@@ -56,9 +57,9 @@ import { createSound } from './sound/sound'
 const canvas = document.querySelector<HTMLCanvasElement>('#c')!
 let save = loadSave()
 let fresh: readonly HazanaId[] = [] // feats the day end has not told yet
-const game = /^#(?:(copa-la-cuadra)(?:-([1-4])v\2)?|(el-ultimo-en-la-calle)(?:-([468]))?)$/.exec(location.hash)
-const teamSize = game?.[4] ? Number(game[4]) / 2 : Number(game?.[2] ?? 2)
-const gameId = game?.[3] ? 'el-ultimo-en-la-calle' : 'copa-la-cuadra'
+const game = /^#(?:(copa-la-cuadra)(?:-([1-4])v\2)?|(el-ultimo-en-la-calle)(?:-([468]))?|(captura-el-trapo)(?:-([2-4])v\6)?)$/.exec(location.hash)
+const teamSize = game?.[4] ? Number(game[4]) / 2 : Number(game?.[2] ?? game?.[6] ?? 2)
+const gameId = (game?.[3] ?? game?.[5] ?? 'copa-la-cuadra') as GameId
 const online = ROOM_URL && game
 if (!online) countReload()
 const retoRaw = Number(new URLSearchParams(location.search).get('reto'))
@@ -70,6 +71,7 @@ function wantsToGoOn() {
 }
 const goOn = wantsToGoOn()
 const quick = import.meta.env.DEV && new URLSearchParams(location.search).has('rapido')
+if (import.meta.env.DEV) Object.assign(window, { arenaMap: (id: BarrioId) => mapOf(city, ARENAS[id]!, (x, z, r) => [...streets.solids(x, z, r), ...hitos.trunks(x, z, r)]) })
 
 const scene = new THREE.Scene()
 const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.15, 30_000)
@@ -205,8 +207,10 @@ function showTitle() {
 function joinRoom() {
   mode = 'sala'
   front.hide()
-  for (const s of [puesto, stadium, elenco, streetLife]) s.root.visible = false
-  player.setObstacles((x, z, r) => streets.solids(x, z, r))
+  const inPark = gameId === 'captura-el-trapo'
+  for (const s of [puesto, elenco, streetLife]) s.root.visible = false
+  stadium.root.visible = inPark
+  player.setObstacles((x, z, r) => inPark ? [...streets.solids(x, z, r), ...hitos.trunks(x, z, r), ...temporaryNear(x, z, r)] : streets.solids(x, z, r))
   player.setPeople(() => [])
   player.mode = 'libre'
   player.tired = false
@@ -698,8 +702,9 @@ function step(real: number) {
     if (room.ready && !hud.open && input.pressed('pausa')) openRoomPause()
     for (const s of scenery) s.update(f)
     room.update(f)
+    if (stadium.root.visible) stadium.update(f)
     look.setGlows([...streets.glows(), ...buildings.glows(), ...hitos.glows()])
-    sound.update(dt, { x: camera.position.x, z: camera.position.z, yaw: rig.yaw }, room.engines, { hours: look.env.hours, rain: 0, altitude: f.altitude, crowd: 0, tension: 0, match: 0 })
+    sound.update(dt, { x: camera.position.x, z: camera.position.z, yaw: rig.yaw }, room.engines, { hours: look.env.hours, rain: 0, altitude: f.altitude, crowd: 0, tension: room.tension, match: 0 })
     sound.music('calle')
     input.end()
     return

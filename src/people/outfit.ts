@@ -387,6 +387,8 @@ if (!flat) continue
 
 const SKULL = [0, 0.15, 0.1]
 
+const JOY: ReadonlySet<Gesture> = new Set<Gesture>(['festejo', 'vamos', 'revoleo', 'hinchada', 'rodillas', 'bandera', 'arranca', 'ataja'])
+
 export class Head {
   private g: CanvasRenderingContext2D
   private map: THREE.CanvasTexture
@@ -463,13 +465,13 @@ export class Head {
     const face = this.mesh.morphTargetInfluences!
     const cycle = (t + 0.21 * Math.sin(t * 0.83)) % 3.83
     face[0] = Math.max(0, 1 - Math.abs(cycle - 2.6) * 10)
-    const talking = action === 'charla' || action === 'cobrar' || action === 'bronca' || action === 'ahi' || action === 'dale' || action === 'baile'
+    const talking = action === 'charla' || action === 'cobrar' || action === 'bronca' || action === 'ahi' || action === 'dale' || action === 'baile' || action === 'hinchada'
     face[1] = talking ? 0.53 + Math.sin(22 * t) * 0.32 + Math.sin(34 * t) * 0.15 : 0
-    const happy = action === 'saludoMano' || action === 'chocaCinco' || action === 'abrazo' || action?.startsWith('selfie') || action === 'festejo' || action === 'racha' || action === 'contar' || action === 'baile'
+    const happy = action === 'saludoMano' || action === 'chocaCinco' || action === 'abrazo' || action?.startsWith('selfie') || action === 'racha' || action === 'contar' || action === 'baile' || (!!action && JOY.has(action))
     this.grin = THREE.MathUtils.damp(this.grin, happy ? 1 : 0, 11, dt)
     face[2] = this.grin
     face[0] = Math.max(face[0], action === 'abrazo' ? this.grin * 0.94 : this.grin * 0.17)
-    const lift = action === 'bronca' || action === 'aprieta' ? -0.86 : talking ? 0.46 + 0.37 * Math.sin(t * 9) : this.grin * 0.52
+    const lift = action === 'bronca' || action === 'aprieta' || action === 'cabeza' || action === 'rendido' ? -0.86 : talking ? 0.46 + 0.37 * Math.sin(t * 9) : this.grin * 0.52
     face[3] = THREE.MathUtils.damp(face[3], lift, 14, dt)
     face[4] = THREE.MathUtils.damp(face[4], THREE.MathUtils.clamp(gaze.x * 2.8 - 0.38, -1, 1), 23, dt)
     face[5] = THREE.MathUtils.damp(face[5], THREE.MathUtils.clamp(gaze.y * 3, -1, 1), 23, dt)

@@ -6,14 +6,16 @@ import type { Input } from '../core/inputTypes'
 import type { Frame, Vec2 } from '../core/types'
 import { createStreetHud } from '../hud/street'
 import type { Marker } from '../hud/types'
-import type { Gesture } from '../people/types'
 import type { World } from '../play/world'
 import type { Puesta } from '../ropa'
 import type { Emitter } from '../sound/sound'
-import { createDust, SMOKE, throwPapers } from './dust'
+import { createDust, SMOKE } from './dust'
 import { createFight } from './fight'
 import type { Room } from './match'
 import { createNeighbors } from './neighbors'
+import { LIFT, roadPaint } from './paint'
+import { createParty } from './party'
+import type { Place } from './places'
 import type { Crash, Fooled, Grab, Position, StreetMessage, StreetState, Struck, Wave } from './socket'
 import { type Clip, createTape, isCrowded, paceOf, redOf, spotOf } from './tape'
 import { createVisitors } from './visitors'
@@ -32,10 +34,6 @@ const SPECIAL: Partial<Record<Wave['kind'], VehicleKey>> = { colectivo: 'colecti
 const HOLD_MS = 190
 const WET_GRIP = 0.2
 const WATER = [0.75, 0.88, 1] as const
-const CHEERS: readonly Gesture[] = ['festejo', 'baile']
-const COMPLAINTS: readonly Gesture[] = ['bronca', 'hombros']
-const LIFT = 0.03
-const PAPER_SECONDS = 0.04
 const PUFF_SECONDS = 0.05
 const SHAKES_WITHIN = 10
 const MINE = '#ffc944'
@@ -47,7 +45,6 @@ const ARROWS_SPEED = 9
 interface Run { wave: Wave; startsAt: number }
 
 const anyOf = <T>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)]
-const paint = (color: string, opacity: number) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })
 
 function paintRed() {
   const canvas = document.createElement('canvas')
@@ -58,7 +55,7 @@ function paintRed() {
   g.strokeStyle = '#ffd2c8'
   g.lineWidth = 15
   g.stroke(new Path2D('M30 84 L64 50 L98 84'))
-  const material = paint('#ffffff', 0)
+  const material = roadPaint(0)
   material.map = new THREE.CanvasTexture(canvas)
   material.map.colorSpace = THREE.SRGBColorSpace
   material.map.wrapT = THREE.RepeatWrapping
@@ -75,7 +72,7 @@ function paintNumber(n: number) {
   g.textBaseline = 'middle'
   g.fillStyle = '#fff'
   g.fillText(String(n), 64, 70)
-  const material = paint('#ffffff', 0.8)
+  const material = roadPaint(0.8)
   material.map = new THREE.CanvasTexture(canvas)
   return new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.7).rotateX(-Math.PI / 2), material)
 }
@@ -87,14 +84,14 @@ export function createStreet(world: World, host: HTMLElement, input: Input, room
   let replay: { clip: Clip; clock: number; next: number; from: number; final: StreetState } | null = null
   const clock = () => replay?.clock ?? performance.now()
   const root = new THREE.Group(), arena = new THREE.Group()
-  const dust = createDust()
+  const dust = createDust(), party = createParty(dust)
   const fight = createFight(world, room, seat => (state?.players ?? []).filter(p => p.seat !== seat && p.lives && !p.down).map(p => p.seat), clock)
   const visitors = createVisitors(world, dust)
   root.add(arena, visitors.root, fight.root, ...dust.points)
   const red = LANES.map(paintRed)
-  const water = LANES.map(() => paint('#8fc9f2', 0))
+  const water = LANES.map(() => roadPaint(0, '#8fc9f2'))
   const circle = new THREE.RingGeometry(0.36, 0.46, 28).rotateX(-Math.PI / 2)
-  const rings = new THREE.InstancedMesh(circle, paint('#ffffff', 0.9), 8)
+  const rings = new THREE.InstancedMesh(circle, roadPaint(0.9), 8)
   rings.frustumCulled = false
   rings.count = 0
   root.add(rings)
@@ -103,7 +100,7 @@ export function createStreet(world: World, host: HTMLElement, input: Input, room
   let state: StreetState | null = null
   let runs: Run[] = []
   let cars: Passing[] = []
-  let sincePaper = 0, sincePuff = 0, pressedAt = 0
+  let sincePuff = 0, pressedAt = 0
   crowd.setDensity(0)
   crowd.root.visible = traffic.root.visible = true
 
@@ -150,7 +147,7 @@ export function createStreet(world: World, host: HTMLElement, input: Input, room
 
   function paintArena() {
     arena.clear()
-    const white = paint('#ffffff', 0.75), width = LANE_HALF_WIDTH * 2
+    const white = roadPaint(0.75), width = LANE_HALF_WIDTH * 2
     LANES.forEach((z, i) => {
       const band = ribbon(z)
       arena.add(new THREE.Mesh(band, water[i]), new THREE.Mesh(band, red[i]))
@@ -393,15 +390,7 @@ export function createStreet(world: World, host: HTMLElement, input: Input, room
   }
 
   function celebrate(dt: number) {
-    if (state?.phase !== 'over') return
-    const isTime = (sincePaper += dt) >= PAPER_SECONDS
-    if (isTime) sincePaper = 0
-    for (const { seat, rank } of state.players) {
-      const actor = room.actor(seat)
-      if (!actor?.root.visible) continue
-      if (!actor.currentGesture && actor.speed < 0.1) actor.gesture(anyOf(rank === 1 ? CHEERS : COMPLAINTS))
-      if (isTime && rank === 1) throwPapers(dust, actor.pos, MINE)
-    }
+    if (state?.phase === 'over') party.update(dt, state.players.map(({ seat, rank }) => ({ seat, actor: room.actor(seat), isWinner: rank === 1, color: MINE })))
   }
 
   function pick(lane: number) {
@@ -416,6 +405,7 @@ export function createStreet(world: World, host: HTMLElement, input: Input, room
     replay = state = null
     runs = []
     tape.clear()
+    party.clear()
     visitors.clear()
     player.boost = player.traction = 1
     player.stand(null)
@@ -442,6 +432,8 @@ export function createStreet(world: World, host: HTMLElement, input: Input, room
       apply(message)
     },
     record(players: Position[]) { if (!replay && state?.phase === 'play') tape.add({ type: 'state', players }, performance.now()) },
+    dash() {},
+    tension: 0,
     get pace() { return replay ? paceOf(replay.clip, replay.clock) : 1 },
     get engines(): Emitter[] { return cars.map(({ id, x, z, speed, key }) => ({ id: Number(id), x, z, speed, kind: key === 'colectivo' ? 'bondi' : key === 'moto' ? 'moto' : 'auto' })) },
     carries: (seat: number) => fight.pushed(seat) || isOut(seat) || !!holderOf(seat) || (seat === room.me() ? held() : !!walker(seat)?.down),
@@ -469,11 +461,12 @@ export function createStreet(world: World, host: HTMLElement, input: Input, room
       celebrate(f.dt)
     },
     lost,
-    move(to: Edge) {
+    move(to: Place) {
+      if (to.kind !== 'cuadra') return
       lost()
       arena.clear()
-      edge = to
-      visitors.move(to)
+      edge = to.edge
+      visitors.move(to.edge)
     },
   }
 }

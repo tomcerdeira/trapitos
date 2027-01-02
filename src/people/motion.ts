@@ -46,8 +46,6 @@ export class Locomotion {
   private idle: THREE.AnimationAction
   private walk: THREE.AnimationAction
   private run: THREE.AnimationAction
-  private extra: THREE.AnimationAction | null = null
-  private extraWeight = 0
   private gaits: { walk: Gait; run: Gait }
   phase = 0
   moving = 0
@@ -63,14 +61,6 @@ export class Locomotion {
     this.run = play(this.gaits.run.clip)
   }
 
-  overlay(clip: THREE.AnimationClip | null) {
-    if (!clip) { this.extraWeight = 0; return }
-    const next = this.mixer.clipAction(clip)
-    if (next !== this.extra) { this.extra?.stop(); this.extra = next.setEffectiveWeight(0) }
-    next.reset().play()
-    this.extraWeight = 1
-  }
-
   update(dt: number, speed: number, turning: number) {
     const step = Math.max(speed, Math.min(0.75, Math.abs(turning) * 0.22))
     this.moving += (smooth(0.05, 0.7, step) - this.moving) * (1 - Math.exp(-dt * 16))
@@ -80,15 +70,10 @@ export class Locomotion {
     this.warp = THREE.MathUtils.clamp((step / native) ** 0.45, 0.8, THREE.MathUtils.lerp(1.12, 1.45, this.running))
     const stride = THREE.MathUtils.lerp(walk.stride, run.stride, this.running) * this.warp
     this.phase = (this.phase + (step / stride) * dt) % 1
-    const cheer = this.extra ? this.extra.getEffectiveWeight() + (this.extraWeight - this.extra.getEffectiveWeight()) * (1 - Math.exp(-dt * 9)) : 0
-    this.extra?.setEffectiveWeight(cheer)
-    if (this.extra && cheer < 0.004 && !this.extraWeight) { this.extra.stop(); this.extra = null }
-    const base = 1 - cheer
-    this.idle.setEffectiveWeight((1 - this.moving) * base)
-    this.set(this.walk, this.gaits.walk, this.moving * (1 - this.running) * base)
-    this.set(this.run, this.gaits.run, this.moving * this.running * base)
+    this.idle.setEffectiveWeight(1 - this.moving)
+    this.set(this.walk, this.gaits.walk, this.moving * (1 - this.running))
+    this.set(this.run, this.gaits.run, this.moving * this.running)
     this.idle.time = (this.idle.time + dt) % this.idle.getClip().duration
-    if (this.extra) this.extra.time = (this.extra.time + dt) % this.extra.getClip().duration
     this.rig.restore()
     this.mixer.update(0)
     this.rig.save()

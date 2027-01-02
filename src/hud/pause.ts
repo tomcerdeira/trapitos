@@ -13,6 +13,7 @@ const GUIDE_KEYS: [string[], string][] = [[['S'], 'Dale, dale'], [['W'], 'Para a
 const SHOUT_KEYS: [string[], string] = [['1', '2', '3', '4'], 'Gritar']
 const ONLINE_KEYS: Record<GameId, [string[], string][][]> = {
   'copa-la-cuadra': [KEYS.slice(0, 2), [KEYS[2], KEYS[4], SHOUT_KEYS]],
+  'captura-el-trapo': [KEYS.slice(0, 2), [KEYS[2], KEYS[4], [['F'], 'Con el trapo: tirarlo'], [['Espacio'], 'Pique'], SHOUT_KEYS]],
   'el-ultimo-en-la-calle': [KEYS.slice(0, 2), [KEYS[2], KEYS[4], [['F'], 'Apretado: agarrar a uno'], SHOUT_KEYS, [['1', '2', '3'], 'Elegir el carril, si quedaste afuera'], [['F'], 'Elegir qué mandás, si quedaste afuera']]],
 }
 const TOUCHES: [string, string][] = [
@@ -21,6 +22,7 @@ const TOUCHES: [string, string][] = [
 const GUIDE_TOUCHES: [string, string][] = [['Pulgar abajo', 'Dale, dale'], ['A los costados', 'Quebrá'], ['Soltar', 'Frenar']]
 const ONLINE_TOUCHES: Record<GameId, [string, string][][]> = {
   'copa-la-cuadra': [TOUCHES.slice(0, 1), TOUCHES.slice(1, 2)],
+  'captura-el-trapo': [TOUCHES.slice(0, 1), TOUCHES.slice(1, 2)],
   'el-ultimo-en-la-calle': [TOUCHES.slice(0, 1), TOUCHES.slice(1, 2)],
 }
 

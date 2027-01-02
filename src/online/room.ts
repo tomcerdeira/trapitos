@@ -1,6 +1,7 @@
 import { Group, type Vector3 } from 'three'
 import { turn } from '../core/spread'
 import type { Frame, Vec2 } from '../core/types'
+import { VENUES } from '../futbol/venues'
 import { clamp } from '../hud/dom'
 import { roomHud } from '../hud/room'
 import { SHOUT_KEYS, SHOUTS } from '../hud/shouts'
@@ -10,7 +11,8 @@ import { damp } from '../people/solid'
 import type { Player } from '../people/types'
 import type { World } from '../play/world'
 import { type Persona, randomPersona, START, unpackLook } from '../persona'
-import { type BarrioId, seeded } from '../rules'
+import { seeded } from '../rules'
+import { placeIn, pointIn } from './arenas'
 import { drawFace } from './face'
 import { createMatch } from './match'
 import { type Place, placeOf } from './places'
@@ -32,7 +34,7 @@ type Project = (x: number, y: number, z: number) => { x: number; y: number; visi
 const readLook = (look: string): Persona => unpackLook(Uint8Array.from(atob(look.replaceAll('-', '+').replaceAll('_', '/')), c => c.charCodeAt(0))) ?? START
 
 export function createRoom(world: World, ui: HTMLElement, project: Project, game: GameId, teamSize: number, pause: () => void) {
-  const { look, city, rig, input, player, sound } = world
+  const { look, city, rig, input, player, sound, traffic } = world
   const page = window.frameElement ? parent : window
   const root = new Group()
   player.root.visible = false
@@ -49,13 +51,14 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, game
   let heckler: Vector3 | null = null
   let dressing = Promise.resolve()
   let place: Place | null = null
-  let yaw = 0, center = 0
-  const point = (p: Position) => city.pointOn(place!.edge, center + p.x, p.z)
+  let yaw = 0
+  const point = (p: Position) => pointIn(place!.frame, p.x, p.z)
   let flight: 'sube' | 'baja' | null = null
   let flights = 0
   let seat = 0
   let halfLength = 0, halfWidth = 0
   let target: Vec2 | null = null
+  let landing: Vec2 = { x: 0, z: 0 }
   let moving = false, lastSent = 0
   let capacity = 0
   let occupancy = ''
@@ -80,8 +83,8 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, game
     pictured: (kind, image) => hud.lobby.picture(kind, image),
     stage,
     heckle(name, line, at) { heckler = at; hud.shouts.add(NEIGHBOR, line, name) },
-  })
-  hud.act(match.hud.hit)
+  }, game)
+  hud.act(match.hud.buttons)
   root.add(match.root)
 
   const lookOf = (id: number, look: string) => look ? readLook(look) : randomPersona(seeded(parseInt(roomId, 16) + id))
@@ -144,14 +147,13 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, game
     }
   }
 
-  function enter(id: string, where: BarrioId) {
+  function enter(id: string, to: () => Place) {
     waiting = true
     if (id === roomId) return
     roomId = id
-    place = placeOf(city, where)
-    yaw = Math.atan2(place.edge.dx, place.edge.dz)
-    center = place.edge.length / 2
-    sound.place(place.barrio.id)
+    place = to()
+    yaw = Math.PI / 2 + place.frame.turn
+    sound.place(place.id)
     target = null
     present = []
     staged = false
@@ -161,7 +163,12 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, game
     levels.clear()
     hud.shouts.clear()
     faces.clear()
-    match.move(place.edge)
+    city.floor = place.kind === 'cancha' ? place.floor : null
+    traffic.root.position.y = city.floor?.y ?? 0
+    match.move(place)
+    const venue = place.kind === 'cancha' && VENUES[place.id]
+    if (venue) world.stadium.gates(venue, look.quality)
+    else world.stadium.close()
     for (const actor of guests.values()) actor.root.visible = false
     arriving = true
   }
@@ -196,13 +203,13 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, game
   const reach = (id: number) => match.carries(id) ? THROW : JUMP
 
   function put(me: Position) {
-    const at = point(me)
-    player.teleport(at.x, at.z, yaw - me.heading)
+    landing = point(me)
+    player.teleport(landing.x, landing.z, yaw - me.heading)
   }
 
   async function fly(ride: () => Promise<void>) {
     const mine = ++flights
-    hud.fly(place!.barrio.name)
+    hud.fly(place!.name)
     await ride()
     if (mine !== flights) return
     flight = null
@@ -255,7 +262,7 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, game
   const connection = connectRoom(message => {
     switch (message.type) {
       case 'joined':
-        enter(message.room_id, message.place)
+        enter(message.room_id, () => placeOf(city, message.place, game, message))
         seat = message.seat
         capacity = message.capacity
         halfLength = message.half_length
@@ -281,7 +288,7 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, game
       }
       case 'result': void keep(message.id); break
       case 'match': case 'street': waiting = false; match.receive(message as never); showLobby(); break
-      case 'swing': case 'struck': case 'took': case 'crash': case 'grab': case 'fooled': match.receive(message as never)
+      case 'swing': case 'struck': case 'took': case 'crash': case 'grab': case 'fooled': case 'news': case 'dash': case 'jump': match.receive(message as never)
     }
   }, label => {
     target = null
@@ -293,8 +300,17 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, game
     hud.status(label)
   }, () => page.location.replace('/online'), game, teamSize)
 
+  /** From far away a landmark is one solid block, and it would push the players out until the camera gets there. */
+  const isFarBlock = () => !!flight && place?.kind === 'cancha'
+
   function move(f: Frame, at: Vec2, now: number) {
     const pos = player.pos
+    if (isFarBlock() && Math.hypot(landing.x - at.x, landing.z - at.z) < JUMP) {
+      player.update(f)
+      pos.x = at.x
+      pos.z = at.z
+      return
+    }
     if (Math.hypot(pos.x - at.x, pos.z - at.z) > reach(seat)) {
       moveTo(present.find(p => p.seat === seat)!)
     }
@@ -306,10 +322,10 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, game
     const { x, z } = pos
     player.update(f)
     if (carried) { moving = false; return }
-    const { edge } = place!
-    const on = city.onEdge(edge, pos.x, pos.z)
-    if (Math.abs(on.t - center) > halfLength || Math.abs(on.side) > halfWidth) {
-      const bounded = city.pointOn(edge, clamp(on.t, center - halfLength, center + halfLength), clamp(on.side, -halfWidth, halfWidth))
+    const { frame } = place!
+    const { along, across } = placeIn(frame, pos)
+    if (Math.abs(along) > halfLength || Math.abs(across) > halfWidth) {
+      const bounded = pointIn(frame, clamp(along, -halfLength, halfLength), clamp(across, -halfWidth, halfWidth))
       pos.x = bounded.x
       pos.z = bounded.z
     }
@@ -320,15 +336,15 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, game
     moving = active
     if (active) hud.moved()
     lastSent = now
-    const along = vx * edge.dx + vz * edge.dz
-    const across = vz * edge.dx - vx * edge.dz
-    connection.send({ type: 'move', x: active ? Math.round(along * 100) / 100 : 0, z: active ? Math.round(across * 100) / 100 : 0 })
+    const speed = placeIn({ ...frame, x: 0, z: 0 }, { x: vx, z: vz })
+    connection.send({ type: 'move', x: active ? Math.round(speed.along * 100) / 100 : 0, z: active ? Math.round(speed.across * 100) / 100 : 0 })
   }
 
   return {
     root,
     leave,
     get engines() { return match.engines },
+    get tension() { return match.tension },
     get ready() { return !!target && !flight },
     update(f: Frame) {
       const now = performance.now()
@@ -339,6 +355,7 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, game
       }
       if (input.pressed('silbar')) whistle()
       if (input.pressed('latigazo')) match.hit()
+      if (input.pressed('ahi')) match.dash()
       if (target && input.pressed('usar')) hud.shouts.toggle()
       SHOUT_KEYS.forEach((key, id) => { if (target && input.pressed(key) && (!hud.shouts.menu.hidden || !match.pick(id))) hud.shouts.pick(id) })
       const plain = present.find(({ seat: id }) => !faces.has(id) && worn.has(id) && worn.get(id) === looks.get(id) && actorOf(id)?.root.visible)
@@ -349,13 +366,14 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, game
       const slow = { ...f, dt: f.dt * match.pace }
       for (const [id, actor] of staged ? [...guests, [seat, player] as const] : guests) {
         if (!actor.root.visible) continue
-        const at = match.carries(id) && present.find(p => p.seat === id)
-        if (at) {
-          const to = point(at)
+        const at = (isFarBlock() || match.carries(id)) && present.find(p => p.seat === id)
+        const to = at && point(at)
+        if (to && !isFarBlock()) {
           actor.pos.x = damp(actor.pos.x, to.x, 12, f.dt)
           actor.pos.z = damp(actor.pos.z, to.z, 12, f.dt)
         }
         actor.update(slow)
+        if (to && isFarBlock()) Object.assign(actor.pos, to)
       }
       hud.markers.set(rig.still ? match.pin(project) : [])
       hud.shouts.place(id => {
