@@ -4,6 +4,7 @@ import { mateModel } from '../people/props'
 import { cono } from '../puesto/muebles'
 import type { Puesto } from '../puesto/puesto'
 import type { Dust } from './dust'
+import { roadPaint } from './paint'
 import type { DropKind } from './socket'
 
 const FALL_FROM = 9
@@ -90,7 +91,7 @@ interface Leaving { model: THREE.Group; since: number; from: THREE.Vector3; to: 
 export function createDrops(models: ReturnType<typeof dropModels>, dust: Dust) {
   const root = new THREE.Group()
   const flat = (shape: THREE.BufferGeometry, opacity: number) => {
-    const mesh = new THREE.Mesh(shape, new THREE.MeshBasicMaterial({ color: GOLD, transparent: true, opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }))
+    const mesh = new THREE.Mesh(shape, roadPaint(opacity, GOLD))
     root.add(mesh)
     return mesh
   }

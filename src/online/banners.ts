@@ -57,11 +57,7 @@ function makeRay(color: string, width: number, opacity: number) {
 /** A pole that hits the ground moves from side to side for a moment. */
 const wobble = (seconds: number) => seconds < 0 || seconds > 2 ? 0 : 0.3 * Math.exp(-4.5 * seconds) * Math.sin(seconds * 19)
 
-const flat = (shape: THREE.BufferGeometry, color: string, opacity: number) => {
-  const mesh = new THREE.Mesh(shape.rotateX(-Math.PI / 2), roadPaint(opacity))
-  mesh.material.color.set(color)
-  return mesh
-}
+const flat = (shape: THREE.BufferGeometry, color: string, opacity: number) => new THREE.Mesh(shape.rotateX(-Math.PI / 2), roadPaint(opacity, color))
 
 function makeBase(color: string) {
   const ring = flat(new THREE.RingGeometry(HOME_REACH - 0.18, HOME_REACH, 48), color, 0.95)

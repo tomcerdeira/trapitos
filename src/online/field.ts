@@ -55,8 +55,7 @@ export function createField({ city, crowd, puesto, sound }: World, dust: Dust) {
   const gold = new THREE.MeshStandardMaterial({ color: GOLD, roughness: 0.5 })
   const plain = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.85, side: THREE.DoubleSide })
   const rags = TEAM_COLORS.map(clothOf)
-  const paint = (opacity: number, color: string) => { const one = roadPaint(opacity); one.color.set(color); return one }
-  const paints = { middle: paint(0.7, '#ffffff'), land: paint(0.8, GOLD), arrows: Array.from({ length: PAD.arrows }, () => paint(0.3, GOLD)) }
+  const paints = { middle: roadPaint(0.7), land: roadPaint(0.8, GOLD), arrows: Array.from({ length: PAD.arrows }, () => roadPaint(0.3, GOLD)) }
   const shapes = {
     fence: fence(), cloth: box(SECTION - 0.16, 0.72, 0.02, 0, 0.66, 0), mast: new THREE.CylinderGeometry(0.035, 0.045, MAST, 8).translate(0, MAST / 2, 0), pennant: pennant(),
     dash: new THREE.PlaneGeometry(0.16, 1.2).rotateX(-Math.PI / 2), rag: new THREE.PlaneGeometry(1.25, 0.78, 6, 3).translate(0, -0.39, 0),

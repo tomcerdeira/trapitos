@@ -13,6 +13,7 @@ import { createDust, SMOKE } from './dust'
 import { createFight } from './fight'
 import type { Room } from './match'
 import { createNeighbors } from './neighbors'
+import { LIFT, roadPaint } from './paint'
 import { createParty } from './party'
 import type { Place } from './places'
 import type { Crash, Fooled, Grab, Position, StreetMessage, StreetState, Struck, Wave } from './socket'
@@ -33,7 +34,6 @@ const SPECIAL: Partial<Record<Wave['kind'], VehicleKey>> = { colectivo: 'colecti
 const HOLD_MS = 190
 const WET_GRIP = 0.2
 const WATER = [0.75, 0.88, 1] as const
-const LIFT = 0.03
 const PUFF_SECONDS = 0.05
 const SHAKES_WITHIN = 10
 const MINE = '#ffc944'
@@ -45,7 +45,6 @@ const ARROWS_SPEED = 9
 interface Run { wave: Wave; startsAt: number }
 
 const anyOf = <T>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)]
-const paint = (color: string, opacity: number) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })
 
 function paintRed() {
   const canvas = document.createElement('canvas')
@@ -56,7 +55,7 @@ function paintRed() {
   g.strokeStyle = '#ffd2c8'
   g.lineWidth = 15
   g.stroke(new Path2D('M30 84 L64 50 L98 84'))
-  const material = paint('#ffffff', 0)
+  const material = roadPaint(0)
   material.map = new THREE.CanvasTexture(canvas)
   material.map.colorSpace = THREE.SRGBColorSpace
   material.map.wrapT = THREE.RepeatWrapping
@@ -73,7 +72,7 @@ function paintNumber(n: number) {
   g.textBaseline = 'middle'
   g.fillStyle = '#fff'
   g.fillText(String(n), 64, 70)
-  const material = paint('#ffffff', 0.8)
+  const material = roadPaint(0.8)
   material.map = new THREE.CanvasTexture(canvas)
   return new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.7).rotateX(-Math.PI / 2), material)
 }
@@ -90,9 +89,9 @@ export function createStreet(world: World, host: HTMLElement, input: Input, room
   const visitors = createVisitors(world, dust)
   root.add(arena, visitors.root, fight.root, ...dust.points)
   const red = LANES.map(paintRed)
-  const water = LANES.map(() => paint('#8fc9f2', 0))
+  const water = LANES.map(() => roadPaint(0, '#8fc9f2'))
   const circle = new THREE.RingGeometry(0.36, 0.46, 28).rotateX(-Math.PI / 2)
-  const rings = new THREE.InstancedMesh(circle, paint('#ffffff', 0.9), 8)
+  const rings = new THREE.InstancedMesh(circle, roadPaint(0.9), 8)
   rings.frustumCulled = false
   rings.count = 0
   root.add(rings)
@@ -148,7 +147,7 @@ export function createStreet(world: World, host: HTMLElement, input: Input, room
 
   function paintArena() {
     arena.clear()
-    const white = paint('#ffffff', 0.75), width = LANE_HALF_WIDTH * 2
+    const white = roadPaint(0.75), width = LANE_HALF_WIDTH * 2
     LANES.forEach((z, i) => {
       const band = ribbon(z)
       arena.add(new THREE.Mesh(band, water[i]), new THREE.Mesh(band, red[i]))
