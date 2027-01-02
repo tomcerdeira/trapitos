@@ -5,7 +5,6 @@ import type { BarrioId } from '../rules'
 
 /** The x axis of an arena goes from one pole to the other. `turn` is its angle, as in the landmarks. */
 export interface Frame { x: number; z: number; turn: number }
-/** `floor` is the height of a floor that is not the street. */
 interface Arena extends Frame { spot: string; halfLength: number; halfWidth: number; floor?: number }
 
 /** The spots of Captura el trapo. The room server has the map of each one in `maps.ts`. After a change here, or in one of these landmarks, run `bun run dev`, go there and copy the answer of `arenaMap('boca')` in the console. */
@@ -38,7 +37,6 @@ export const floorOf = (arena: Arena) => arena.floor === undefined ? null : {
 export const CELL = 0.5
 const BODY = 0.3
 
-/** One bit for each half meter, row by row. A 1 is a wall. */
 export function mapOf(city: City, arena: Arena, near: NearBoxes): string {
   const columns = arena.halfLength * 2 / CELL, rows = arena.halfWidth * 2 / CELL
   const bytes = new Uint8Array(Math.ceil(columns * rows / 8))

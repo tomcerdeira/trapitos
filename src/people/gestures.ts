@@ -23,7 +23,6 @@ export interface GestureDef {
   prop?: Prop
   showProp?: (t: number) => boolean
   spin?: (t: number) => number
-  /** How high the feet leave the ground, in meters. */
   lift?: (t: number) => number
 }
 
@@ -139,7 +138,6 @@ export const HURT: GestureDef = {
 }
 
 const UP_AT = 1.15
-/** Falls back, sits, and gets up over one knee. */
 function fall(t: number): Pose {
   if (t < UP_AT) return FOLK_POSES.cae(t / 1.8)
   const up = ease((t - UP_AT) / 0.7), down = 1 - up, push = Math.sin(up * Math.PI)

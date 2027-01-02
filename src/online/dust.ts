@@ -65,7 +65,6 @@ export function throwPapers(dust: Dust, { x, y, z }: { x: number; y: number; z: 
   dust.puff({ x: x + spread(), y: y + 2.35 + Math.random(), z: z + spread(), vx: spread() / 2, vz: spread() / 2, size: [0.09, 0.07], color: Math.random() < 0.7 ? [r * 3, g * 3, b * 3] : [2, 2, 2], seconds: 1.8, falls: 4.5 })
 }
 
-/** Papers that go up like from a cannon and come down slowly. */
 export function shootPapers(dust: Dust, { x, y, z }: { x: number; y: number; z: number }, paint: string, amount: number) {
   const { r, g, b } = new THREE.Color(paint).offsetHSL(0, 1, -0.1)
   for (let i = 0; i < amount; i++) {

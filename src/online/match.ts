@@ -38,21 +38,16 @@ const HOP = { high: 0.28, seconds: 0.34 }
 const PARTY_AFTER_MS = 1_400
 
 export type Project = (x: number, y: number, z: number) => { x: number; y: number; visible: boolean; behind: boolean }
-/** What the teams fight for: the corners of the block, or the two big rags. */
 export interface Goals {
   root: THREE.Group
-  /** How fast a player runs with what they carry. */
   pace(seat: number): number
   holds(seat: number): boolean
   pins(project: Project, mine: Team | undefined): Marker[]
   show(next: MatchState, before: MatchState | null, mine: Team | undefined): void
   news?(news: News, team: Team): void
   jumped?(seat: number): void
-  /** The place for the end of the match: where the players stand, and the camera. */
   party?(winner: Team): { players: Position[]; shot: Seat['view'] } | null
-  /** True if a teammate gets the rag when the player throws it. */
   mate?(): boolean
-  /** What the player needs to know while they carry the rag. */
   carry?(): { left: number; whole: number; hits: number } | null
   radar?(mine: Team | undefined): Radar | null
   update(t: number, dt: number): void

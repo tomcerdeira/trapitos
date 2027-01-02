@@ -223,7 +223,6 @@ export class City {
     const u = Math.min(1, Math.max(0, (px * ex + pz * ez) / (ex * ex + ez * ez || 1)))
     return Math.hypot(px - ex * u, pz - ez * u)
   }
-  /** A place with a floor of its own, like a football pitch. */
   floor: { y: number; holds(p: Vec2): boolean } | null = null
   groundAt(x: number, z: number): number {
     if (this.floor?.holds({ x, z })) return this.floor.y

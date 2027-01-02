@@ -43,7 +43,6 @@ const STARTING = 0.35
 const BRAKE = 25
 const OWN_TEXTURE_SIZE = 1024
 
-/** The hands need the place of the rag. */
 const NO_RAG: ReadonlySet<Gesture> = new Set<Gesture>(['abrazo', 'saludoMano', 'chocaCinco', 'manosArriba', 'esposado', 'cartel', 'cabeza', 'rendido'])
 
 const clamp = THREE.MathUtils.clamp
@@ -307,7 +306,6 @@ class Trapito implements Player {
     this.vel = { x: this.vel.x + dx * k, z: this.vel.z + dz * k }
     const [ox, oz] = [this.pos.x, this.pos.z]
     if (this.jump?.isSeen) {
-      // The jump goes over everything, and who started it moves the player.
     } else if (this.spot) {
       this.pos.x += this.vel.x * dt
       this.pos.z += this.vel.z * dt

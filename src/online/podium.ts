@@ -7,22 +7,18 @@ import type { Grid } from './grid'
 import type { Field } from './places'
 import type { Position, Team } from './socket'
 
-/** Where each player stands: meters from the pole to the middle of the arena, and to the side. */
 const WINNERS = [[1.7, 0], [1.1, 1.4], [1.1, -1.4], [0.7, -2.7]] as const
 const LOSERS = [[0.5, 3.1], [-0.5, 4], [0.7, 4.3], [-1.4, 3]] as const
 const NEAR = [[0, 0], [0.7, 0], [0, 0.7], [0, -0.7], [1.4, 0], [1.4, 0.7], [1.4, -0.7], [2.1, 0], [2.8, 0]] as const
 const ROOM = 0.4
 const CAMERA = { far: 8.5, near: 5, high: 1.5, turns: 0.16, fov: 46 }
 const ANGLES = [0, 0.2, -0.2, 0.4, -0.4, 0.6, -0.6] as const
-/** The result covers the left of a wide screen. */
 const RESULT_SHIFT = 1.3
 
-/** The winners around their pole, the others next to them, and a camera in front. */
 export function podium(city: City, { frame, poles }: Field, grid: Grid, team: Team, winners: readonly number[], losers: readonly number[]) {
   const pole = poles[team], ahead = -Math.sign(pole.x)
   const world = ({ x, z }: Vec2, up: number) => { const at = pointIn(frame, x, z); return new THREE.Vector3(at.x, city.groundAt(at.x, at.z) + up, at.z) }
   const from = (front: number, side: number): Vec2 => ({ x: pole.x + ahead * front, z: pole.z + side })
-  /** A point in front of the winners, and how far from there nothing stops the eye. */
   const line = (angle: number, far: number) => from(0.8 + Math.cos(angle) * far, Math.sin(angle) * far)
   const clear = (angle: number) => { let far = CAMERA.far; while (far > CAMERA.near && !grid.isClear(line(angle, 1.2), line(angle, far))) far -= 0.5; return far }
   const { angle, far } = ANGLES.map(angle => ({ angle, far: clear(angle) })).reduce((best, one) => one.far > best.far ? one : best)

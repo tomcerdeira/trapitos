@@ -47,7 +47,6 @@ const pennant = () => new THREE.BufferGeometry().setAttribute('position', new TH
 interface Edge { at: Vec2; heading: number; team: Team }
 interface Trampoline { net: THREE.Mesh; from: THREE.Vector3; bouncedAt: number }
 
-/** What Captura el trapo puts in a spot of the city: the fences, the people, the things to hide behind and the trampolines. */
 export function createField({ city, crowd, puesto, sound }: World, dust: Dust) {
   const root = new THREE.Group()
   const steel = new THREE.MeshStandardMaterial({ color: '#aeb4ba', roughness: 0.45, metalness: 0.7 })
@@ -74,7 +73,6 @@ export function createField({ city, crowd, puesto, sound }: World, dust: Dust) {
 
   const ground = ({ x, z }: Vec2, up = 0) => new THREE.Vector3(x, city.groundAt(x, z) + up, z)
   const world = (x: number, z: number, up = 0) => ground(pointIn(place!.frame, x, z), up)
-  /** The heading in the world of a direction in the arena. */
   const headingOf = (local: number) => Math.PI / 2 + place!.frame.turn - local
 
   function many(shape: THREE.BufferGeometry, material: THREE.Material, list: readonly { at: THREE.Vector3; heading: number; color?: THREE.Color; scale?: number }[]) {
@@ -91,7 +89,6 @@ export function createField({ city, crowd, puesto, sound }: World, dust: Dust) {
     root.add(mesh)
   }
 
-  /** The sides of the arena where a player could walk out. */
   function edgesOf({ halfLength, halfWidth, lanes }: Field, grid: Grid): Edge[][] {
     const isOpen = (x: number, z: number, dx: number, dz: number) => [-0.7, 0, 0.7].every(k => grid.isFree({ x: x + dx * k, z: z + dz * k }))
     const runs: Edge[][] = []

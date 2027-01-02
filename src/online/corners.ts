@@ -52,7 +52,6 @@ function paintCorner(length: number, width: number) {
   }
 }
 
-/** The three corners of Copá la cuadra. */
 export function createCorners(city: City, sound: Sound, models: ReturnType<typeof dropModels>): Goals {
   const root = new THREE.Group()
   let edge: Edge

@@ -28,7 +28,6 @@ export class Acting {
   private wiped = false
   ready = false
   carrying = false
-  /** From 0 to 1 while the player flies over a trampoline. */
   flight: number | null = null
 
   get current(): Gesture | null { return this.name }

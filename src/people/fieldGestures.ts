@@ -3,19 +3,16 @@ import type { GestureDef } from './gestures'
 import { type ArmPose, FIST, OPEN, type Pose } from './pose'
 import type { Gesture } from './types'
 
-// What the players of the online games do with the body. The rag is in the right hand, or the pole of the big rag.
 
 type FieldGesture = Extract<Gesture, 'festejo' | 'vamos' | 'revoleo' | 'hinchada' | 'rodillas' | 'cabeza' | 'rendido' | 'calienta' | 'bandera' | 'arranca' | 'ataja' | 'lanza' | 'pique' | 'aterriza'>
 
 const SIDE: V3 = [0.3, -0.74, 0.1]
 const arc = (k: number) => k > 0 && k < 1 ? 4 * k * (1 - k) : 0
 const up = (at: V3, curl = FIST): ArmPose => ({ at, elbow: 72, fingers: [0, 1, 0.1], palm: [-0.3, 0, 1], curl })
-/** The right hand draws circles over the head, and the rag goes around after it. */
 const whirl = (t: number, turns = 2.3): ArmPose => {
   const a = t * TAU * turns
   return { at: [0.16 + 0.26 * Math.cos(a), 0.9, 0.08 + 0.26 * Math.sin(a)], elbow: 78, fingers: [0.5 * Math.cos(a), 1, 0.5 * Math.sin(a)], palm: [-0.4, 0, 1], curl: FIST }
 }
-/** How far down the legs go before and after a jump that starts at `from` and ends at `to`. */
 const crouch = (t: number, from: number, to: number) => hold(t, from - 0.22, from - 0.07, from - 0.05, from + 0.04) + hold(t, to - 0.03, to + 0.06, to + 0.09, to + 0.28)
 
 const LEAP = [0.24, 0.78] as const
@@ -51,7 +48,6 @@ function rodillas(t: number): Pose {
   }
 }
 
-/** Both hands on the pole, and the rag goes from side to side. `wave` says where it is now, from -1 to 1. */
 export const wave = (t: number) => Math.sin(t * TAU * 0.62)
 function bandera(t: number): Pose {
   const w = wave(t), step = Math.cos(t * TAU * 0.62)
@@ -148,7 +144,6 @@ export const FIELD_GESTURES: Record<FieldGesture, GestureDef> = {
   },
 }
 
-/** Over a trampoline: the body opens, then the knees go up, then the legs look for the ground. `k` goes from 0 to 1. */
 export function inAir(k: number): Pose {
   const open = hold(k, 0, 0.12, 0.3, 0.5), tuck = hold(k, 0.25, 0.48, 0.62, 0.85), land = ease((k - 0.68) / 0.25), swim = Math.sin(k * TAU * 1.5)
   return {

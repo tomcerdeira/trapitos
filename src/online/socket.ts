@@ -10,9 +10,7 @@ const SNAPSHOT_PLAYER_BYTES = 10
 export interface Position { seat: number; x: number; z: number; heading: number; connected: boolean }
 export interface Spot { x: number; z: number }
 export interface ParkedCar extends Spot { heading: number; key: 'taxi' | 'sedan' | 'hatch' | 'sport' | 'pickup' | 'colectivo' }
-/** What stops a player in an arena. */
 export type Obstacle = ParkedCar | (Spot & { heading: number; key: 'cubiertas' | 'cajones' })
-/** A trampoline, and the place where its jump lands. */
 export interface Pad extends Spot { to: Spot }
 /** `walls` has one bit for each half meter of the arena, in base64. */
 export interface ArenaMap { poles: [Spot, Spot]; cars: Obstacle[]; pads: Pad[]; lanes: number[]; walls: string }

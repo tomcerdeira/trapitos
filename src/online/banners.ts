@@ -31,7 +31,6 @@ const RAY_HEIGHT = 16
 const PAPERS = 40
 const BREEZE = new THREE.Vector3(3.4, 0, 1.4)
 const WIDE = 1.5
-/** From near, the light of the goal would hide the player. */
 const GOAL_SEEN = [5, 16]
 const WAY = { gap: 1.9, arrows: 16, every: 0.25 }
 const AURA_SECONDS = 1.1
@@ -54,7 +53,6 @@ function makeRay(color: string, width: number, opacity: number) {
   return ray
 }
 
-/** A pole that hits the ground moves from side to side for a moment. */
 const wobble = (seconds: number) => seconds < 0 || seconds > 2 ? 0 : 0.3 * Math.exp(-4.5 * seconds) * Math.sin(seconds * 19)
 
 const flat = (shape: THREE.BufferGeometry, color: string, opacity: number) => new THREE.Mesh(shape.rotateX(-Math.PI / 2), roadPaint(opacity, color))
@@ -67,7 +65,6 @@ function makeBase(color: string) {
   return new THREE.Group().add(ring, floor, socket)
 }
 
-/** The two big rags of Captura el trapo. Each one belongs to the team with its number. */
 export function createBanners(world: World, room: Room, dust: Dust): Goals {
   const { city, player, rig, sound, look } = world
   const all = new THREE.Group(), root = new THREE.Group()
@@ -96,7 +93,6 @@ export function createBanners(world: World, room: Room, dust: Dust): Goals {
   let way: Vec2[] = []
   let sinceWay = 0
   let target: Player | null = null
-  /** A rag that just won a point stays next to the pole of the winners for a moment. */
   let planted: { rag: number; at: THREE.Vector3; since: number } | null = null
   let scorer: number | null = null
   let captain: { seat: number; rag: number } | null = null
@@ -117,7 +113,6 @@ export function createBanners(world: World, room: Room, dust: Dust): Goals {
     isDrawing = false
   }
 
-  /** The teammate who gets the rag if the player throws it now. */
   function mate(): Player | null {
     const me = room.me(), team = now?.players.find(p => p.seat === me)?.team
     if (!now || !grid || holds(me) < 0) return null
@@ -183,7 +178,6 @@ export function createBanners(world: World, room: Room, dust: Dust): Goals {
     if (now) field.score(now.score)
   }
 
-  /** A rag that goes back home falls from the sky onto its base. */
   function fallHome(team: number, to: THREE.Vector3, seconds: number) {
     const side = sides[team], k = Math.min(1, seconds / FALL.seconds)
     side.flag.foot.y += FALL.from * (1 - k * k)

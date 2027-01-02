@@ -12,11 +12,9 @@ export interface Radar {
   halfWidth: number
   poles: readonly [Vec2, Vec2]
   rags: readonly (Vec2 & { team: Team; isLoose: boolean })[]
-  /** `heading` is only for the player. */
   people: readonly (Vec2 & { team: Team; heading: number | null })[]
 }
 
-/** The arena from above, with the rags, the teammates and the rivals who carry a rag. */
 export function createRadar() {
   const el = h('canvas.radar', { hidden: true, 'aria-hidden': 'true' })
   let walls: { grid: Grid; picture: HTMLCanvasElement } | null = null

@@ -49,7 +49,6 @@ const whereIs = ({ state, left }: Banner) => state === 'home' ? 'Trapo en casa' 
 
 interface Member extends Person { team: Team; prize: Prize | null }
 
-/** What a player of that team has to do now. */
 function taskOf({ trapos }: BannersState, mine: Team, me: number): readonly [task: string, mood: -1 | 0 | 1] {
   const own = trapos[mine], rival = trapos[mine ? 0 : 1]
   if (rival.state === 'held' && rival.seat === me) return ['Llevalo a tu palo', 1]
@@ -63,7 +62,6 @@ function taskOf({ trapos }: BannersState, mine: Team, me: number): readonly [tas
 export function createMatchHud(host: HTMLElement, input: Input, game: GameId) {
   const what = game === 'captura-el-trapo' ? 'trapos' : 'corners'
   const goal = GOALS[what]
-  // In this game the player has to see the rag and the way, so only the points get big letters.
   const [good, bad] = what === 'trapos' ? ['meta', 'alerta'] as const : ['bien', 'mal'] as const
   const sides = NAMES.map((name, i) => {
     const points = h('b.fina', {}, '0')

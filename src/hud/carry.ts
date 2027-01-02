@@ -3,7 +3,6 @@ import { h, show, text } from './dom'
 const LINE_LIMIT = 4
 const LINE_MS = 5000
 
-/** What the player needs while they have the rag: how far the pole is, and if one more hit takes it away. */
 export function createCarry() {
   const fill = h('u'), far = h('b.fina'), risk = h('small')
   const el = h('div.llevas', { hidden: true }, h('p', {}, h('b', {}, 'Tenés el trapo'), far), h('div.meta', { 'aria-hidden': 'true' }, fill), risk)
@@ -23,7 +22,6 @@ export function createCarry() {
   }
 }
 
-/** The last things that happened, with the name of who did them. */
 export function createFeed() {
   const el = h('ul.relato', { 'aria-hidden': 'true' })
   const clear = () => el.replaceChildren()

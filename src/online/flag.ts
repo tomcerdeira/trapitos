@@ -9,7 +9,6 @@ const GRAVITY = 5
 const DRAG = 2.2
 const FAR = 3
 
-/** A kitchen rag in the color of the team, with the grid of the weave. */
 export function weave(color: string) {
   const canvas = document.createElement('canvas')
   canvas.width = 384
@@ -33,10 +32,8 @@ export const clothOf = (color: string) => {
   return new THREE.MeshStandardMaterial({ map, side: THREE.DoubleSide, roughness: 0.9, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.25 })
 }
 
-/** A rag on a pole. The cloth is a net of points that the pole pulls and the wind pushes. */
 export class Flag {
   readonly root = new THREE.Group()
-  /** The foot of the pole, its direction and its size. The cloth goes after them. */
   readonly foot = new THREE.Vector3()
   readonly up = new THREE.Vector3(0, 1, 0)
   size = 1
@@ -44,7 +41,6 @@ export class Flag {
   private readonly cloth: THREE.Mesh<THREE.PlaneGeometry>
   private readonly at = new Float64Array(COLUMNS * ROWS * 3)
   private readonly old = new Float64Array(COLUMNS * ROWS * 3)
-  /** Two points, the length between them, and how much of the pull moves each one. The pole holds the first column. */
   private readonly links: { i: number; j: number; length: number; ka: number; kb: number }[] = []
   private readonly last = new THREE.Vector3(Infinity)
   private left = 0
@@ -106,7 +102,6 @@ export class Flag {
     }
   }
 
-  /** `wind` is the air that the cloth feels: the wind less the speed of the pole. */
   update(dt: number, t: number, wind: THREE.Vector3, floor: number) {
     this.pole.position.copy(this.foot)
     this.pole.quaternion.setFromUnitVectors(THREE.Object3D.DEFAULT_UP, this.up)

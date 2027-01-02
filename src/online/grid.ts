@@ -42,7 +42,6 @@ export class Grid {
     return true
   }
 
-  /** The length of the way from each cell to `goal`. */
   private distances(goal: Vec2) {
     const key = `${goal.x},${goal.z}`, known = this.far.get(key)
     if (known) return known
@@ -76,7 +75,6 @@ export class Grid {
     return this.isOpen(column, row) ? this.distances(goal)[row * this.columns + column] : Infinity
   }
 
-  /** Points of the way to `goal`, one for each `gap` meters, without the corners of the cells. */
   way(from: Vec2, goal: Vec2, gap: number, limit: number): Vec2[] {
     const far = this.distances(goal), cells: Vec2[] = [from]
     let [c, r] = this.cellOf(from)
@@ -104,7 +102,6 @@ export class Grid {
     return points.slice(0, limit)
   }
 
-  /** The walls as a picture of one pixel for each cell. */
   picture(color: string) {
     const canvas = document.createElement('canvas')
     canvas.width = this.columns
