@@ -704,7 +704,7 @@ function step(real: number) {
     room.update(f)
     if (stadium.root.visible) stadium.update(f)
     look.setGlows([...streets.glows(), ...buildings.glows(), ...hitos.glows()])
-    sound.update(dt, { x: camera.position.x, z: camera.position.z, yaw: rig.yaw }, room.engines, { hours: look.env.hours, rain: 0, altitude: f.altitude, crowd: 0, tension: 0, match: 0 })
+    sound.update(dt, { x: camera.position.x, z: camera.position.z, yaw: rig.yaw }, room.engines, { hours: look.env.hours, rain: 0, altitude: f.altitude, crowd: 0, tension: room.tension, match: 0 })
     sound.music('calle')
     input.end()
     return

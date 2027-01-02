@@ -82,7 +82,7 @@ class Trapito implements Player {
   private vel: Vec2 = { x: 0, z: 0 }
   private speedBonus = 1
   private going = 0
-  private jump: { high: number; seconds: number; t: number } | null = null
+  private jump: { high: number; seconds: number; isSeen: boolean; t: number } | null = null
   private blow: { x: number; z: number; t: number } | null = null
   private target: Vec2 | null = null
   private aim: { at: Vec2; t: number } | null = null
@@ -138,6 +138,9 @@ class Trapito implements Player {
     if (m !== 'libre') this.cloth.reset()
   }
 
+  get carrying() { return this.acting.carrying }
+  set carrying(on: boolean) { this.acting.carrying = on }
+
   gesture(g: Gesture) { this.acting.play(g) }
   hold(id: VentaId) {
     const item = this.goods[id] ??= robado(id) ? makeBotin(id) : makeGoods(id)
@@ -185,6 +188,7 @@ class Trapito implements Player {
     this.root.updateWorldMatrix(true, true)
     this.body.localToWorld(out.copy(this.rig.pos[this.rig.id('Head')]))
   }
+  handAt(out: THREE.Vector3) { this.rig.gripPoint('R', out); this.toWorld(out) }
   teleport(x: number, z: number, heading: number) {
     this.seat(null)
     this.pos.set(x, 0, z)
@@ -228,7 +232,8 @@ class Trapito implements Player {
     this.vel = { x: (dx / l) * KNOCK, z: (dz / l) * KNOCK }
     this.acting.hurt(down)
   }
-  launch(high: number, seconds: number) { this.jump = { high, seconds, t: 0 } }
+  air = 0
+  launch(high: number, seconds: number, isSeen = false) { this.jump = { high, seconds, isSeen, t: 0 } }
   private settle() { const q = clearSpot(this.city, this.pos, RADIUS); this.pos.x = q.x; this.pos.z = q.z }
 
   update(f: Frame) {
@@ -243,7 +248,7 @@ class Trapito implements Player {
     this.body.rotation.set(this.lean.pitch * 0.011, this.heading + this.acting.spin, 0, 'YXZ')
     this.body.updateMatrix()
     const action = this.acting.current
-    this.cloth.group.visible = action !== 'abrazo' && action !== 'saludoMano' && action !== 'chocaCinco' && action !== 'manosArriba' && action !== 'esposado' && action !== 'cartel' && (!action?.startsWith('selfie') || action === 'selfieTrapo')
+    this.cloth.group.visible = !this.carrying && action !== 'abrazo' && action !== 'saludoMano' && action !== 'chocaCinco' && action !== 'manosArriba' && action !== 'esposado' && action !== 'cartel' && (!action?.startsWith('selfie') || action === 'selfieTrapo')
     if (!this.cloth.group.visible || this.acting.raisingRag) this.cloth.reset()
     if (this.cloth.group.visible) this.swingCloth(dt, f.t)
   }
@@ -302,7 +307,9 @@ class Trapito implements Player {
     const k = Math.min(1, ((this.blow ? KNOCK / STUN : slowing ? BRAKE : ACCEL) * this.traction * dt) / (gap || 1))
     this.vel = { x: this.vel.x + dx * k, z: this.vel.z + dz * k }
     const [ox, oz] = [this.pos.x, this.pos.z]
-    if (this.spot) {
+    if (this.jump?.isSeen) {
+      // The jump goes over everything, and who started it moves the player.
+    } else if (this.spot) {
       this.pos.x += this.vel.x * dt
       this.pos.z += this.vel.z * dt
       this.city.collide(this.pos, RADIUS)
@@ -445,10 +452,11 @@ class Trapito implements Player {
   }
 
   private soar(dt: number) {
-    if (!this.jump) return 0
-    const { high, seconds } = this.jump, k = (this.jump.t += dt) / seconds
+    if (!this.jump) return this.air = 0
+    const { high, seconds, isSeen } = this.jump, k = (this.jump.t += dt) / seconds, up = 4 * high * k * Math.max(0, 1 - k)
     if (k >= 1) this.jump = null
-    return 4 * high * k * Math.max(0, 1 - k)
+    this.air = isSeen ? up : 0
+    return up
   }
 
   private toWorld(v: THREE.Vector3) { return v.applyMatrix4(this.body.matrix) }

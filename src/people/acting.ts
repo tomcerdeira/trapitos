@@ -8,6 +8,11 @@ const READY: Pose = {
   L: { at: [0.3, -0.22, 0.6], elbow: 30, fingers: [0, 0.35, 1], palm: [-0.4, -0.8, 0.3] },
 }
 
+const POLE: Pose = {
+  spine: [3, -6, 0],
+  R: { at: [0.34, -0.16, 0.5], elbow: 42, fingers: [-0.15, 0.1, 1], palm: [-1, 0, 0.1], curl: [0.7, 0.9, 0.9, 0.9, 0.9] },
+}
+
 export class Acting {
   readonly springs = new PoseSprings()
   private goal = new Float32Array(CH.size)
@@ -21,6 +26,7 @@ export class Acting {
   private resting = false
   private wiped = false
   ready = false
+  carrying = false
   onStart: (d: GestureDef | null) => void = () => {}
 
   get current(): Gesture | null { return this.name }
@@ -51,7 +57,7 @@ export class Acting {
 
   update(dt: number, free = false, hat = false, sweaty = false) {
     if (!sweaty) this.wiped = false
-    if (!free || this.ready) {
+    if (!free || this.ready || this.carrying) {
       if (this.resting) this.begin(null, null)
       this.waiting = 0
     } else if (!this.def && (this.waiting += dt) > 5.5) {
@@ -67,7 +73,7 @@ export class Acting {
       if (this.def.hold ? this.idleFor > 0.08 : this.t >= this.def.dur) this.begin(null, null)
     }
     this.asked = false
-    writePose(this.def?.pose(this.t) ?? (this.ready ? READY : {}), this.goal)
+    writePose(this.def?.pose(this.t) ?? (this.carrying ? POLE : this.ready ? READY : {}), this.goal)
     this.springs.step(this.goal, dt, this.def?.snap?.(this.t) ?? 1)
   }
 }

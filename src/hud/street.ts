@@ -81,7 +81,7 @@ export function createStreetHud(host: HTMLElement, input: Input, pick: (lane: nu
   }
 
   return {
-    hit,
+    buttons: [hit],
     nextOrder,
     get order() { return ORDERS[order][0] },
     progress(now: Progress | null) { if (phase === 'over') level.tell(now); else if (phase) waiting = now },

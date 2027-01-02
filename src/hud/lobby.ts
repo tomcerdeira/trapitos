@@ -29,6 +29,8 @@ const STREET_GUIDE: readonly [string, string][] = [
 const TRAPO_GUIDE: readonly [string, string][] = [
   ['Con el trapo encima', 'Corrés menos y no pegás. El trapazo lo tira a un compañero'],
   ['Tu trapo en el piso', 'Tocalo y vuelve a tu palo'],
+  ['Pique', 'Un arranque corto. Mientras dura, no te pegan'],
+  ['Cama elástica', 'Pisala y volás hasta el círculo amarillo'],
 ]
 
 const minutes = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
@@ -81,8 +83,9 @@ export function createLobby(game: GameId, teamSize: number) {
   const guide = isStreet ? h('section.espera.sucesos', { hidden: true, 'aria-label': 'Cómo se juega' }, ...howTo(STREET_GUIDE)) : h('section.espera.sucesos', { hidden: true, 'aria-label': happens },
     ...(isTrapo ? howTo(TRAPO_GUIDE) : []),
     h('h3.fina', {}, happens), h('ul', {}, danger.el),
-    h('h3.fina', {}, 'Qué cae del cielo'), h('ul', {}, ...[...drops.values()].map(({ el }) => el)),
+    h('h3.fina.cielo', {}, 'Qué cae del cielo'), h('ul.cielo', {}, ...[...drops.values()].map(({ el }) => el)),
     h('p.doble', {}, h('b.fina', {}, 'x2'), h('span', {}, isTrapo ? 'Al final, cada trapo vale 2' : 'Al final, el medio vale doble')))
+  guide.classList.toggle('largo', isTrapo)
   let startsAt = 0
   let isFull = false
   let shown = ''

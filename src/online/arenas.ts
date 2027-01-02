@@ -35,7 +35,7 @@ export const floorOf = (arena: Arena) => arena.floor === undefined ? null : {
   },
 }
 
-const CELL = 0.5
+export const CELL = 0.5
 const BODY = 0.3
 
 /** One bit for each half meter, row by row. A 1 is a wall. */

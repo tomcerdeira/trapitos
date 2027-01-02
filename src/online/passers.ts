@@ -11,6 +11,7 @@ import type { Emitter, SfxName } from '../sound/sound'
 import { DUST, type Dust, SMOKE } from './dust'
 import { makeHorse } from './horse'
 import { pointIn } from './arenas'
+import { isProp } from './field'
 import type { Place } from './places'
 import type { Pass, PassKind } from './socket'
 
@@ -160,7 +161,7 @@ export function createPassers({ city, crowd, traffic, puesto, sound, rig, player
     move(to: Place) {
       clear()
       place = to
-      parked = to.kind === 'cancha' ? to.cars.map(({ x, z, heading, key }, i) => ({ ...world(x, z), id: `parado ${i}`, key, heading: Math.PI / 2 + to.frame.turn - heading, speed: 0 })) : []
+      parked = to.kind === 'cancha' ? to.cars.flatMap(({ x, z, heading, key }, i) => isProp(key) ? [] : [{ ...world(x, z), id: `parado ${i}`, key, heading: Math.PI / 2 + to.frame.turn - heading, speed: 0 }]) : []
     },
     get at() { return middle },
     get engines(): Emitter[] {

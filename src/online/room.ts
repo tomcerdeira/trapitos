@@ -84,7 +84,7 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, game
     stage,
     heckle(name, line, at) { heckler = at; hud.shouts.add(NEIGHBOR, line, name) },
   }, game)
-  hud.act(match.hud.hit)
+  hud.act(match.hud.buttons)
   root.add(match.root)
 
   const lookOf = (id: number, look: string) => look ? readLook(look) : randomPersona(seeded(parseInt(roomId, 16) + id))
@@ -288,7 +288,7 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, game
       }
       case 'result': void keep(message.id); break
       case 'match': case 'street': waiting = false; match.receive(message as never); showLobby(); break
-      case 'swing': case 'struck': case 'took': case 'crash': case 'grab': case 'fooled': case 'news': match.receive(message as never)
+      case 'swing': case 'struck': case 'took': case 'crash': case 'grab': case 'fooled': case 'news': case 'dash': case 'jump': match.receive(message as never)
     }
   }, label => {
     target = null
@@ -344,6 +344,7 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, game
     root,
     leave,
     get engines() { return match.engines },
+    get tension() { return match.tension },
     get ready() { return !!target && !flight },
     update(f: Frame) {
       const now = performance.now()
@@ -354,6 +355,7 @@ export function createRoom(world: World, ui: HTMLElement, project: Project, game
       }
       if (input.pressed('silbar')) whistle()
       if (input.pressed('latigazo')) match.hit()
+      if (input.pressed('ahi')) match.dash()
       if (target && input.pressed('usar')) hud.shouts.toggle()
       SHOUT_KEYS.forEach((key, id) => { if (target && input.pressed(key) && (!hud.shouts.menu.hidden || !match.pick(id))) hud.shouts.pick(id) })
       const plain = present.find(({ seat: id }) => !faces.has(id) && worn.has(id) && worn.get(id) === looks.get(id) && actorOf(id)?.root.visible)

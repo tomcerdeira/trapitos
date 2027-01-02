@@ -443,6 +443,8 @@ export function createStreet(world: World, host: HTMLElement, input: Input, room
       apply(message)
     },
     record(players: Position[]) { if (!replay && state?.phase === 'play') tape.add({ type: 'state', players }, performance.now()) },
+    dash() {},
+    tension: 0,
     get pace() { return replay ? paceOf(replay.clip, replay.clock) : 1 },
     get engines(): Emitter[] { return cars.map(({ id, x, z, speed, key }) => ({ id: Number(id), x, z, speed, kind: key === 'colectivo' ? 'bondi' : key === 'moto' ? 'moto' : 'auto' })) },
     carries: (seat: number) => fight.pushed(seat) || isOut(seat) || !!holderOf(seat) || (seat === room.me() ? held() : !!walker(seat)?.down),

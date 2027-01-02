@@ -2,7 +2,8 @@ import * as THREE from 'three'
 import type { Input } from '../core/inputTypes'
 import type { Frame } from '../core/types'
 import type { Person } from '../hud/lobby'
-import { createMatchHud, TEAM_COLORS } from '../hud/match'
+import { createMatchHud, DASH_RECHARGE_MS } from '../hud/match'
+import { TEAM_COLORS } from '../hud/teams'
 import type { Marker } from '../hud/types'
 import type { Gesture, Player } from '../people/types'
 import type { World } from '../play/world'
@@ -17,7 +18,8 @@ import { createFight } from './fight'
 import { LIFT, roadPaint } from './paint'
 import { createPassers } from './passers'
 import type { Place } from './places'
-import type { Action, DropKind, GameId, MatchState, News, Position, Struck, Team, Took } from './socket'
+import type { Radar } from '../hud/radar'
+import type { Action, Dash, DropKind, GameId, Jump, MatchState, News, Position, Struck, Team, Took } from './socket'
 
 const CLOTHES: readonly [Puesta, Puesta] = [{ torso: 'camisa' }, { torso: 'chaleco' }]
 const MATE_SPEED = 1.3
@@ -27,6 +29,11 @@ const HELD = 0.6
 const HELD_AFTER = 0.25
 const STEP_SECONDS = 0.09
 const PAPER_SECONDS = 0.04
+/** The same numbers as DASH_MS and DASH_SPEED in the room server. */
+const DASH = { ms: 320, speed: 2.1 }
+const DASH_TRACTION = 4
+const JUMP_HIGH = 2.7
+const HOP = { high: 0.28, seconds: 0.34 }
 const CHEERS: readonly Gesture[] = ['festejo', 'baile']
 const COMPLAINTS: readonly Gesture[] = ['bronca', 'hombros']
 
@@ -40,7 +47,13 @@ export interface Goals {
   pins(project: Project, mine: Team | undefined): Marker[]
   show(next: MatchState, before: MatchState | null, mine: Team | undefined): void
   news?(news: News, team: Team): void
-  update(t: number): void
+  jumped?(seat: number): void
+  /** True if a teammate gets the rag when the player throws it. */
+  mate?(): boolean
+  /** What the player needs to know while they carry the rag. */
+  carry?(): { left: number; whole: number; hits: number } | null
+  radar?(mine: Team | undefined): Radar | null
+  update(t: number, dt: number): void
   clear(): void
   move(place: Place): void
 }
@@ -77,6 +90,8 @@ export function createMatch(world: World, host: HTMLElement, input: Input, room:
   let sinceStep = 0
   let sincePaper = 0
   const pictures = new Map<DropKind, string>()
+  const dashes = new Map<number, number>()
+  const jumps = new Map<number, number>()
   const powers = new Map<number, { kind: DropKind; root: THREE.Group; since: number }>()
 
   const fighter = (seat: number) => state?.players.find(p => p.seat === seat)
@@ -127,7 +142,6 @@ export function createMatch(world: World, host: HTMLElement, input: Input, room:
       root.add(model)
       powers.set(seat, { kind, root: model, since: performance.now() })
     }
-    player.boost = (players.find(p => p.seat === room.me())?.mate ? MATE_SPEED : 1) * goals.pace(room.me())
   }
 
   function drawThings(t: number) {
@@ -144,12 +158,51 @@ export function createMatch(world: World, host: HTMLElement, input: Input, room:
     }
   }
 
+  const isDashing = (seat: number) => performance.now() - (dashes.get(seat) ?? -Infinity) < DASH.ms
+
+  function runs() {
+    const isMine = isDashing(room.me())
+    player.boost = (fighter(room.me())?.mate ? MATE_SPEED : 1) * goals.pace(room.me()) * (isMine ? DASH.speed : 1)
+    player.traction = isMine ? DASH_TRACTION : 1
+  }
+
+  function dashed(seat: number) {
+    const actor = room.actor(seat)
+    if (!actor?.root.visible) return
+    dashes.set(seat, performance.now())
+    dust.ring(actor.pos, 9, 2)
+    sound.play('whoosh', actor.pos)
+  }
+
+  function jumped({ seat, ms }: Jump) {
+    const actor = room.actor(seat)
+    if (!actor) return
+    goals.jumped?.(seat)
+    jumps.set(seat, performance.now() + ms)
+    actor.launch(JUMP_HIGH, ms / 1000, true)
+    sound.play('bombo', actor.pos)
+    sound.play('whoosh', actor.pos)
+  }
+
+  function land() {
+    for (const [seat, until] of jumps) {
+      if (performance.now() < until) continue
+      jumps.delete(seat)
+      const actor = room.actor(seat)
+      if (!actor?.root.visible) continue
+      dust.ring(actor.pos, 14, 2.8)
+      sound.play('golpe', actor.pos, 0.6)
+      if (seat === room.me()) rig.shake(0.15)
+    }
+  }
+
   function kickDust(dt: number) {
     if ((sinceStep += dt) < STEP_SECONDS) return
     sinceStep = 0
-    for (const [seat, { kind }] of powers) {
+    const quick = [...[...powers].flatMap(([seat, { kind }]) => kind === 'mate' ? [seat] : []), ...[...dashes.keys()].filter(isDashing)]
+    for (const seat of quick) {
       const actor = room.actor(seat)
-      if (kind !== 'mate' || !actor?.root.visible || actor.speed < 2) continue
+      if (!actor?.root.visible || actor.speed < 2) continue
       const { x, y, z } = actor.pos
       dust.puff({ x: x + (Math.random() - 0.5) * 0.3, y: y + 0.06, z: z + (Math.random() - 0.5) * 0.3, vy: 0.5, size: [0.12, 0.5], color: DUST, alpha: 0.4, seconds: 0.5 })
     }
@@ -221,6 +274,7 @@ export function createMatch(world: World, host: HTMLElement, input: Input, room:
   function strike({ seat, by, fell }: Struck) {
     const from = by === null ? passers.at : room.actor(by)?.pos, push = from && fight.blow(seat, from, fell)
     if (!push) return
+    if (game === 'captura-el-trapo' && !fell) room.actor(seat)?.launch(HOP.high, HOP.seconds)
     if (seat === room.me()) { rig.shake(0.3); rig.punch(push, 1) } else if (by === room.me()) rig.punch(push, 0.6)
     hud.strike(seat === room.me(), by === room.me(), fell, by === null)
   }
@@ -230,7 +284,7 @@ export function createMatch(world: World, host: HTMLElement, input: Input, room:
     if (team === undefined) return
     goals.news?.(news, team)
     if (mine === undefined) return
-    hud.tell(news.kind, news.seat === room.me(), team === mine)
+    hud.tell(news.kind, news.seat === room.me(), team === mine, room.person(news.seat).name, team)
     if (news.kind !== 'throw') sound.play((news.kind === 'lose') === (team === mine) ? 'mal' : 'bien')
   }
 
@@ -243,7 +297,9 @@ export function createMatch(world: World, host: HTMLElement, input: Input, room:
     takenBy = null
     for (const { root } of powers.values()) root.removeFromParent()
     powers.clear()
-    player.boost = 1
+    player.boost = player.traction = 1
+    dashes.clear()
+    jumps.clear()
     passers.clear()
     hold()
     hud.hide()
@@ -259,15 +315,18 @@ export function createMatch(world: World, host: HTMLElement, input: Input, room:
       const team = teamOf(seat)
       return team === undefined ? undefined : TEAM_COLORS[team]
     },
-    receive(message: MatchState | News | Struck | Took | { type: 'swing'; seat: number }) {
+    receive(message: MatchState | News | Dash | Jump | Struck | Took | { type: 'swing'; seat: number }) {
       if (message.type === 'match') return update(message)
       if (message.type === 'struck') return strike(message)
       if (message.type === 'took') return took(message)
       if (message.type === 'news') return tell(message)
+      if (message.type === 'dash') { if (message.seat !== room.me()) dashed(message.seat); return }
+      if (message.type === 'jump') return jumped(message)
       if (message.seat !== room.me()) fight.swing(message.seat)
     },
     get engines() { return passers.engines },
-    carries: (seat: number) => fight.pushed(seat) || (seat === room.me() ? held() : !!fighter(seat)?.down),
+    get tension() { return state?.phase === 'play' && goals.holds(room.me()) ? 1 : 0 },
+    carries: (seat: number) => fight.pushed(seat) || jumps.has(seat) || (seat === room.me() ? held() : !!fighter(seat)?.down),
     clothes(seat: number): Puesta {
       const team = teamOf(seat)
       return team === undefined ? {} : CLOTHES[team]
@@ -275,6 +334,14 @@ export function createMatch(world: World, host: HTMLElement, input: Input, room:
     hit() {
       if (state?.phase !== 'play' || !fighter(room.me()) || held()) return
       fight.hit(goals.holds(room.me()))
+    },
+    dash() {
+      const me = room.me(), { x, y } = input.move
+      if (game !== 'captura-el-trapo' || state?.phase !== 'play' || !fighter(me) || held() || fight.pushed(me) || jumps.has(me) || !(x || y)) return
+      if (performance.now() - (dashes.get(me) ?? -Infinity) < DASH_RECHARGE_MS) return
+      dashed(me)
+      hud.dashed()
+      room.send({ type: 'dash' })
     },
     pin(project: Project): Marker[] {
       if (!state || state.phase === 'over') return []
@@ -290,7 +357,12 @@ export function createMatch(world: World, host: HTMLElement, input: Input, room:
       fight.update(f.dt, f.t)
       drawRings()
       drawThings(f.t)
-      goals.update(f.t)
+      runs()
+      land()
+      goals.update(f.t, f.dt)
+      const mine = teamOf(room.me())
+      hud.carry(goals.carry?.() ?? null, mine, !!goals.mate?.())
+      hud.radar(goals.radar?.(mine) ?? null, f.t)
       kickDust(f.dt)
       passers.update(f)
       dust.update(Math.min(f.dt, 0.1))

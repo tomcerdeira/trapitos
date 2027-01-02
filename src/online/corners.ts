@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import type { City, Edge } from '../city/city'
-import { TEAM_COLORS } from '../hud/match'
+import { TEAM_COLORS } from '../hud/teams'
 import type { Sound } from '../sound/sound'
 import { type dropModels, moveFence, pop } from './drops'
 import { LIFT, roadPaint } from './paint'

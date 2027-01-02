@@ -10,7 +10,13 @@ const SNAPSHOT_PLAYER_BYTES = 10
 export interface Position { seat: number; x: number; z: number; heading: number; connected: boolean }
 export interface Spot { x: number; z: number }
 export interface ParkedCar extends Spot { heading: number; key: 'taxi' | 'sedan' | 'hatch' | 'sport' | 'pickup' | 'colectivo' }
-interface Joined { type: 'joined'; room_id: string; place: BarrioId; danger: PassKind; seat: number; token: string; capacity: number; half_length: number; half_width: number; fill_in_ms: number; poles?: [Spot, Spot]; cars?: ParkedCar[] }
+/** What stops a player in an arena. */
+export type Obstacle = ParkedCar | (Spot & { heading: number; key: 'cubiertas' | 'cajones' })
+/** A trampoline, and the place where its jump lands. */
+export interface Pad extends Spot { to: Spot }
+/** `walls` has one bit for each half meter of the arena, in base64. */
+export interface ArenaMap { poles: [Spot, Spot]; cars: Obstacle[]; pads: Pad[]; lanes: number[]; walls: string }
+interface Joined extends Partial<ArenaMap> { type: 'joined'; room_id: string; place: BarrioId; danger: PassKind; seat: number; token: string; capacity: number; half_length: number; half_width: number; fill_in_ms: number }
 export type Looks = [seat: number, look: string, name: string, xp: number][]
 export type Team = 0 | 1
 export type DropKind = 'trapo' | 'mate' | 'conos'
@@ -19,7 +25,7 @@ export interface Pass { kind: PassKind; direction: 1 | -1; z: number; sway: numb
 export type PrizeKind = 'hits' | 'throws' | 'falls' | 'struck' | 'run_over' | 'captures' | 'objects' | 'sent' | 'grabs' | 'trapos' | 'returns' | 'passes'
 export interface Prize { kind: PrizeKind; count: number }
 /** The big rag of a team. While a player has it, `seat` says who, and x and z do not count. */
-export interface Banner extends Spot { state: 'home' | 'held' | 'air' | 'ground'; seat: number | null; left: number | null }
+export interface Banner extends Spot { state: 'home' | 'held' | 'air' | 'ground'; seat: number | null; left: number | null; hits: number }
 interface TeamState {
   type: 'match'
   phase: 'countdown' | 'play' | 'over'
@@ -35,6 +41,8 @@ export interface CornersState extends TeamState { corner_half_length: number; co
 export interface BannersState extends TeamState { trapos: [Banner, Banner]; is_extra: boolean }
 export type MatchState = CornersState | BannersState
 export interface News { type: 'news'; kind: 'steal' | 'lose' | 'return' | 'throw' | 'catch' | 'score'; seat: number }
+export interface Dash { type: 'dash'; seat: number }
+export interface Jump { type: 'jump'; seat: number; ms: number }
 export interface Struck { type: 'struck'; seat: number; by: number | null; fell: boolean }
 export interface Took { type: 'took'; seat: number; kind: DropKind }
 /** The mini games. The room server uses the same names. */
@@ -55,8 +63,8 @@ export interface Crash { type: 'crash'; seat: number; by: number | null; sender:
 export interface Grab { type: 'grab'; seat: number; by: number }
 export interface Fooled { type: 'fooled'; by: number | null; fooled: number }
 export type StreetMessage = StreetState | Struck | Crash | Grab | Fooled | { type: 'swing'; seat: number }
-type Message = MatchState | News | StreetMessage | Took | Joined | { type: 'looks'; looks: Looks } | { type: 'state'; players: Position[] } | { type: 'whistle'; seat: number } | { type: 'shout'; seat: number; id: number } | { type: 'result'; id: string } | { type: 'pong' }
-export type Action = { type: 'move'; x: number; z: number } | { type: 'play'; game: GameId; team_size: number } | { type: 'lane'; lane: number; kind: Order } | { type: 'shout'; id: number } | { type: 'whistle' | 'ping' | 'leave' | 'hit' | 'grab' }
+type Message = MatchState | News | Dash | Jump | StreetMessage | Took | Joined | { type: 'looks'; looks: Looks } | { type: 'state'; players: Position[] } | { type: 'whistle'; seat: number } | { type: 'shout'; seat: number; id: number } | { type: 'result'; id: string } | { type: 'pong' }
+export type Action = { type: 'move'; x: number; z: number } | { type: 'play'; game: GameId; team_size: number } | { type: 'lane'; lane: number; kind: Order } | { type: 'shout'; id: number } | { type: 'whistle' | 'ping' | 'leave' | 'hit' | 'dash' | 'grab' }
 
 function decodeSnapshot(data: ArrayBuffer, identity: Joined | null): Message | null {
   const count = (data.byteLength - 1) / SNAPSHOT_PLAYER_BYTES
