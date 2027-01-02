@@ -17,6 +17,7 @@ export type Gesture = 'silbar' | 'dale' | 'adelante' | 'izquierda' | 'derecha' |
   | 'selfieBeso' | 'selfieFuerza' | 'selfieSaludo' | 'recibir' | 'contar' | 'racha' | 'baile' | 'nervios'
   | 'manosArriba' | 'esposado' | 'cartel'
   | 'vender' | 'celular' | 'estira' | 'sudor' | 'rasca' | 'acomoda' | 'mira' | 'apoya' | 'truco' | 'sentado'
+  | 'vamos' | 'revoleo' | 'hinchada' | 'rodillas' | 'cabeza' | 'rendido' | 'calienta' | 'bandera' | 'arranca' | 'ataja' | 'lanza' | 'pique' | 'aterriza'
 export type PlayerMode = 'libre' | 'guiar' | 'quieto' | 'manejar'
 
 export interface Player extends System {

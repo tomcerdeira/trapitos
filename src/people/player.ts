@@ -13,11 +13,10 @@ import { U } from '../core/uniforms'
 import { accessories } from './accessories'
 import { Acting } from './acting'
 import { Aspecto, loadFace } from './aspecto'
-import { extraClips } from './clips'
 import { type Capsule, Cloth } from './cloth'
 import { holdBack } from './correa'
 import { Mano } from './mano'
-import { Locomotion, fitClip } from './motion'
+import { Locomotion } from './motion'
 import { CH, PoseRig } from './pose'
 import { Head, Outfit } from './outfit'
 import { makeHats } from './sombreros'
@@ -43,6 +42,9 @@ const FIRST_STEP = 0.52
 const STARTING = 0.35
 const BRAKE = 25
 const OWN_TEXTURE_SIZE = 1024
+
+/** The hands need the place of the rag. */
+const NO_RAG: ReadonlySet<Gesture> = new Set<Gesture>(['abrazo', 'saludoMano', 'chocaCinco', 'manosArriba', 'esposado', 'cartel', 'cabeza', 'rendido'])
 
 const clamp = THREE.MathUtils.clamp
 
@@ -94,7 +96,6 @@ class Trapito implements Player {
   private capsules: Capsule[] = [0.155, 0.15, 0.1, 0.1].map((r) => ({ a: new THREE.Vector3(), b: new THREE.Vector3(), r }))
   private hand = new THREE.Vector3()
   private down = new THREE.Vector3()
-  private cheer: THREE.AnimationClip | null = null
   private sink: number
 
   constructor(private city: City, private input: Input, private yaw: () => number, textureSize?: number) {
@@ -122,8 +123,6 @@ class Trapito implements Player {
     this.rig.fk()
     this.root.traverse((o) => { if (o instanceof THREE.Mesh) (o.material as THREE.Material).defines = { ...(o.material as THREE.Material).defines, NO_REVEAL: '' } })
     this.sink = flat - Math.min(this.rig.pos[foot].y, this.rig.pos[this.rig.id('R_Foot')].y)
-    this.acting.onStart = (d) => this.loco.overlay(d?.clip ? this.cheer : null)
-    void extraClips().then((m) => { this.cheer = fitClip(this.rig, m.get('festejo')!) })
   }
 
   get currentGesture() { return this.acting.current }
@@ -244,11 +243,11 @@ class Trapito implements Player {
     this.animate(dt, f.t, turning)
     this.root.position.set(0, 0, 0)
     this.body.position.copy(this.pos)
-    this.body.position.y += this.soar(dt)
+    this.body.position.y += this.soar(dt) + this.acting.lift
     this.body.rotation.set(this.lean.pitch * 0.011, this.heading + this.acting.spin, 0, 'YXZ')
     this.body.updateMatrix()
     const action = this.acting.current
-    this.cloth.group.visible = !this.carrying && action !== 'abrazo' && action !== 'saludoMano' && action !== 'chocaCinco' && action !== 'manosArriba' && action !== 'esposado' && action !== 'cartel' && (!action?.startsWith('selfie') || action === 'selfieTrapo')
+    this.cloth.group.visible = !this.carrying && !(action && (NO_RAG.has(action) || (action.startsWith('selfie') && action !== 'selfieTrapo')))
     if (!this.cloth.group.visible || this.acting.raisingRag) this.cloth.reset()
     if (this.cloth.group.visible) this.swingCloth(dt, f.t)
   }
@@ -351,7 +350,9 @@ class Trapito implements Player {
 
   private animate(dt: number, t: number, turning: number) {
     const { rig, poses, acting, loco } = this
-    loco.update(dt, this.speed, turning)
+    const { jump } = this, isFlying = !!jump?.isSeen
+    acting.flight = isFlying ? jump.t / jump.seconds : null
+    loco.update(dt, isFlying ? 0 : this.speed, turning)
     this.effort = clamp(this.effort + dt * (this.speed > 4 ? 0.09 : -0.018), 0, 1)
     this.dirt = clamp(this.dirt + dt * this.speed * (0.00045 + U.uWet.value * 0.001), 0, 1)
     this.bruise = Math.max(0, this.bruise - dt / 65)
@@ -454,7 +455,10 @@ class Trapito implements Player {
   private soar(dt: number) {
     if (!this.jump) return this.air = 0
     const { high, seconds, isSeen } = this.jump, k = (this.jump.t += dt) / seconds, up = 4 * high * k * Math.max(0, 1 - k)
-    if (k >= 1) this.jump = null
+    if (k >= 1) {
+      this.jump = null
+      if (isSeen && !this.currentGesture) this.gesture('aterriza')
+    }
     this.air = isSeen ? up : 0
     return up
   }

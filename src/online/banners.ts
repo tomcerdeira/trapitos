@@ -2,11 +2,12 @@ import * as THREE from 'three'
 import type { Vec2 } from '../core/types'
 import { TEAM_COLORS } from '../hud/teams'
 import type { Marker } from '../hud/types'
+import { wave } from '../people/fieldGestures'
 import { angleTo, damp } from '../people/solid'
 import type { Player } from '../people/types'
 import type { World } from '../play/world'
 import { placeIn, pointIn } from './arenas'
-import { DUST, type Dust, throwPapers } from './dust'
+import { DUST, type Dust, shootPapers } from './dust'
 import { drawThing } from './face'
 import { createField } from './field'
 import { clothOf, Flag } from './flag'
@@ -14,6 +15,7 @@ import { Grid } from './grid'
 import type { Goals, Room } from './match'
 import { chevron, LIFT, roadPaint } from './paint'
 import type { Field } from './places'
+import { podium } from './podium'
 import type { Banner, BannersState, Team } from './socket'
 
 /** The same numbers as in the room server, where each name starts with TRAPO_. */
@@ -29,9 +31,17 @@ const RAY_HEIGHT = 16
 const PAPERS = 40
 const BREEZE = new THREE.Vector3(3.4, 0, 1.4)
 const WIDE = 1.5
+/** From near, the light of the goal would hide the player. */
+const GOAL_SEEN = [5, 16]
 const WAY = { gap: 1.9, arrows: 16, every: 0.25 }
 const AURA_SECONDS = 1.1
 const TRAIL_SECONDS = 0.045
+const GRAB_SECONDS = 0.16
+const FALL = { from: 6, seconds: 0.36 }
+const PLANT_SIDE = 1.1
+const PLANT_MS = 1_700
+const SHOOT_SECONDS = 1.1
+const FANS_PARTY_SECONDS = 12
 const UP = THREE.Object3D.DEFAULT_UP
 
 function makeRay(color: string, width: number, opacity: number) {
@@ -43,6 +53,9 @@ function makeRay(color: string, width: number, opacity: number) {
   ray.visible = false
   return ray
 }
+
+/** A pole that hits the ground moves from side to side for a moment. */
+const wobble = (seconds: number) => seconds < 0 || seconds > 2 ? 0 : 0.3 * Math.exp(-4.5 * seconds) * Math.sin(seconds * 19)
 
 const flat = (shape: THREE.BufferGeometry, color: string, opacity: number) => {
   const mesh = new THREE.Mesh(shape.rotateX(-Math.PI / 2), roadPaint(opacity))
@@ -67,7 +80,7 @@ export function createBanners(world: World, room: Room, dust: Dust): Goals {
     const side = {
       flag: new Flag(color), base: makeBase(color), ray: makeRay(color, 0.9, 0.3), goal: makeRay(color, HOME_REACH, 0.22),
       aura: [0, 1].map(() => flat(new THREE.RingGeometry(0.86, 1, 40), TEAM_COLORS[1 - team], 0.9)),
-      from: new THREE.Vector3(), since: 0, sinceTrail: 0,
+      from: new THREE.Vector3(), since: -Infinity, sinceTrail: 0, isFalling: false,
     }
     root.add(side.flag.root, side.base, side.ray, side.goal, ...side.aura)
     return side
@@ -86,6 +99,12 @@ export function createBanners(world: World, room: Room, dust: Dust): Goals {
   let trapos: readonly Banner[] = []
   let way: Vec2[] = []
   let sinceWay = 0
+  let target: Player | null = null
+  /** A rag that just won a point stays next to the pole of the winners for a moment. */
+  let planted: { rag: number; at: THREE.Vector3; since: number } | null = null
+  let scorer: number | null = null
+  let captain: { seat: number; rag: number } | null = null
+  let sinceShot = 0
   const pictures: string[] = []
   let isDrawing = false
 
@@ -123,12 +142,15 @@ export function createBanners(world: World, room: Room, dust: Dust): Goals {
     actor.carrying = true
     flag.size = damp(flag.size, CARRIED, 9, dt)
     const back = 0.1 + Math.min(speed, 8) * 0.035
-    flag.up.set(-s * back - c * 0.16, 1, -c * back + s * 0.16).normalize()
+    const tilt = captain ? 0.5 * wave(t) : 0.16
+    flag.up.set(-s * back - c * tilt, 1, -c * back + s * tilt).normalize()
     actor.handAt(flag.foot)
     flag.foot.addScaledVector(flag.up, -GRIP)
+    const grab = (performance.now() - side.since) / 1000 / GRAB_SECONDS
+    if (grab < 1) flag.foot.lerpVectors(side.from, flag.foot, grab)
     const wind = new THREE.Vector3(-s * speed * 0.9 - c * (1.5 + speed * 0.5), 0.4, -c * speed * 0.9 + s * (1.5 + speed * 0.5)).addScaledVector(BREEZE, 0.35)
     flag.update(dt, t, wind, actor.pos.y)
-    ray.visible = !isMe
+    ray.visible = !isMe && !captain
     ray.position.copy(actor.pos)
     aura.forEach((ring, i) => {
       const k = (t / AURA_SECONDS + i / 2) % 1
@@ -144,27 +166,66 @@ export function createBanners(world: World, room: Room, dust: Dust): Goals {
     if (Math.random() < 0.35) dust.puff({ x: actor.pos.x + spread(), y: actor.pos.y + 0.06, z: actor.pos.z + spread(), vy: 0.5, size: [0.12, 0.5], color: DUST, alpha: 0.35, seconds: 0.5 })
   }
 
+  function plant(flag: Flag, t: number, dt: number) {
+    const { at, since } = planted!, seconds = (performance.now() - since) / 1000, k = Math.min(1, seconds / 0.14)
+    flag.size = damp(flag.size, 1, 9, dt)
+    flag.up.set(wobble(seconds - 0.14), 1, 0).normalize()
+    flag.foot.copy(at).setY(at.y + 1.1 * (1 - k * k))
+    flag.update(dt, t, BREEZE, at.y)
+    if (performance.now() - since < PLANT_MS) return
+    unplant()
+  }
+
+  function unplant() {
+    if (!planted) return
+    const side = sides[planted.rag], top = side.flag.top
+    if (trapos[planted.rag]?.state === 'home') {
+      dust.sparks(top, 16)
+      Object.assign(side, { since: performance.now(), isFalling: true })
+    }
+    planted = null
+    if (now) field.score(now.score)
+  }
+
+  /** A rag that goes back home falls from the sky onto its base. */
+  function fallHome(team: number, to: THREE.Vector3, seconds: number) {
+    const side = sides[team], k = Math.min(1, seconds / FALL.seconds)
+    side.flag.foot.y += FALL.from * (1 - k * k)
+    side.flag.up.set(wobble(seconds - FALL.seconds), 1, 0).normalize()
+    if (k < 1 || !side.isFalling) return
+    side.isFalling = false
+    dust.ring(to, 16, 2.8)
+    sound.play('golpe', to, 0.6)
+  }
+
   function draw(team: number, t: number, dt: number) {
     const { flag, ray, from, since, aura } = sides[team], { state, seat, x, z } = trapos[team]
     const actor = state === 'held' ? room.actor(seat!) : undefined
     flag.root.visible = state !== 'held' || !!actor?.root.visible
     for (const ring of aura) ring.visible = false
     ray.visible = state === 'ground'
+    if (captain?.rag === team) {
+      const winner = room.actor(captain.seat)
+      winner?.gesture('bandera')
+      if (winner?.root.visible) carry(team, winner, dt, t)
+      return
+    }
+    if (planted?.rag === team) return plant(flag, t, dt)
     if (state === 'held') { if (actor?.root.visible) carry(team, actor, dt, t); return }
-    const to = inPlace({ x, z })
+    const to = inPlace({ x, z }), seconds = (performance.now() - since) / 1000
     flag.size = damp(flag.size, state === 'home' ? 1 : CARRIED, 9, dt)
     flag.up.copy(UP)
     flag.foot.copy(to)
     if (state === 'air') {
-      const k = Math.min(1, (performance.now() - since) / 1000 / AIR_SECONDS), far = from.distanceTo(to)
+      const k = Math.min(1, seconds / AIR_SECONDS), far = from.distanceTo(to)
       flag.foot.lerpVectors(from, to, k)
       flag.foot.y += THROW_HEIGHT * 4 * k * (1 - k) * Math.min(1, 0.3 + far / 14)
       const ahead = new THREE.Vector3(to.x - from.x, 0, to.z - from.z).normalize()
       flag.up.applyAxisAngle(new THREE.Vector3(ahead.z, 0, -ahead.x), Math.min(1, k * 1.15) * Math.PI * 2)
     } else if (state === 'ground') {
       ray.position.copy(to)
-      flag.up.set(0.34, 1, 0.1 + 0.05 * Math.sin(t * 5)).normalize()
-    }
+      flag.up.set(0.34 + wobble(seconds), 1, 0.1 + 0.05 * Math.sin(t * 5)).normalize()
+    } else fallHome(team, to, seconds)
     flag.update(dt, t, BREEZE, to.y)
   }
 
@@ -188,11 +249,7 @@ export function createBanners(world: World, room: Room, dust: Dust): Goals {
   }
 
   function letGo() {
-    for (const { seat } of trapos) { const actor = seat === null ? undefined : room.actor(seat); if (actor) actor.carrying = false }
-  }
-
-  function burst(at: THREE.Vector3, team: number, amount: number) {
-    for (let i = 0; i < amount; i++) throwPapers(dust, { x: at.x + (Math.random() - 0.5) * 3, y: at.y, z: at.z + (Math.random() - 0.5) * 3 }, TEAM_COLORS[team])
+    for (const seat of [...trapos.map(({ seat }) => seat), captain?.seat ?? null]) { const actor = seat === null ? undefined : room.actor(seat); if (actor) actor.carrying = false }
   }
 
   return {
@@ -209,12 +266,14 @@ export function createBanners(world: World, room: Room, dust: Dust): Goals {
         if (state === 'held') { const actor = room.actor(seat!); if (actor) actor.carrying = true }
         if (state === before[team]?.state) return
         const side = sides[team]
-        side.since = performance.now()
+        if (planted?.rag === team && state !== 'home') unplant()
         side.from.copy(side.flag.foot)
+        side.since = before[team] ? performance.now() : -Infinity
+        side.isFalling = !!before[team] && state === 'home'
         if (state === 'air') sound.play('whoosh', side.from)
         if (state === 'ground' && before[team]) { const at = inPlace(trapos[team]); dust.ring(at, 14, 2.4); sound.play('golpe', at, 0.6) }
       })
-      field.score(next.score)
+      if (!planted) field.score(next.score)
       root.visible = true
     },
     news({ kind, seat }, team) {
@@ -222,25 +281,43 @@ export function createBanners(world: World, room: Room, dust: Dust): Goals {
       const actor = room.actor(seat)
       if (kind === 'steal' && actor) {
         dust.sparks({ x: actor.pos.x, y: actor.pos.y + 1.4, z: actor.pos.z }, 18)
-        burst(actor.pos, team, 12)
+        actor.gesture('arranca')
         sound.play('ropa', actor.pos)
       }
-      if (kind === 'return' && actor) dust.sparks({ x: actor.pos.x, y: actor.pos.y + 1, z: actor.pos.z }, 12)
+      if (kind === 'catch') actor?.gesture('ataja')
+      if (kind === 'throw') actor?.gesture('lanza')
+      if (kind === 'return' && actor) {
+        dust.sparks({ x: actor.pos.x, y: actor.pos.y + 1, z: actor.pos.z }, 12)
+        actor.gesture('vamos')
+      }
       if (kind !== 'score') return
       const at = inPlace(place.poles[team])
-      burst(at, team, PAPERS)
+      shootPapers(dust, at, TEAM_COLORS[team], PAPERS)
       for (const high of [1, 2.2, 3.4]) dust.sparks(at.clone().setY(at.y + high), 16)
       dust.ring(at, 20, 4)
       field.party(team)
       sound.play('gol', at)
       if (at.distanceTo(player.pos) < 14) rig.shake(0.35)
-      actor?.gesture('festejo')
+      scorer = seat
+      unplant()
+      planted = { rag: 1 - team, at: inPlace({ x: place.poles[team].x, z: place.poles[team].z + PLANT_SIDE }), since: performance.now() }
+      for (const { seat: one, team: side, down } of now?.players ?? []) if (!down) room.actor(one)?.gesture(one === seat ? 'festejo' : side === team ? 'vamos' : 'cabeza')
     },
     jumped(seat) {
       const actor = room.actor(seat)
       if (actor) field.bounce(actor.pos)
     },
-    mate: () => !!mate(),
+    party(winner) {
+      if (!place || !grid || !now) return null
+      const seatsOf = (isWinner: boolean) => now!.players.filter(p => (p.team === winner) === isWinner && room.actor(p.seat)?.root.visible).map(p => p.seat)
+      const winners = seatsOf(true).sort((a, b) => Number(b === scorer) - Number(a === scorer))
+      if (!winners.length) return null
+      unplant()
+      captain = { seat: winners[0], rag: 1 - winner }
+      field.party(winner, FANS_PARTY_SECONDS)
+      return podium(city, place, grid, winner, winners, seatsOf(false))
+    },
+    mate: () => !!target,
     carry() {
       const mine = holds(room.me())
       if (mine < 0 || !grid || !place) return null
@@ -264,14 +341,19 @@ export function createBanners(world: World, room: Room, dust: Dust): Goals {
       if (!root.visible) return
       trapos.forEach((_, team) => draw(team, t, dt))
       const mine = holds(room.me())
-      rig.wide = mine < 0 ? 1 : WIDE
+      rig.wide = mine >= 0 || (planted && scorer === room.me()) ? WIDE : 1
       sides.forEach(({ goal, base }, team) => {
         goal.visible = mine === 1 - team
         goal.position.copy(base.position)
-        goal.material.opacity = 0.2 + 0.1 * Math.sin(t * 5)
+        goal.material.opacity = (0.2 + 0.1 * Math.sin(t * 5)) * THREE.MathUtils.smoothstep(goal.position.distanceTo(player.pos), GOAL_SEEN[0], GOAL_SEEN[1])
       })
       drawWay(t, dt)
-      const target = mate()
+      if (captain && place && (sinceShot += dt) > SHOOT_SECONDS) {
+        sinceShot = 0
+        const winner = 1 - captain.rag, { x, z } = place.poles[winner]
+        for (const side of [-1, 1]) shootPapers(dust, inPlace({ x, z: z + side * 2.4 }), TEAM_COLORS[winner], 26)
+      }
+      target = mate()
       mateRing.visible = !!target
       if (target) { mateRing.position.copy(target.pos).setY(city.groundAt(target.pos.x, target.pos.z) + LIFT); mateRing.scale.setScalar(1 + 0.12 * Math.sin(t * 8)) }
     },
@@ -283,13 +365,13 @@ export function createBanners(world: World, room: Room, dust: Dust): Goals {
       }
       const rival: Team = mine ? 0 : 1
       const over = (team: Team) => { const at = sides[team].flag.top; return at.setY(at.y + 0.25) }
-      const target = holds(room.me()) < 0 ? pin(rival, over(rival)) : pin(mine, sides[mine].base.position.clone().setY(sides[mine].base.position.y + 3), 'Tu palo')
-      return [target, ...(trapos[mine].state === 'home' ? [] : [pin(mine, over(mine), 'Tu trapo')])]
+      const goal = holds(room.me()) < 0 ? pin(rival, over(rival)) : pin(mine, sides[mine].base.position.clone().setY(sides[mine].base.position.y + 3), 'Tu palo')
+      return [goal, ...(trapos[mine].state === 'home' ? [] : [pin(mine, over(mine), 'Tu trapo')])]
     },
     clear() {
       letGo()
       trapos = []
-      now = null
+      now = captain = planted = scorer = target = null
       rig.wide = 1
       arrows.count = 0
       for (const { ray, goal, aura } of sides) for (const one of [ray, goal, ...aura]) one.visible = false

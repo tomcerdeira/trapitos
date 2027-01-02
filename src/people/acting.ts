@@ -1,4 +1,5 @@
 import { GESTURES, type GestureDef, HURT } from './gestures'
+import { inAir } from './fieldGestures'
 import { CH, type Pose, PoseSprings, writePose } from './pose'
 import type { Gesture } from './types'
 
@@ -27,12 +28,14 @@ export class Acting {
   private wiped = false
   ready = false
   carrying = false
-  onStart: (d: GestureDef | null) => void = () => {}
+  /** From 0 to 1 while the player flies over a trampoline. */
+  flight: number | null = null
 
   get current(): Gesture | null { return this.name }
   get raisingRag() { return this.name === 'selfieTrapo' && this.t < 0.26 }
   get whip(): number { return this.def?.whip?.(this.t) ?? 0 }
   get spin(): number { return this.def?.spin?.(this.t) ?? 0 }
+  get lift(): number { return this.def?.lift?.(this.t) ?? 0 }
   get timedProp() { return this.def?.showProp ? this.def.prop : undefined }
   get prop() { return this.def?.showProp && !this.def.showProp(this.t) ? undefined : this.def?.prop }
 
@@ -52,7 +55,6 @@ export class Acting {
     this.def = d
     this.t = 0
     this.idleFor = 0
-    this.onStart(d)
   }
 
   update(dt: number, free = false, hat = false, sweaty = false) {
@@ -73,7 +75,8 @@ export class Acting {
       if (this.def.hold ? this.idleFor > 0.08 : this.t >= this.def.dur) this.begin(null, null)
     }
     this.asked = false
-    writePose(this.def?.pose(this.t) ?? (this.carrying ? POLE : this.ready ? READY : {}), this.goal)
+    const base = this.flight === null ? this.ready ? READY : {} : inAir(this.flight)
+    writePose({ ...base, ...(this.carrying && POLE), ...this.def?.pose(this.t) }, this.goal)
     this.springs.step(this.goal, dt, this.def?.snap?.(this.t) ?? 1)
   }
 }

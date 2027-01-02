@@ -8,6 +8,7 @@ import type { World } from '../play/world'
 import { cajon, cubierta } from '../puesto/muebles'
 import { seeded } from '../rules'
 import { pointIn } from './arenas'
+import { pop } from './drops'
 import type { Dust } from './dust'
 import { clothOf } from './flag'
 import type { Grid } from './grid'
@@ -67,6 +68,7 @@ export function createField({ city, crowd, puesto, sound }: World, dust: Dust) {
   let boxes: Parameters<typeof temporary.add>[0][] = []
   let pads: Trampoline[] = []
   let hung: THREE.Mesh[][] = [[], []]
+  const hungAt = new WeakMap<THREE.Mesh, number>()
   let fans: { npc: Npc; team: Team; rests: Npc['mood'] }[] = []
   let partyUntil = [0, 0]
   let rooms: THREE.InstancedMesh[] = []
@@ -256,10 +258,14 @@ export function createField({ city, crowd, puesto, sound }: World, dust: Dust) {
       putFans(to)
     },
     score(points: readonly [number, number]) {
-      hung.forEach((line, team) => line.forEach((rag, i) => { rag.visible = i < points[team] }))
+      hung.forEach((line, team) => line.forEach((rag, i) => {
+        const isOn = i < points[team]
+        if (isOn && !rag.visible) hungAt.set(rag, performance.now())
+        rag.visible = isOn
+      }))
     },
-    party(team: Team) {
-      partyUntil[team] = performance.now() + PARTY_SECONDS * 1000
+    party(team: Team, seconds = PARTY_SECONDS) {
+      partyUntil[team] = performance.now() + seconds * 1000
       const at = place && world(place.poles[team].x, place.poles[team].z)
       if (at) sound.play('aplauso', at)
     },
@@ -277,7 +283,10 @@ export function createField({ city, crowd, puesto, sound }: World, dust: Dust) {
         const k = (now - bouncedAt) / 1000 / BOUNCE_SECONDS
         middle.position.y = PAD.high + (k < 1 ? 0.22 * Math.sin(k * Math.PI * 5) * (1 - k) ** 2 : 0)
       }
-      hung.forEach((line, team) => line.forEach((rag, i) => { rag.rotation.z = 0.07 * Math.sin(t * 2.2 + i + team) }))
+      hung.forEach((line, team) => line.forEach((rag, i) => {
+        rag.rotation.z = 0.07 * Math.sin(t * 2.2 + i + team)
+        rag.scale.y = Math.max(0.01, pop((now - (hungAt.get(rag) ?? 0)) / 1000, 0.5))
+      }))
       for (const { npc, team, rests } of fans) npc.mood = now < partyUntil[team] ? 'festeja' : rests
     },
   }

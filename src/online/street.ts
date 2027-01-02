@@ -6,14 +6,14 @@ import type { Input } from '../core/inputTypes'
 import type { Frame, Vec2 } from '../core/types'
 import { createStreetHud } from '../hud/street'
 import type { Marker } from '../hud/types'
-import type { Gesture } from '../people/types'
 import type { World } from '../play/world'
 import type { Puesta } from '../ropa'
 import type { Emitter } from '../sound/sound'
-import { createDust, SMOKE, throwPapers } from './dust'
+import { createDust, SMOKE } from './dust'
 import { createFight } from './fight'
 import type { Room } from './match'
 import { createNeighbors } from './neighbors'
+import { createParty } from './party'
 import type { Place } from './places'
 import type { Crash, Fooled, Grab, Position, StreetMessage, StreetState, Struck, Wave } from './socket'
 import { type Clip, createTape, isCrowded, paceOf, redOf, spotOf } from './tape'
@@ -33,10 +33,7 @@ const SPECIAL: Partial<Record<Wave['kind'], VehicleKey>> = { colectivo: 'colecti
 const HOLD_MS = 190
 const WET_GRIP = 0.2
 const WATER = [0.75, 0.88, 1] as const
-const CHEERS: readonly Gesture[] = ['festejo', 'baile']
-const COMPLAINTS: readonly Gesture[] = ['bronca', 'hombros']
 const LIFT = 0.03
-const PAPER_SECONDS = 0.04
 const PUFF_SECONDS = 0.05
 const SHAKES_WITHIN = 10
 const MINE = '#ffc944'
@@ -88,7 +85,7 @@ export function createStreet(world: World, host: HTMLElement, input: Input, room
   let replay: { clip: Clip; clock: number; next: number; from: number; final: StreetState } | null = null
   const clock = () => replay?.clock ?? performance.now()
   const root = new THREE.Group(), arena = new THREE.Group()
-  const dust = createDust()
+  const dust = createDust(), party = createParty(dust)
   const fight = createFight(world, room, seat => (state?.players ?? []).filter(p => p.seat !== seat && p.lives && !p.down).map(p => p.seat), clock)
   const visitors = createVisitors(world, dust)
   root.add(arena, visitors.root, fight.root, ...dust.points)
@@ -104,7 +101,7 @@ export function createStreet(world: World, host: HTMLElement, input: Input, room
   let state: StreetState | null = null
   let runs: Run[] = []
   let cars: Passing[] = []
-  let sincePaper = 0, sincePuff = 0, pressedAt = 0
+  let sincePuff = 0, pressedAt = 0
   crowd.setDensity(0)
   crowd.root.visible = traffic.root.visible = true
 
@@ -394,15 +391,7 @@ export function createStreet(world: World, host: HTMLElement, input: Input, room
   }
 
   function celebrate(dt: number) {
-    if (state?.phase !== 'over') return
-    const isTime = (sincePaper += dt) >= PAPER_SECONDS
-    if (isTime) sincePaper = 0
-    for (const { seat, rank } of state.players) {
-      const actor = room.actor(seat)
-      if (!actor?.root.visible) continue
-      if (!actor.currentGesture && actor.speed < 0.1) actor.gesture(anyOf(rank === 1 ? CHEERS : COMPLAINTS))
-      if (isTime && rank === 1) throwPapers(dust, actor.pos, MINE)
-    }
+    if (state?.phase === 'over') party.update(dt, state.players.map(({ seat, rank }) => ({ seat, actor: room.actor(seat), isWinner: rank === 1, color: MINE })))
   }
 
   function pick(lane: number) {
@@ -417,6 +406,7 @@ export function createStreet(world: World, host: HTMLElement, input: Input, room
     replay = state = null
     runs = []
     tape.clear()
+    party.clear()
     visitors.clear()
     player.boost = player.traction = 1
     player.stand(null)

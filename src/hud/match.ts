@@ -134,7 +134,9 @@ export function createMatchHud(host: HTMLElement, input: Input, game: GameId) {
       show(result, phase === 'over')
       show(ending, phase === 'over')
       sides.forEach(({ points, bar, you }, i) => {
-        text(points, String(next.score[i]))
+        const score = String(next.score[i])
+        if (what === 'trapos' && before && score !== points.textContent && score !== '0') points.animate([{ transform: 'scale(2.1) rotate(-9deg)' }, { transform: 'scale(0.9)', offset: 0.6 }, { transform: 'none' }], { duration: 550, easing: 'ease-out' })
+        text(points, score)
         bar.style.transform = `scaleX(${Math.min(1, next.score[i] / goal)})`
         show(you, i === mine)
       })
