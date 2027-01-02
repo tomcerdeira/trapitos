@@ -3,7 +3,7 @@ import { banner } from '../online/online'
 import { film } from './film'
 
 const urls = import.meta.glob<string>('./*.mp4', { eager: true, query: '?url', import: 'default' })
-const posters = import.meta.glob<string>('./{guide,price,steal,fight,joaco,veiider,juanma}.webp', { eager: true, query: '?url', import: 'default' })
+const posters = import.meta.glob<string>('./{guide,price,steal,fight,joaco,santypa10,veiider,juanma}.webp', { eager: true, query: '?url', import: 'default' })
 
 const SHOTS = [
   ['16:36', 'La Boca'], ['17:12', 'Mataderos'], ['17:42', 'San Telmo'], ['18:18', 'Palermo'],

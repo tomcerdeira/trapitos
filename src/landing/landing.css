@@ -87,13 +87,17 @@ nav a:hover { text-decoration: underline; text-underline-offset: 5px; }
 .job li p { max-width: 30em; text-wrap: pretty; }
 
 .clips { padding: clamp(72px, 9vw, 144px) var(--edge); }
-.clips ul { display: grid; grid-template-columns: 2fr 1fr; gap: clamp(28px, 3vw, 48px); margin-top: clamp(36px, 4vw, 64px); }
-.clips li:first-child { grid-row: span 2; }
+.clips ul { display: grid; grid-template-columns: repeat(10, 1fr); gap: clamp(28px, 3vw, 48px); margin-top: clamp(36px, 4vw, 64px); }
+.clips li { grid-column: span 4; }
+.clips li:first-child { grid-column: span 6; }
+.clips li:nth-child(n + 3) { display: grid; grid-column: span 5; grid-template: auto 1fr / repeat(2, minmax(0, 1fr)); column-gap: clamp(16px, 1.6vw, 26px); }
+.clips li:nth-child(n + 3) video { grid-row: span 2; }
+.clips li:nth-child(n + 3) h3 { margin-top: 0; }
 .clips video { width: 100%; aspect-ratio: 16 / 9; border-radius: 4px; background: #000; }
 .clips h3 { margin: 16px 0 6px; font-size: clamp(28px, 2.2vw, 36px); }
 .clips li:first-child h3 { margin-top: 24px; font-size: clamp(36px, 3.6vw, 60px); }
 .clips p { text-wrap: pretty; }
-.clips a { display: inline-block; font-weight: 700; text-underline-offset: 5px; }
+.clips a { display: inline-block; overflow-wrap: anywhere; font-weight: 700; text-underline-offset: 5px; }
 
 .barrios { background: var(--ink); }
 .barrios h2 { padding: clamp(72px, 9vw, 144px) var(--edge) clamp(36px, 4vw, 64px); }
@@ -125,8 +129,9 @@ footer .lead { align-self: end; padding-bottom: clamp(32px, 6vh, 64px); }
 @media (max-width: 760px) {
   nav { gap: 18px; font-size: 16px; }
   .job ul { grid-template-columns: 1fr; }
-  .clips ul { grid-template-columns: 1fr; }
-  .clips li:first-child { grid-row: auto; }
+  .clips ul, .clips li:nth-child(n) { display: block; }
+  .clips li + li { margin-top: 28px; }
+  .clips li:nth-child(n + 3) h3 { margin-top: 16px; }
   .job video, .clips video { width: 100vw; max-width: none; margin-left: calc(var(--edge) * -1); border-radius: 0; }
   .barrios ul { grid-template-columns: 1fr 1fr; }
   .barrios .plate { font-size: 21px; }
